@@ -1,95 +1,256 @@
 document.addEventListener("DOMContentLoaded", async () => {
+
+  // -----------------------------------------
+  // Get UI Elements
+  // -----------------------------------------
+
+  const backButton =
+    document.getElementById("backButton");
+
   const currentPageElement =
     document.getElementById("currentPage");
 
   const responseElement =
     document.getElementById("response");
 
+  const summarizeButton =
+    document.getElementById("summarize");
+
+  const troubleshootButton =
+    document.getElementById("troubleshoot");
+
+  const generateWorkNoteButton =
+    document.getElementById("generateWorkNote");
+
+  const analyzeQAButton =
+    document.getElementById("analyzeQA");
+
+  const askAIButton =
+    document.getElementById("askAI");
+
+  const userQuestion =
+    document.getElementById("userQuestion");
+
+
+  // -----------------------------------------
+  // Back Button
+  // -----------------------------------------
+
+  backButton.addEventListener(
+    "click",
+    () => {
+
+      window.history.back();
+
+    }
+  );
+
+
+  // -----------------------------------------
+  // Detect Current Active Tab
+  // -----------------------------------------
+
   try {
-    const tabs = await chrome.tabs.query({
-      active: true,
-      currentWindow: true
-    });
 
-    const currentTab = tabs[0];
+    const tabs =
+      await chrome.tabs.query({
 
-    if (currentTab && currentTab.url) {
-      currentPageElement.textContent = currentTab.url;
-    } else {
+        active: true,
+
+        currentWindow: true
+
+      });
+
+
+    const currentTab =
+      tabs[0];
+
+
+    if (
+      currentTab &&
+      currentTab.url
+    ) {
+
       currentPageElement.textContent =
-        "Unable to detect current page.";
+        currentTab.url;
+
     }
 
-  } catch (error) {
-    console.error("Unable to detect current tab:", error);
+    else {
+
+      currentPageElement.textContent =
+        "Unable to detect current page.";
+
+    }
+
+  }
+
+  catch (error) {
+
+    console.error(
+      "Unable to detect current tab:",
+      error
+    );
+
 
     currentPageElement.textContent =
       "Unable to detect current page.";
+
   }
 
 
-  document
-    .getElementById("summarize")
-    .addEventListener("click", () => {
+  // -----------------------------------------
+  // Summarize Page
+  // -----------------------------------------
 
-      responseElement.textContent =
-        "Page summarization will be connected to the AI engine next.";
-    });
+  summarizeButton.addEventListener(
+    "click",
+    () => {
 
+      responseElement.innerHTML = `
 
-  document
-    .getElementById("troubleshoot")
-    .addEventListener("click", () => {
+        <strong>
+          📄 Page Summary
+        </strong>
 
-      responseElement.textContent =
-        "AI troubleshooting will be connected next.";
-    });
+        <br><br>
 
+        Page summarization will be connected
+        to the AI engine next.
 
-  document
-    .getElementById("generateWorkNote")
-    .addEventListener("click", () => {
+      `;
 
-      responseElement.textContent =
-        "Work note generation will be connected next.";
-    });
+    }
+  );
 
 
-  document
-    .getElementById("analyzeQA")
-    .addEventListener("click", () => {
+  // -----------------------------------------
+  // Troubleshoot Issue
+  // -----------------------------------------
 
-      responseElement.textContent =
-        "Webex QA analysis will be connected next.";
-    });
+  troubleshootButton.addEventListener(
+    "click",
+    () => {
+
+      responseElement.innerHTML = `
+
+        <strong>
+          🔧 Troubleshooting Assistant
+        </strong>
+
+        <br><br>
+
+        AI troubleshooting will analyze the
+        current ServiceNow or Webex page
+        and suggest possible solutions.
+
+      `;
+
+    }
+  );
 
 
-  document
-    .getElementById("askAI")
-    .addEventListener("click", () => {
+  // -----------------------------------------
+  // Generate Work Note
+  // -----------------------------------------
+
+  generateWorkNoteButton.addEventListener(
+    "click",
+    () => {
+
+      responseElement.innerHTML = `
+
+        <strong>
+          📝 Work Note Generator
+        </strong>
+
+        <br><br>
+
+        AI will generate a professional
+        ServiceNow work note from the current
+        incident information.
+
+      `;
+
+    }
+  );
+
+
+  // -----------------------------------------
+  // Analyze QA
+  // -----------------------------------------
+
+  analyzeQAButton.addEventListener(
+    "click",
+    () => {
+
+      responseElement.innerHTML = `
+
+        <strong>
+          📊 Webex QA Analysis
+        </strong>
+
+        <br><br>
+
+        AI will analyze the Webex conversation
+        and calculate the configurable QA score.
+
+      `;
+
+    }
+  );
+
+
+  // -----------------------------------------
+  // Ask AI
+  // -----------------------------------------
+
+  askAIButton.addEventListener(
+    "click",
+    () => {
+
 
       const question =
-        document
-          .getElementById("userQuestion")
-          .value
-          .trim();
+        userQuestion.value.trim();
 
 
-      if (!question) {
+      if (
+        !question
+      ) {
 
-        responseElement.textContent =
-          "Please enter a question first.";
+        responseElement.innerHTML = `
+
+          <strong>
+            ⚠️ Please enter a question first.
+          </strong>
+
+        `;
 
         return;
+
       }
 
 
-      responseElement.textContent =
-        `Your question was received:
+      responseElement.innerHTML = `
 
-${question}
+        <strong>
+          ✨ Your Question
+        </strong>
 
-AI integration will be connected next.`;
-    });
+        <br><br>
+
+        ${question}
+
+        <br><br>
+
+        AI integration will be connected
+        in the next phase.
+
+      `;
+
+    }
+
+  );
+
 
 });
