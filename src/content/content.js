@@ -1,6 +1,6 @@
 // =========================================
 // AI SERVICE DESK COPILOT
-// CONTENT SCRIPT
+// SERVICE NOW CONTENT SCRIPT
 // =========================================
 
 
@@ -39,7 +39,7 @@ function getCurrentPageData() {
 
 
 // -----------------------------------------
-// Extract Visible Page Text
+// Get Visible Page Text
 // -----------------------------------------
 
 function getPageText() {
@@ -50,27 +50,436 @@ function getPageText() {
 
 
 // -----------------------------------------
+// Clean Field Name
+// -----------------------------------------
+
+function cleanFieldName(
+  fieldName
+) {
+
+  if (
+    !fieldName
+  ) {
+
+    return "";
+
+  }
+
+
+  return fieldName
+
+    .replace(
+      /\s+/g,
+      " "
+    )
+
+    .replace(
+      /[:*]+$/,
+      ""
+    )
+
+    .trim();
+
+}
+
+
+// -----------------------------------------
+// Get Field Value
+// -----------------------------------------
+
+function getFieldValue(
+  element
+) {
+
+
+  if (
+    !element
+  ) {
+
+    return "";
+
+  }
+
+
+  // Input / Textarea / Select
+
+  if (
+    element.tagName ===
+    "INPUT" ||
+
+    element.tagName ===
+    "TEXTAREA"
+  ) {
+
+    return element.value || "";
+
+  }
+
+
+  if (
+    element.tagName ===
+    "SELECT"
+  ) {
+
+    const selectedOption =
+      element.options[
+        element.selectedIndex
+      ];
+
+
+    return selectedOption
+      ? selectedOption.text
+      : "";
+
+  }
+
+
+  return element.innerText || "";
+
+}
+
+
+// -----------------------------------------
+// Find Label For Element
+// -----------------------------------------
+
+function findFieldLabel(
+  element
+) {
+
+
+  // Method 1: for attribute
+
+  if (
+    element.id
+  ) {
+
+
+    const label =
+      document.querySelector(
+
+        `label[for="${CSS.escape(
+          element.id
+        )}"]`
+
+      );
+
+
+    if (
+      label
+    ) {
+
+      return cleanFieldName(
+        label.innerText
+      );
+
+    }
+
+  }
+
+
+  // Method 2: Parent label
+
+  const parentLabel =
+    element.closest(
+      "label"
+    );
+
+
+  if (
+    parentLabel
+  ) {
+
+    return cleanFieldName(
+      parentLabel.innerText
+    );
+
+  }
+
+
+  // Method 3: Previous sibling
+
+  const parent =
+    element.parentElement;
+
+
+  if (
+    parent
+  ) {
+
+
+    const possibleLabel =
+      parent.querySelector(
+        "label"
+      );
+
+
+    if (
+      possibleLabel
+    ) {
+
+      return cleanFieldName(
+        possibleLabel.innerText
+      );
+
+    }
+
+  }
+
+
+  // Method 4: aria-label
+
+  if (
+    element.getAttribute(
+      "aria-label"
+    )
+  ) {
+
+    return cleanFieldName(
+
+      element.getAttribute(
+        "aria-label"
+      )
+
+    );
+
+  }
+
+
+  // Method 5: Name attribute
+
+  if (
+    element.name
+  ) {
+
+    return cleanFieldName(
+      element.name
+    );
+
+  }
+
+
+  return "";
+
+}
+
+
+// -----------------------------------------
+// Extract ServiceNow Fields
+// -----------------------------------------
+
+function extractServiceNowFields() {
+
+
+  const fields =
+    [];
+
+
+  const processedElements =
+    new Set();
+
+
+  // ---------------------------------------
+  // Find Inputs
+  // ---------------------------------------
+
+  const inputElements =
+    document.querySelectorAll(
+
+      `
+      input,
+      textarea,
+      select
+      `
+
+    );
+
+
+  inputElements.forEach(
+
+    (
+      element
+    ) => {
+
+
+      // Ignore hidden fields
+
+      if (
+        element.type ===
+        "hidden"
+      ) {
+
+        return;
+
+      }
+
+
+      // Ignore invisible fields
+
+      const rect =
+        element.getBoundingClientRect();
+
+
+      if (
+        rect.width ===
+        0 ||
+
+        rect.height ===
+        0
+      ) {
+
+        return;
+
+      }
+
+
+      const fieldName =
+        findFieldLabel(
+          element
+        );
+
+
+      const fieldValue =
+        getFieldValue(
+          element
+        );
+
+
+      if (
+        !fieldName
+      ) {
+
+        return;
+
+      }
+
+
+      if (
+        processedElements.has(
+          element
+        )
+      ) {
+
+        return;
+
+      }
+
+
+      processedElements.add(
+        element
+      );
+
+
+      fields.push({
+
+        name:
+          fieldName,
+
+        value:
+          fieldValue,
+
+        elementId:
+          element.id || "",
+
+        elementName:
+          element.name || "",
+
+        type:
+          element.type ||
+          element.tagName.toLowerCase()
+
+      });
+
+
+    }
+
+  );
+
+
+  // ---------------------------------------
+  // Remove Duplicates
+  // ---------------------------------------
+
+  const uniqueFields =
+    [];
+
+
+  const seenNames =
+    new Set();
+
+
+  fields.forEach(
+
+    (
+      field
+    ) => {
+
+
+      const normalizedName =
+        field.name
+          .toLowerCase()
+          .trim();
+
+
+      if (
+        seenNames.has(
+          normalizedName
+        )
+      ) {
+
+        return;
+
+      }
+
+
+      seenNames.add(
+        normalizedName
+      );
+
+
+      uniqueFields.push(
+        field
+      );
+
+
+    }
+
+  );
+
+
+  return uniqueFields;
+
+}
+
+
+// -----------------------------------------
 // Detect ServiceNow Incident
 // -----------------------------------------
 
 function detectServiceNowIncident() {
+
 
   const url =
     window.location.href;
 
 
   const isServiceNow =
-    url.includes(".service-now.com");
+    url.includes(
+      ".service-now.com"
+    );
 
 
   const isIncidentPage =
-    url.includes("/incident.do");
+    url.includes(
+      "/incident.do"
+    );
 
 
   if (
     isServiceNow &&
     isIncidentPage
   ) {
+
 
     return {
 
@@ -80,10 +489,14 @@ function detectServiceNowIncident() {
       page:
         getCurrentPageData(),
 
+      fields:
+        extractServiceNowFields(),
+
       text:
         getPageText()
 
     };
+
 
   }
 
@@ -94,7 +507,7 @@ function detectServiceNowIncident() {
 
 
 // -----------------------------------------
-// Listen for Messages
+// Message Listener
 // -----------------------------------------
 
 chrome.runtime.onMessage.addListener(
@@ -115,14 +528,12 @@ chrome.runtime.onMessage.addListener(
     // -------------------------------------
     // PING
     // -------------------------------------
-    // Used by the background service worker
-    // to check if this content script is active.
-    // -------------------------------------
 
     if (
       message.type ===
       "PING"
     ) {
+
 
       sendResponse({
 
@@ -207,7 +618,7 @@ chrome.runtime.onMessage.addListener(
 
 
     // -------------------------------------
-    // GET SERVICE NOW INCIDENT DATA
+    // GET INCIDENT DATA
     // -------------------------------------
 
     if (

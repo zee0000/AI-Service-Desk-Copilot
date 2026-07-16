@@ -21,6 +21,7 @@
 
 </head>
 
+
 <body>
 
 
@@ -28,12 +29,15 @@
        MAIN APPLICATION
   ====================================== -->
 
-  <div id="app">
+  <div
+    id="app"
+    class="app"
+  >
 
 
-    <!-- =====================================
+    <!-- ===================================
          DASHBOARD VIEW
-    ====================================== -->
+    ==================================== -->
 
     <section
       id="dashboardView"
@@ -41,14 +45,14 @@
     >
 
 
-      <!-- Dashboard Header -->
+      <!-- Header -->
 
       <header
         class="app-header"
       >
 
         <div
-          class="header-left"
+          class="brand-section"
         >
 
           <div
@@ -67,72 +71,33 @@
             </h1>
 
             <p>
-              Service Desk & Contact Center
+              ServiceNow & Webex Assistant
             </p>
 
           </div>
-
-        </div>
-
-
-        <div
-          class="ai-status"
-        >
-
-          <span
-            class="status-dot"
-          ></span>
-
-          AI Ready
 
         </div>
 
       </header>
 
 
-      <!-- Dashboard Content -->
+      <!-- Current Page Card -->
 
-      <main
-        class="main-content"
+      <section
+        class="current-page-card"
       >
 
-
-        <!-- Welcome Card -->
-
-        <section
-          class="welcome-card"
+        <div
+          class="section-label"
         >
 
-          <div
-            class="welcome-icon"
-          >
+          CURRENT PAGE
 
-            ✨
-
-          </div>
+        </div>
 
 
-          <div>
-
-            <h2>
-              Welcome to AI Copilot
-            </h2>
-
-
-            <p>
-              Your intelligent assistant for
-              ServiceNow and Webex Contact Center.
-            </p>
-
-          </div>
-
-        </section>
-
-
-        <!-- Current Page -->
-
-        <section
-          class="page-card"
+        <div
+          class="current-page-content"
         >
 
           <div
@@ -145,579 +110,648 @@
 
 
           <div
-            class="page-info"
+            class="page-information"
           >
 
-            <span
-              class="section-label"
-            >
-
-              CURRENT PAGE
-
-            </span>
+            <h2>
+              Current Page
+            </h2>
 
 
-            <span
+            <p
               id="dashboardCurrentPage"
             >
 
-              Detecting...
+              Detecting current page...
 
-            </span>
+            </p>
 
           </div>
 
-        </section>
+        </div>
 
+      </section>
 
-        <!-- Main Features -->
 
-        <section>
+      <!-- Main Actions -->
 
-          <h2
-            class="section-title"
-          >
-
-            Available Tools
-
-          </h2>
-
-
-          <div
-            class="dashboard-tools"
-          >
-
-
-            <!-- AI Copilot -->
-
-            <button
-              id="openCopilot"
-              class="dashboard-tool-card"
-            >
-
-              <span
-                class="dashboard-tool-icon copilot-icon"
-              >
-
-                🤖
-
-              </span>
-
-
-              <span
-                class="dashboard-tool-text"
-              >
-
-                <strong>
-                  AI Copilot
-                </strong>
-
-
-                <small>
-                  Ask AI, summarize pages,
-                  troubleshoot and more
-                </small>
-
-              </span>
-
-
-              <span
-                class="arrow-icon"
-              >
-
-                →
-
-              </span>
-
-            </button>
-
-
-            <!-- ServiceNow -->
-
-            <button
-              id="openServiceNow"
-              class="dashboard-tool-card"
-            >
-
-              <span
-                class="dashboard-tool-icon servicenow-icon"
-              >
-
-                🎫
-
-              </span>
-
-
-              <span
-                class="dashboard-tool-text"
-              >
-
-                <strong>
-                  ServiceNow Tools
-                </strong>
-
-
-                <small>
-                  Incidents, KB articles,
-                  work notes and troubleshooting
-                </small>
-
-              </span>
-
-
-              <span
-                class="arrow-icon"
-              >
-
-                →
-
-              </span>
-
-            </button>
-
-
-            <!-- Webex QA -->
-
-            <button
-              id="openWebexQA"
-              class="dashboard-tool-card"
-            >
-
-              <span
-                class="dashboard-tool-icon webex-icon"
-              >
-
-                📊
-
-              </span>
-
-
-              <span
-                class="dashboard-tool-text"
-              >
-
-                <strong>
-                  Webex QA Copilot
-                </strong>
-
-
-                <small>
-                  Analyze calls, transcripts
-                  and quality scores
-                </small>
-
-              </span>
-
-
-              <span
-                class="arrow-icon"
-              >
-
-                →
-
-              </span>
-
-            </button>
-
-
-            <!-- Settings -->
-
-            <button
-              id="openSettings"
-              class="dashboard-tool-card"
-            >
-
-              <span
-                class="dashboard-tool-icon settings-icon"
-              >
-
-                ⚙️
-
-              </span>
-
-
-              <span
-                class="dashboard-tool-text"
-              >
-
-                <strong>
-                  Settings
-                </strong>
-
-
-                <small>
-                  Configure AI providers
-                  and preferences
-                </small>
-
-              </span>
-
-
-              <span
-                class="arrow-icon"
-              >
-
-                →
-
-              </span>
-
-            </button>
-
-
-          </div>
-
-        </section>
-
-
-      </main>
-
-
-      <footer
-        class="app-footer"
+      <section
+        class="main-actions"
       >
 
-        AI Service Desk & Contact Center Copilot
 
-      </footer>
+        <button
+          id="openCopilot"
+          class="primary-action-button"
+        >
+
+          <span
+            class="action-icon"
+          >
+
+            🤖
+
+          </span>
+
+
+          <span
+            class="action-content"
+          >
+
+            <strong>
+              Open AI Copilot
+            </strong>
+
+            <small>
+              Analyze and troubleshoot the current page
+            </small>
+
+          </span>
+
+
+          <span
+            class="action-arrow"
+          >
+
+            →
+
+          </span>
+
+        </button>
+
+
+        <button
+          id="openServiceNow"
+          class="secondary-action-button"
+        >
+
+          <span
+            class="action-icon"
+          >
+
+            🎫
+
+          </span>
+
+
+          <span
+            class="action-content"
+          >
+
+            <strong>
+              ServiceNow Tools
+            </strong>
+
+            <small>
+              Incident and ticket assistance
+            </small>
+
+          </span>
+
+
+          <span
+            class="action-arrow"
+          >
+
+            →
+
+          </span>
+
+        </button>
+
+
+        <button
+          id="openWebexQA"
+          class="secondary-action-button"
+        >
+
+          <span
+            class="action-icon"
+          >
+
+            📊
+
+          </span>
+
+
+          <span
+            class="action-content"
+          >
+
+            <strong>
+              Webex QA Copilot
+            </strong>
+
+            <small>
+              Analyze calls and agent performance
+            </small>
+
+          </span>
+
+
+          <span
+            class="action-arrow"
+          >
+
+            →
+
+          </span>
+
+        </button>
+
+
+        <button
+          id="openSettings"
+          class="secondary-action-button"
+        >
+
+          <span
+            class="action-icon"
+          >
+
+            ⚙️
+
+          </span>
+
+
+          <span
+            class="action-content"
+          >
+
+            <strong>
+              Settings
+            </strong>
+
+            <small>
+              Configure AI and extension preferences
+            </small>
+
+          </span>
+
+
+          <span
+            class="action-arrow"
+          >
+
+            →
+
+          </span>
+
+        </button>
+
+      </section>
+
+
+      <!-- Status -->
+
+      <section
+        class="status-card"
+      >
+
+        <div
+          class="status-indicator"
+        >
+
+          <span
+            class="status-dot"
+          ></span>
+
+          Extension Ready
+
+        </div>
+
+
+        <p>
+
+          AI Service Desk Copilot is ready to assist you.
+
+        </p>
+
+      </section>
 
 
     </section>
 
 
-    <!-- =====================================
+    <!-- ===================================
          AI COPILOT VIEW
-    ====================================== -->
+    ==================================== -->
 
     <section
       id="copilotView"
-      class="view"
+      class="view hidden-view"
     >
 
 
       <!-- Copilot Header -->
 
       <header
-        class="app-header"
+        class="copilot-header"
       >
 
-        <div
-          class="header-left"
+
+        <button
+          id="backButton"
+          class="back-button"
+          title="Back to Dashboard"
         >
 
+          ←
 
-          <button
-            id="backButton"
-            class="back-button"
-            title="Back to dashboard"
-          >
-
-            ←
-
-          </button>
+        </button>
 
 
-          <div>
+        <div>
 
-            <h1>
-              AI Copilot
-            </h1>
+          <h1>
+            AI Copilot
+          </h1>
 
-
-            <p>
-              Intelligent AI Assistant
-            </p>
-
-          </div>
-
-        </div>
-
-
-        <div
-          class="ai-status"
-        >
-
-          <span
-            class="status-dot"
-          ></span>
-
-          AI Ready
+          <p>
+            Intelligent page analysis
+          </p>
 
         </div>
 
       </header>
 
 
-      <!-- Copilot Content -->
+      <!-- Current Page -->
 
-      <main
-        class="main-content"
+      <section
+        class="copilot-page-card"
+      >
+
+        <div
+          class="section-label"
+        >
+
+          CURRENT PAGE
+
+        </div>
+
+
+        <p
+          id="currentPage"
+        >
+
+          Detecting current page...
+
+        </p>
+
+      </section>
+
+
+      <!-- =================================
+           AI TOOLS
+      ================================== -->
+
+      <section
+        class="ai-tools-section"
       >
 
 
-        <!-- Current Page -->
+        <h2>
+          AI Tools
+        </h2>
 
-        <section
-          class="page-card"
+
+        <div
+          class="ai-tools-grid"
         >
-
-          <div
-            class="page-icon"
-          >
-
-            🌐
-
-          </div>
-
-
-          <div
-            class="page-info"
-          >
-
-            <span
-              class="section-label"
-            >
-
-              CURRENT PAGE
-
-            </span>
-
-
-            <span
-              id="currentPage"
-            >
-
-              Detecting...
-
-            </span>
-
-          </div>
-
-        </section>
-
-
-        <!-- AI Tools -->
-
-        <section>
-
-          <h2
-            class="section-title"
-          >
-
-            AI Tools
-
-          </h2>
-
-
-          <div
-            class="tools-grid"
-          >
-
-
-            <button
-              id="summarize"
-              class="tool-button"
-            >
-
-              <span
-                class="tool-icon"
-              >
-
-                📄
-
-              </span>
-
-
-              <span
-                class="tool-text"
-              >
-
-                <strong>
-                  Summarize Page
-                </strong>
-
-
-                <small>
-                  Get a quick AI summary
-                  of the current page
-                </small>
-
-              </span>
-
-            </button>
-
-
-            <button
-              id="troubleshoot"
-              class="tool-button"
-            >
-
-              <span
-                class="tool-icon"
-              >
-
-                🔧
-
-              </span>
-
-
-              <span
-                class="tool-text"
-              >
-
-                <strong>
-                  Troubleshoot Issue
-                </strong>
-
-
-                <small>
-                  Find possible solutions
-                  and recommendations
-                </small>
-
-              </span>
-
-            </button>
-
-
-            <button
-              id="generateWorkNote"
-              class="tool-button"
-            >
-
-              <span
-                class="tool-icon"
-              >
-
-                📝
-
-              </span>
-
-
-              <span
-                class="tool-text"
-              >
-
-                <strong>
-                  Generate Work Note
-                </strong>
-
-
-                <small>
-                  Create a professional
-                  ServiceNow work note
-                </small>
-
-              </span>
-
-            </button>
-
-
-            <button
-              id="analyzeQA"
-              class="tool-button"
-            >
-
-              <span
-                class="tool-icon"
-              >
-
-                📊
-
-              </span>
-
-
-              <span
-                class="tool-text"
-              >
-
-                <strong>
-                  Analyze QA
-                </strong>
-
-
-                <small>
-                  Analyze contact center
-                  quality and performance
-                </small>
-
-              </span>
-
-            </button>
-
-
-          </div>
-
-        </section>
-
-
-        <!-- Ask AI -->
-
-        <section
-          class="ask-ai-section"
-        >
-
-          <h2
-            class="section-title"
-          >
-
-            Ask AI
-
-          </h2>
-
-
-          <textarea
-            id="userQuestion"
-            placeholder="Ask anything about the current page..."
-          ></textarea>
 
 
           <button
-            id="askAI"
-            class="ask-button"
+            id="summarize"
+            class="ai-tool-button"
           >
 
-            ✨ Ask AI
+            <span
+              class="tool-icon"
+            >
+
+              📝
+
+            </span>
+
+
+            <span
+              class="tool-title"
+            >
+
+              Summarize Page
+
+            </span>
+
+
+            <span
+              class="tool-description"
+            >
+
+              Get a clear summary of the current page
+
+            </span>
 
           </button>
 
-        </section>
+
+          <button
+            id="troubleshoot"
+            class="ai-tool-button"
+          >
+
+            <span
+              class="tool-icon"
+            >
+
+              🔧
+
+            </span>
 
 
-        <!-- AI Response -->
+            <span
+              class="tool-title"
+            >
 
-        <section
+              Troubleshoot Issue
+
+            </span>
+
+
+            <span
+              class="tool-description"
+            >
+
+              Analyze the issue and suggest solutions
+
+            </span>
+
+          </button>
+
+
+          <button
+            id="generateWorkNote"
+            class="ai-tool-button"
+          >
+
+            <span
+              class="tool-icon"
+            >
+
+              ✍️
+
+            </span>
+
+
+            <span
+              class="tool-title"
+            >
+
+              Generate Work Note
+
+            </span>
+
+
+            <span
+              class="tool-description"
+            >
+
+              Create a professional ServiceNow work note
+
+            </span>
+
+          </button>
+
+
+          <button
+            id="analyzeQA"
+            class="ai-tool-button"
+          >
+
+            <span
+              class="tool-icon"
+            >
+
+              📊
+
+            </span>
+
+
+            <span
+              class="tool-title"
+            >
+
+              Analyze QA
+
+            </span>
+
+
+            <span
+              class="tool-description"
+            >
+
+              Analyze quality and performance data
+
+            </span>
+
+          </button>
+
+
+        </div>
+
+      </section>
+
+
+      <!-- =================================
+           FIELD SELECTION
+      ================================== -->
+
+      <section
+        id="fieldSelectionSection"
+        class="field-selection-section"
+      >
+
+
+        <div
+          class="field-selection-header"
+        >
+
+
+          <div>
+
+            <h2>
+              Incident Fields
+            </h2>
+
+
+            <p>
+
+              Choose which fields should be displayed and analyzed by AI.
+
+            </p>
+
+          </div>
+
+
+          <button
+            id="toggleFieldSelection"
+            class="secondary-button"
+          >
+
+            ⚙️ Manage Fields
+
+          </button>
+
+
+        </div>
+
+
+        <!-- Field Selection Panel -->
+
+        <div
+          id="fieldSelectionPanel"
+          class="field-selection-panel hidden"
+        >
+
+
+          <div
+            class="field-selection-actions"
+          >
+
+
+            <button
+              id="selectAllFields"
+              class="small-action-button"
+            >
+
+              Select All
+
+            </button>
+
+
+            <button
+              id="deselectAllFields"
+              class="small-action-button"
+            >
+
+              Deselect All
+
+            </button>
+
+
+          </div>
+
+
+          <div
+            id="fieldCheckboxes"
+            class="field-checkboxes"
+          >
+
+            <p>
+
+              No fields detected yet.
+
+            </p>
+
+          </div>
+
+
+        </div>
+
+
+      </section>
+
+
+      <!-- =================================
+           AI RESPONSE
+      ================================== -->
+
+      <section
+        class="response-section"
+      >
+
+
+        <div
+          class="response-header"
+        >
+
+          <h2>
+            Analysis
+          </h2>
+
+        </div>
+
+
+        <div
           id="response"
           class="response"
         >
+
 
           <div
             class="response-placeholder"
           >
 
             <span>
-              🤖
+              ✨
             </span>
 
 
             <p>
-              AI responses will appear here.
+
+              Select an AI tool to analyze the current page.
+
             </p>
 
           </div>
 
-        </section>
+
+        </div>
 
 
-      </main>
+      </section>
 
 
-      <footer
-        class="app-footer"
+      <!-- =================================
+           ASK AI
+      ================================== -->
+
+      <section
+        class="ask-ai-section"
       >
 
-        AI Service Desk & Contact Center Copilot
 
-      </footer>
+        <h2>
+          Ask AI
+        </h2>
+
+
+        <div
+          class="ask-ai-container"
+        >
+
+
+          <textarea
+            id="userQuestion"
+            placeholder="Ask anything about the current page..."
+            rows="3"
+          ></textarea>
+
+
+          <button
+            id="askAI"
+            class="ask-ai-button"
+          >
+
+            Send
+
+          </button>
+
+
+        </div>
+
+
+      </section>
 
 
     </section>
@@ -725,6 +759,8 @@
 
   </div>
 
+
+  <!-- JavaScript -->
 
   <script
     src="sidepanel.js"

@@ -1064,3 +1064,347 @@ textarea:focus {
   margin-top: 22px;
 
 }
+/* =========================================
+   FIELD SELECTION
+========================================= */
+
+.field-selection-section {
+
+  margin-top:
+    24px;
+
+}
+
+
+.field-selection-header {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    space-between;
+
+  gap:
+    12px;
+
+  padding:
+    18px;
+
+  background:
+    white;
+
+  border:
+    1px solid
+    #e5e7eb;
+
+  border-radius:
+    18px;
+
+}
+
+
+.field-selection-header h2 {
+
+  margin:
+    0 0 6px;
+
+  font-size:
+    17px;
+
+}
+
+
+.field-selection-header p {
+
+  margin:
+    0;
+
+  font-size:
+    11px;
+
+  color:
+    #6b7280;
+
+}
+
+
+.secondary-button {
+
+  padding:
+    10px 14px;
+
+  border:
+    1px solid
+    #d1d5db;
+
+  border-radius:
+    12px;
+
+  background:
+    #f9fafb;
+
+  color:
+    #374151;
+
+  font-size:
+    11px;
+
+  font-weight:
+    600;
+
+  cursor:
+    pointer;
+
+}
+
+
+.secondary-button:hover {
+
+  background:
+    #eef2ff;
+
+  border-color:
+    #818cf8;
+
+}
+
+
+.field-selection-panel {
+
+  margin-top:
+    10px;
+
+  padding:
+    16px;
+
+  background:
+    white;
+
+  border:
+    1px solid
+    #e5e7eb;
+
+  border-radius:
+    16px;
+
+}
+
+
+.field-selection-panel.hidden {
+
+  display:
+    none;
+
+}
+
+
+.field-selection-actions {
+
+  display:
+    flex;
+
+  gap:
+    8px;
+
+  margin-bottom:
+    12px;
+
+}
+
+
+.small-action-button {
+
+  padding:
+    8px 10px;
+
+  border:
+    none;
+
+  border-radius:
+    9px;
+
+  background:
+    #eef2ff;
+
+  color:
+    #3730a3;
+
+  font-size:
+    10px;
+
+  font-weight:
+    600;
+
+  cursor:
+    pointer;
+
+}
+
+
+.small-action-button:hover {
+
+  background:
+    #e0e7ff;
+
+}
+
+
+.field-checkboxes {
+
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  gap:
+    8px;
+
+  max-height:
+    300px;
+
+  overflow-y:
+    auto;
+
+}
+
+
+.field-checkbox {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    10px;
+
+  padding:
+    10px;
+
+  border-radius:
+    10px;
+
+  background:
+    #f9fafb;
+
+  cursor:
+    pointer;
+
+}
+
+
+.field-checkbox:hover {
+
+  background:
+    #f3f4f6;
+
+}
+
+
+.field-checkbox input {
+
+  width:
+    17px;
+
+  height:
+    17px;
+
+  cursor:
+    pointer;
+
+}
+
+
+.field-checkbox span {
+
+  font-size:
+    12px;
+
+  color:
+    #374151;
+
+}
+
+
+/* =========================================
+   INCIDENT FIELDS
+========================================= */
+
+.incident-fields {
+
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  gap:
+    12px;
+
+}
+
+
+.incident-field {
+
+  padding:
+    14px;
+
+  border:
+    1px solid
+    #e5e7eb;
+
+  border-radius:
+    14px;
+
+  background:
+    #ffffff;
+
+}
+
+
+.incident-field-name {
+
+  margin-bottom:
+    6px;
+
+  font-size:
+    10px;
+
+  font-weight:
+    700;
+
+  letter-spacing:
+    0.5px;
+
+  text-transform:
+    uppercase;
+
+  color:
+    #6b7280;
+
+}
+
+
+.incident-field-value {
+
+  font-size:
+    13px;
+
+  line-height:
+    1.5;
+
+  color:
+    #111827;
+
+  white-space:
+    pre-wrap;
+
+  word-break:
+    break-word;
+
+}
