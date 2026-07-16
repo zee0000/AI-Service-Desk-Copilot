@@ -1,21 +1,3 @@
-let currentTab = null;
-
-let currentIncident = null;
-
-let allFields = [];
-
-let availableFields = [];
-
-let selectedFields = [];
-
-let selectedAvailableField = null;
-
-let selectedDisplayField = null;
-
-// =========================================
-// DOM ELEMENTS
-// =========================================
-
 const dashboardView =
 document.getElementById("dashboardView");
 
@@ -37,14 +19,26 @@ document.getElementById("openSettings");
 const backButton =
 document.getElementById("backButton");
 
-const dashboardCurrentPage =
-document.getElementById("dashboardCurrentPage");
-
 const currentPage =
 document.getElementById("currentPage");
 
+const dashboardCurrentPage =
+document.getElementById("dashboardCurrentPage");
+
 const response =
 document.getElementById("response");
+
+const summarize =
+document.getElementById("summarize");
+
+const troubleshoot =
+document.getElementById("troubleshoot");
+
+const generateWorkNote =
+document.getElementById("generateWorkNote");
+
+const analyzeQA =
+document.getElementById("analyzeQA");
 
 const toggleFieldSelection =
 document.getElementById("toggleFieldSelection");
@@ -76,23 +70,32 @@ document.getElementById("saveFieldPreferences");
 const fieldSaveStatus =
 document.getElementById("fieldSaveStatus");
 
-const summarize =
-document.getElementById("summarize");
-
-const troubleshoot =
-document.getElementById("troubleshoot");
-
-const generateWorkNote =
-document.getElementById("generateWorkNote");
-
-const analyzeQA =
-document.getElementById("analyzeQA");
-
 const askAI =
 document.getElementById("askAI");
 
 const userQuestion =
 document.getElementById("userQuestion");
+
+let currentTab =
+null;
+
+let currentIncident =
+null;
+
+let allFields =
+[];
+
+let availableFields =
+[];
+
+let selectedFields =
+[];
+
+let selectedAvailableField =
+null;
+
+let selectedDisplayField =
+null;
 
 // =========================================
 // INITIALIZE
@@ -102,26 +105,137 @@ document.addEventListener(
 "DOMContentLoaded",
 async () => {
 
-await initializeSidePanel();
+setupNavigation();
+
+setupFieldManager();
+
+setupAITools();
+
+await loadCurrentTab();
 
 }
 );
 
 // =========================================
-// INITIALIZE SIDE PANEL
+// NAVIGATION
 // =========================================
 
-async function initializeSidePanel() {
+function setupNavigation() {
 
-await loadCurrentTab();
+if (openCopilot) {
 
-updateCurrentPageDisplay();
+openCopilot.addEventListener(
+  "click",
+  async () => {
 
-setupNavigation();
+    dashboardView.classList.remove(
+      "active-view"
+    );
 
-setupAIButtons();
+    dashboardView.classList.add(
+      "hidden-view"
+    );
 
-setupFieldManager();
+    copilotView.classList.remove(
+      "hidden-view"
+    );
+
+    copilotView.classList.add(
+      "active-view"
+    );
+
+    await loadCurrentTab();
+
+  }
+);
+
+}
+
+if (backButton) {
+
+backButton.addEventListener(
+  "click",
+  () => {
+
+    copilotView.classList.remove(
+      "active-view"
+    );
+
+    copilotView.classList.add(
+      "hidden-view"
+    );
+
+    dashboardView.classList.remove(
+      "hidden-view"
+    );
+
+    dashboardView.classList.add(
+      "active-view"
+    );
+
+  }
+);
+
+}
+
+if (openServiceNow) {
+
+openServiceNow.addEventListener(
+  "click",
+  async () => {
+
+    dashboardView.classList.remove(
+      "active-view"
+    );
+
+    dashboardView.classList.add(
+      "hidden-view"
+    );
+
+    copilotView.classList.remove(
+      "hidden-view"
+    );
+
+    copilotView.classList.add(
+      "active-view"
+    );
+
+    await loadCurrentTab();
+
+  }
+);
+
+}
+
+if (openWebexQA) {
+
+openWebexQA.addEventListener(
+  "click",
+  () => {
+
+    showResponse(
+      "Webex QA Copilot is coming soon."
+    );
+
+  }
+);
+
+}
+
+if (openSettings) {
+
+openSettings.addEventListener(
+  "click",
+  () => {
+
+    showResponse(
+      "Settings are coming soon."
+    );
+
+  }
+);
+
+}
 
 }
 
@@ -131,287 +245,68 @@ setupFieldManager();
 
 async function loadCurrentTab() {
 
+try {
+
 const tabs =
-await chrome.tabs.query({
+  await chrome.tabs.query(
+    {
+      active: true,
+      currentWindow: true
+    }
+  );
 
-  active: true,
-
-  currentWindow: true
-
-});
-
-if (
-tabs &&
-tabs.length > 0
-) {
 
 currentTab =
   tabs[0];
 
-}
-
-}
-
-// =========================================
-// UPDATE CURRENT PAGE
-// =========================================
-
-function updateCurrentPageDisplay() {
 
 if (
-!currentTab
+  !currentTab ||
+  !currentTab.id
 ) {
 
-dashboardCurrentPage.textContent =
-  "Unable to detect current page.";
-
-currentPage.textContent =
-  "Unable to detect current page.";
-
-return;
-
-}
-
-const url =
-currentTab.url ||
-"Unknown page";
-
-dashboardCurrentPage.textContent =
-url;
-
-currentPage.textContent =
-url;
-
-}
-
-// =========================================
-// NAVIGATION
-// =========================================
-
-function setupNavigation() {
-
-openCopilot.addEventListener(
-"click",
-async () => {
-
-  showCopilotView();
-
-  await analyzeCurrentPage();
-
-}
-
-);
-
-backButton.addEventListener(
-"click",
-() => {
-
-  showDashboardView();
-
-}
-
-);
-
-openServiceNow.addEventListener(
-"click",
-() => {
-
-  showCopilotView();
-
   showResponse(
-    "🎫 ServiceNow tools are ready."
+    "Unable to detect the current browser tab."
   );
 
-}
-
-);
-
-openWebexQA.addEventListener(
-"click",
-() => {
-
-  showCopilotView();
-
-  showResponse(
-    "📊 Webex QA Copilot is ready."
-  );
+  return;
 
 }
 
-);
 
-openSettings.addEventListener(
-"click",
-() => {
+const pageUrl =
+  currentTab.url ||
+  "Unknown page";
 
-  showCopilotView();
 
-  showResponse(
-    "⚙️ Settings will be available soon."
-  );
+if (currentPage) {
 
-}
-
-);
+  currentPage.textContent =
+    pageUrl;
 
 }
 
-// =========================================
-// SHOW DASHBOARD
-// =========================================
 
-function showDashboardView() {
+if (dashboardCurrentPage) {
 
-dashboardView.classList.remove(
-"hidden-view"
-);
-
-dashboardView.classList.add(
-"active-view"
-);
-
-copilotView.classList.remove(
-"active-view"
-);
-
-copilotView.classList.add(
-"hidden-view"
-);
+  dashboardCurrentPage.textContent =
+    pageUrl;
 
 }
 
-// =========================================
-// SHOW COPILOT
-// =========================================
 
-function showCopilotView() {
+await analyzeCurrentPage();
 
-dashboardView.classList.remove(
-"active-view"
-);
+} catch (
+error
+) {
 
-dashboardView.classList.add(
-"hidden-view"
-);
-
-copilotView.classList.remove(
-"hidden-view"
-);
-
-copilotView.classList.add(
-"active-view"
+console.error(
+  "Load current tab error:",
+  error
 );
 
 }
-
-// =========================================
-// AI BUTTONS
-// =========================================
-
-function setupAIButtons() {
-
-summarize.addEventListener(
-"click",
-async () => {
-
-  await executeAITool(
-    "SUMMARY"
-  );
-
-}
-
-);
-
-troubleshoot.addEventListener(
-"click",
-async () => {
-
-  await executeAITool(
-    "TROUBLESHOOT"
-  );
-
-}
-
-);
-
-generateWorkNote.addEventListener(
-"click",
-async () => {
-
-  await executeAITool(
-    "WORK_NOTE"
-  );
-
-}
-
-);
-
-analyzeQA.addEventListener(
-"click",
-async () => {
-
-  await executeAITool(
-    "QA_ANALYSIS"
-  );
-
-}
-
-);
-
-askAI.addEventListener(
-"click",
-async () => {
-
-  const question =
-    userQuestion.value.trim();
-
-
-  if (
-    !question
-  ) {
-
-    showResponse(
-      "Please enter a question first."
-    );
-
-    return;
-
-  }
-
-
-  showResponse(
-
-    '<div class="incident-analysis">' +
-
-    '<div class="incident-analysis-header">' +
-
-    '<div class="incident-analysis-title">' +
-
-    '🤖 AI Question' +
-
-    '</div>' +
-
-    '</div>' +
-
-    '<div class="incident-long-field">' +
-
-    '<div class="incident-long-field-value">' +
-
-    escapeHtml(
-      question
-    ) +
-
-    '</div>' +
-
-    '</div>' +
-
-    '</div>'
-
-  );
-
-}
-
-);
 
 }
 
@@ -421,47 +316,39 @@ async () => {
 
 async function analyzeCurrentPage() {
 
-showLoading(
-"Analyzing current ServiceNow page..."
-);
-
 if (
 !currentTab ||
 !currentTab.id
 ) {
 
-showResponse(
-  "Unable to identify the current browser tab."
-);
-
 return;
 
 }
+
+showLoading(
+"Analyzing current page..."
+);
 
 try {
 
 await ensureContentScript();
 
 
-const pageResponse =
+const result =
   await chrome.tabs.sendMessage(
-
     currentTab.id,
-
     {
       type: "ANALYZE_PAGE"
     }
-
   );
 
 
 if (
-  !pageResponse ||
-  !pageResponse.success
+  !result
 ) {
 
   showResponse(
-    "The current page could not be analyzed."
+    "No response received from the current page."
   );
 
   return;
@@ -470,17 +357,17 @@ if (
 
 
 if (
-  pageResponse.incident
+  result.type ===
+  "SERVICENOW_INCIDENT"
 ) {
 
-
   currentIncident =
-    pageResponse.incident;
+    result;
 
 
   allFields =
     normalizeFields(
-      currentIncident.fields
+      result.fields
     );
 
 
@@ -529,30 +416,31 @@ async function ensureContentScript() {
 try {
 
 await chrome.tabs.sendMessage(
-
   currentTab.id,
-
   {
     type: "PING"
   }
-
 );
 
 } catch (
 error
 ) {
 
-await chrome.scripting.executeScript({
+await chrome.scripting.executeScript(
+  {
+    target:
+      {
+        tabId:
+          currentTab.id
+      },
 
-  target: {
-    tabId: currentTab.id
-  },
+    files:
+      [
+        "src/content/content.js"
+      ]
 
-  files: [
-    "src/content/content.js"
-  ]
-
-});
+  }
+);
 
 }
 
@@ -585,77 +473,100 @@ return fields
 )
 
 .map(
-  field => ({
+  field =>
+    (
+      {
 
-    name:
-      String(
-        field.name
-      ),
+        name:
+          String(
+            field.name
+          ),
 
-    value:
-      field.value === null ||
-      field.value === undefined
+        value:
+          field.value === null ||
+          field.value === undefined
 
-        ? ""
+            ? ""
 
-        :
+            :
 
-        String(
-          field.value
-        )
+            String(
+              field.value
+            )
 
-  })
+      }
+    )
 );
 
 }
 
 // =========================================
-// FIELD MANAGER
+// FIELD MANAGER SETUP
 // =========================================
 
 function setupFieldManager() {
 
-toggleFieldSelection.addEventListener(
-"click",
-() => {
+if (
+toggleFieldSelection
+) {
 
-  fieldSelectionPanel.classList.toggle(
-    "hidden"
-  );
+toggleFieldSelection.addEventListener(
+  "click",
+  () => {
+
+    fieldSelectionPanel.classList.toggle(
+      "hidden"
+    );
+
+  }
+);
 
 }
 
-);
+if (
+moveFieldRight
+) {
 
 moveFieldRight.addEventListener(
-"click",
-() => {
+  "click",
+  () => {
 
-  selectField();
+    selectField();
+
+  }
+);
 
 }
 
-);
+if (
+moveFieldLeft
+) {
 
 moveFieldLeft.addEventListener(
-"click",
-() => {
+  "click",
+  () => {
 
-  unselectField();
+    unselectField();
+
+  }
+);
 
 }
 
-);
+if (
+saveFieldPreferences
+) {
 
 saveFieldPreferences.addEventListener(
-"click",
-async () => {
+  "click",
+  async () => {
 
-  await saveFieldLayout();
+    await saveFieldLayout();
+
+  }
+);
 
 }
-
-);
 
 }
 
@@ -718,7 +629,8 @@ return;
 }
 
 // FIRST TIME ONLY
-// All fields start on the left side.
+// ALL FIELDS ARE AVAILABLE
+// NOTHING IS SELECTED
 
 selectedFields =
 [];
@@ -727,6 +639,12 @@ availableFields =
 [
 ...allFields
 ];
+
+selectedAvailableField =
+null;
+
+selectedDisplayField =
+null;
 
 }
 
@@ -740,11 +658,23 @@ renderAvailableFields();
 
 renderSelectedFields();
 
+if (
+availableFieldCount
+) {
+
 availableFieldCount.textContent =
-availableFields.length;
+  availableFields.length;
+
+}
+
+if (
+selectedFieldCount
+) {
 
 selectedFieldCount.textContent =
-selectedFields.length;
+  selectedFields.length;
+
+}
 
 }
 
@@ -754,46 +684,40 @@ selectedFields.length;
 
 function renderAvailableFields() {
 
-availableFieldsContainer.innerHTML =
-"";
+  availableFieldsContainer.innerHTML = "";
 
-if (
-availableFields.length === 0
-) {
+  if (
+    availableFields.length === 0
+  ) {
 
-availableFieldsContainer.innerHTML =
+    availableFieldsContainer.innerHTML =
+      '<div class="empty-field-message">' +
+      "All fields are currently selected." +
+      "</div>";
 
-  '<div class="empty-field-message">' +
+    return;
 
-  'All fields are currently selected.' +
+  }
 
-  '</div>';
-
-return;
-
-}
-
-availableFields.forEach(
-(
-field,
-index
-) => {
-
-  const item =
-    createFieldItem(
+  availableFields.forEach(
+    (
       field,
-      index,
-      false
-    );
+      index
+    ) => {
 
+      const item =
+        createFieldItem(
+          field,
+          index,
+          false
+        );
 
-  availableFieldsContainer.appendChild(
-    item
+      availableFieldsContainer.appendChild(
+        item
+      );
+
+    }
   );
-
-}
-
-);
 
 }
 
@@ -803,46 +727,40 @@ index
 
 function renderSelectedFields() {
 
-selectedFieldsContainer.innerHTML =
-"";
+  selectedFieldsContainer.innerHTML = "";
 
-if (
-selectedFields.length === 0
-) {
+  if (
+    selectedFields.length === 0
+  ) {
 
-selectedFieldsContainer.innerHTML =
+    selectedFieldsContainer.innerHTML =
+      '<div class="empty-field-message">' +
+      "No fields selected." +
+      "</div>";
 
-  '<div class="empty-field-message">' +
+    return;
 
-  'No fields selected.' +
+  }
 
-  '</div>';
-
-return;
-
-}
-
-selectedFields.forEach(
-(
-field,
-index
-) => {
-
-  const item =
-    createFieldItem(
+  selectedFields.forEach(
+    (
       field,
-      index,
-      true
-    );
+      index
+    ) => {
 
+      const item =
+        createFieldItem(
+          field,
+          index,
+          true
+        );
 
-  selectedFieldsContainer.appendChild(
-    item
+      selectedFieldsContainer.appendChild(
+        item
+      );
+
+    }
   );
-
-}
-
-);
 
 }
 
@@ -864,10 +782,21 @@ document.createElement(
 item.className =
 "field-item";
 
+const isActive =
+isSelected
+
+  ?
+
+  selectedDisplayField ===
+  field.name
+
+  :
+
+  selectedAvailableField ===
+  field.name;
+
 if (
-isSelected &&
-selectedDisplayField ===
-field.name
+isActive
 ) {
 
 item.classList.add(
@@ -887,9 +816,13 @@ number.className =
 number.textContent =
 isSelected
 
-  ? index + 1
+  ?
 
-  : "•";
+  index + 1
+
+  :
+
+  "✓";
 
 const name =
 document.createElement(
@@ -921,10 +854,18 @@ item.addEventListener(
     selectedDisplayField =
       field.name;
 
+
+    selectedAvailableField =
+      null;
+
   } else {
 
     selectedAvailableField =
       field.name;
+
+
+    selectedDisplayField =
+      null;
 
   }
 
@@ -940,7 +881,7 @@ return item;
 }
 
 // =========================================
-// MOVE FIELD TO SELECTED
+// SELECT FIELD
 // =========================================
 
 function selectField() {
@@ -996,7 +937,7 @@ renderIncidentAnalysis();
 }
 
 // =========================================
-// MOVE FIELD TO AVAILABLE
+// UNSELECT FIELD
 // =========================================
 
 function unselectField() {
@@ -1039,6 +980,9 @@ availableFields.push(
 field
 );
 
+selectedAvailableField =
+field.name;
+
 selectedDisplayField =
 null;
 
@@ -1060,12 +1004,12 @@ field =>
 field.name
 );
 
-await chrome.storage.local.set({
-
+await chrome.storage.local.set(
+{
 serviceNowFieldLayout:
-  fieldNames
-
-});
+fieldNames
+}
+);
 
 showFieldStatus(
 "✓ Preferences saved successfully."
@@ -1076,12 +1020,20 @@ renderIncidentAnalysis();
 }
 
 // =========================================
-// SHOW SAVE STATUS
+// SHOW FIELD STATUS
 // =========================================
 
 function showFieldStatus(
 message
 ) {
+
+if (
+!fieldSaveStatus
+) {
+
+return;
+
+}
 
 fieldSaveStatus.textContent =
 message;
@@ -1114,48 +1066,41 @@ return;
 }
 
 if (
-selectedFields.length === 0
+selectedFields.length ===
+0
 ) {
 
 response.innerHTML =
-
   '<div class="response-placeholder">' +
-
-  '<span>👁️</span>' +
-
-  '<p>' +
-
-  'No fields selected for display. ' +
-
-  'Use Manage Fields to select fields.' +
-
-  '</p>' +
-
-  '</div>';
+  "<span>👁️</span>" +
+  "<p>" +
+  "No fields selected for display. " +
+  "Use Configure to select fields." +
+  "</p>" +
+  "</div>";
 
 return;
 
 }
 
 let html =
-
 '<div class="incident-analysis">' +
 
 '<div class="incident-analysis-header">' +
 
 '<div class="incident-analysis-title">' +
 
-'🎫 Incident Analysis' +
+"🎫 Incident Analysis" +
 
-'</div>' +
+"</div>" +
 
 '<div class="incident-analysis-subtitle">' +
 
-'Selected ServiceNow incident information' +
+"Selected ServiceNow incident information" +
 
-'</div>' +
+"</div>" +
 
-'</div>';
+"</div>";
 
 selectedFields.forEach(
 field => {
@@ -1164,9 +1109,13 @@ field => {
     field.value &&
     field.value.trim()
 
-      ? field.value
+      ?
 
-      : "No value";
+      field.value
+
+      :
+
+      "No value";
 
 
   const isLong =
@@ -1180,12 +1129,9 @@ field => {
     isLong
   ) {
 
-
     html +=
 
       '<div class="incident-long-field">' +
-
-      '<div class="incident-field-row">' +
 
       '<div class="incident-field-label">' +
 
@@ -1193,9 +1139,7 @@ field => {
         field.name
       ) +
 
-      '</div>' +
-
-      '</div>' +
+      "</div>" +
 
       '<div class="incident-long-field-value">' +
 
@@ -1203,13 +1147,11 @@ field => {
         value
       ) +
 
-      '</div>' +
+      "</div>" +
 
-      '</div>';
-
+      "</div>";
 
   } else {
-
 
     html +=
 
@@ -1221,7 +1163,7 @@ field => {
         field.name
       ) +
 
-      '</div>' +
+      "</div>" +
 
       '<div class="incident-field-value">' +
 
@@ -1229,9 +1171,9 @@ field => {
         value
       ) +
 
-      '</div>' +
+      "</div>" +
 
-      '</div>';
+      "</div>";
 
   }
 
@@ -1240,7 +1182,7 @@ field => {
 );
 
 html +=
-'</div>';
+"</div>";
 
 response.innerHTML =
 html;
@@ -1256,23 +1198,24 @@ fieldName,
 value
 ) {
 
-const longFieldNames = [
+const longFieldNames =
+[
 
-"Description",
+  "Description",
 
-"Work notes",
+  "Work notes",
 
-"Additional comments",
+  "Additional comments",
 
-"Additional comments (Customer visible)",
+  "Additional comments (Customer visible)",
 
-"Comments",
+  "Comments",
 
-"Close notes",
+  "Close notes",
 
-"Close notes (Customer visible)",
+  "Close notes (Customer visible)",
 
-"Information"
+  "Information"
 
 ];
 
@@ -1287,7 +1230,8 @@ return true;
 }
 
 if (
-value.length > 180
+value.length >
+180
 ) {
 
 return true;
@@ -1300,6 +1244,116 @@ return false;
 
 // =========================================
 // AI TOOLS
+// =========================================
+
+function setupAITools() {
+
+if (
+summarize
+) {
+
+summarize.addEventListener(
+  "click",
+  () => {
+
+    executeAITool(
+      "SUMMARY"
+    );
+
+  }
+);
+
+}
+
+if (
+troubleshoot
+) {
+
+troubleshoot.addEventListener(
+  "click",
+  () => {
+
+    executeAITool(
+      "TROUBLESHOOT"
+    );
+
+  }
+);
+
+}
+
+if (
+generateWorkNote
+) {
+
+generateWorkNote.addEventListener(
+  "click",
+  () => {
+
+    executeAITool(
+      "WORK_NOTE"
+    );
+
+  }
+);
+
+}
+
+if (
+analyzeQA
+) {
+
+analyzeQA.addEventListener(
+  "click",
+  () => {
+
+    executeAITool(
+      "QA_ANALYSIS"
+    );
+
+  }
+);
+
+}
+
+if (
+askAI
+) {
+
+askAI.addEventListener(
+  "click",
+  () => {
+
+    const question =
+      userQuestion.value.trim();
+
+
+    if (
+      !question
+    ) {
+
+      showResponse(
+        "Please enter a question first."
+      );
+
+      return;
+
+    }
+
+
+    showResponse(
+      "Your question has been received. AI integration will be connected next."
+    );
+
+  }
+);
+
+}
+
+}
+
+// =========================================
+// EXECUTE AI TOOL
 // =========================================
 
 async function executeAITool(
@@ -1317,7 +1371,8 @@ return;
 }
 
 if (
-selectedFields.length === 0
+selectedFields.length ===
+0
 ) {
 
 showResponse(
@@ -1390,33 +1445,29 @@ showResponse(
 
 '<div class="incident-analysis-title">' +
 
-'🤖 ' +
+"🤖 " +
 
 escapeHtml(
   toolName
 ) +
 
-'</div>' +
+"</div>" +
 
 '<div class="incident-analysis-subtitle">' +
 
-'Selected incident fields ready for AI processing.' +
+"Selected incident fields ready for AI processing." +
 
-'</div>' +
+"</div>" +
 
-'</div>' +
+"</div>" +
 
 '<div class="incident-long-field">' +
 
-'<div class="incident-field-row">' +
-
 '<div class="incident-field-label">' +
 
-'SELECTED DATA' +
+"SELECTED DATA" +
 
-'</div>' +
-
-'</div>' +
+"</div>" +
 
 '<div class="incident-long-field-value">' +
 
@@ -1424,11 +1475,11 @@ escapeHtml(
   selectedData
 ) +
 
-'</div>' +
+"</div>" +
 
-'</div>' +
+"</div>" +
 
-'</div>'
+"</div>"
 
 );
 
@@ -1446,17 +1497,17 @@ response.innerHTML =
 
 '<div class="response-placeholder">' +
 
-'<span>⏳</span>' +
+"<span>⏳</span>" +
 
-'<p>' +
+"<p>" +
 
 escapeHtml(
   message
 ) +
 
-'</p>' +
+"</p>" +
 
-'</div>';
+"</div>";
 
 }
 
@@ -1469,12 +1520,9 @@ message
 ) {
 
 response.innerHTML =
-
-'<div>' +
-
+"<div>" +
 message +
-
-'</div>';
+"</div>";
 
 }
 
