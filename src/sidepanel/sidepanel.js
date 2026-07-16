@@ -1,3 +1,13 @@
+// =========================================
+// AI SERVICE DESK COPILOT
+// SIDE PANEL SCRIPT
+// =========================================
+
+
+// -----------------------------------------
+// Wait Until Side Panel Is Loaded
+// -----------------------------------------
+
 document.addEventListener(
   "DOMContentLoaded",
   async () => {
@@ -116,11 +126,16 @@ document.addEventListener(
 
 
     // =====================================
-    // GET CURRENT ACTIVE TAB
+    // CURRENT TAB
     // =====================================
 
-    let currentTab = null;
+    let currentTab =
+      null;
 
+
+    // =====================================
+    // GET ACTIVE TAB
+    // =====================================
 
     try {
 
@@ -139,6 +154,30 @@ document.addEventListener(
 
       currentTab =
         tabs[0];
+
+
+    }
+
+
+    catch (
+      error
+    ) {
+
+
+      console.error(
+        "Unable to get current tab:",
+        error
+      );
+
+
+    }
+
+
+    // =====================================
+    // DISPLAY CURRENT PAGE
+    // =====================================
+
+    function displayCurrentPage() {
 
 
       if (
@@ -175,32 +214,419 @@ document.addEventListener(
     }
 
 
-    catch (error) {
+    displayCurrentPage();
 
 
-      console.error(
-        "Unable to detect current tab:",
-        error
-      );
+    // =====================================
+    // DETECT PAGE TYPE
+    // =====================================
+
+    function getPageType() {
 
 
-      dashboardCurrentPage.textContent =
-        "Unable to detect current page.";
+      if (
+        !currentTab ||
+        !currentTab.url
+      ) {
 
 
-      currentPageElement.textContent =
-        "Unable to detect current page.";
+        return "Unknown Page";
+
+
+      }
+
+
+      const url =
+        currentTab.url;
+
+
+      if (
+        url.includes(
+          ".service-now.com"
+        )
+      ) {
+
+
+        return "ServiceNow";
+
+
+      }
+
+
+      if (
+        url.includes(
+          "webex.com"
+        )
+      ) {
+
+
+        return "Webex";
+
+
+      }
+
+
+      return "General Web Page";
 
 
     }
 
 
     // =====================================
-    // SHOW AI COPILOT VIEW
+    // ENSURE CONTENT SCRIPT EXISTS
+    // =====================================
+
+    async function ensureContentScript() {
+
+
+      if (
+        !currentTab ||
+        !currentTab.id
+      ) {
+
+
+        throw new Error(
+          "No active browser tab found."
+        );
+
+
+      }
+
+
+      const response =
+        await chrome.runtime.sendMessage({
+
+          type:
+            "ENSURE_CONTENT_SCRIPT",
+
+          tabId:
+            currentTab.id
+
+        });
+
+
+      if (
+        !response ||
+        !response.success
+      ) {
+
+
+        throw new Error(
+          "Unable to load content script."
+        );
+
+
+      }
+
+
+      return true;
+
+
+    }
+
+
+    // =====================================
+    // ANALYZE CURRENT PAGE
+    // =====================================
+
+    async function analyzeCurrentPage() {
+
+
+      try {
+
+
+        // ---------------------------------
+        // Show Loading State
+        // ---------------------------------
+
+        currentPageElement.textContent =
+          "Analyzing current page...";
+
+
+        responseElement.innerHTML = `
+
+          <div
+            class="response-placeholder"
+          >
+
+            <span>
+              ⏳
+            </span>
+
+            <p>
+              Reading the current page...
+            </p>
+
+          </div>
+
+        `;
+
+
+        // ---------------------------------
+        // Ensure Content Script
+        // ---------------------------------
+
+        await ensureContentScript();
+
+
+        // ---------------------------------
+        // Request Page Data
+        // ---------------------------------
+
+        const pageResponse =
+          await chrome.tabs.sendMessage(
+
+            currentTab.id,
+
+            {
+
+              type:
+                "ANALYZE_PAGE"
+
+            }
+
+          );
+
+
+        // ---------------------------------
+        // Check Response
+        // ---------------------------------
+
+        if (
+          !pageResponse ||
+          !pageResponse.success
+        ) {
+
+
+          throw new Error(
+            "No data was returned from the page."
+          );
+
+
+        }
+
+
+        // ---------------------------------
+        // Display Current Page
+        // ---------------------------------
+
+        currentPageElement.textContent =
+          pageResponse.page.url;
+
+
+        // ---------------------------------
+        // ServiceNow Incident
+        // ---------------------------------
+
+        if (
+          pageResponse.incident
+        ) {
+
+
+          const pageText =
+            pageResponse.incident.text;
+
+
+          const limitedText =
+            pageText.substring(
+              0,
+              5000
+            );
+
+
+          responseElement.innerHTML = `
+
+            <strong>
+              🎫 ServiceNow Incident Detected
+            </strong>
+
+            <br><br>
+
+            <div
+              class="incident-preview"
+            >
+
+              <strong>
+                Page:
+              </strong>
+
+              ServiceNow Incident
+
+              <br><br>
+
+              <strong>
+                URL:
+              </strong>
+
+              ${pageResponse.page.url}
+
+              <br><br>
+
+              <strong>
+                Page Content Preview:
+              </strong>
+
+              <br><br>
+
+              <pre
+                style="
+                  white-space: pre-wrap;
+                  font-family: inherit;
+                  font-size: 12px;
+                  line-height: 1.5;
+                "
+              >${escapeHtml(
+                limitedText
+              )}</pre>
+
+            </div>
+
+          `;
+
+
+        }
+
+
+        // ---------------------------------
+        // General Page
+        // ---------------------------------
+
+        else {
+
+
+          const limitedText =
+            pageResponse.text.substring(
+              0,
+              5000
+            );
+
+
+          responseElement.innerHTML = `
+
+            <strong>
+              🌐 Page Analyzed
+            </strong>
+
+            <br><br>
+
+            <strong>
+              Page Content Preview:
+            </strong>
+
+            <br><br>
+
+            <pre
+              style="
+                white-space: pre-wrap;
+                font-family: inherit;
+                font-size: 12px;
+                line-height: 1.5;
+              "
+            >${escapeHtml(
+              limitedText
+            )}</pre>
+
+          `;
+
+
+        }
+
+
+      }
+
+
+      catch (
+        error
+      ) {
+
+
+        console.error(
+          "Page analysis error:",
+          error
+        );
+
+
+        currentPageElement.textContent =
+          "Unable to analyze current page.";
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            ⚠️ Analysis Failed
+          </strong>
+
+          <br><br>
+
+          The extension could not read
+          the current page.
+
+          <br><br>
+
+          <small>
+            ${escapeHtml(
+              error.message
+            )}
+          </small>
+
+        `;
+
+
+      }
+
+
+    }
+
+
+    // =====================================
+    // ESCAPE HTML
+    // =====================================
+
+    function escapeHtml(
+      text
+    ) {
+
+
+      const div =
+        document.createElement(
+          "div"
+        );
+
+
+      div.textContent =
+        text;
+
+
+      return div.innerHTML;
+
+
+    }
+
+
+    // =====================================
+    // AUTOMATIC PAGE ANALYSIS
+    // =====================================
+
+    if (
+      getPageType() ===
+      "ServiceNow"
+    ) {
+
+
+      await analyzeCurrentPage();
+
+
+    }
+
+
+    // =====================================
+    // OPEN AI COPILOT
     // =====================================
 
     openCopilotButton.addEventListener(
+
       "click",
+
       () => {
 
 
@@ -225,6 +651,7 @@ document.addEventListener(
 
 
       }
+
     );
 
 
@@ -233,7 +660,9 @@ document.addEventListener(
     // =====================================
 
     backButton.addEventListener(
+
       "click",
+
       () => {
 
 
@@ -258,16 +687,22 @@ document.addEventListener(
 
 
       }
+
     );
 
 
     // =====================================
-    // SERVICENOW BUTTON
+    // SERVICENOW TOOLS
     // =====================================
 
     openServiceNowButton.addEventListener(
+
       "click",
+
       () => {
+
+
+        openCopilotButton.click();
 
 
         responseElement.innerHTML = `
@@ -284,20 +719,23 @@ document.addEventListener(
         `;
 
 
-        openCopilotButton.click();
-
-
       }
+
     );
 
 
     // =====================================
-    // WEBEX QA BUTTON
+    // WEBEX QA
     // =====================================
 
     openWebexQAButton.addEventListener(
+
       "click",
+
       () => {
+
+
+        openCopilotButton.click();
 
 
         responseElement.innerHTML = `
@@ -314,20 +752,23 @@ document.addEventListener(
         `;
 
 
-        openCopilotButton.click();
-
-
       }
+
     );
 
 
     // =====================================
-    // SETTINGS BUTTON
+    // SETTINGS
     // =====================================
 
     openSettingsButton.addEventListener(
+
       "click",
+
       () => {
+
+
+        openCopilotButton.click();
 
 
         responseElement.innerHTML = `
@@ -344,10 +785,8 @@ document.addEventListener(
         `;
 
 
-        openCopilotButton.click();
-
-
       }
+
     );
 
 
@@ -356,25 +795,17 @@ document.addEventListener(
     // =====================================
 
     summarizeButton.addEventListener(
+
       "click",
-      () => {
+
+      async () => {
 
 
-        responseElement.innerHTML = `
-
-          <strong>
-            📄 Page Summary
-          </strong>
-
-          <br><br>
-
-          Page summarization will be connected
-          to the AI engine next.
-
-        `;
+        await analyzeCurrentPage();
 
 
       }
+
     );
 
 
@@ -383,25 +814,17 @@ document.addEventListener(
     // =====================================
 
     troubleshootButton.addEventListener(
+
       "click",
-      () => {
+
+      async () => {
 
 
-        responseElement.innerHTML = `
-
-          <strong>
-            🔧 Troubleshooting Assistant
-          </strong>
-
-          <br><br>
-
-          AI troubleshooting will analyze the
-          current ServiceNow or Webex page.
-
-        `;
+        await analyzeCurrentPage();
 
 
       }
+
     );
 
 
@@ -410,25 +833,17 @@ document.addEventListener(
     // =====================================
 
     generateWorkNoteButton.addEventListener(
+
       "click",
-      () => {
+
+      async () => {
 
 
-        responseElement.innerHTML = `
-
-          <strong>
-            📝 Work Note Generator
-          </strong>
-
-          <br><br>
-
-          AI will generate a professional
-          ServiceNow work note.
-
-        `;
+        await analyzeCurrentPage();
 
 
       }
+
     );
 
 
@@ -437,25 +852,17 @@ document.addEventListener(
     // =====================================
 
     analyzeQAButton.addEventListener(
+
       "click",
-      () => {
+
+      async () => {
 
 
-        responseElement.innerHTML = `
-
-          <strong>
-            📊 Webex QA Analysis
-          </strong>
-
-          <br><br>
-
-          AI will analyze the Webex conversation
-          and calculate the configurable QA score.
-
-        `;
+        await analyzeCurrentPage();
 
 
       }
+
     );
 
 
@@ -464,8 +871,10 @@ document.addEventListener(
     // =====================================
 
     askAIButton.addEventListener(
+
       "click",
-      () => {
+
+      async () => {
 
 
         const question =
@@ -492,26 +901,10 @@ document.addEventListener(
         }
 
 
-        responseElement.innerHTML = `
-
-          <strong>
-            ✨ Your Question
-          </strong>
-
-          <br><br>
-
-          ${question}
-
-          <br><br>
-
-          AI integration will be connected
-          in the next phase.
-
-        `;
+        await analyzeCurrentPage();
 
 
       }
-
 
     );
 
