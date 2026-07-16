@@ -484,7 +484,7 @@ function detectServiceNowIncident() {
     return {
 
       type:
-        "ServiceNow Incident",
+        "SERVICENOW_INCIDENT",
 
       page:
         getCurrentPageData(),
