@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Copilot</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+
+  <header>
+    <h1>AI Copilot</h1>
+    <p>ServiceNow & Webex Assistant</p>
+  </header>
+
+  <main>
+
+    <div class="status-card">
+      <strong>Current Page</strong>
+      <span id="currentPage">Detecting...</span>
+    </div>
+
+    <div class="actions">
+
+      <button id="summarize">
+        Summarize Page
+      </button>
+
+      <button id="troubleshoot">
+        Troubleshoot Issue
+      </button>
+
+      <button id="generateWorkNote">
+        Generate Work Note
+      </button>
+
+      <button id="analyzeQA">
+        Analyze QA
+      </button>
+
+    </div>
+
+    <div class="chat-section">
+
+      <h2>Ask AI</h2>
+
+      <textarea
+        id="userQuestion"
+        placeholder="Ask anything about the current page..."
+      ></textarea>
+
+      <button id="askAI">
+        Ask AI
+      </button>
+
+    </div>
+
+    <div id="response">
+      AI responses will appear here.
+    </div>
+
+  </main>
+
+  <script src="sidepanel.js"></script>
+
+</body>
+</html>
