@@ -10,6 +10,18 @@
 
 let currentTab = null;
 
+let currentIncident = null;
+
+let allFields = [];
+
+let availableFields = [];
+
+let selectedFields = [];
+
+let selectedAvailableField = null;
+
+let selectedDisplayField = null;
+
 
 // =========================================
 // DOM ELEMENTS
@@ -93,21 +105,63 @@ const fieldSelectionPanel =
   );
 
 
-const fieldCheckboxes =
+const availableFieldsContainer =
   document.getElementById(
-    "fieldCheckboxes"
+    "availableFields"
   );
 
 
-const selectAllFields =
+const selectedFieldsContainer =
   document.getElementById(
-    "selectAllFields"
+    "selectedFields"
   );
 
 
-const deselectAllFields =
+const availableFieldCount =
   document.getElementById(
-    "deselectAllFields"
+    "availableFieldCount"
+  );
+
+
+const selectedFieldCount =
+  document.getElementById(
+    "selectedFieldCount"
+  );
+
+
+const moveFieldRight =
+  document.getElementById(
+    "moveFieldRight"
+  );
+
+
+const moveFieldLeft =
+  document.getElementById(
+    "moveFieldLeft"
+  );
+
+
+const moveFieldUp =
+  document.getElementById(
+    "moveFieldUp"
+  );
+
+
+const moveFieldDown =
+  document.getElementById(
+    "moveFieldDown"
+  );
+
+
+const saveFieldPreferences =
+  document.getElementById(
+    "saveFieldPreferences"
+  );
+
+
+const fieldSaveStatus =
+  document.getElementById(
+    "fieldSaveStatus"
   );
 
 
@@ -148,7 +202,7 @@ const userQuestion =
 
 
 // =========================================
-// INITIALIZE SIDE PANEL
+// INITIALIZE
 // =========================================
 
 document.addEventListener(
@@ -165,26 +219,20 @@ document.addEventListener(
 
 
 // =========================================
-// INITIALIZE
+// INITIALIZE SIDE PANEL
 // =========================================
 
 async function initializeSidePanel() {
 
-
   await loadCurrentTab();
-
 
   updateCurrentPageDisplay();
 
-
   setupNavigation();
-
 
   setupAIButtons();
 
-
   setupFieldManager();
-
 
 }
 
@@ -194,7 +242,6 @@ async function initializeSidePanel() {
 // =========================================
 
 async function loadCurrentTab() {
-
 
   const tabs =
     await chrome.tabs.query({
@@ -223,11 +270,10 @@ async function loadCurrentTab() {
 
 
 // =========================================
-// UPDATE CURRENT PAGE DISPLAY
+// UPDATE PAGE DISPLAY
 // =========================================
 
 function updateCurrentPageDisplay() {
-
 
   if (
     !currentTab
@@ -272,9 +318,7 @@ function setupNavigation() {
 
     async () => {
 
-
       showCopilotView();
-
 
       await analyzeCurrentPage();
 
@@ -302,27 +346,13 @@ function setupNavigation() {
 
     () => {
 
-
       showCopilotView();
 
+      showResponse(
 
-      response.innerHTML = `
+        "🎫 ServiceNow tools are ready."
 
-        <div class="response-placeholder">
-
-          <span>
-            🎫
-          </span>
-
-          <p>
-
-            ServiceNow tools are ready.
-
-          </p>
-
-        </div>
-
-      `;
+      );
 
     }
 
@@ -335,27 +365,13 @@ function setupNavigation() {
 
     () => {
 
-
       showCopilotView();
 
+      showResponse(
 
-      response.innerHTML = `
+        "📊 Webex QA Copilot is ready."
 
-        <div class="response-placeholder">
-
-          <span>
-            📊
-          </span>
-
-          <p>
-
-            Webex QA Copilot is ready.
-
-          </p>
-
-        </div>
-
-      `;
+      );
 
     }
 
@@ -368,24 +384,13 @@ function setupNavigation() {
 
     () => {
 
+      showCopilotView();
 
-      response.innerHTML = `
+      showResponse(
 
-        <div class="response-placeholder">
+        "⚙️ Settings will be available soon."
 
-          <span>
-            ⚙️
-          </span>
-
-          <p>
-
-            Settings will be available soon.
-
-          </p>
-
-        </div>
-
-      `;
+      );
 
     }
 
@@ -399,7 +404,6 @@ function setupNavigation() {
 // =========================================
 
 function showDashboardView() {
-
 
   dashboardView.classList.remove(
     "hidden-view"
@@ -429,7 +433,6 @@ function showDashboardView() {
 
 function showCopilotView() {
 
-
   dashboardView.classList.remove(
     "active-view"
   );
@@ -453,7 +456,7 @@ function showCopilotView() {
 
 
 // =========================================
-// SETUP AI BUTTONS
+// AI BUTTONS
 // =========================================
 
 function setupAIButtons() {
@@ -525,7 +528,6 @@ function setupAIButtons() {
 
     async () => {
 
-
       const question =
         userQuestion.value.trim();
 
@@ -547,7 +549,9 @@ function setupAIButtons() {
 
       showResponse(
 
-        "Your AI question has been received. AI integration will be connected next."
+        `Your question is ready for AI analysis:<br><br>${escapeHtml(
+          question
+        )}`
 
       );
 
@@ -565,9 +569,9 @@ function setupAIButtons() {
 async function analyzeCurrentPage() {
 
 
-  showResponse(
+  showLoading(
 
-    "Analyzing current page..."
+    "Analyzing current ServiceNow page..."
 
   );
 
@@ -577,13 +581,11 @@ async function analyzeCurrentPage() {
     !currentTab.id
   ) {
 
-
     showResponse(
 
       "Unable to identify the current browser tab."
 
     );
-
 
     return;
 
@@ -616,13 +618,11 @@ async function analyzeCurrentPage() {
       !pageResponse.success
     ) {
 
-
       showResponse(
 
         "The current page could not be analyzed."
 
       );
-
 
       return;
 
@@ -634,29 +634,29 @@ async function analyzeCurrentPage() {
     ) {
 
 
-      const fields =
-        pageResponse
-          .incident
-          .fields ||
-        [];
+      currentIncident =
+        pageResponse.incident;
+
+
+      allFields =
+        normalizeFields(
+
+          currentIncident.fields
+
+        );
 
 
       fieldSelectionSection.style.display =
         "block";
 
 
-      await renderFieldSelection(
-
-        fields
-
-      );
+      await loadSavedFieldLayout();
 
 
-      await renderVisibleFields(
+      renderFieldManager();
 
-        fields
 
-      );
+      renderIncidentAnalysis();
 
 
       return;
@@ -749,6 +749,69 @@ async function ensureContentScript() {
 
 
 // =========================================
+// NORMALIZE FIELDS
+// =========================================
+
+function normalizeFields(
+
+  fields
+
+) {
+
+
+  if (
+    !Array.isArray(
+      fields
+    )
+  ) {
+
+    return [];
+
+  }
+
+
+  return fields
+
+    .filter(
+
+      field =>
+
+        field &&
+        field.name
+
+    )
+
+    .map(
+
+      field => ({
+
+        name:
+          String(
+            field.name
+          ),
+
+        value:
+          field.value ===
+          null ||
+          field.value ===
+          undefined
+
+            ? ""
+
+            :
+
+            String(
+              field.value
+            )
+
+      })
+
+    );
+
+}
+
+
+// =========================================
 // FIELD MANAGER SETUP
 // =========================================
 
@@ -761,7 +824,6 @@ function setupFieldManager() {
 
     () => {
 
-
       fieldSelectionPanel.classList.toggle(
 
         "hidden"
@@ -773,117 +835,65 @@ function setupFieldManager() {
   );
 
 
-  selectAllFields.addEventListener(
+  moveFieldRight.addEventListener(
 
     "click",
 
-    async () => {
+    () => {
 
-
-      const checkboxes =
-        fieldCheckboxes.querySelectorAll(
-
-          "input[type='checkbox']"
-
-        );
-
-
-      for (
-        const checkbox
-        of checkboxes
-      ) {
-
-
-        checkbox.checked =
-          true;
-
-
-        await saveFieldPreference(
-
-          checkbox.dataset.fieldName,
-
-          true
-
-        );
-
-      }
-
-
-      const incident =
-        await getCurrentIncidentData();
-
-
-      if (
-        incident
-      ) {
-
-
-        await renderVisibleFields(
-
-          incident.fields
-
-        );
-
-      }
+      moveSelectedFieldRight();
 
     }
 
   );
 
 
-  deselectAllFields.addEventListener(
+  moveFieldLeft.addEventListener(
+
+    "click",
+
+    () => {
+
+      moveSelectedFieldLeft();
+
+    }
+
+  );
+
+
+  moveFieldUp.addEventListener(
+
+    "click",
+
+    () => {
+
+      moveSelectedFieldUp();
+
+    }
+
+  );
+
+
+  moveFieldDown.addEventListener(
+
+    "click",
+
+    () => {
+
+      moveSelectedFieldDown();
+
+    }
+
+  );
+
+
+  saveFieldPreferences.addEventListener(
 
     "click",
 
     async () => {
 
-
-      const checkboxes =
-        fieldCheckboxes.querySelectorAll(
-
-          "input[type='checkbox']"
-
-        );
-
-
-      for (
-        const checkbox
-        of checkboxes
-      ) {
-
-
-        checkbox.checked =
-          false;
-
-
-        await saveFieldPreference(
-
-          checkbox.dataset.fieldName,
-
-          false
-
-        );
-
-      }
-
-
-      response.innerHTML = `
-
-        <div class="response-placeholder">
-
-          <span>
-            👁️
-          </span>
-
-          <p>
-
-            All fields are currently hidden.
-
-          </p>
-
-        </div>
-
-      `;
+      await saveFieldLayout();
 
     }
 
@@ -893,30 +903,151 @@ function setupFieldManager() {
 
 
 // =========================================
-// RENDER FIELD CHECKBOXES
+// LOAD SAVED FIELD LAYOUT
 // =========================================
 
-async function renderFieldSelection(
+async function loadSavedFieldLayout() {
 
-  fields
 
-) {
+  const result =
+    await chrome.storage.local.get(
+
+      "serviceNowFieldLayout"
+
+    );
+
+
+  const savedLayout =
+    result.serviceNowFieldLayout;
 
 
   if (
-    !fields ||
-    fields.length ===
+    Array.isArray(
+      savedLayout
+    ) &&
+    savedLayout.length >
     0
   ) {
 
 
-    fieldCheckboxes.innerHTML = `
+    selectedFields =
+      savedLayout
 
-      <p>
+        .map(
 
-        No fields detected on this page.
+          fieldName =>
 
-      </p>
+            allFields.find(
+
+              field =>
+
+                field.name ===
+                fieldName
+
+            )
+
+        )
+
+        .filter(
+
+          Boolean
+
+        );
+
+
+    const selectedNames =
+      selectedFields.map(
+
+        field =>
+
+          field.name
+
+      );
+
+
+    availableFields =
+      allFields.filter(
+
+        field =>
+
+          !selectedNames.includes(
+
+            field.name
+
+          )
+
+      );
+
+
+    return;
+
+  }
+
+
+  // First time:
+  // automatically select all fields
+
+  selectedFields =
+    [
+      ...allFields
+    ];
+
+
+  availableFields =
+    [];
+
+}
+
+
+// =========================================
+// RENDER FIELD MANAGER
+// =========================================
+
+function renderFieldManager() {
+
+
+  renderAvailableFields();
+
+
+  renderSelectedFields();
+
+
+  availableFieldCount.textContent =
+    availableFields.length;
+
+
+  selectedFieldCount.textContent =
+    selectedFields.length;
+
+}
+
+
+// =========================================
+// RENDER AVAILABLE FIELDS
+// =========================================
+
+function renderAvailableFields() {
+
+
+  availableFieldsContainer.innerHTML =
+    "";
+
+
+  if (
+    availableFields.length ===
+    0
+  ) {
+
+
+    availableFieldsContainer.innerHTML = `
+
+      <div
+        class="empty-field-message"
+      >
+
+        All available fields are selected.
+
+      </div>
 
     `;
 
@@ -926,125 +1057,33 @@ async function renderFieldSelection(
   }
 
 
-  const preferences =
-    await getFieldPreferences();
-
-
-  fieldCheckboxes.innerHTML =
-    "";
-
-
-  fields.forEach(
+  availableFields.forEach(
 
     (
-      field
+
+      field,
+
+      index
+
     ) => {
 
 
-      const fieldName =
-        field.name;
+      const item =
+        createFieldItem(
 
+          field,
 
-      const isVisible =
-        preferences[
-          fieldName
-        ] !== false;
+          index,
 
-
-      const label =
-        document.createElement(
-
-          "label"
+          false
 
         );
 
 
-      label.className =
-        "field-checkbox";
+      availableFieldsContainer.appendChild(
 
+        item
 
-      const checkbox =
-        document.createElement(
-
-          "input"
-
-        );
-
-
-      checkbox.type =
-        "checkbox";
-
-
-      checkbox.checked =
-        isVisible;
-
-
-      checkbox.dataset.fieldName =
-        fieldName;
-
-
-      const span =
-        document.createElement(
-
-          "span"
-
-        );
-
-
-      span.textContent =
-        fieldName;
-
-
-      checkbox.addEventListener(
-
-        "change",
-
-        async () => {
-
-
-          await saveFieldPreference(
-
-            fieldName,
-
-            checkbox.checked
-
-          );
-
-
-          const incident =
-            await getCurrentIncidentData();
-
-
-          if (
-            incident
-          ) {
-
-
-            await renderVisibleFields(
-
-              incident.fields
-
-            );
-
-          }
-
-        }
-
-      );
-
-
-      label.appendChild(
-        checkbox
-      );
-
-
-      label.appendChild(
-        span
-      );
-
-
-      fieldCheckboxes.appendChild(
-        label
       );
 
     }
@@ -1055,151 +1094,33 @@ async function renderFieldSelection(
 
 
 // =========================================
-// GET CURRENT INCIDENT DATA
+// RENDER SELECTED FIELDS
 // =========================================
 
-async function getCurrentIncidentData() {
+function renderSelectedFields() {
+
+
+  selectedFieldsContainer.innerHTML =
+    "";
 
 
   if (
-    !currentTab ||
-    !currentTab.id
-  ) {
-
-    return null;
-
-  }
-
-
-  try {
-
-
-    await ensureContentScript();
-
-
-    const result =
-      await chrome.tabs.sendMessage(
-
-        currentTab.id,
-
-        {
-
-          type:
-            "GET_INCIDENT_DATA"
-
-        }
-
-      );
-
-
-    if (
-      result &&
-      result.success
-    ) {
-
-      return result.incident;
-
-    }
-
-
-    return null;
-
-
-  } catch (
-    error
-  ) {
-
-
-    console.error(
-
-      "Unable to get incident data:",
-
-      error
-
-    );
-
-
-    return null;
-
-  }
-
-}
-
-
-// =========================================
-// GET SAVED FIELD PREFERENCES
-// =========================================
-
-async function getFieldPreferences() {
-
-
-  const result =
-    await chrome.storage.local.get(
-
-      "visibleFields"
-
-    );
-
-
-  return result.visibleFields || {};
-
-}
-
-
-// =========================================
-// SAVE FIELD PREFERENCE
-// =========================================
-
-async function saveFieldPreference(
-
-  fieldName,
-
-  isVisible
-
-) {
-
-
-  const preferences =
-    await getFieldPreferences();
-
-
-  preferences[fieldName] =
-    isVisible;
-
-
-  await chrome.storage.local.set({
-
-    visibleFields:
-      preferences
-
-  });
-
-}
-
-
-// =========================================
-// RENDER VISIBLE FIELDS
-// =========================================
-
-async function renderVisibleFields(
-
-  fields
-
-) {
-
-
-  if (
-    !fields ||
-    fields.length ===
+    selectedFields.length ===
     0
   ) {
 
 
-    showResponse(
+    selectedFieldsContainer.innerHTML = `
 
-      "No ServiceNow fields were detected."
+      <div
+        class="empty-field-message"
+      >
 
-    );
+        No selected fields.
+
+      </div>
+
+    `;
 
 
     return;
@@ -1207,79 +1128,763 @@ async function renderVisibleFields(
   }
 
 
-  const preferences =
-    await getFieldPreferences();
+  selectedFields.forEach(
+
+    (
+
+      field,
+
+      index
+
+    ) => {
 
 
-  const visibleFields =
-    fields.filter(
+      const item =
+        createFieldItem(
 
-      (
-        field
-      ) => {
+          field,
+
+          index,
+
+          true
+
+        );
 
 
-        return preferences[
-          field.name
-        ] !== false;
+      selectedFieldsContainer.appendChild(
+
+        item
+
+      );
+
+    }
+
+  );
+
+}
+
+
+// =========================================
+// CREATE FIELD ITEM
+// =========================================
+
+function createFieldItem(
+
+  field,
+
+  index,
+
+  isSelected
+
+) {
+
+
+  const item =
+    document.createElement(
+
+      "div"
+
+    );
+
+
+  item.className =
+    "field-item";
+
+
+  item.dataset.fieldName =
+    field.name;
+
+
+  if (
+    isSelected &&
+    selectedDisplayField ===
+    field.name
+  ) {
+
+    item.classList.add(
+
+      "selected"
+
+    );
+
+  }
+
+
+  const number =
+    document.createElement(
+
+      "span"
+
+    );
+
+
+  number.className =
+    "field-item-number";
+
+
+  number.textContent =
+    isSelected
+
+      ? index + 1
+
+      : "•";
+
+
+  const name =
+    document.createElement(
+
+      "span"
+
+    );
+
+
+  name.className =
+    "field-item-name";
+
+
+  name.textContent =
+    field.name;
+
+
+  item.appendChild(
+    number
+  );
+
+
+  item.appendChild(
+    name
+  );
+
+
+  item.addEventListener(
+
+    "click",
+
+    () => {
+
+
+      if (
+        isSelected
+      ) {
+
+        selectedDisplayField =
+          field.name;
+
+      } else {
+
+        selectedAvailableField =
+          field.name;
+
+      }
+
+
+      renderFieldManager();
+
+    }
+
+  );
+
+
+  return item;
+
+}
+
+
+// =========================================
+// MOVE FIELD RIGHT
+// =========================================
+
+function moveSelectedFieldRight() {
+
+
+  if (
+    !selectedAvailableField
+  ) {
+
+    showFieldStatus(
+
+      "Select an available field first."
+
+    );
+
+    return;
+
+  }
+
+
+  const field =
+    availableFields.find(
+
+      item =>
+
+        item.name ===
+        selectedAvailableField
+
+    );
+
+
+  if (
+    !field
+  ) {
+
+    return;
+
+  }
+
+
+  availableFields =
+    availableFields.filter(
+
+      item =>
+
+        item.name !==
+        selectedAvailableField
+
+    );
+
+
+  selectedFields.push(
+
+    field
+
+  );
+
+
+  selectedDisplayField =
+    field.name;
+
+
+  selectedAvailableField =
+    null;
+
+
+  renderFieldManager();
+
+
+  renderIncidentAnalysis();
+
+}
+
+
+// =========================================
+// MOVE FIELD LEFT
+// =========================================
+
+function moveSelectedFieldLeft() {
+
+
+  if (
+    !selectedDisplayField
+  ) {
+
+    showFieldStatus(
+
+      "Select a selected field first."
+
+    );
+
+    return;
+
+  }
+
+
+  const field =
+    selectedFields.find(
+
+      item =>
+
+        item.name ===
+        selectedDisplayField
+
+    );
+
+
+  if (
+    !field
+  ) {
+
+    return;
+
+  }
+
+
+  selectedFields =
+    selectedFields.filter(
+
+      item =>
+
+        item.name !==
+        selectedDisplayField
+
+    );
+
+
+  availableFields.push(
+
+    field
+
+  );
+
+
+  selectedDisplayField =
+    null;
+
+
+  renderFieldManager();
+
+
+  renderIncidentAnalysis();
+
+}
+
+
+// =========================================
+// MOVE FIELD UP
+// =========================================
+
+function moveSelectedFieldUp() {
+
+
+  if (
+    !selectedDisplayField
+  ) {
+
+    showFieldStatus(
+
+      "Select a selected field first."
+
+    );
+
+    return;
+
+  }
+
+
+  const index =
+    selectedFields.findIndex(
+
+      field =>
+
+        field.name ===
+        selectedDisplayField
+
+    );
+
+
+  if (
+    index <=
+    0
+  ) {
+
+    return;
+
+  }
+
+
+  const temp =
+    selectedFields[
+      index -
+      1
+    ];
+
+
+  selectedFields[
+    index -
+    1
+  ] =
+    selectedFields[
+      index
+    ];
+
+
+  selectedFields[
+    index
+  ] =
+    temp;
+
+
+  renderFieldManager();
+
+
+  renderIncidentAnalysis();
+
+}
+
+
+// =========================================
+// MOVE FIELD DOWN
+// =========================================
+
+function moveSelectedFieldDown() {
+
+
+  if (
+    !selectedDisplayField
+  ) {
+
+    showFieldStatus(
+
+      "Select a selected field first."
+
+    );
+
+    return;
+
+  }
+
+
+  const index =
+    selectedFields.findIndex(
+
+      field =>
+
+        field.name ===
+        selectedDisplayField
+
+    );
+
+
+  if (
+    index ===
+    -1 ||
+    index >=
+    selectedFields.length -
+    1
+  ) {
+
+    return;
+
+  }
+
+
+  const temp =
+    selectedFields[
+      index +
+      1
+    ];
+
+
+  selectedFields[
+    index +
+    1
+  ] =
+    selectedFields[
+      index
+    ];
+
+
+  selectedFields[
+      index
+  ] =
+    temp;
+
+
+  renderFieldManager();
+
+
+  renderIncidentAnalysis();
+
+}
+
+
+// =========================================
+// SAVE FIELD LAYOUT
+// =========================================
+
+async function saveFieldLayout() {
+
+
+  const fieldNames =
+    selectedFields.map(
+
+      field =>
+
+        field.name
+
+    );
+
+
+  await chrome.storage.local.set({
+
+    serviceNowFieldLayout:
+
+      fieldNames
+
+  });
+
+
+  showFieldStatus(
+
+    "✓ Preferences saved successfully."
+
+  );
+
+
+  renderIncidentAnalysis();
+
+}
+
+
+// =========================================
+// SHOW FIELD SAVE STATUS
+// =========================================
+
+function showFieldStatus(
+
+  message
+
+) {
+
+
+  fieldSaveStatus.textContent =
+    message;
+
+
+  setTimeout(
+
+    () => {
+
+      fieldSaveStatus.textContent =
+        "";
+
+    },
+
+    3000
+
+  );
+
+}
+
+
+// =========================================
+// RENDER CONSOLIDATED INCIDENT ANALYSIS
+// =========================================
+
+function renderIncidentAnalysis() {
+
+
+  if (
+    !currentIncident
+  ) {
+
+    return;
+
+  }
+
+
+  if (
+    selectedFields.length ===
+    0
+  ) {
+
+
+    response.innerHTML = `
+
+      <div
+        class="response-placeholder"
+      >
+
+        <span>
+          👁️
+        </span>
+
+
+        <p>
+
+          No fields selected for display.
+
+          Configure your field layout above.
+
+        </p>
+
+      </div>
+
+    `;
+
+
+    return;
+
+  }
+
+
+  const shortFields =
+    [];
+
+
+  const longFields =
+    [];
+
+
+  selectedFields.forEach(
+
+    field => {
+
+
+      const value =
+        field.value ||
+        "No value";
+
+
+      if (
+        isLongTextField(
+
+          field.name,
+
+          value
+
+        )
+
+      ) {
+
+        longFields.push(
+
+          field
+
+        );
+
+      } else {
+
+        shortFields.push(
+
+          field
+
+        );
+
+      }
+
+    }
+
+  );
+
+
+  let html = `
+
+    <div
+      class="incident-analysis"
+    >
+
+
+      <div
+        class="incident-analysis-header"
+      >
+
+        <div
+          class="incident-analysis-title"
+        >
+
+          🎫 ServiceNow Incident
+
+        </div>
+
+
+        <div
+          class="incident-analysis-subtitle"
+        >
+
+          Organized view of your selected incident fields
+
+        </div>
+
+      </div>
+
+  `;
+
+
+  if (
+    shortFields.length >
+    0
+  ) {
+
+
+    html += `
+
+      <div
+        class="incident-summary-grid"
+      >
+
+    `;
+
+
+    shortFields.forEach(
+
+      field => {
+
+
+        html += `
+
+          <div
+            class="incident-summary-card"
+          >
+
+            <div
+              class="incident-summary-label"
+            >
+
+              ${escapeHtml(
+                field.name
+              )}
+
+            </div>
+
+
+            <div
+              class="incident-summary-value"
+            >
+
+              ${escapeHtml(
+                field.value ||
+                "No value"
+              )}
+
+            </div>
+
+          </div>
+
+        `;
 
       }
 
     );
 
 
-  if (
-    visibleFields.length ===
-    0
-  ) {
+    html += `
 
+      </div>
 
-    showResponse(
-
-      "All fields are currently hidden. Use Manage Fields to select the fields you want to display."
-
-    );
-
-
-    return;
+    `;
 
   }
 
 
-  let html = `
+  longFields.forEach(
 
-    <div class="incident-fields">
-
-  `;
-
-
-  visibleFields.forEach(
-
-    (
-      field
-    ) => {
+    field => {
 
 
       html += `
 
-        <div class="incident-field">
+        <div
+          class="incident-long-field"
+        >
 
-          <div class="incident-field-name">
+          <div
+            class="incident-long-field-title"
+          >
 
-            ${escapeHtml(
+            📝 ${escapeHtml(
               field.name
             )}
 
           </div>
 
 
-          <div class="incident-field-value">
+          <div
+            class="incident-long-field-value"
+          >
 
             ${escapeHtml(
-
               field.value ||
               "No value"
-
             )}
 
           </div>
@@ -1307,7 +1912,68 @@ async function renderVisibleFields(
 
 
 // =========================================
-// AI TOOL PLACEHOLDER
+// IDENTIFY LONG TEXT FIELDS
+// =========================================
+
+function isLongTextField(
+
+  fieldName,
+
+  value
+
+) {
+
+
+  const longFieldNames = [
+
+    "Description",
+
+    "Work Notes",
+
+    "Additional Comments",
+
+    "Comments",
+
+    "Resolution Notes",
+
+    "Close Notes",
+
+    "Short Description"
+
+  ];
+
+
+  if (
+    longFieldNames.includes(
+
+      fieldName
+
+    )
+
+  ) {
+
+    return true;
+
+  }
+
+
+  if (
+    value.length >
+    180
+  ) {
+
+    return true;
+
+  }
+
+
+  return false;
+
+}
+
+
+// =========================================
+// AI TOOL EXECUTION
 // =========================================
 
 async function executeAITool(
@@ -1317,20 +1983,12 @@ async function executeAITool(
 ) {
 
 
-  const incident =
-    await getCurrentIncidentData();
-
-
   if (
-    !incident
+    !currentIncident
   ) {
 
 
-    showResponse(
-
-      "No ServiceNow incident data is available."
-
-    );
+    await analyzeCurrentPage();
 
 
     return;
@@ -1338,29 +1996,8 @@ async function executeAITool(
   }
 
 
-  const preferences =
-    await getFieldPreferences();
-
-
-  const visibleFields =
-    incident.fields.filter(
-
-      (
-        field
-      ) => {
-
-
-        return preferences[
-          field.name
-        ] !== false;
-
-      }
-
-    );
-
-
   if (
-    visibleFields.length ===
+    selectedFields.length ===
     0
   ) {
 
@@ -1377,97 +2014,147 @@ async function executeAITool(
   }
 
 
+  const fieldData =
+    selectedFields
+
+      .map(
+
+        field =>
+
+          `${field.name}: ${field.value}`
+
+      )
+
+      .join(
+
+        "\n\n"
+
+      );
+
+
   let toolName =
     "";
 
 
-  if (
-    toolType ===
-    "SUMMARY"
+  switch (
+    toolType
   ) {
 
-    toolName =
-      "Summarize Page";
+
+    case "SUMMARY":
+
+      toolName =
+        "Summarize Page";
+
+      break;
+
+
+    case "TROUBLESHOOT":
+
+      toolName =
+        "Troubleshoot Issue";
+
+      break;
+
+
+    case "WORK_NOTE":
+
+      toolName =
+        "Generate Work Note";
+
+      break;
+
+
+    case "QA_ANALYSIS":
+
+      toolName =
+        "Analyze QA";
+
+      break;
 
   }
-
-
-  if (
-    toolType ===
-    "TROUBLESHOOT"
-  ) {
-
-    toolName =
-      "Troubleshoot Issue";
-
-  }
-
-
-  if (
-    toolType ===
-    "WORK_NOTE"
-  ) {
-
-    toolName =
-      "Generate Work Note";
-
-  }
-
-
-  if (
-    toolType ===
-    "QA_ANALYSIS"
-  ) {
-
-    toolName =
-      "Analyze QA";
-
-  }
-
-
-  let fieldText =
-    "";
-
-
-  visibleFields.forEach(
-
-    (
-      field
-    ) => {
-
-
-      fieldText +=
-
-        `${field.name}: ${field.value}\n`;
-
-    }
-
-  );
 
 
   showResponse(`
 
-    <div>
+    <div
+      class="incident-analysis"
+    >
 
-      <h3>
-        ${toolName}
-      </h3>
 
-      <p>
+      <div
+        class="incident-analysis-header"
+      >
 
-        The following selected ServiceNow fields will be sent to the AI:
+        <div
+          class="incident-analysis-title"
+        >
 
-      </p>
+          🤖 ${toolName}
 
-      <pre>${escapeHtml(
-        fieldText
-      )}</pre>
+        </div>
 
-      <p>
 
-        OpenRouter/NVIDIA AI integration will be connected in the next step.
+        <div
+          class="incident-analysis-subtitle"
+        >
 
-      </p>
+          Selected incident fields are ready for AI processing.
+
+        </div>
+
+      </div>
+
+
+      <div
+        class="incident-long-field"
+      >
+
+        <div
+          class="incident-long-field-title"
+        >
+
+          📋 Selected Data
+
+        </div>
+
+
+        <div
+          class="incident-long-field-value"
+        >
+
+          ${escapeHtml(
+            fieldData
+          )}
+
+        </div>
+
+      </div>
+
+
+      <div
+        class="incident-long-field"
+      >
+
+        <div
+          class="incident-long-field-title"
+        >
+
+          🚀 AI Integration
+
+        </div>
+
+
+        <div
+          class="incident-long-field-value"
+        >
+
+          The selected data is ready to be sent to OpenRouter or NVIDIA AI.
+
+        </div>
+
+      </div>
+
 
     </div>
 
@@ -1477,7 +2164,44 @@ async function executeAITool(
 
 
 // =========================================
-// DISPLAY RESPONSE
+// LOADING DISPLAY
+// =========================================
+
+function showLoading(
+
+  message
+
+) {
+
+
+  response.innerHTML = `
+
+    <div
+      class="response-placeholder"
+    >
+
+      <span>
+        ⏳
+      </span>
+
+
+      <p>
+
+        ${escapeHtml(
+          message
+        )}
+
+      </p>
+
+    </div>
+
+  `;
+
+}
+
+
+// =========================================
+// RESPONSE DISPLAY
 // =========================================
 
 function showResponse(
