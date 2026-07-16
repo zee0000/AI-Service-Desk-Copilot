@@ -1,10 +1,62 @@
-chrome.runtime.onMessage.addListener((message) => {
-  if (message.type === "ANALYZE_PAGE") {
-    const pageText = document.body.innerText;
+console.log(
+  "AI Service Desk & Contact Center Copilot content script loaded."
+);
 
-    console.log("Current page text:");
-    console.log(pageText.substring(0, 5000));
 
-    alert("Page content captured. AI analysis will be added next.");
+chrome.runtime.onMessage.addListener(
+  (message, sender, sendResponse) => {
+
+    if (message.type === "ANALYZE_PAGE") {
+
+      const pageText =
+        document.body.innerText;
+
+
+      const pageTitle =
+        document.title;
+
+
+      const currentUrl =
+        window.location.href;
+
+
+      const pageData = {
+
+        title: pageTitle,
+
+        url: currentUrl,
+
+        text: pageText.substring(
+          0,
+          20000
+        )
+
+      };
+
+
+      console.log(
+        "Current page data:",
+        pageData
+      );
+
+
+      alert(
+        "Page content captured successfully."
+      );
+
+
+      sendResponse({
+
+        success: true,
+
+        data: pageData
+
+      });
+
+    }
+
+
+    return true;
+
   }
-});
+);

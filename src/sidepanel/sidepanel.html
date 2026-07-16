@@ -1,67 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Copilot</title>
-  <link rel="stylesheet" href="sidepanel.css">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>
+    AI Copilot
+  </title>
+
+  <link
+    rel="stylesheet"
+    href="sidepanel.css"
+  >
+
 </head>
+
 <body>
 
-  <header>
-    <h1>AI Copilot</h1>
-    <p>ServiceNow & Webex Assistant</p>
+  <header class="header">
+
+    <h1>
+      AI Copilot
+    </h1>
+
+    <p>
+      ServiceNow & Webex Assistant
+    </p>
+
   </header>
 
-  <main>
 
-    <div class="status-card">
-      <strong>Current Page</strong>
-      <span id="currentPage">Detecting...</span>
-    </div>
+  <main class="main">
 
-    <div class="actions">
+
+    <section class="status-card">
+
+      <strong>
+        Current Page
+      </strong>
+
+      <span id="currentPage">
+        Detecting...
+      </span>
+
+    </section>
+
+
+    <section class="actions">
+
+      <h2>
+        AI Tools
+      </h2>
+
 
       <button id="summarize">
+
         Summarize Page
+
       </button>
+
 
       <button id="troubleshoot">
+
         Troubleshoot Issue
+
       </button>
+
 
       <button id="generateWorkNote">
+
         Generate Work Note
+
       </button>
+
 
       <button id="analyzeQA">
+
         Analyze QA
+
       </button>
 
-    </div>
+    </section>
 
-    <div class="chat-section">
 
-      <h2>Ask AI</h2>
+    <section class="chat-section">
+
+      <h2>
+        Ask AI
+      </h2>
+
 
       <textarea
         id="userQuestion"
         placeholder="Ask anything about the current page..."
       ></textarea>
 
-      <button id="askAI">
+
+      <button
+        id="askAI"
+        class="ask-button"
+      >
+
         Ask AI
+
       </button>
 
-    </div>
+    </section>
 
-    <div id="response">
+
+    <section
+      id="response"
+      class="response"
+    >
+
       AI responses will appear here.
-    </div>
+
+    </section>
+
 
   </main>
 
-  <script src="sidepanel.js"></script>
+
+  <script
+    src="sidepanel.js"
+  ></script>
 
 </body>
+
 </html>
