@@ -26,7 +26,7 @@
 
 
   <!-- =====================================
-       MAIN APPLICATION
+       APPLICATION
   ====================================== -->
 
   <div
@@ -45,7 +45,7 @@
     >
 
 
-      <!-- Header -->
+      <!-- HEADER -->
 
       <header
         class="app-header"
@@ -70,6 +70,7 @@
               AI Copilot
             </h1>
 
+
             <p>
               ServiceNow & Webex Assistant
             </p>
@@ -81,7 +82,7 @@
       </header>
 
 
-      <!-- Current Page Card -->
+      <!-- CURRENT PAGE -->
 
       <section
         class="current-page-card"
@@ -133,7 +134,7 @@
       </section>
 
 
-      <!-- Main Actions -->
+      <!-- MAIN ACTIONS -->
 
       <section
         class="main-actions"
@@ -161,6 +162,7 @@
             <strong>
               Open AI Copilot
             </strong>
+
 
             <small>
               Analyze and troubleshoot the current page
@@ -202,6 +204,7 @@
               ServiceNow Tools
             </strong>
 
+
             <small>
               Incident and ticket assistance
             </small>
@@ -241,6 +244,7 @@
             <strong>
               Webex QA Copilot
             </strong>
+
 
             <small>
               Analyze calls and agent performance
@@ -282,6 +286,7 @@
               Settings
             </strong>
 
+
             <small>
               Configure AI and extension preferences
             </small>
@@ -302,7 +307,7 @@
       </section>
 
 
-      <!-- Status -->
+      <!-- STATUS -->
 
       <section
         class="status-card"
@@ -315,6 +320,7 @@
           <span
             class="status-dot"
           ></span>
+
 
           Extension Ready
 
@@ -343,7 +349,7 @@
     >
 
 
-      <!-- Copilot Header -->
+      <!-- COPILOT HEADER -->
 
       <header
         class="copilot-header"
@@ -367,6 +373,7 @@
             AI Copilot
           </h1>
 
+
           <p>
             Intelligent page analysis
           </p>
@@ -376,7 +383,7 @@
       </header>
 
 
-      <!-- Current Page -->
+      <!-- CURRENT PAGE -->
 
       <section
         class="copilot-page-card"
@@ -409,7 +416,6 @@
       <section
         class="ai-tools-section"
       >
-
 
         <h2>
           AI Tools
@@ -563,7 +569,7 @@
 
 
       <!-- =================================
-           FIELD SELECTION
+           INCIDENT FIELD LAYOUT MANAGER
       ================================== -->
 
       <section
@@ -580,13 +586,13 @@
           <div>
 
             <h2>
-              Incident Fields
+              Incident Field Layout
             </h2>
 
 
             <p>
 
-              Choose which fields should be displayed and analyzed by AI.
+              Choose and organize the fields you want to display.
 
             </p>
 
@@ -598,15 +604,14 @@
             class="secondary-button"
           >
 
-            ⚙️ Manage Fields
+            ⚙️ Configure
 
           </button>
-
 
         </div>
 
 
-        <!-- Field Selection Panel -->
+        <!-- FIELD MANAGER -->
 
         <div
           id="fieldSelectionPanel"
@@ -615,55 +620,205 @@
 
 
           <div
-            class="field-selection-actions"
+            class="field-manager"
+          >
+
+
+            <!-- AVAILABLE FIELDS -->
+
+            <div
+              class="field-manager-column"
+            >
+
+
+              <div
+                class="field-manager-title"
+              >
+
+                <span>
+                  Available Fields
+                </span>
+
+
+                <span
+                  id="availableFieldCount"
+                  class="field-count"
+                >
+
+                  0
+
+                </span>
+
+              </div>
+
+
+              <p
+                class="field-manager-description"
+              >
+
+                Select a field and move it to your display layout.
+
+              </p>
+
+
+              <div
+                id="availableFields"
+                class="field-list"
+              >
+
+                <div
+                  class="empty-field-message"
+                >
+
+                  No available fields.
+
+                </div>
+
+              </div>
+
+            </div>
+
+
+            <!-- FIELD ACTIONS -->
+
+            <div
+              class="field-manager-actions"
+            >
+
+
+              <button
+                id="moveFieldRight"
+                class="field-move-button"
+                title="Add selected field"
+              >
+
+                →
+
+              </button>
+
+
+              <button
+                id="moveFieldLeft"
+                class="field-move-button"
+                title="Remove selected field"
+              >
+
+                ←
+
+              </button>
+
+            </div>
+
+
+            <!-- SELECTED FIELDS -->
+
+            <div
+              class="field-manager-column"
+            >
+
+
+              <div
+                class="field-manager-title"
+              >
+
+                <span>
+                  Selected Fields
+                </span>
+
+
+                <span
+                  id="selectedFieldCount"
+                  class="field-count"
+                >
+
+                  0
+
+                </span>
+
+              </div>
+
+
+              <p
+                class="field-manager-description"
+              >
+
+                These fields will appear in the analysis.
+
+              </p>
+
+
+              <div
+                id="selectedFields"
+                class="field-list"
+              >
+
+                <div
+                  class="empty-field-message"
+                >
+
+                  No selected fields.
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- ORDER CONTROLS -->
+
+          <div
+            class="field-order-controls"
           >
 
 
             <button
-              id="selectAllFields"
-              class="small-action-button"
+              id="moveFieldUp"
+              class="order-button"
             >
 
-              Select All
+              ↑ Move Up
 
             </button>
 
 
             <button
-              id="deselectAllFields"
-              class="small-action-button"
+              id="moveFieldDown"
+              class="order-button"
             >
 
-              Deselect All
+              ↓ Move Down
 
             </button>
 
+
+            <button
+              id="saveFieldPreferences"
+              class="save-preferences-button"
+            >
+
+              💾 Save Preferences
+
+            </button>
 
           </div>
 
 
           <div
-            id="fieldCheckboxes"
-            class="field-checkboxes"
-          >
-
-            <p>
-
-              No fields detected yet.
-
-            </p>
-
-          </div>
+            id="fieldSaveStatus"
+            class="field-save-status"
+          ></div>
 
 
         </div>
-
 
       </section>
 
 
       <!-- =================================
-           AI RESPONSE
+           ANALYSIS OUTPUT
       ================================== -->
 
       <section
@@ -705,9 +860,7 @@
 
           </div>
 
-
         </div>
-
 
       </section>
 
@@ -747,9 +900,7 @@
 
           </button>
 
-
         </div>
-
 
       </section>
 
@@ -759,8 +910,6 @@
 
   </div>
 
-
-  <!-- JavaScript -->
 
   <script
     src="sidepanel.js"
