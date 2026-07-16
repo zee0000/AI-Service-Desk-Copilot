@@ -153,7 +153,7 @@ currentTab =
 }
 
 // =========================================
-// PAGE DISPLAY
+// UPDATE CURRENT PAGE
 // =========================================
 
 function updateCurrentPageDisplay() {
@@ -380,10 +380,33 @@ async () => {
 
 
   showResponse(
-    "Your question is ready for AI analysis:<br><br>" +
+
+    '<div class="incident-analysis">' +
+
+    '<div class="incident-analysis-header">' +
+
+    '<div class="incident-analysis-title">' +
+
+    '🤖 AI Question' +
+
+    '</div>' +
+
+    '</div>' +
+
+    '<div class="incident-long-field">' +
+
+    '<div class="incident-long-field-value">' +
+
     escapeHtml(
       question
-    )
+    ) +
+
+    '</div>' +
+
+    '</div>' +
+
+    '</div>'
+
   );
 
 }
@@ -393,7 +416,7 @@ async () => {
 }
 
 // =========================================
-// ANALYZE PAGE
+// ANALYZE CURRENT PAGE
 // =========================================
 
 async function analyzeCurrentPage() {
@@ -637,7 +660,7 @@ async () => {
 }
 
 // =========================================
-// LOAD SAVED LAYOUT
+// LOAD SAVED FIELD LAYOUT
 // =========================================
 
 async function loadSavedFieldLayout() {
@@ -694,13 +717,16 @@ return;
 
 }
 
+// FIRST TIME ONLY
+// All fields start on the left side.
+
 selectedFields =
+[];
+
+availableFields =
 [
 ...allFields
 ];
-
-availableFields =
-[];
 
 }
 
@@ -738,7 +764,9 @@ availableFields.length === 0
 availableFieldsContainer.innerHTML =
 
   '<div class="empty-field-message">' +
+
   'All fields are currently selected.' +
+
   '</div>';
 
 return;
@@ -785,7 +813,9 @@ selectedFields.length === 0
 selectedFieldsContainer.innerHTML =
 
   '<div class="empty-field-message">' +
+
   'No fields selected.' +
+
   '</div>';
 
 return;
@@ -910,7 +940,7 @@ return item;
 }
 
 // =========================================
-// SELECT FIELD
+// MOVE FIELD TO SELECTED
 // =========================================
 
 function selectField() {
@@ -966,7 +996,7 @@ renderIncidentAnalysis();
 }
 
 // =========================================
-// UNSELECT FIELD
+// MOVE FIELD TO AVAILABLE
 // =========================================
 
 function unselectField() {
@@ -1046,7 +1076,7 @@ renderIncidentAnalysis();
 }
 
 // =========================================
-// SAVE STATUS
+// SHOW SAVE STATUS
 // =========================================
 
 function showFieldStatus(
@@ -1097,7 +1127,7 @@ response.innerHTML =
 
   'No fields selected for display. ' +
 
-  'Click Manage Fields to select fields.' +
+  'Use Manage Fields to select fields.' +
 
   '</p>' +
 
@@ -1431,7 +1461,7 @@ escapeHtml(
 }
 
 // =========================================
-// RESPONSE
+// SHOW RESPONSE
 // =========================================
 
 function showResponse(
