@@ -769,3 +769,298 @@ textarea:focus {
     center;
 
 }
+/* =========================================
+   VIEW NAVIGATION
+========================================= */
+
+.view {
+  display: none;
+}
+
+.active-view {
+  display: block;
+}
+
+.hidden-view {
+  display: none;
+}
+
+
+/* =========================================
+   BRAND ICON
+========================================= */
+
+.brand-icon {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 48px;
+
+  height: 48px;
+
+  border-radius: 15px;
+
+  background:
+    rgba(
+      255,
+      255,
+      255,
+      0.18
+    );
+
+  font-size: 25px;
+
+}
+
+
+/* =========================================
+   WELCOME CARD
+========================================= */
+
+.welcome-card {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 20px;
+
+  margin-bottom: 18px;
+
+  border-radius: 20px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #eef2ff,
+      #f5f3ff
+    );
+
+  border:
+    1px solid
+    #ddd6fe;
+
+}
+
+
+.welcome-icon {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 52px;
+
+  height: 52px;
+
+  border-radius: 16px;
+
+  background:
+    white;
+
+  font-size: 26px;
+
+}
+
+
+.welcome-card h2 {
+
+  margin: 0 0 6px;
+
+  font-size: 17px;
+
+}
+
+
+.welcome-card p {
+
+  margin: 0;
+
+  font-size: 12px;
+
+  line-height: 1.5;
+
+  color:
+    #6b7280;
+
+}
+
+
+/* =========================================
+   DASHBOARD TOOL CARDS
+========================================= */
+
+.dashboard-tools {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 14px;
+
+}
+
+
+.dashboard-tool-card {
+
+  display: flex;
+
+  align-items: center;
+
+  width: 100%;
+
+  min-height: 92px;
+
+  padding: 16px;
+
+  border: 1px solid #e5e7eb;
+
+  border-radius: 18px;
+
+  background: white;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+
+}
+
+
+.dashboard-tool-card:hover {
+
+  transform:
+    translateY(-3px);
+
+  border-color:
+    #93c5fd;
+
+  box-shadow:
+    0 8px 20px
+    rgba(
+      37,
+      99,
+      235,
+      0.12
+    );
+
+}
+
+
+.dashboard-tool-icon {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 58px;
+
+  height: 58px;
+
+  flex-shrink: 0;
+
+  margin-right: 15px;
+
+  border-radius: 17px;
+
+  font-size: 28px;
+
+}
+
+
+.copilot-icon {
+
+  background:
+    #dbeafe;
+
+}
+
+
+.servicenow-icon {
+
+  background:
+    #dcfce7;
+
+}
+
+
+.webex-icon {
+
+  background:
+    #f3e8ff;
+
+}
+
+
+.settings-icon {
+
+  background:
+    #fef3c7;
+
+}
+
+
+.dashboard-tool-text {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 6px;
+
+  flex: 1;
+
+}
+
+
+.dashboard-tool-text strong {
+
+  font-size: 15px;
+
+  color:
+    #111827;
+
+}
+
+
+.dashboard-tool-text small {
+
+  font-size: 11px;
+
+  line-height: 1.4;
+
+  color:
+    #6b7280;
+
+}
+
+
+.arrow-icon {
+
+  font-size: 24px;
+
+  color:
+    #9ca3af;
+
+}
+
+
+.section-title {
+
+  margin-top: 22px;
+
+}

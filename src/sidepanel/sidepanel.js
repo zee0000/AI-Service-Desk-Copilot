@@ -1,256 +1,521 @@
-document.addEventListener("DOMContentLoaded", async () => {
+document.addEventListener(
+  "DOMContentLoaded",
+  async () => {
 
-  // -----------------------------------------
-  // Get UI Elements
-  // -----------------------------------------
 
-  const backButton =
-    document.getElementById("backButton");
+    // =====================================
+    // GET VIEWS
+    // =====================================
 
-  const currentPageElement =
-    document.getElementById("currentPage");
+    const dashboardView =
+      document.getElementById(
+        "dashboardView"
+      );
 
-  const responseElement =
-    document.getElementById("response");
 
-  const summarizeButton =
-    document.getElementById("summarize");
+    const copilotView =
+      document.getElementById(
+        "copilotView"
+      );
 
-  const troubleshootButton =
-    document.getElementById("troubleshoot");
 
-  const generateWorkNoteButton =
-    document.getElementById("generateWorkNote");
+    // =====================================
+    // GET NAVIGATION ELEMENTS
+    // =====================================
 
-  const analyzeQAButton =
-    document.getElementById("analyzeQA");
+    const openCopilotButton =
+      document.getElementById(
+        "openCopilot"
+      );
 
-  const askAIButton =
-    document.getElementById("askAI");
 
-  const userQuestion =
-    document.getElementById("userQuestion");
+    const openServiceNowButton =
+      document.getElementById(
+        "openServiceNow"
+      );
 
 
-  // -----------------------------------------
-  // Back Button
-  // -----------------------------------------
+    const openWebexQAButton =
+      document.getElementById(
+        "openWebexQA"
+      );
 
-  backButton.addEventListener(
-    "click",
-    () => {
 
-      window.history.back();
+    const openSettingsButton =
+      document.getElementById(
+        "openSettings"
+      );
 
-    }
-  );
 
+    const backButton =
+      document.getElementById(
+        "backButton"
+      );
 
-  // -----------------------------------------
-  // Detect Current Active Tab
-  // -----------------------------------------
 
-  try {
+    // =====================================
+    // GET CURRENT PAGE ELEMENTS
+    // =====================================
 
-    const tabs =
-      await chrome.tabs.query({
+    const dashboardCurrentPage =
+      document.getElementById(
+        "dashboardCurrentPage"
+      );
 
-        active: true,
 
-        currentWindow: true
+    const currentPageElement =
+      document.getElementById(
+        "currentPage"
+      );
 
-      });
 
+    // =====================================
+    // GET AI TOOL ELEMENTS
+    // =====================================
 
-    const currentTab =
-      tabs[0];
+    const responseElement =
+      document.getElementById(
+        "response"
+      );
 
 
-    if (
-      currentTab &&
-      currentTab.url
-    ) {
+    const summarizeButton =
+      document.getElementById(
+        "summarize"
+      );
 
-      currentPageElement.textContent =
-        currentTab.url;
 
-    }
+    const troubleshootButton =
+      document.getElementById(
+        "troubleshoot"
+      );
 
-    else {
 
-      currentPageElement.textContent =
-        "Unable to detect current page.";
+    const generateWorkNoteButton =
+      document.getElementById(
+        "generateWorkNote"
+      );
 
-    }
 
-  }
+    const analyzeQAButton =
+      document.getElementById(
+        "analyzeQA"
+      );
 
-  catch (error) {
 
-    console.error(
-      "Unable to detect current tab:",
-      error
-    );
+    const askAIButton =
+      document.getElementById(
+        "askAI"
+      );
 
 
-    currentPageElement.textContent =
-      "Unable to detect current page.";
+    const userQuestion =
+      document.getElementById(
+        "userQuestion"
+      );
 
-  }
 
+    // =====================================
+    // GET CURRENT ACTIVE TAB
+    // =====================================
 
-  // -----------------------------------------
-  // Summarize Page
-  // -----------------------------------------
+    let currentTab = null;
 
-  summarizeButton.addEventListener(
-    "click",
-    () => {
 
-      responseElement.innerHTML = `
+    try {
 
-        <strong>
-          📄 Page Summary
-        </strong>
 
-        <br><br>
+      const tabs =
+        await chrome.tabs.query({
 
-        Page summarization will be connected
-        to the AI engine next.
+          active:
+            true,
 
-      `;
+          currentWindow:
+            true
 
-    }
-  );
+        });
 
 
-  // -----------------------------------------
-  // Troubleshoot Issue
-  // -----------------------------------------
-
-  troubleshootButton.addEventListener(
-    "click",
-    () => {
-
-      responseElement.innerHTML = `
-
-        <strong>
-          🔧 Troubleshooting Assistant
-        </strong>
-
-        <br><br>
-
-        AI troubleshooting will analyze the
-        current ServiceNow or Webex page
-        and suggest possible solutions.
-
-      `;
-
-    }
-  );
-
-
-  // -----------------------------------------
-  // Generate Work Note
-  // -----------------------------------------
-
-  generateWorkNoteButton.addEventListener(
-    "click",
-    () => {
-
-      responseElement.innerHTML = `
-
-        <strong>
-          📝 Work Note Generator
-        </strong>
-
-        <br><br>
-
-        AI will generate a professional
-        ServiceNow work note from the current
-        incident information.
-
-      `;
-
-    }
-  );
-
-
-  // -----------------------------------------
-  // Analyze QA
-  // -----------------------------------------
-
-  analyzeQAButton.addEventListener(
-    "click",
-    () => {
-
-      responseElement.innerHTML = `
-
-        <strong>
-          📊 Webex QA Analysis
-        </strong>
-
-        <br><br>
-
-        AI will analyze the Webex conversation
-        and calculate the configurable QA score.
-
-      `;
-
-    }
-  );
-
-
-  // -----------------------------------------
-  // Ask AI
-  // -----------------------------------------
-
-  askAIButton.addEventListener(
-    "click",
-    () => {
-
-
-      const question =
-        userQuestion.value.trim();
+      currentTab =
+        tabs[0];
 
 
       if (
-        !question
+        currentTab &&
+        currentTab.url
       ) {
 
-        responseElement.innerHTML = `
 
-          <strong>
-            ⚠️ Please enter a question first.
-          </strong>
+        dashboardCurrentPage.textContent =
+          currentTab.url;
 
-        `;
 
-        return;
+        currentPageElement.textContent =
+          currentTab.url;
+
 
       }
 
 
-      responseElement.innerHTML = `
+      else {
 
-        <strong>
-          ✨ Your Question
-        </strong>
 
-        <br><br>
+        dashboardCurrentPage.textContent =
+          "Unable to detect current page.";
 
-        ${question}
 
-        <br><br>
+        currentPageElement.textContent =
+          "Unable to detect current page.";
 
-        AI integration will be connected
-        in the next phase.
 
-      `;
+      }
+
 
     }
 
-  );
+
+    catch (error) {
 
 
-});
+      console.error(
+        "Unable to detect current tab:",
+        error
+      );
+
+
+      dashboardCurrentPage.textContent =
+        "Unable to detect current page.";
+
+
+      currentPageElement.textContent =
+        "Unable to detect current page.";
+
+
+    }
+
+
+    // =====================================
+    // SHOW AI COPILOT VIEW
+    // =====================================
+
+    openCopilotButton.addEventListener(
+      "click",
+      () => {
+
+
+        dashboardView.classList.remove(
+          "active-view"
+        );
+
+
+        dashboardView.classList.add(
+          "hidden-view"
+        );
+
+
+        copilotView.classList.remove(
+          "hidden-view"
+        );
+
+
+        copilotView.classList.add(
+          "active-view"
+        );
+
+
+      }
+    );
+
+
+    // =====================================
+    // BACK TO DASHBOARD
+    // =====================================
+
+    backButton.addEventListener(
+      "click",
+      () => {
+
+
+        copilotView.classList.remove(
+          "active-view"
+        );
+
+
+        copilotView.classList.add(
+          "hidden-view"
+        );
+
+
+        dashboardView.classList.remove(
+          "hidden-view"
+        );
+
+
+        dashboardView.classList.add(
+          "active-view"
+        );
+
+
+      }
+    );
+
+
+    // =====================================
+    // SERVICENOW BUTTON
+    // =====================================
+
+    openServiceNowButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            🎫 ServiceNow Tools
+          </strong>
+
+          <br><br>
+
+          ServiceNow tools will be added
+          in the next development phase.
+
+        `;
+
+
+        openCopilotButton.click();
+
+
+      }
+    );
+
+
+    // =====================================
+    // WEBEX QA BUTTON
+    // =====================================
+
+    openWebexQAButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            📊 Webex QA Copilot
+          </strong>
+
+          <br><br>
+
+          Webex QA analysis tools will be
+          added in the next development phase.
+
+        `;
+
+
+        openCopilotButton.click();
+
+
+      }
+    );
+
+
+    // =====================================
+    // SETTINGS BUTTON
+    // =====================================
+
+    openSettingsButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            ⚙️ Settings
+          </strong>
+
+          <br><br>
+
+          AI provider settings will be
+          added in the next development phase.
+
+        `;
+
+
+        openCopilotButton.click();
+
+
+      }
+    );
+
+
+    // =====================================
+    // SUMMARIZE PAGE
+    // =====================================
+
+    summarizeButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            📄 Page Summary
+          </strong>
+
+          <br><br>
+
+          Page summarization will be connected
+          to the AI engine next.
+
+        `;
+
+
+      }
+    );
+
+
+    // =====================================
+    // TROUBLESHOOT ISSUE
+    // =====================================
+
+    troubleshootButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            🔧 Troubleshooting Assistant
+          </strong>
+
+          <br><br>
+
+          AI troubleshooting will analyze the
+          current ServiceNow or Webex page.
+
+        `;
+
+
+      }
+    );
+
+
+    // =====================================
+    // GENERATE WORK NOTE
+    // =====================================
+
+    generateWorkNoteButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            📝 Work Note Generator
+          </strong>
+
+          <br><br>
+
+          AI will generate a professional
+          ServiceNow work note.
+
+        `;
+
+
+      }
+    );
+
+
+    // =====================================
+    // ANALYZE QA
+    // =====================================
+
+    analyzeQAButton.addEventListener(
+      "click",
+      () => {
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            📊 Webex QA Analysis
+          </strong>
+
+          <br><br>
+
+          AI will analyze the Webex conversation
+          and calculate the configurable QA score.
+
+        `;
+
+
+      }
+    );
+
+
+    // =====================================
+    // ASK AI
+    // =====================================
+
+    askAIButton.addEventListener(
+      "click",
+      () => {
+
+
+        const question =
+          userQuestion.value.trim();
+
+
+        if (
+          !question
+        ) {
+
+
+          responseElement.innerHTML = `
+
+            <strong>
+              ⚠️ Please enter a question first.
+            </strong>
+
+          `;
+
+
+          return;
+
+
+        }
+
+
+        responseElement.innerHTML = `
+
+          <strong>
+            ✨ Your Question
+          </strong>
+
+          <br><br>
+
+          ${question}
+
+          <br><br>
+
+          AI integration will be connected
+          in the next phase.
+
+        `;
+
+
+      }
+
+
+    );
+
+
+  }
+
+);
