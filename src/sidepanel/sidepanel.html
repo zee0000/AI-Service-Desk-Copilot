@@ -4,7 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>AI Service Desk Copilot</title>
+
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 
@@ -12,20 +14,33 @@
 
   <div class="app-shell">
 
-    <!-- DASHBOARD -->
+    <!-- DASHBOARD VIEW -->
 
-    <section id="dashboardView" class="view active-view">
+    <section
+      id="dashboardView"
+      class="view active-view"
+    >
 
       <div class="app-header">
 
-        <div class="brand-icon">🤖</div>
+        <div class="brand-icon">
+          🤖
+        </div>
 
         <div>
-          <h1>AI Copilot</h1>
-          <p>ServiceNow & Webex Assistant</p>
+
+          <h1>
+            AI Copilot
+          </h1>
+
+          <p>
+            ServiceNow & Webex Assistant
+          </p>
+
         </div>
 
       </div>
+
 
       <div class="page-card">
 
@@ -35,7 +50,9 @@
 
         <div class="current-page-box">
 
-          <div class="page-icon">🌐</div>
+          <div class="page-icon">
+            🌐
+          </div>
 
           <div>
 
@@ -43,7 +60,10 @@
               Current Page
             </div>
 
-            <div id="dashboardCurrentPage" class="page-url">
+            <div
+              id="dashboardCurrentPage"
+              class="page-url"
+            >
               Detecting current page...
             </div>
 
@@ -53,15 +73,23 @@
 
       </div>
 
+
       <div class="main-menu">
 
-        <button id="openCopilot" class="menu-card copilot-card">
+        <button
+          id="openCopilot"
+          class="menu-card copilot-card"
+        >
 
-          <span class="menu-icon">🤖</span>
+          <span class="menu-icon">
+            🤖
+          </span>
 
           <span class="menu-content">
 
-            <strong>Open AI Copilot</strong>
+            <strong>
+              Open AI Copilot
+            </strong>
 
             <small>
               Analyze and troubleshoot the current page
@@ -69,17 +97,27 @@
 
           </span>
 
-          <span class="menu-arrow">→</span>
+          <span class="menu-arrow">
+            →
+          </span>
 
         </button>
 
-        <button id="openServiceNow" class="menu-card servicenow-card">
 
-          <span class="menu-icon">🎫</span>
+        <button
+          id="openServiceNow"
+          class="menu-card servicenow-card"
+        >
+
+          <span class="menu-icon">
+            🎫
+          </span>
 
           <span class="menu-content">
 
-            <strong>ServiceNow Tools</strong>
+            <strong>
+              ServiceNow Tools
+            </strong>
 
             <small>
               Incident and ticket assistance
@@ -87,17 +125,27 @@
 
           </span>
 
-          <span class="menu-arrow">→</span>
+          <span class="menu-arrow">
+            →
+          </span>
 
         </button>
 
-        <button id="openWebexQA" class="menu-card webex-card">
 
-          <span class="menu-icon">📊</span>
+        <button
+          id="openWebexQA"
+          class="menu-card webex-card"
+        >
+
+          <span class="menu-icon">
+            📊
+          </span>
 
           <span class="menu-content">
 
-            <strong>Webex QA Copilot</strong>
+            <strong>
+              Webex QA Copilot
+            </strong>
 
             <small>
               Analyze calls and agent performance
@@ -105,17 +153,27 @@
 
           </span>
 
-          <span class="menu-arrow">→</span>
+          <span class="menu-arrow">
+            →
+          </span>
 
         </button>
 
-        <button id="openSettings" class="menu-card settings-card">
 
-          <span class="menu-icon">⚙️</span>
+        <button
+          id="openSettings"
+          class="menu-card settings-card"
+        >
+
+          <span class="menu-icon">
+            ⚙️
+          </span>
 
           <span class="menu-content">
 
-            <strong>Settings</strong>
+            <strong>
+              Settings
+            </strong>
 
             <small>
               Configure AI and extension preferences
@@ -123,15 +181,20 @@
 
           </span>
 
-          <span class="menu-arrow">→</span>
+          <span class="menu-arrow">
+            →
+          </span>
 
         </button>
 
       </div>
 
+
       <div class="ready-card">
 
-        <span class="ready-dot">●</span>
+        <span class="ready-dot">
+          ●
+        </span>
 
         <span>
           Extension Ready
@@ -142,13 +205,19 @@
     </section>
 
 
-    <!-- COPILOT -->
+    <!-- COPILOT VIEW -->
 
-    <section id="copilotView" class="view hidden-view">
+    <section
+      id="copilotView"
+      class="view hidden-view"
+    >
 
       <div class="copilot-header">
 
-        <button id="backButton" class="back-button">
+        <button
+          id="backButton"
+          class="back-button"
+        >
 
           ←
 
@@ -157,6 +226,7 @@
           </span>
 
         </button>
+
 
         <div>
 
@@ -191,7 +261,10 @@
               Current Page
             </div>
 
-            <div id="currentPage" class="page-url">
+            <div
+              id="currentPage"
+              class="page-url"
+            >
               Detecting current page...
             </div>
 
@@ -206,9 +279,14 @@
 
       <div class="action-grid">
 
-        <button id="summarize" class="action-button summarize-button">
+        <button
+          id="summarize"
+          class="action-button summarize-button"
+        >
 
-          <span>📝</span>
+          <span>
+            📝
+          </span>
 
           <strong>
             Summarize Page
@@ -216,9 +294,15 @@
 
         </button>
 
-        <button id="troubleshoot" class="action-button troubleshoot-button">
 
-          <span>🛠️</span>
+        <button
+          id="troubleshoot"
+          class="action-button troubleshoot-button"
+        >
+
+          <span>
+            🛠️
+          </span>
 
           <strong>
             Troubleshoot Issue
@@ -226,9 +310,15 @@
 
         </button>
 
-        <button id="generateWorkNote" class="action-button worknote-button">
 
-          <span>✍️</span>
+        <button
+          id="generateWorkNote"
+          class="action-button worknote-button"
+        >
+
+          <span>
+            ✍️
+          </span>
 
           <strong>
             Generate Work Note
@@ -236,9 +326,15 @@
 
         </button>
 
-        <button id="analyzeQA" class="action-button qa-button">
 
-          <span>📊</span>
+        <button
+          id="analyzeQA"
+          class="action-button qa-button"
+        >
+
+          <span>
+            📊
+          </span>
 
           <strong>
             Analyze QA
@@ -249,7 +345,7 @@
       </div>
 
 
-      <!-- FIELD MANAGER -->
+      <!-- INCIDENT FIELD MANAGER -->
 
       <div class="field-manager-card">
 
@@ -267,11 +363,14 @@
 
           </div>
 
+
           <button
             id="toggleFieldSelection"
             class="configure-button"
           >
+
             ⚙️ Manage Fields
+
           </button>
 
         </div>
@@ -279,19 +378,19 @@
 
         <div
           id="fieldSelectionPanel"
-          class="field-selection-panel hidden"
+          class="field-selection-panel"
         >
 
           <div class="field-columns">
 
 
-            <!-- AVAILABLE -->
+            <!-- AVAILABLE FIELDS -->
 
-            <div class="field-column available-column">
+            <div class="field-column">
 
               <div class="field-column-header available-header">
 
-                <div class="field-heading-row">
+                <div>
 
                   <strong>
                     AVAILABLE FIELDS
@@ -312,6 +411,7 @@
 
               </div>
 
+
               <div
                 id="availableFields"
                 class="field-list"
@@ -321,13 +421,47 @@
             </div>
 
 
-            <!-- SELECTED -->
+            <!-- FIELD CONTROLS -->
 
-            <div class="field-column selected-column">
+            <div class="field-move-controls">
+
+              <button
+                id="moveFieldRight"
+                class="move-button select-button"
+              >
+
+                SELECT
+
+                <span>
+                  →
+                </span>
+
+              </button>
+
+
+              <button
+                id="moveFieldLeft"
+                class="move-button unselect-button"
+              >
+
+                <span>
+                  ←
+                </span>
+
+                UNSELECT
+
+              </button>
+
+            </div>
+
+
+            <!-- SELECTED FIELDS -->
+
+            <div class="field-column">
 
               <div class="field-column-header selected-header">
 
-                <div class="field-heading-row">
+                <div>
 
                   <strong>
                     SELECTED FIELDS
@@ -348,6 +482,7 @@
 
               </div>
 
+
               <div
                 id="selectedFields"
                 class="field-list"
@@ -367,11 +502,14 @@
             >
             </div>
 
+
             <button
               id="saveFieldPreferences"
               class="save-preferences-button"
             >
+
               💾 SAVE PREFERENCES
+
             </button>
 
           </div>
@@ -389,16 +527,20 @@
           🤖 Ask AI
         </div>
 
+
         <textarea
           id="userQuestion"
           placeholder="Ask a question about the current incident..."
         ></textarea>
 
+
         <button
           id="askAI"
           class="ask-ai-button"
         >
+
           Ask AI →
+
         </button>
 
       </div>
@@ -428,6 +570,7 @@
     </section>
 
   </div>
+
 
   <script src="sidepanel.js"></script>
 
