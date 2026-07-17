@@ -2,113 +2,181 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Service Desk Copilot</title>
 
-  <link rel="stylesheet" href="sidepanel.css">
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>AI Service Desk Copilot</title>
+
+<link rel="stylesheet"
+      href="sidepanel.css">
+
 </head>
 
 <body>
 
 <div id="app">
 
-    <!-- ================= HEADER ================= -->
+    <!-- ================================= -->
+    <!-- HEADER -->
+    <!-- ================================= -->
 
     <header class="app-header">
 
         <div class="logo">
+
             🤖
+
         </div>
 
         <div class="title-area">
-            <h1>AI Service Desk Copilot</h1>
-            <p>ServiceNow & Webex Assistant</p>
+
+            <h1>
+
+                AI Service Desk Copilot
+
+            </h1>
+
+            <p>
+
+                ServiceNow & Webex Assistant
+
+            </p>
+
         </div>
 
     </header>
 
-
-    <!-- ================= CURRENT PAGE ================= -->
+    <!-- ================================= -->
+    <!-- CURRENT PAGE -->
+    <!-- ================================= -->
 
     <section class="card">
 
-        <h2>Current Page</h2>
+        <h2>
+
+            Current Page
+
+        </h2>
 
         <div id="currentPage">
-            Detecting current page...
+
+            Detecting page...
+
         </div>
 
     </section>
 
-
-    <!-- ================= NAVIGATION ================= -->
+    <!-- ================================= -->
+    <!-- NAVIGATION -->
+    <!-- ================================= -->
 
     <nav class="navigation">
 
-        <button id="navDashboard" class="nav-button active">
+        <button
+            id="navDashboard"
+            class="nav-button active">
+
             Dashboard
+
         </button>
 
-        <button id="navIncident" class="nav-button">
+        <button
+            id="navIncident"
+            class="nav-button">
+
             Incident
+
         </button>
 
-        <button id="navAI" class="nav-button">
+        <button
+            id="navAI"
+            class="nav-button">
+
             AI Copilot
+
         </button>
 
-        <button id="navSettings" class="nav-button">
+        <button
+            id="navSettings"
+            class="nav-button">
+
             Settings
+
         </button>
 
     </nav>
 
-
-    <!-- ========================================================= -->
+    <!-- ================================= -->
     <!-- DASHBOARD -->
-    <!-- ========================================================= -->
+    <!-- ================================= -->
 
-    <section id="dashboardSection" class="page-section">
+    <section
+        id="dashboardSection"
+        class="page-section">
 
         <div class="card">
 
-            <h2>Quick Actions</h2>
+            <h2>
+
+                Quick Actions
+
+            </h2>
 
             <button id="btnAnalyzeIncident">
-                Analyze Incident
+
+                🔍 Analyze Incident
+
             </button>
 
             <button id="btnSummarize">
-                Summarize
+
+                🤖 AI Summary
+
             </button>
 
-            <button id="btnTroubleshoot">
-                Troubleshoot
+            <button id="btnRootCause">
+
+                🔍 Root Cause
+
             </button>
 
-            <button id="btnGenerateWorkNote">
-                Generate Work Note
+            <button id="btnWorkNotes">
+
+                📝 Work Notes
+
+            </button>
+
+            <button id="btnCustomerReply">
+
+                📧 Customer Reply
+
             </button>
 
         </div>
 
     </section>
 
-
-    <!-- ========================================================= -->
+    <!-- ================================= -->
     <!-- INCIDENT -->
-    <!-- ========================================================= -->
+    <!-- ================================= -->
 
-    <section id="incidentSection" class="page-section hidden">
+    <section
+        id="incidentSection"
+        class="page-section hidden">
 
         <div class="card">
 
-            <h2>Incident Details</h2>
+            <h2>
 
-            <div id="incidentContainer">
+                Incident Details
 
-                No incident loaded.
+            </h2>
+
+            <div
+                id="incidentContainer">
 
             </div>
 
@@ -116,35 +184,34 @@
 
     </section>
 
-
-    <!-- ========================================================= -->
+    <!-- ================================= -->
     <!-- AI -->
-    <!-- ========================================================= -->
+    <!-- ================================= -->
 
-    <section id="aiSection" class="page-section hidden">
-
-        <div class="card">
-
-            <h2>Ask AI</h2>
-
-            <textarea
-                id="aiPrompt"
-                placeholder="Ask anything about this incident..."
-            ></textarea>
-
-            <button id="btnAskAI">
-                Ask AI
-            </button>
-
-        </div>
+    <section
+        id="aiSection"
+        class="page-section hidden">
 
         <div class="card">
 
-            <h2>AI Response</h2>
+            <h2>
 
-            <div id="aiResponse">
+                AI Response
 
-                AI response will appear here.
+            </h2>
+
+            <div
+                id="aiLoading"
+                class="hidden">
+
+                🤖 AI is analyzing...
+
+            </div>
+
+            <div
+                id="aiResponse">
+
+                Click "AI Summary"
 
             </div>
 
@@ -152,31 +219,47 @@
 
     </section>
 
-
-    <!-- ========================================================= -->
+    <!-- ================================= -->
     <!-- SETTINGS -->
-    <!-- ========================================================= -->
+    <!-- ================================= -->
 
-    <section id="settingsSection" class="page-section hidden">
+    <section
+        id="settingsSection"
+        class="page-section hidden">
 
         <div class="card">
 
-            <h2>Settings</h2>
+            <h2>
+
+                OpenRouter Settings
+
+            </h2>
 
             <label>
 
-                OpenRouter API Key
+                API Key
 
             </label>
 
             <input
                 id="apiKey"
-                type="password"
-                placeholder="Enter your API key"
-            >
+                type="password">
 
-            <button id="btnSaveSettings">
+            <label>
+
+                Model
+
+            </label>
+
+            <input
+                id="modelName"
+                value="openai/gpt-oss-20b:free">
+
+            <button
+                id="btnSaveSettings">
+
                 Save Settings
+
             </button>
 
         </div>
@@ -185,7 +268,11 @@
 
 </div>
 
-<script type="module" src="sidepanel.js"></script>
+<script
+type="module"
+src="sidepanel.js">
+
+</script>
 
 </body>
 

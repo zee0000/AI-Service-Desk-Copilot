@@ -1,6 +1,9 @@
 // =========================================
-// OpenRouter Prompt Builder
+// AI SERVICE DESK COPILOT
+// PROMPT BUILDER
 // =========================================
+
+"use strict";
 
 export function buildIncidentPrompt(fields) {
 
@@ -8,27 +11,108 @@ export function buildIncidentPrompt(fields) {
         .map(field => `${field.name}: ${field.value}`)
         .join("\n");
 
-    return `You are a senior ServiceNow Incident Manager.
+    return `
 
-Analyze the following ServiceNow incident.
+You are an expert ITIL v4 ServiceNow Incident Manager.
+
+Your task is to analyze the following ServiceNow Incident.
+
+---------------------------------------
+INCIDENT
+---------------------------------------
 
 ${incident}
 
-Return your answer using EXACTLY this format.
+---------------------------------------
 
-## Incident Summary
+Provide your answer using EXACTLY these sections.
 
-## Root Cause
+# Incident Summary
 
-## Recommended Resolution
+Explain the issue in simple professional language.
 
-## Suggested Work Notes
+# Business Impact
 
-## Recommended Priority
+Explain how this issue affects the business.
 
-## Estimated Resolution Time
+# Root Cause
 
-Keep the response professional and concise.
+Provide the most likely technical cause.
+
+# Resolution Steps
+
+Provide numbered troubleshooting steps.
+
+# Suggested Assignment Group
+
+Recommend which support team should own this incident.
+
+# Work Notes
+
+Generate professional ServiceNow work notes.
+
+# Customer Update
+
+Generate a customer-friendly update.
+
+# Priority Recommendation
+
+Recommend P1 / P2 / P3 / P4 with explanation.
+
+Keep responses concise.
+
+`;
+
+}
+
+export function buildRootCausePrompt(fields){
+
+    const incident = fields
+        .map(field=>`${field.name}: ${field.value}`)
+        .join("\n");
+
+    return `
+
+You are a Senior Infrastructure Engineer.
+
+Analyze the following ServiceNow Incident.
+
+${incident}
+
+Explain ONLY the root cause.
+
+`;
+
+}
+
+export function buildWorkNotesPrompt(fields){
+
+    const incident = fields
+        .map(field=>`${field.name}: ${field.value}`)
+        .join("\n");
+
+    return `
+
+Generate professional ServiceNow Work Notes.
+
+${incident}
+
+`;
+
+}
+
+export function buildCustomerReplyPrompt(fields){
+
+    const incident = fields
+        .map(field=>`${field.name}: ${field.value}`)
+        .join("\n");
+
+    return `
+
+Generate a professional customer update.
+
+${incident}
+
 `;
 
 }
