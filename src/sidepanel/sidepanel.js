@@ -23,6 +23,8 @@ const navSettings = document.getElementById("navSettings");
 
 const apiKeyInput = document.getElementById("apiKey");
 const btnSaveSettings = document.getElementById("btnSaveSettings");
+const btnAnalyzeIncident = document.getElementById("btnAnalyzeIncident");
+const incidentContainer = document.getElementById("incidentContainer");
 
 // ==========================================
 // Init
@@ -73,6 +75,7 @@ function registerEvents() {
     });
 
     btnSaveSettings.addEventListener("click", saveSettings);
+    btnAnalyzeIncident.addEventListener("click",analyzeIncident);
 
 }
 
@@ -188,3 +191,107 @@ async function loadSettings() {
 // ==========================================
 
 console.log("AI Service Desk Copilot initialized.");
+// ==========================================
+// Analyze ServiceNow Incident
+// ==========================================
+
+async function analyzeIncident() {
+
+    try {
+
+        const tabs = await chrome.tabs.query({
+
+            active: true,
+            currentWindow: true
+
+        });
+
+        if (!tabs.length) {
+
+            alert("No active tab found.");
+
+            return;
+
+        }
+
+        const response = await chrome.tabs.sendMessage(
+
+            tabs[0].id,
+
+            {
+                type: "GET_INCIDENT_DATA"
+            }
+
+        );
+
+        if (!response.success) {
+
+            alert("Unable to retrieve incident.");
+
+            return;
+
+        }
+
+        if (!response.incident) {
+
+            alert("This page is not a ServiceNow Incident.");
+
+            return;
+
+        }
+
+        renderIncident(
+
+            response.incident.fields
+
+        );
+
+        showSection("incident");
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        alert(error.message);
+
+    }
+
+}
+
+// ==========================================
+// Render Incident
+// ==========================================
+
+function renderIncident(fields) {
+
+    incidentContainer.innerHTML = "";
+
+    fields.forEach(field => {
+
+        const row = document.createElement("div");
+
+        row.className = "incident-row";
+
+        row.innerHTML = `
+
+            <div class="incident-label">
+
+                ${field.name}
+
+            </div>
+
+            <div class="incident-value">
+
+                ${field.value || "-"}
+
+            </div>
+
+        `;
+
+        incidentContainer.appendChild(row);
+
+    });
+
+}
