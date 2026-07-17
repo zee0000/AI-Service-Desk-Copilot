@@ -5,10 +5,19 @@
 
 "use strict";
 
+import { analyzeIncidentWithAI } from "../ai/openrouter.js";
+import { parseAIResponse } from "../ai/parser.js";
+
+// ==========================================
+// Global State
+// ==========================================
+
+let currentIncident = null;
+
 // ==========================================
 // Elements
 // ==========================================
-import { analyzeIncidentWithAI } from "../ai/openrouter.js";
+
 const currentPage = document.getElementById("currentPage");
 
 const dashboardSection = document.getElementById("dashboardSection");
@@ -21,16 +30,47 @@ const navIncident = document.getElementById("navIncident");
 const navAI = document.getElementById("navAI");
 const navSettings = document.getElementById("navSettings");
 
-const apiKeyInput = document.getElementById("apiKey");
-const btnSaveSettings = document.getElementById("btnSaveSettings");
-const btnAnalyzeIncident = document.getElementById("btnAnalyzeIncident");
-const incidentContainer = document.getElementById("incidentContainer");
+const incidentContainer =
+    document.getElementById("incidentContainer");
+
+const aiLoading =
+    document.getElementById("aiLoading");
+
+const aiResponse =
+    document.getElementById("aiResponse");
+
+const apiKeyInput =
+    document.getElementById("apiKey");
+
+const modelInput =
+    document.getElementById("modelName");
+
+const btnSaveSettings =
+    document.getElementById("btnSaveSettings");
+
+const btnAnalyzeIncident =
+    document.getElementById("btnAnalyzeIncident");
+
+const btnSummarize =
+    document.getElementById("btnSummarize");
+
+const btnRootCause =
+    document.getElementById("btnRootCause");
+
+const btnWorkNotes =
+    document.getElementById("btnWorkNotes");
+
+const btnCustomerReply =
+    document.getElementById("btnCustomerReply");
 
 // ==========================================
 // Init
 // ==========================================
 
-document.addEventListener("DOMContentLoaded", initialize);
+document.addEventListener(
+    "DOMContentLoaded",
+    initialize
+);
 
 // ==========================================
 
@@ -45,7 +85,7 @@ async function initialize() {
 }
 
 // ==========================================
-// Events
+// Register Events
 // ==========================================
 
 function registerEvents() {
@@ -74,8 +114,53 @@ function registerEvents() {
 
     });
 
-    btnSaveSettings.addEventListener("click", saveSettings);
-    btnAnalyzeIncident.addEventListener("click",analyzeIncident);
+    btnSaveSettings.addEventListener(
+
+        "click",
+
+        saveSettings
+
+    );
+
+    btnAnalyzeIncident.addEventListener(
+
+        "click",
+
+        analyzeIncident
+
+    );
+
+    btnSummarize.addEventListener(
+
+        "click",
+
+        summarizeIncident
+
+    );
+
+    btnRootCause.addEventListener(
+
+        "click",
+
+        generateRootCause
+
+    );
+
+    btnWorkNotes.addEventListener(
+
+        "click",
+
+        generateWorkNotes
+
+    );
+
+    btnCustomerReply.addEventListener(
+
+        "click",
+
+        generateCustomerReply
+
+    );
 
 }
 
@@ -98,23 +183,31 @@ function showSection(section) {
     switch (section) {
 
         case "dashboard":
+
             dashboardSection.classList.remove("hidden");
             navDashboard.classList.add("active");
+
             break;
 
         case "incident":
+
             incidentSection.classList.remove("hidden");
             navIncident.classList.add("active");
+
             break;
 
         case "ai":
+
             aiSection.classList.remove("hidden");
             navAI.classList.add("active");
+
             break;
 
         case "settings":
+
             settingsSection.classList.remove("hidden");
             navSettings.classList.add("active");
+
             break;
 
     }
@@ -122,7 +215,7 @@ function showSection(section) {
 }
 
 // ==========================================
-// Current Tab
+// Current Browser Tab
 // ==========================================
 
 async function loadCurrentTab() {
@@ -164,33 +257,65 @@ async function loadCurrentTab() {
 
 async function saveSettings() {
 
-    await chrome.storage.local.set({
+    try {
 
-        openRouterApiKey: apiKeyInput.value.trim()
+        await chrome.storage.local.set({
 
-    });
+            openRouterApiKey:
+                apiKeyInput.value.trim(),
 
-    alert("Settings saved.");
+            openRouterModel:
+                modelInput.value.trim()
+
+        });
+
+        alert("Settings saved successfully.");
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        alert(error.message);
+
+    }
 
 }
 
 async function loadSettings() {
 
-    const data = await chrome.storage.local.get([
+    try {
 
-        "openRouterApiKey"
+        const data = await chrome.storage.local.get([
 
-    ]);
+            "openRouterApiKey",
 
-    apiKeyInput.value = data.openRouterApiKey || "";
+            "openRouterModel"
+
+        ]);
+
+        apiKeyInput.value =
+
+            data.openRouterApiKey || "";
+
+        modelInput.value =
+
+            data.openRouterModel ||
+
+            "openai/gpt-oss-20b:free";
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+    }
 
 }
 
-// ==========================================
-// Placeholder
-// ==========================================
 
-console.log("AI Service Desk Copilot initialized.");
 // ==========================================
 // Analyze ServiceNow Incident
 // ==========================================
@@ -219,7 +344,9 @@ async function analyzeIncident() {
             tabs[0].id,
 
             {
+
                 type: "GET_INCIDENT_DATA"
+
             }
 
         );
@@ -240,9 +367,11 @@ async function analyzeIncident() {
 
         }
 
+        currentIncident = response.incident;
+
         renderIncident(
 
-            response.incident.fields
+            currentIncident.fields
 
         );
 
@@ -259,7 +388,6 @@ async function analyzeIncident() {
     }
 
 }
-
 // ==========================================
 // Render Incident
 // ==========================================
@@ -274,17 +402,30 @@ function renderIncident(fields) {
 
         card.className = "incident-card";
 
-        const icon = getFieldIcon(field.name);
-
         card.innerHTML = `
+
             <div class="incident-card-header">
-                <span class="incident-icon">${icon}</span>
-                <span class="incident-title">${field.name}</span>
+
+                <span class="incident-icon">
+
+                    ${getFieldIcon(field.name)}
+
+                </span>
+
+                <span class="incident-title">
+
+                    ${escapeHtml(field.name)}
+
+                </span>
+
             </div>
 
             <div class="incident-card-value">
-                ${field.value || "-"}
+
+                ${escapeHtml(field.value || "-")}
+
             </div>
+
         `;
 
         incidentContainer.appendChild(card);
@@ -292,23 +433,356 @@ function renderIncident(fields) {
     });
 
 }
-function getFieldIcon(name) {
+// ==========================================
+// Loading
+// ==========================================
 
-    const field = name.toLowerCase();
+function showLoading() {
 
-    if (field.includes("number")) return "🔢";
-    if (field.includes("priority")) return "🔴";
-    if (field.includes("state")) return "🟢";
-    if (field.includes("caller")) return "👤";
-    if (field.includes("assigned")) return "👨‍💻";
-    if (field.includes("assignment")) return "📁";
-    if (field.includes("category")) return "📂";
-    if (field.includes("configuration")) return "🖥️";
-    if (field.includes("short")) return "📝";
-    if (field.includes("description")) return "📄";
-    if (field.includes("impact")) return "⚠️";
-    if (field.includes("urgency")) return "🚨";
+    aiLoading.classList.remove("hidden");
 
-    return "📌";
+    aiResponse.innerHTML = "";
+
+}
+
+function hideLoading() {
+
+    aiLoading.classList.add("hidden");
+
+}
+// ==========================================
+// AI Summary
+// ==========================================
+
+async function summarizeIncident() {
+
+    try {
+
+        if (!currentIncident) {
+
+            await analyzeIncident();
+
+        }
+
+        if (!currentIncident) {
+
+            return;
+
+        }
+
+        showSection("ai");
+
+        showLoading();
+
+        const result = await analyzeIncidentWithAI(
+
+            currentIncident.fields
+
+        );
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        hideLoading();
+
+        aiResponse.innerHTML = `
+
+            <div class="ai-card">
+
+                <h3>Error</h3>
+
+                <p>${escapeHtml(error.message)}</p>
+
+            </div>
+
+        `;
+
+    }
+
+}
+// ==========================================
+// Render AI Response
+// ==========================================
+
+function renderAIResponse(text) {
+
+    aiResponse.innerHTML = "";
+
+    const sections = parseAIResponse(text);
+
+    sections.forEach(section => {
+
+        const card = document.createElement("div");
+
+        card.className = "ai-card";
+
+        card.innerHTML = `
+
+            <h3>
+
+                ${escapeHtml(section.title)}
+
+            </h3>
+
+            <p>
+
+                ${escapeHtml(section.content)}
+
+            </p>
+
+        `;
+
+        aiResponse.appendChild(card);
+
+    });
+
+}
+// ==========================================
+// Escape HTML
+// ==========================================
+
+function escapeHtml(value) {
+
+    return String(value)
+
+        .replace(/&/g, "&amp;")
+
+        .replace(/</g, "&lt;")
+
+        .replace(/>/g, "&gt;")
+
+        .replace(/"/g, "&quot;")
+
+        .replace(/'/g, "&#39;");
+
+}
+// ==========================================
+// Root Cause Analysis
+// ==========================================
+
+async function generateRootCause() {
+
+    try {
+
+        if (!currentIncident) {
+
+            await analyzeIncident();
+
+        }
+
+        if (!currentIncident) return;
+
+        showSection("ai");
+
+        showLoading();
+
+        const prompt = `
+You are an ITSM expert.
+
+Analyze this ServiceNow incident and provide:
+
+1. Probable Root Cause
+2. Technical Explanation
+3. Confidence Level (High/Medium/Low)
+4. Recommended Permanent Fix
+
+${JSON.stringify(currentIncident.fields, null, 2)}
+`;
+
+        const result = await analyzeIncidentWithAI(prompt);
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        hideLoading();
+
+    }
+
+}
+// ==========================================
+// Root Cause Analysis
+// ==========================================
+
+async function generateRootCause() {
+
+    try {
+
+        if (!currentIncident) {
+
+            await analyzeIncident();
+
+        }
+
+        if (!currentIncident) return;
+
+        showSection("ai");
+
+        showLoading();
+
+        const prompt = `
+You are an ITSM expert.
+
+Analyze this ServiceNow incident and provide:
+
+1. Probable Root Cause
+2. Technical Explanation
+3. Confidence Level (High/Medium/Low)
+4. Recommended Permanent Fix
+
+${JSON.stringify(currentIncident.fields, null, 2)}
+`;
+
+        const result = await analyzeIncidentWithAI(prompt);
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        hideLoading();
+
+    }
+
+}
+// ==========================================
+// Generate Work Notes
+// ==========================================
+
+async function generateWorkNotes() {
+
+    try {
+
+        if (!currentIncident) {
+
+            await analyzeIncident();
+
+        }
+
+        if (!currentIncident) return;
+
+        showSection("ai");
+
+        showLoading();
+
+        const prompt = `
+Generate professional ServiceNow work notes.
+
+Include:
+
+• Investigation
+• Troubleshooting
+• Findings
+• Resolution
+• Next Action
+
+${JSON.stringify(currentIncident.fields, null, 2)}
+`;
+
+        const result = await analyzeIncidentWithAI(prompt);
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        hideLoading();
+
+    }
+
+}
+// ==========================================
+// Customer Reply
+// ==========================================
+
+async function generateCustomerReply() {
+
+    try {
+
+        if (!currentIncident) {
+
+            await analyzeIncident();
+
+        }
+
+        if (!currentIncident) return;
+
+        showSection("ai");
+
+        showLoading();
+
+        const prompt = `
+Write a professional customer update.
+
+Requirements:
+
+- Friendly
+- Professional
+- No technical jargon
+- Explain current status
+- Mention next steps
+
+${JSON.stringify(currentIncident.fields, null, 2)}
+`;
+
+        const result = await analyzeIncidentWithAI(prompt);
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        hideLoading();
+
+    }
+
+}
+// ==========================================
+// Copy to Clipboard
+// ==========================================
+
+async function copyToClipboard(text) {
+
+    try {
+
+        await navigator.clipboard.writeText(text);
+
+        alert("Copied to clipboard.");
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+    }
 
 }
