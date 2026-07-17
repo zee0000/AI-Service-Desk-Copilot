@@ -270,28 +270,45 @@ function renderIncident(fields) {
 
     fields.forEach(field => {
 
-        const row = document.createElement("div");
+        const card = document.createElement("div");
 
-        row.className = "incident-row";
+        card.className = "incident-card";
 
-        row.innerHTML = `
+        const icon = getFieldIcon(field.name);
 
-            <div class="incident-label">
-
-                ${field.name}
-
+        card.innerHTML = `
+            <div class="incident-card-header">
+                <span class="incident-icon">${icon}</span>
+                <span class="incident-title">${field.name}</span>
             </div>
 
-            <div class="incident-value">
-
+            <div class="incident-card-value">
                 ${field.value || "-"}
-
             </div>
-
         `;
 
-        incidentContainer.appendChild(row);
+        incidentContainer.appendChild(card);
 
     });
+
+}
+function getFieldIcon(name) {
+
+    const field = name.toLowerCase();
+
+    if (field.includes("number")) return "🔢";
+    if (field.includes("priority")) return "🔴";
+    if (field.includes("state")) return "🟢";
+    if (field.includes("caller")) return "👤";
+    if (field.includes("assigned")) return "👨‍💻";
+    if (field.includes("assignment")) return "📁";
+    if (field.includes("category")) return "📂";
+    if (field.includes("configuration")) return "🖥️";
+    if (field.includes("short")) return "📝";
+    if (field.includes("description")) return "📄";
+    if (field.includes("impact")) return "⚠️";
+    if (field.includes("urgency")) return "🚨";
+
+    return "📌";
 
 }
