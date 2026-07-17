@@ -302,9 +302,9 @@ async function loadCurrentTab() {
 }
 
 
-/* =========================================
-   ANALYZE CURRENT PAGE
-========================================= */
+// =========================================
+// ANALYZE CURRENT PAGE
+// =========================================
 
 async function analyzeCurrentPage() {
 
@@ -325,6 +325,7 @@ async function analyzeCurrentPage() {
 
   try {
 
+
     await ensureContentScript();
 
 
@@ -332,9 +333,16 @@ async function analyzeCurrentPage() {
       await chrome.tabs.sendMessage(
         currentTab.id,
         {
-          type: "ANALYZE_PAGE"
+          type:
+            "ANALYZE_PAGE"
         }
       );
+
+
+    console.log(
+      "AI COPILOT ANALYZE RESULT:",
+      result
+    );
 
 
     if (
@@ -350,42 +358,86 @@ async function analyzeCurrentPage() {
     }
 
 
+    /*
+     * CONTENT SCRIPT RESPONSE:
+     *
+     * {
+     *   success: true,
+     *   page: {...},
+     *   incident: {
+     *     type: "ServiceNow Incident",
+     *     fields: [...]
+     *   }
+     * }
+     */
+
+
+    const incidentData =
+      result.incident;
+
+
     if (
-      result.type ===
-      "SERVICENOW_INCIDENT"
+      !incidentData
     ) {
 
-      currentIncident =
-        result;
-
-
-      allFields =
-        normalizeFields(
-          result.fields
-        );
-
-
-      await loadSavedFieldLayout();
-
-
-      renderFieldManager();
-
-
-      renderIncidentAnalysis();
-
+      showResponse(
+        "No ServiceNow incident data was returned by the page."
+      );
 
       return;
 
     }
 
 
-    showResponse(
-      "This page is not currently recognized as a ServiceNow incident."
+    console.log(
+      "AI COPILOT INCIDENT DATA:",
+      incidentData
     );
+
+
+    currentIncident =
+      incidentData;
+
+
+    allFields =
+      normalizeFields(
+        incidentData.fields
+      );
+
+
+    console.log(
+      "AI COPILOT FIELDS FOUND:",
+      allFields
+    );
+
+
+    if (
+      allFields.length ===
+      0
+    ) {
+
+      showResponse(
+        "ServiceNow incident detected, but no fields were found."
+      );
+
+      return;
+
+    }
+
+
+    await loadSavedFieldLayout();
+
+
+    renderFieldManager();
+
+
+    renderIncidentAnalysis();
+
 
   } catch (
     error
   ) {
+
 
     console.error(
       "Analyze page error:",
@@ -400,106 +452,6 @@ async function analyzeCurrentPage() {
   }
 
 }
-
-
-/* =========================================
-   ENSURE CONTENT SCRIPT
-========================================= */
-
-async function ensureContentScript() {
-
-  try {
-
-    await chrome.tabs.sendMessage(
-      currentTab.id,
-      {
-        type: "PING"
-      }
-    );
-
-  } catch (
-    error
-  ) {
-
-    await chrome.scripting.executeScript(
-      {
-        target:
-          {
-            tabId:
-              currentTab.id
-          },
-
-        files:
-          [
-            "src/content/content.js"
-          ]
-
-      }
-    );
-
-  }
-
-}
-
-
-/* =========================================
-   NORMALIZE FIELDS
-========================================= */
-
-function normalizeFields(
-  fields
-) {
-
-  if (
-    !Array.isArray(
-      fields
-    )
-  ) {
-
-    return [];
-
-  }
-
-
-  return fields
-
-    .filter(
-      field =>
-        field &&
-        field.name
-    )
-
-    .map(
-      field =>
-        (
-          {
-
-            name:
-              String(
-                field.name
-              ),
-
-            value:
-              field.value === null ||
-              field.value === undefined
-
-                ?
-
-                ""
-
-                :
-
-                String(
-                  field.value
-                )
-
-          }
-        )
-    );
-
-}
-
-
 /* =========================================
    FIELD MANAGER
 ========================================= */

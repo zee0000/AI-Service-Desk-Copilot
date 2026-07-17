@@ -458,7 +458,6 @@ function extractServiceNowFields() {
 
 function detectServiceNowIncident() {
 
-
   const url =
     window.location.href;
 
@@ -475,28 +474,55 @@ function detectServiceNowIncident() {
     );
 
 
+  console.log(
+    "SERVICE NOW URL:",
+    url
+  );
+
+
+  console.log(
+    "IS SERVICENOW:",
+    isServiceNow
+  );
+
+
+  console.log(
+    "IS INCIDENT PAGE:",
+    isIncidentPage
+  );
+
+
   if (
     isServiceNow &&
     isIncidentPage
   ) {
 
 
+    const fields =
+      extractServiceNowFields();
+
+
+    console.log(
+      "EXTRACTED SERVICENOW FIELDS:",
+      fields
+    );
+
+
     return {
 
       type:
-        "SERVICENOW_INCIDENT",
+        "ServiceNow Incident",
 
       page:
         getCurrentPageData(),
 
       fields:
-        extractServiceNowFields(),
+        fields,
 
       text:
         getPageText()
 
     };
-
 
   }
 
@@ -504,8 +530,6 @@ function detectServiceNowIncident() {
   return null;
 
 }
-
-
 // -----------------------------------------
 // Message Listener
 // -----------------------------------------
@@ -567,6 +591,11 @@ chrome.runtime.onMessage.addListener(
 
       const incidentData =
         detectServiceNowIncident();
+
+        console.log(
+  "CONTENT SCRIPT INCIDENT DATA:",
+  incidentData
+);
 
 
       sendResponse({
