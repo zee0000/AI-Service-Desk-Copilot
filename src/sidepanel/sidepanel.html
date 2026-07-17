@@ -4,7 +4,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>AI Service Desk Copilot</title>
 
   <link rel="stylesheet" href="sidepanel.css">
@@ -12,567 +11,181 @@
 
 <body>
 
-  <div class="app-shell">
+<div id="app">
 
-    <!-- DASHBOARD VIEW -->
+    <!-- ================= HEADER ================= -->
 
-    <section
-      id="dashboardView"
-      class="view active-view"
-    >
+    <header class="app-header">
 
-      <div class="app-header">
-
-        <div class="brand-icon">
-          🤖
-        </div>
-
-        <div>
-
-          <h1>
-            AI Copilot
-          </h1>
-
-          <p>
-            ServiceNow & Webex Assistant
-          </p>
-
-        </div>
-
-      </div>
-
-
-      <div class="page-card">
-
-        <div class="section-label">
-          CURRENT PAGE
-        </div>
-
-        <div class="current-page-box">
-
-          <div class="page-icon">
-            🌐
-          </div>
-
-          <div>
-
-            <div class="page-title">
-              Current Page
-            </div>
-
-            <div
-              id="dashboardCurrentPage"
-              class="page-url"
-            >
-              Detecting current page...
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <div class="main-menu">
-
-        <button
-          id="openCopilot"
-          class="menu-card copilot-card"
-        >
-
-          <span class="menu-icon">
+        <div class="logo">
             🤖
-          </span>
+        </div>
 
-          <span class="menu-content">
+        <div class="title-area">
+            <h1>AI Service Desk Copilot</h1>
+            <p>ServiceNow & Webex Assistant</p>
+        </div>
 
-            <strong>
-              Open AI Copilot
-            </strong>
-
-            <small>
-              Analyze and troubleshoot the current page
-            </small>
-
-          </span>
-
-          <span class="menu-arrow">
-            →
-          </span>
-
-        </button>
+    </header>
 
 
-        <button
-          id="openServiceNow"
-          class="menu-card servicenow-card"
-        >
+    <!-- ================= CURRENT PAGE ================= -->
 
-          <span class="menu-icon">
-            🎫
-          </span>
+    <section class="card">
 
-          <span class="menu-content">
+        <h2>Current Page</h2>
 
-            <strong>
-              ServiceNow Tools
-            </strong>
-
-            <small>
-              Incident and ticket assistance
-            </small>
-
-          </span>
-
-          <span class="menu-arrow">
-            →
-          </span>
-
-        </button>
-
-
-        <button
-          id="openWebexQA"
-          class="menu-card webex-card"
-        >
-
-          <span class="menu-icon">
-            📊
-          </span>
-
-          <span class="menu-content">
-
-            <strong>
-              Webex QA Copilot
-            </strong>
-
-            <small>
-              Analyze calls and agent performance
-            </small>
-
-          </span>
-
-          <span class="menu-arrow">
-            →
-          </span>
-
-        </button>
-
-
-        <button
-          id="openSettings"
-          class="menu-card settings-card"
-        >
-
-          <span class="menu-icon">
-            ⚙️
-          </span>
-
-          <span class="menu-content">
-
-            <strong>
-              Settings
-            </strong>
-
-            <small>
-              Configure AI and extension preferences
-            </small>
-
-          </span>
-
-          <span class="menu-arrow">
-            →
-          </span>
-
-        </button>
-
-      </div>
-
-
-      <div class="ready-card">
-
-        <span class="ready-dot">
-          ●
-        </span>
-
-        <span>
-          Extension Ready
-        </span>
-
-      </div>
+        <div id="currentPage">
+            Detecting current page...
+        </div>
 
     </section>
 
 
-    <!-- COPILOT VIEW -->
+    <!-- ================= NAVIGATION ================= -->
 
-    <section
-      id="copilotView"
-      class="view hidden-view"
-    >
+    <nav class="navigation">
 
-      <div class="copilot-header">
-
-        <button
-          id="backButton"
-          class="back-button"
-        >
-
-          ←
-
-          <span>
-            Back
-          </span>
-
+        <button id="navDashboard" class="nav-button active">
+            Dashboard
         </button>
 
+        <button id="navIncident" class="nav-button">
+            Incident
+        </button>
 
-        <div>
-
-          <h1>
+        <button id="navAI" class="nav-button">
             AI Copilot
-          </h1>
-
-          <p>
-            Analyze and troubleshoot your current page
-          </p>
-
-        </div>
-
-      </div>
-
-
-      <div class="page-card">
-
-        <div class="section-label">
-          CURRENT PAGE
-        </div>
-
-        <div class="current-page-box">
-
-          <div class="page-icon">
-            🌐
-          </div>
-
-          <div>
-
-            <div class="page-title">
-              Current Page
-            </div>
-
-            <div
-              id="currentPage"
-              class="page-url"
-            >
-              Detecting current page...
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <!-- AI ACTIONS -->
-
-      <div class="action-grid">
-
-        <button
-          id="summarize"
-          class="action-button summarize-button"
-        >
-
-          <span>
-            📝
-          </span>
-
-          <strong>
-            Summarize Page
-          </strong>
-
         </button>
 
-
-        <button
-          id="troubleshoot"
-          class="action-button troubleshoot-button"
-        >
-
-          <span>
-            🛠️
-          </span>
-
-          <strong>
-            Troubleshoot Issue
-          </strong>
-
+        <button id="navSettings" class="nav-button">
+            Settings
         </button>
 
+    </nav>
 
-        <button
-          id="generateWorkNote"
-          class="action-button worknote-button"
-        >
 
-          <span>
-            ✍️
-          </span>
+    <!-- ========================================================= -->
+    <!-- DASHBOARD -->
+    <!-- ========================================================= -->
 
-          <strong>
-            Generate Work Note
-          </strong>
+    <section id="dashboardSection" class="page-section">
 
-        </button>
+        <div class="card">
 
+            <h2>Quick Actions</h2>
 
-        <button
-          id="analyzeQA"
-          class="action-button qa-button"
-        >
-
-          <span>
-            📊
-          </span>
-
-          <strong>
-            Analyze QA
-          </strong>
-
-        </button>
-
-      </div>
-
-
-      <!-- INCIDENT FIELD MANAGER -->
-
-      <div class="field-manager-card">
-
-        <div class="field-manager-header">
-
-          <div>
-
-            <div class="field-manager-title">
-              ⚙️ Incident Field Layout
-            </div>
-
-            <div class="field-manager-subtitle">
-              Choose the fields you want to display in your analysis.
-            </div>
-
-          </div>
-
-
-          <button
-            id="toggleFieldSelection"
-            class="configure-button"
-          >
-
-            ⚙️ Manage Fields
-
-          </button>
-
-        </div>
-
-
-        <div
-          id="fieldSelectionPanel"
-          class="field-selection-panel"
-        >
-
-          <div class="field-columns">
-
-
-            <!-- AVAILABLE FIELDS -->
-
-            <div class="field-column">
-
-              <div class="field-column-header available-header">
-
-                <div>
-
-                  <strong>
-                    AVAILABLE FIELDS
-                  </strong>
-
-                  <span
-                    id="availableFieldCount"
-                    class="field-count"
-                  >
-                    0
-                  </span>
-
-                </div>
-
-                <small>
-                  Select fields to display
-                </small>
-
-              </div>
-
-
-              <div
-                id="availableFields"
-                class="field-list"
-              >
-              </div>
-
-            </div>
-
-
-            <!-- FIELD CONTROLS -->
-
-            <div class="field-move-controls">
-
-              <button
-                id="moveFieldRight"
-                class="move-button select-button"
-              >
-
-                SELECT
-
-                <span>
-                  →
-                </span>
-
-              </button>
-
-
-              <button
-                id="moveFieldLeft"
-                class="move-button unselect-button"
-              >
-
-                <span>
-                  ←
-                </span>
-
-                UNSELECT
-
-              </button>
-
-            </div>
-
-
-            <!-- SELECTED FIELDS -->
-
-            <div class="field-column">
-
-              <div class="field-column-header selected-header">
-
-                <div>
-
-                  <strong>
-                    SELECTED FIELDS
-                  </strong>
-
-                  <span
-                    id="selectedFieldCount"
-                    class="field-count"
-                  >
-                    0
-                  </span>
-
-                </div>
-
-                <small>
-                  These fields appear in analysis
-                </small>
-
-              </div>
-
-
-              <div
-                id="selectedFields"
-                class="field-list"
-              >
-              </div>
-
-            </div>
-
-          </div>
-
-
-          <div class="field-manager-footer">
-
-            <div
-              id="fieldSaveStatus"
-              class="field-save-status"
-            >
-            </div>
-
-
-            <button
-              id="saveFieldPreferences"
-              class="save-preferences-button"
-            >
-
-              💾 SAVE PREFERENCES
-
+            <button id="btnAnalyzeIncident">
+                Analyze Incident
             </button>
 
-          </div>
+            <button id="btnSummarize">
+                Summarize
+            </button>
+
+            <button id="btnTroubleshoot">
+                Troubleshoot
+            </button>
+
+            <button id="btnGenerateWorkNote">
+                Generate Work Note
+            </button>
 
         </div>
-
-      </div>
-
-
-      <!-- ASK AI -->
-
-      <div class="ask-ai-card">
-
-        <div class="ask-ai-title">
-          🤖 Ask AI
-        </div>
-
-
-        <textarea
-          id="userQuestion"
-          placeholder="Ask a question about the current incident..."
-        ></textarea>
-
-
-        <button
-          id="askAI"
-          class="ask-ai-button"
-        >
-
-          Ask AI →
-
-        </button>
-
-      </div>
-
-
-      <!-- RESPONSE -->
-
-      <div
-        id="response"
-        class="response-area"
-      >
-
-        <div class="response-placeholder">
-
-          <span>
-            🤖
-          </span>
-
-          <p>
-            Open AI Copilot to analyze the current page.
-          </p>
-
-        </div>
-
-      </div>
 
     </section>
 
-  </div>
+
+    <!-- ========================================================= -->
+    <!-- INCIDENT -->
+    <!-- ========================================================= -->
+
+    <section id="incidentSection" class="page-section hidden">
+
+        <div class="card">
+
+            <h2>Incident Details</h2>
+
+            <div id="incidentContainer">
+
+                No incident loaded.
+
+            </div>
+
+        </div>
+
+    </section>
 
 
-  <script src="sidepanel.js"></script>
+    <!-- ========================================================= -->
+    <!-- AI -->
+    <!-- ========================================================= -->
+
+    <section id="aiSection" class="page-section hidden">
+
+        <div class="card">
+
+            <h2>Ask AI</h2>
+
+            <textarea
+                id="aiPrompt"
+                placeholder="Ask anything about this incident..."
+            ></textarea>
+
+            <button id="btnAskAI">
+                Ask AI
+            </button>
+
+        </div>
+
+        <div class="card">
+
+            <h2>AI Response</h2>
+
+            <div id="aiResponse">
+
+                AI response will appear here.
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- SETTINGS -->
+    <!-- ========================================================= -->
+
+    <section id="settingsSection" class="page-section hidden">
+
+        <div class="card">
+
+            <h2>Settings</h2>
+
+            <label>
+
+                OpenRouter API Key
+
+            </label>
+
+            <input
+                id="apiKey"
+                type="password"
+                placeholder="Enter your API key"
+            >
+
+            <button id="btnSaveSettings">
+                Save Settings
+            </button>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script src="sidepanel.js"></script>
 
 </body>
 
