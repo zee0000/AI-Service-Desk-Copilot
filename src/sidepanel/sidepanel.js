@@ -54,6 +54,11 @@ const apiKeyInput =
 
 const modelInput =
     document.getElementById("modelName");
+    const themeSelect =
+    document.getElementById("themeSelect");
+
+const btnApplyTheme =
+    document.getElementById("btnApplyTheme");
 
 const btnSaveSettings =
     document.getElementById("btnSaveSettings");
@@ -73,6 +78,30 @@ const btnWorkNotes =
 const btnCustomerReply =
     document.getElementById("btnCustomerReply");
 
+    const customThemePanel =
+    document.getElementById("customThemePanel");
+
+const btnSaveCustomTheme =
+    document.getElementById("btnSaveCustomTheme");
+
+const primaryColor =
+    document.getElementById("primaryColor");
+
+const secondaryColor =
+    document.getElementById("secondaryColor");
+
+const accentColor =
+    document.getElementById("accentColor");
+
+const backgroundColor =
+    document.getElementById("backgroundColor");
+
+const surfaceColor =
+    document.getElementById("surfaceColor");
+
+const textColor =
+    document.getElementById("textColor");
+
 // ==========================================
 // Init
 // ==========================================
@@ -88,9 +117,11 @@ async function initialize() {
 
     await loadCurrentTab();
 
-    await loadSettings();
+await loadSettings();
 
-    registerEvents();
+await applyTheme();
+
+registerEvents();
 
 }
 
@@ -124,13 +155,72 @@ function registerEvents() {
 
     });
 
-    btnSaveSettings.addEventListener(
+   btnApplyTheme.addEventListener(
 
-        "click",
+    "click",
 
-        saveSettings
+    applySelectedTheme
 
-    );
+);
+function toggleCustomTheme(){
+
+    if(themeSelect.value==="custom"){
+
+        customThemePanel.classList.remove("hidden");
+
+    }else{
+
+        customThemePanel.classList.add("hidden");
+
+    }
+
+}
+async function saveCustomTheme(){
+
+    const theme={
+
+        primary:primaryColor.value,
+
+        secondary:secondaryColor.value,
+
+        accent:accentColor.value,
+
+        background:backgroundColor.value,
+
+        surface:surfaceColor.value,
+
+        text:textColor.value,
+
+        border:"#d9dee8"
+
+    };
+
+    await chrome.storage.local.set({
+
+        theme
+
+    });
+
+    await applyTheme();
+
+    alert("Custom theme saved.");
+
+}
+themeSelect.addEventListener(
+
+    "change",
+
+    toggleCustomTheme
+
+);
+
+btnSaveCustomTheme.addEventListener(
+
+    "click",
+
+    saveCustomTheme
+
+);
 
     btnAnalyzeIncident.addEventListener(
 
@@ -886,5 +976,192 @@ async function regenerateLastAction() {
             break;
 
     }
+
+}
+// ==========================================
+// Field Icons
+// ==========================================
+
+function getFieldIcon(fieldName) {
+
+    const name = fieldName.toLowerCase();
+
+    if (name.includes("number")) return "🎫";
+    if (name.includes("short")) return "📝";
+    if (name.includes("description")) return "📄";
+    if (name.includes("caller")) return "👤";
+    if (name.includes("assigned")) return "👨‍💻";
+    if (name.includes("assignment")) return "👥";
+    if (name.includes("priority")) return "🚨";
+    if (name.includes("impact")) return "📈";
+    if (name.includes("urgency")) return "⚡";
+    if (name.includes("state")) return "📌";
+    if (name.includes("category")) return "📂";
+    if (name.includes("subcategory")) return "📁";
+    if (name.includes("configuration")) return "💻";
+    if (name.includes("service")) return "🌐";
+    if (name.includes("opened")) return "📅";
+    if (name.includes("updated")) return "🔄";
+    if (name.includes("work")) return "🛠️";
+    if (name.includes("close")) return "✅";
+
+    return "📌";
+}
+// ==========================================
+// Apply Theme
+// ==========================================
+
+async function applyTheme(){
+
+    const settings = await chrome.storage.local.get([
+
+        "theme"
+
+    ]);
+
+    if(!settings.theme){
+
+        return;
+
+    }
+
+    const theme = settings.theme;
+
+    const root = document.documentElement;
+
+    Object.keys(theme).forEach(key=>{
+
+        root.style.setProperty(
+
+            `--${key}`,
+
+            theme[key]
+
+        );
+
+    });
+
+}
+// ==========================================
+// Apply Selected Theme
+// ==========================================
+
+async function applySelectedTheme(){
+
+    const themes = {
+
+        microsoft:{
+
+            primary:"#0f62fe",
+            secondary:"#2563eb",
+            accent:"#06b6d4",
+            background:"#f5f7fb",
+            surface:"#ffffff",
+            text:"#1f2937",
+            border:"#d9dee8"
+
+        },
+
+        servicenow:{
+
+            primary:"#81b441",
+            secondary:"#5c8a2d",
+            accent:"#4caf50",
+            background:"#f5faf2",
+            surface:"#ffffff",
+            text:"#1f2937",
+            border:"#cfe3bf"
+
+        },
+
+        vscode:{
+
+            primary:"#007acc",
+            secondary:"#005a9e",
+            accent:"#00bcf2",
+            background:"#1e1e1e",
+            surface:"#252526",
+            text:"#f3f3f3",
+            border:"#3c3c3c"
+
+        },
+
+        githubdark:{
+
+            primary:"#58a6ff",
+            secondary:"#1f6feb",
+            accent:"#79c0ff",
+            background:"#0d1117",
+            surface:"#161b22",
+            text:"#e6edf3",
+            border:"#30363d"
+
+        },
+
+        ocean:{
+
+            primary:"#0284c7",
+            secondary:"#0369a1",
+            accent:"#22d3ee",
+            background:"#ecfeff",
+            surface:"#ffffff",
+            text:"#0f172a",
+            border:"#bae6fd"
+
+        },
+
+        emerald:{
+
+            primary:"#10b981",
+            secondary:"#059669",
+            accent:"#34d399",
+            background:"#ecfdf5",
+            surface:"#ffffff",
+            text:"#064e3b",
+            border:"#a7f3d0"
+
+        },
+
+        sunset:{
+
+            primary:"#f97316",
+            secondary:"#ea580c",
+            accent:"#fb923c",
+            background:"#fff7ed",
+            surface:"#ffffff",
+            text:"#7c2d12",
+            border:"#fed7aa"
+
+        },
+
+        midnight:{
+
+            primary:"#4338ca",
+            secondary:"#312e81",
+            accent:"#6366f1",
+            background:"#111827",
+            surface:"#1f2937",
+            text:"#f9fafb",
+            border:"#374151"
+
+        }
+
+    };
+
+    const theme = themes[themeSelect.value];
+
+    if(!theme){
+
+        return;
+
+    }
+
+    await chrome.storage.local.set({
+
+        theme
+
+    });
+
+    await applyTheme();
 
 }
