@@ -4,15 +4,15 @@
 
 :root{
 
-    --primary:var(--primary);
+    --primary:#0f62fe;
 
-    --secondary:var(--secondary);
+    --secondary:#2563eb;
 
-    --accent:var(--accent);
+    --accent:#06b6d4;
 
-    --background:var(--background);
+    --background:#f5f7fb;
 
-    --surface:var(--surface);
+    --surface:#ffffff;
 
     --text:#1f2937;
 
@@ -229,7 +229,7 @@ button{
 
 }
 
-.card button{
+.card button:not(.modern-btn){
 
     width:100%;
 
@@ -250,6 +250,12 @@ button{
     font-weight:600;
 
     transition:.25s;
+
+}
+
+.card button:not(.modern-btn):hover{
+
+    background:#1d4ed8;
 
 }
 
