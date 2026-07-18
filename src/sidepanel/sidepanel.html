@@ -362,28 +362,41 @@
 </div>
 
     <section
-        id="settingsSection"
-        class="page-section hidden">
+    id="settingsSection"
+    class="page-section hidden">
 
-        <div class="card">
+    <div class="card settings-card">
 
-            <h2>
+        <h2 class="settings-main-title">
 
-                OpenRouter Settings
+            ⚙ Settings
 
-            </h2>
+        </h2>
 
-            <label>
+        <!-- =============================== -->
+        <!-- AI SETTINGS -->
+        <!-- =============================== -->
 
-                API Key
+        <div class="settings-block">
+
+            <h3 class="settings-title">
+
+                🤖 AI Settings
+
+            </h3>
+
+            <label class="settings-label">
+
+                OpenRouter API Key
 
             </label>
 
             <input
                 id="apiKey"
+                class="modern-input"
                 type="password">
 
-            <label>
+            <label class="settings-label">
 
                 Model
 
@@ -391,18 +404,150 @@
 
             <input
                 id="modelName"
+                class="modern-input"
                 value="openai/gpt-oss-20b:free">
 
             <button
-                id="btnSaveSettings">
+                id="btnSaveSettings"
+                class="modern-btn primary-btn">
 
-                Save Settings
+                💾 Save Settings
 
             </button>
 
         </div>
 
-    </section>
+        <hr class="settings-divider">
+
+        <!-- =============================== -->
+        <!-- APPEARANCE -->
+        <!-- =============================== -->
+
+        <div class="settings-block">
+
+            <h3 class="settings-title">
+
+                🎨 Appearance
+
+            </h3>
+
+            <label class="settings-label">
+
+                Theme
+
+            </label>
+
+            <select
+                id="themeSelect"
+                class="modern-select">
+
+                <option value="microsoft">Microsoft Blue</option>
+                <option value="servicenow">ServiceNow</option>
+                <option value="vscode">VS Code</option>
+                <option value="githubdark">GitHub Dark</option>
+                <option value="ocean">Ocean</option>
+                <option value="emerald">Emerald</option>
+                <option value="sunset">Sunset</option>
+                <option value="midnight">Midnight</option>
+                <option value="custom">Custom</option>
+
+            </select>
+
+            <button
+                id="btnApplyTheme"
+                class="modern-btn success-btn">
+
+                ✨ Apply Theme
+
+            </button>
+
+        </div>
+
+        <div
+            id="customThemePanel"
+            class="hidden">
+
+            <hr class="settings-divider">
+
+            <h3 class="settings-title">
+
+                🎨 Custom Theme
+
+            </h3>
+
+            <label class="settings-label">
+
+                Primary
+
+            </label>
+
+            <input
+                type="color"
+                id="primaryColor">
+
+            <label class="settings-label">
+
+                Secondary
+
+            </label>
+
+            <input
+                type="color"
+                id="secondaryColor">
+
+            <label class="settings-label">
+
+                Accent
+
+            </label>
+
+            <input
+                type="color"
+                id="accentColor">
+
+            <label class="settings-label">
+
+                Background
+
+            </label>
+
+            <input
+                type="color"
+                id="backgroundColor">
+
+            <label class="settings-label">
+
+                Surface
+
+            </label>
+
+            <input
+                type="color"
+                id="surfaceColor">
+
+            <label class="settings-label">
+
+                Text
+
+            </label>
+
+            <input
+                type="color"
+                id="textColor">
+
+            <button
+                id="btnSaveCustomTheme"
+                class="modern-btn primary-btn">
+
+                💾 Save Custom Theme
+
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
 
 </div>
 
