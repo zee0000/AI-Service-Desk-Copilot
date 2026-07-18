@@ -6,13 +6,19 @@
 
 import {
 
-    buildIncidentPrompt
+    buildIncidentPrompt,
+    buildRootCausePrompt,
+    buildWorkNotesPrompt,
+    buildCustomerReplyPrompt
 
 } from "./prompts.js";
+// =========================================
+// Send Prompt To OpenRouter
+// =========================================
 
-export async function analyzeIncidentWithAI(fields){
+async function sendPrompt(prompt){
 
-    const settings=await chrome.storage.local.get([
+    const settings = await chrome.storage.local.get([
 
         "openRouterApiKey",
 
@@ -20,7 +26,7 @@ export async function analyzeIncidentWithAI(fields){
 
     ]);
 
-    const apiKey=settings.openRouterApiKey;
+    const apiKey = settings.openRouterApiKey;
 
     if(!apiKey){
 
@@ -32,13 +38,11 @@ export async function analyzeIncidentWithAI(fields){
 
     }
 
-    const model=settings.openRouterModel ||
+    const model = settings.openRouterModel ||
 
         "openai/gpt-oss-20b:free";
 
-    const prompt=buildIncidentPrompt(fields);
-
-    const response=await fetch(
+    const response = await fetch(
 
         "https://openrouter.ai/api/v1/chat/completions",
 
@@ -60,7 +64,7 @@ export async function analyzeIncidentWithAI(fields){
 
             body:JSON.stringify({
 
-                model:model,
+                model,
 
                 temperature:0.2,
 
@@ -72,9 +76,7 @@ export async function analyzeIncidentWithAI(fields){
 
                         role:"system",
 
-                        content:
-
-                        "You are an ITIL v4 ServiceNow Incident Management expert."
+                        content:"You are an ITIL v4 ServiceNow Incident Management expert."
 
                     },
 
@@ -96,14 +98,55 @@ export async function analyzeIncidentWithAI(fields){
 
     if(!response.ok){
 
-        const error=await response.text();
+        throw new Error(
 
-        throw new Error(error);
+            await response.text()
+
+        );
 
     }
 
-    const json=await response.json();
+    const json = await response.json();
 
     return json.choices[0].message.content;
+
+}
+
+export async function analyzeIncidentWithAI(fields){
+
+    return await sendPrompt(
+
+        buildIncidentPrompt(fields)
+
+    );
+
+}
+export async function generateRootCauseAI(fields){
+
+    return await sendPrompt(
+
+        buildRootCausePrompt(fields)
+
+    );
+
+}
+
+export async function generateWorkNotesAI(fields){
+
+    return await sendPrompt(
+
+        buildWorkNotesPrompt(fields)
+
+    );
+
+}
+
+export async function generateCustomerReplyAI(fields){
+
+    return await sendPrompt(
+
+        buildCustomerReplyPrompt(fields)
+
+    );
 
 }

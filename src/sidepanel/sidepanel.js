@@ -5,7 +5,14 @@
 
 "use strict";
 
-import { analyzeIncidentWithAI } from "../ai/openrouter.js";
+import {
+
+    analyzeIncidentWithAI,
+    generateRootCauseAI,
+    generateWorkNotesAI,
+    generateCustomerReplyAI
+
+} from "../ai/openrouter.js";
 import { parseAIResponse } from "../ai/parser.js";
 
 // ==========================================
@@ -13,6 +20,9 @@ import { parseAIResponse } from "../ai/parser.js";
 // ==========================================
 
 let currentIncident = null;
+let lastAIAction = "summary";
+let lastResponse = "";
+let requestStartTime = 0;
 
 // ==========================================
 // Elements
@@ -439,9 +449,19 @@ function renderIncident(fields) {
 
 function showLoading() {
 
+    requestStartTime = Date.now();
+
     aiLoading.classList.remove("hidden");
 
-    aiResponse.innerHTML = "";
+    aiResponse.innerHTML = `
+        <div class="ai-card loading-card">
+
+            <h3>🤖 AI is thinking...</h3>
+
+            <p>Please wait while OpenRouter analyzes your incident.</p>
+
+        </div>
+    `;
 
 }
 
@@ -472,9 +492,11 @@ async function summarizeIncident() {
 
         showSection("ai");
 
-        showLoading();
+lastAIAction = "summary";
 
-        const result = await analyzeIncidentWithAI(
+showLoading();
+
+const result = await analyzeIncidentWithAI(
 
             currentIncident.fields
 
@@ -511,11 +533,61 @@ async function summarizeIncident() {
 // Render AI Response
 // ==========================================
 
-function renderAIResponse(text) {
+function renderAIResponse(response) {
+
+    lastResponse = response;
 
     aiResponse.innerHTML = "";
 
-    const sections = parseAIResponse(text);
+    const elapsed = (
+
+        (Date.now() - requestStartTime) / 1000
+
+    ).toFixed(1);
+
+    const sections = parseAIResponse(response);
+
+    const header = document.createElement("div");
+
+    header.className = "ai-card";
+
+    header.innerHTML = `
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+
+            <div>
+
+                <h3>🤖 AI Response</h3>
+
+                <small>
+
+                    Generated in ${elapsed}s
+
+                </small>
+
+            </div>
+
+            <div>
+
+                <button id="copyAIResponse">
+
+                    📋 Copy
+
+                </button>
+
+                <button id="regenerateAI">
+
+                    🔄 Regenerate
+
+                </button>
+
+            </div>
+
+        </div>
+
+    `;
+
+    aiResponse.appendChild(header);
 
     sections.forEach(section => {
 
@@ -542,6 +614,30 @@ function renderAIResponse(text) {
         aiResponse.appendChild(card);
 
     });
+
+    document
+
+        .getElementById("copyAIResponse")
+
+        .addEventListener(
+
+            "click",
+
+            () => copyToClipboard(lastResponse)
+
+        );
+
+    document
+
+        .getElementById("regenerateAI")
+
+        .addEventListener(
+
+            "click",
+
+            regenerateLastAction
+
+        );
 
 }
 // ==========================================
@@ -577,76 +673,23 @@ async function generateRootCause() {
 
         }
 
-        if (!currentIncident) return;
-
-        showSection("ai");
-
-        showLoading();
-
-        const prompt = `
-You are an ITSM expert.
-
-Analyze this ServiceNow incident and provide:
-
-1. Probable Root Cause
-2. Technical Explanation
-3. Confidence Level (High/Medium/Low)
-4. Recommended Permanent Fix
-
-${JSON.stringify(currentIncident.fields, null, 2)}
-`;
-
-        const result = await analyzeIncidentWithAI(prompt);
-
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        hideLoading();
-
-    }
-
-}
-// ==========================================
-// Root Cause Analysis
-// ==========================================
-
-async function generateRootCause() {
-
-    try {
-
         if (!currentIncident) {
 
-            await analyzeIncident();
+            return;
 
         }
 
-        if (!currentIncident) return;
-
         showSection("ai");
 
-        showLoading();
+lastAIAction = "root";
 
-        const prompt = `
-You are an ITSM expert.
+showLoading();
 
-Analyze this ServiceNow incident and provide:
+const result = await generateRootCauseAI(
 
-1. Probable Root Cause
-2. Technical Explanation
-3. Confidence Level (High/Medium/Low)
-4. Recommended Permanent Fix
+            currentIncident.fields
 
-${JSON.stringify(currentIncident.fields, null, 2)}
-`;
-
-        const result = await analyzeIncidentWithAI(prompt);
+        );
 
         hideLoading();
 
@@ -659,6 +702,18 @@ ${JSON.stringify(currentIncident.fields, null, 2)}
         console.error(error);
 
         hideLoading();
+
+        aiResponse.innerHTML = `
+
+            <div class="ai-card">
+
+                <h3>Error</h3>
+
+                <p>${escapeHtml(error.message)}</p>
+
+            </div>
+
+        `;
 
     }
 
@@ -677,27 +732,23 @@ async function generateWorkNotes() {
 
         }
 
-        if (!currentIncident) return;
+        if (!currentIncident) {
+
+            return;
+
+        }
 
         showSection("ai");
 
-        showLoading();
+lastAIAction = "worknotes";
 
-        const prompt = `
-Generate professional ServiceNow work notes.
+showLoading();
 
-Include:
+const result = await generateWorkNotesAI(
 
-• Investigation
-• Troubleshooting
-• Findings
-• Resolution
-• Next Action
+            currentIncident.fields
 
-${JSON.stringify(currentIncident.fields, null, 2)}
-`;
-
-        const result = await analyzeIncidentWithAI(prompt);
+        );
 
         hideLoading();
 
@@ -710,6 +761,18 @@ ${JSON.stringify(currentIncident.fields, null, 2)}
         console.error(error);
 
         hideLoading();
+
+        aiResponse.innerHTML = `
+
+            <div class="ai-card">
+
+                <h3>Error</h3>
+
+                <p>${escapeHtml(error.message)}</p>
+
+            </div>
+
+        `;
 
     }
 
@@ -728,27 +791,23 @@ async function generateCustomerReply() {
 
         }
 
-        if (!currentIncident) return;
+        if (!currentIncident) {
+
+            return;
+
+        }
 
         showSection("ai");
 
-        showLoading();
+lastAIAction = "customer";
 
-        const prompt = `
-Write a professional customer update.
+showLoading();
 
-Requirements:
+const result = await generateCustomerReplyAI(
 
-- Friendly
-- Professional
-- No technical jargon
-- Explain current status
-- Mention next steps
+            currentIncident.fields
 
-${JSON.stringify(currentIncident.fields, null, 2)}
-`;
-
-        const result = await analyzeIncidentWithAI(prompt);
+        );
 
         hideLoading();
 
@@ -761,6 +820,18 @@ ${JSON.stringify(currentIncident.fields, null, 2)}
         console.error(error);
 
         hideLoading();
+
+        aiResponse.innerHTML = `
+
+            <div class="ai-card">
+
+                <h3>Error</h3>
+
+                <p>${escapeHtml(error.message)}</p>
+
+            </div>
+
+        `;
 
     }
 
@@ -782,6 +853,37 @@ async function copyToClipboard(text) {
     catch (error) {
 
         console.error(error);
+
+    }
+
+}
+async function regenerateLastAction() {
+
+    switch(lastAIAction){
+
+        case "summary":
+
+            await summarizeIncident();
+
+            break;
+
+        case "root":
+
+            await generateRootCause();
+
+            break;
+
+        case "worknotes":
+
+            await generateWorkNotes();
+
+            break;
+
+        case "customer":
+
+            await generateCustomerReply();
+
+            break;
 
     }
 

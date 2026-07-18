@@ -504,3 +504,144 @@ LOADING
     word-break: break-word;
 
 }
+/* ==========================================
+   AI RESPONSE CARDS
+========================================== */
+
+.ai-card {
+
+    background: #ffffff;
+
+    border-radius: 12px;
+
+    padding: 16px;
+
+    margin-bottom: 16px;
+
+    border: 1px solid #dcdcdc;
+
+    box-shadow: 0 2px 6px rgba(0,0,0,.08);
+
+}
+
+.ai-card h3 {
+
+    margin: 0 0 12px;
+
+    color: #0f62fe;
+
+    font-size: 16px;
+
+    font-weight: 700;
+
+}
+
+.ai-card p {
+
+    margin: 0;
+
+    line-height: 1.6;
+
+    white-space: pre-wrap;
+
+    color: #333;
+
+}
+
+/* ==========================================
+   INCIDENT CARD
+========================================== */
+
+.incident-card {
+
+    background: #fff;
+
+    border-radius: 10px;
+
+    border: 1px solid #ddd;
+
+    margin-bottom: 12px;
+
+    padding: 12px;
+
+}
+
+.incident-card-header {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+    margin-bottom: 8px;
+
+}
+
+.incident-title {
+
+    font-weight: 700;
+
+    color: #0f62fe;
+
+}
+
+.incident-card-value {
+
+    word-break: break-word;
+
+    color: #444;
+
+}
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+button {
+
+    cursor: pointer;
+
+    transition: .2s;
+
+}
+
+button:hover {
+
+    transform: translateY(-1px);
+
+}
+
+/* ==========================================
+   LOADING
+========================================== */
+
+.loading-card {
+
+    text-align: center;
+
+    animation: pulse 1.2s infinite;
+
+}
+
+@keyframes pulse {
+
+    0% {
+
+        opacity: .5;
+
+    }
+
+    50% {
+
+        opacity: 1;
+
+    }
+
+    100% {
+
+        opacity: .5;
+
+    }
+
+}
