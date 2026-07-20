@@ -9,8 +9,8 @@
 // -----------------------------------------
 
 console.log(
-  "AI Service Desk Copilot content script loaded."
-);etectServiceNowIncident
+    "AI Service Desk Copilot content script loaded."
+);
 
 
 // -----------------------------------------
