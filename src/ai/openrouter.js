@@ -112,13 +112,19 @@ async function sendPrompt(prompt){
 
 }
 
-export async function analyzeIncidentWithAI(fields){
+export async function analyzeIncidentWithAI(fields) {
 
-    return await sendPrompt(
+    console.log("========== AI DEBUG ==========");
+    console.log("FIELDS RECEIVED:", fields);
+    console.log("FIELD COUNT:", fields?.length);
 
-        buildIncidentPrompt(fields)
+    const prompt = buildIncidentPrompt(fields);
 
-    );
+    console.log("PROMPT SENT TO OPENROUTER:");
+    console.log(prompt);
+    console.log("==============================");
+
+    return await sendPrompt(prompt);
 
 }
 export async function generateRootCauseAI(fields){
