@@ -10,7 +10,7 @@
 
 console.log(
   "AI Service Desk Copilot content script loaded."
-);
+);detectServiceNowIncident
 
 
 // -----------------------------------------
@@ -433,74 +433,45 @@ function extractServiceNowFields() {
 // Detect ServiceNow Incident
 // -----------------------------------------
 
+// -----------------------------------------
+// Detect ServiceNow Incident
+// -----------------------------------------
+
 function detectServiceNowIncident() {
 
-  const url =
-    window.location.href;
+    const url = window.location.href;
 
+    const isServiceNow = url.includes(".service-now.com");
 
-  const isServiceNow =
-    url.includes(
-      ".service-now.com"
-    );
+    const isIncidentPage = url.includes("incident.do");
 
+    console.log("SERVICE NOW URL:", url);
+    console.log("IS SERVICENOW:", isServiceNow);
+    console.log("IS INCIDENT PAGE:", isIncidentPage);
 
-  const isIncidentPage =
-    url.includes(
-      "/incident.do"
-    );
+    if (!isServiceNow || !isIncidentPage) {
 
+        return null;
 
-  console.log(
-    "SERVICE NOW URL:",
-    url
-  );
+    }
 
+    const fields = extractServiceNowFields();
 
-  console.log(
-    "IS SERVICENOW:",
-    isServiceNow
-  );
-
-
-  console.log(
-    "IS INCIDENT PAGE:",
-    isIncidentPage
-  );
-
-
-  if (
-    isServiceNow &&
-    isIncidentPage
-  ) {
-
-
-    const fields =
-      extractServiceNowFields();
-
-
-    console.log(
-      "EXTRACTED SERVICENOW FIELDS:",
-      fields
-    );
-
+    console.log("EXTRACTED SERVICENOW FIELDS:", fields);
 
     return {
 
-    type: "ServiceNow Incident",
+        type: "ServiceNow Incident",
 
-    page: getCurrentPageData(),
+        page: getCurrentPageData(),
 
-    fields: fields,
+        fields: fields,
 
-    fieldCount: fields.length,
+        fieldCount: fields.length,
 
-    text: getPageText()
+        text: getPageText()
 
-};
-
-
-  return null;
+    };
 
 }
 // -----------------------------------------
