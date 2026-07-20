@@ -424,14 +424,14 @@ async function analyzeIncident() {
 
     try {
 
-        const tabs = await chrome.tabs.query({
+        const [tab] = await chrome.tabs.query({
 
             active: true,
             currentWindow: true
 
         });
 
-        if (!tabs.length) {
+        if (!tab) {
 
             alert("No active tab found.");
 
@@ -439,29 +439,57 @@ async function analyzeIncident() {
 
         }
 
+        try {
+
+            await chrome.scripting.executeScript({
+
+                target: {
+
+                    tabId: tab.id
+
+                },
+
+                files: [
+
+                    "src/content/content.js"
+
+                ]
+
+            });
+
+        }
+
+        catch (e) {
+
+            console.log("Content script already loaded.");
+
+        }
+
         const response = await chrome.tabs.sendMessage(
 
-            tabs[0].id,
+            tab.id,
 
             {
 
-                type: "GET_INCIDENT_DATA"
+                type: "ANALYZE_PAGE"
 
             }
 
         );
 
-        if (!response.success) {
+        console.log("Analyze Response:", response);
 
-            alert("Unable to retrieve incident.");
+        if (!response) {
+
+            alert("No response from content script.");
 
             return;
 
         }
 
-        if (!response.incident) {
+        if (!response.success) {
 
-            alert("This page is not a ServiceNow Incident.");
+            alert(response.error || "Unable to analyze page.");
 
             return;
 
@@ -469,11 +497,7 @@ async function analyzeIncident() {
 
         currentIncident = response.incident;
 
-        renderIncident(
-
-            currentIncident.fields
-
-        );
+        renderIncident(currentIncident.fields);
 
         showSection("incident");
 
