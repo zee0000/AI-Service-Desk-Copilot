@@ -481,25 +481,33 @@ async function analyzeIncident() {
 
         if (!response) {
 
-            alert("No response from content script.");
+    alert("No response from content script.");
 
-            return;
+    return;
 
-        }
+}
 
-        if (!response.success) {
+console.log("FULL RESPONSE:", response);
 
-            alert(response.error || "Unable to analyze page.");
+currentIncident = response.incident || response;
 
-            return;
+if (!currentIncident.fields || !currentIncident.fields.length) {
 
-        }
+    alert("No incident fields were received.");
 
-        currentIncident = response.incident;
+    console.log(currentIncident);
 
-        renderIncident(currentIncident.fields);
+    return;
 
-        showSection("incident");
+}
+
+console.log("CURRENT INCIDENT:", currentIncident);
+
+console.log("FIELDS:", currentIncident.fields);
+
+renderIncident(currentIncident.fields);
+
+showSection("incident");
 
     }
 
@@ -610,11 +618,11 @@ lastAIAction = "summary";
 
 showLoading();
 
+console.log("FIELDS SENT TO AI:", currentIncident.fields);
+
 const result = await analyzeIncidentWithAI(
-
-            currentIncident.fields
-
-        );
+    currentIncident.fields
+);
 
         hideLoading();
 
@@ -799,11 +807,13 @@ lastAIAction = "root";
 
 showLoading();
 
+console.log("FIELDS SENT TO AI (ROOT):", currentIncident.fields);
+
 const result = await generateRootCauseAI(
 
-            currentIncident.fields
+    currentIncident.fields
 
-        );
+);
 
         hideLoading();
 
@@ -858,11 +868,13 @@ lastAIAction = "worknotes";
 
 showLoading();
 
+console.log("FIELDS SENT TO AI (WORK NOTES):", currentIncident.fields);
+
 const result = await generateWorkNotesAI(
 
-            currentIncident.fields
+    currentIncident.fields
 
-        );
+);
 
         hideLoading();
 
@@ -917,11 +929,13 @@ lastAIAction = "customer";
 
 showLoading();
 
+console.log("FIELDS SENT TO AI (CUSTOMER):", currentIncident.fields);
+
 const result = await generateCustomerReplyAI(
 
-            currentIncident.fields
+    currentIncident.fields
 
-        );
+);
 
         hideLoading();
 
