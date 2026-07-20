@@ -10,7 +10,7 @@
 
 console.log(
   "AI Service Desk Copilot content script loaded."
-);detectServiceNowIncident
+);etectServiceNowIncident
 
 
 // -----------------------------------------
