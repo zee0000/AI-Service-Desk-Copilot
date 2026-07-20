@@ -1,7 +1,7 @@
-// ==========================================
-// AI Service Desk Copilot
-// sidepanel.js
-// ==========================================
+// =========================================
+// AI SERVICE DESK COPILOT V2
+// SIDEPANEL
+// =========================================
 
 "use strict";
 
@@ -13,216 +13,122 @@ import {
     generateCustomerReplyAI
 
 } from "../ai/openrouter.js";
-import { parseAIResponse } from "../ai/parser.js";
 
-// ==========================================
-// Global State
-// ==========================================
+// =========================================
+// GLOBALS
+// =========================================
 
 let currentIncident = null;
+
+let currentAIResponse = "";
+
 let lastAIAction = "summary";
-let lastResponse = "";
-let requestStartTime = 0;
 
-// ==========================================
-// Elements
-// ==========================================
+// =========================================
+// DOM
+// =========================================
 
-const currentPage = document.getElementById("currentPage");
+const dashboardSection =
+document.getElementById("dashboardSection");
 
-const dashboardSection = document.getElementById("dashboardSection");
-const incidentSection = document.getElementById("incidentSection");
-const aiSection = document.getElementById("aiSection");
-const settingsSection = document.getElementById("settingsSection");
+const incidentSection =
+document.getElementById("incidentSection");
 
-const navDashboard = document.getElementById("navDashboard");
-const navIncident = document.getElementById("navIncident");
-const navAI = document.getElementById("navAI");
-const navSettings = document.getElementById("navSettings");
+const aiSection =
+document.getElementById("aiSection");
+
+const settingsSection =
+document.getElementById("settingsSection");
 
 const incidentContainer =
-    document.getElementById("incidentContainer");
-
-const aiLoading =
-    document.getElementById("aiLoading");
+document.getElementById("incidentContainer");
 
 const aiResponse =
-    document.getElementById("aiResponse");
+document.getElementById("aiResponse");
 
-const apiKeyInput =
-    document.getElementById("apiKey");
+const currentPage =
+document.getElementById("currentPage");
 
-const modelInput =
-    document.getElementById("modelName");
-    const themeSelect =
-    document.getElementById("themeSelect");
+// =========================================
+// INIT
+// =========================================
 
-const btnApplyTheme =
-    document.getElementById("btnApplyTheme");
+window.addEventListener(
 
-const btnSaveSettings =
-    document.getElementById("btnSaveSettings");
-
-const btnAnalyzeIncident =
-    document.getElementById("btnAnalyzeIncident");
-
-const btnSummarize =
-    document.getElementById("btnSummarize");
-
-const btnRootCause =
-    document.getElementById("btnRootCause");
-
-const btnWorkNotes =
-    document.getElementById("btnWorkNotes");
-
-const btnCustomerReply =
-    document.getElementById("btnCustomerReply");
-
-    const customThemePanel =
-    document.getElementById("customThemePanel");
-
-const btnSaveCustomTheme =
-    document.getElementById("btnSaveCustomTheme");
-
-const primaryColor =
-    document.getElementById("primaryColor");
-
-const secondaryColor =
-    document.getElementById("secondaryColor");
-
-const accentColor =
-    document.getElementById("accentColor");
-
-const backgroundColor =
-    document.getElementById("backgroundColor");
-
-const surfaceColor =
-    document.getElementById("surfaceColor");
-
-const textColor =
-    document.getElementById("textColor");
-
-// ==========================================
-// Init
-// ==========================================
-
-document.addEventListener(
     "DOMContentLoaded",
+
     initialize
+
 );
 
-// ==========================================
+async function initialize(){
 
-async function initialize() {
+    registerEvents();
 
     await loadCurrentTab();
 
-await loadSettings();
-
-await applyTheme();
-
-registerEvents();
+    console.log("Sidepanel V2 Ready");
 
 }
+// =========================================
+// REGISTER EVENTS
+// =========================================
 
-// ==========================================
-// Register Events
-// ==========================================
+function registerEvents(){
 
-function registerEvents() {
+    document
 
-    navDashboard.addEventListener("click", () => {
+    .getElementById("btnDashboard")
 
-        showSection("dashboard");
+    ?.addEventListener(
 
-    });
+        "click",
 
-    navIncident.addEventListener("click", () => {
+        ()=>showSection("dashboard")
 
-        showSection("incident");
+    );
 
-    });
+    document
 
-    navAI.addEventListener("click", () => {
+    .getElementById("btnIncident")
 
-        showSection("ai");
+    ?.addEventListener(
 
-    });
+        "click",
 
-    navSettings.addEventListener("click", () => {
+        ()=>showSection("incident")
 
-        showSection("settings");
+    );
 
-    });
+    document
 
-   btnApplyTheme.addEventListener(
+    .getElementById("btnAI")
 
-    "click",
+    ?.addEventListener(
 
-    applySelectedTheme
+        "click",
 
-);
-function toggleCustomTheme(){
+        ()=>showSection("ai")
 
-    if(themeSelect.value==="custom"){
+    );
 
-        customThemePanel.classList.remove("hidden");
+    document
 
-    }else{
+    .getElementById("btnSettings")
 
-        customThemePanel.classList.add("hidden");
+    ?.addEventListener(
 
-    }
+        "click",
 
-}
-async function saveCustomTheme(){
+        ()=>showSection("settings")
 
-    const theme={
+    );
 
-        primary:primaryColor.value,
+    document
 
-        secondary:secondaryColor.value,
+    .getElementById("btnAnalyze")
 
-        accent:accentColor.value,
-
-        background:backgroundColor.value,
-
-        surface:surfaceColor.value,
-
-        text:textColor.value,
-
-        border:"#d9dee8"
-
-    };
-
-    await chrome.storage.local.set({
-
-        theme
-
-    });
-
-    await applyTheme();
-
-    alert("Custom theme saved.");
-
-}
-themeSelect.addEventListener(
-
-    "change",
-
-    toggleCustomTheme
-
-);
-
-btnSaveCustomTheme.addEventListener(
-
-    "click",
-
-    saveCustomTheme
-
-);
-
-    btnAnalyzeIncident.addEventListener(
+    ?.addEventListener(
 
         "click",
 
@@ -230,7 +136,11 @@ btnSaveCustomTheme.addEventListener(
 
     );
 
-    btnSummarize.addEventListener(
+    document
+
+    .getElementById("btnSummary")
+
+    ?.addEventListener(
 
         "click",
 
@@ -238,7 +148,11 @@ btnSaveCustomTheme.addEventListener(
 
     );
 
-    btnRootCause.addEventListener(
+    document
+
+    .getElementById("btnRootCause")
+
+    ?.addEventListener(
 
         "click",
 
@@ -246,7 +160,11 @@ btnSaveCustomTheme.addEventListener(
 
     );
 
-    btnWorkNotes.addEventListener(
+    document
+
+    .getElementById("btnWorkNotes")
+
+    ?.addEventListener(
 
         "click",
 
@@ -254,7 +172,11 @@ btnSaveCustomTheme.addEventListener(
 
     );
 
-    btnCustomerReply.addEventListener(
+    document
+
+    .getElementById("btnCustomerReply")
+
+    ?.addEventListener(
 
         "click",
 
@@ -263,50 +185,60 @@ btnSaveCustomTheme.addEventListener(
     );
 
 }
+// =========================================
+// LOAD CURRENT TAB
+// =========================================
 
-// ==========================================
-// Navigation
-// ==========================================
+async function loadCurrentTab() {
+
+    const [tab] = await chrome.tabs.query({
+
+        active: true,
+
+        currentWindow: true
+
+    });
+
+    if (!tab) return;
+
+    currentPage.textContent = tab.url;
+
+}
+
+// =========================================
+// SHOW SECTION
+// =========================================
 
 function showSection(section) {
 
-    dashboardSection.classList.add("hidden");
-    incidentSection.classList.add("hidden");
-    aiSection.classList.add("hidden");
-    settingsSection.classList.add("hidden");
-
-    navDashboard.classList.remove("active");
-    navIncident.classList.remove("active");
-    navAI.classList.remove("active");
-    navSettings.classList.remove("active");
+    dashboardSection?.classList.add("hidden");
+    incidentSection?.classList.add("hidden");
+    aiSection?.classList.add("hidden");
+    settingsSection?.classList.add("hidden");
 
     switch (section) {
 
         case "dashboard":
 
-            dashboardSection.classList.remove("hidden");
-            navDashboard.classList.add("active");
+            dashboardSection?.classList.remove("hidden");
 
             break;
 
         case "incident":
 
-            incidentSection.classList.remove("hidden");
-            navIncident.classList.add("active");
+            incidentSection?.classList.remove("hidden");
 
             break;
 
         case "ai":
 
-            aiSection.classList.remove("hidden");
-            navAI.classList.add("active");
+            aiSection?.classList.remove("hidden");
 
             break;
 
         case "settings":
 
-            settingsSection.classList.remove("hidden");
-            navSettings.classList.add("active");
+            settingsSection?.classList.remove("hidden");
 
             break;
 
@@ -314,111 +246,9 @@ function showSection(section) {
 
 }
 
-// ==========================================
-// Current Browser Tab
-// ==========================================
-
-async function loadCurrentTab() {
-
-    try {
-
-        const tabs = await chrome.tabs.query({
-
-            active: true,
-            currentWindow: true
-
-        });
-
-        if (!tabs.length) {
-
-            currentPage.textContent = "No active tab.";
-
-            return;
-
-        }
-
-        currentPage.textContent = tabs[0].url;
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        currentPage.textContent = "Unable to detect current page.";
-
-    }
-
-}
-
-// ==========================================
-// Settings
-// ==========================================
-
-async function saveSettings() {
-
-    try {
-
-        await chrome.storage.local.set({
-
-            openRouterApiKey:
-                apiKeyInput.value.trim(),
-
-            openRouterModel:
-                modelInput.value.trim()
-
-        });
-
-        alert("Settings saved successfully.");
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        alert(error.message);
-
-    }
-
-}
-
-async function loadSettings() {
-
-    try {
-
-        const data = await chrome.storage.local.get([
-
-            "openRouterApiKey",
-
-            "openRouterModel"
-
-        ]);
-
-        apiKeyInput.value =
-
-            data.openRouterApiKey || "";
-
-        modelInput.value =
-
-            data.openRouterModel ||
-
-            "openai/gpt-oss-20b:free";
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-    }
-
-}
-
-
-// ==========================================
-// Analyze ServiceNow Incident
-// ==========================================
+// =========================================
+// ANALYZE INCIDENT
+// =========================================
 
 async function analyzeIncident() {
 
@@ -427,43 +257,10 @@ async function analyzeIncident() {
         const [tab] = await chrome.tabs.query({
 
             active: true,
+
             currentWindow: true
 
         });
-
-        if (!tab) {
-
-            alert("No active tab found.");
-
-            return;
-
-        }
-
-        try {
-
-            await chrome.scripting.executeScript({
-
-                target: {
-
-                    tabId: tab.id
-
-                },
-
-                files: [
-
-                    "src/content/content.js"
-
-                ]
-
-            });
-
-        }
-
-        catch (e) {
-
-            console.log("Content script already loaded.");
-
-        }
 
         const response = await chrome.tabs.sendMessage(
 
@@ -477,152 +274,122 @@ async function analyzeIncident() {
 
         );
 
-        console.log("Analyze Response:", response);
+        console.log(response);
 
-        if (!response) {
+        if (
 
-    alert("No response from content script.");
+            !response ||
 
-    return;
+            !response.success ||
 
-}
+            !response.incident
 
-console.log("FULL RESPONSE:", response);
+        ) {
 
-currentIncident = response.incident || response;
-
-if (!currentIncident.fields || !currentIncident.fields.length) {
-
-    alert("No incident fields were received.");
-
-    console.log(currentIncident);
-
-    return;
-
-}
-
-console.log("CURRENT INCIDENT:", currentIncident);
-
-console.log("FIELDS:", currentIncident.fields);
-
-renderIncident(currentIncident.fields);
-
-showSection("incident");
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        alert(error.message);
-
-    }
-
-}
-// ==========================================
-// Render Incident
-// ==========================================
-
-function renderIncident(fields) {
-
-    incidentContainer.innerHTML = "";
-
-    fields.forEach(field => {
-
-        const card = document.createElement("div");
-
-        card.className = "incident-card";
-
-        card.innerHTML = `
-
-            <div class="incident-card-header">
-
-                <span class="incident-icon">
-
-                    ${getFieldIcon(field.name)}
-
-                </span>
-
-                <span class="incident-title">
-
-                    ${escapeHtml(field.name)}
-
-                </span>
-
-            </div>
-
-            <div class="incident-card-value">
-
-                ${escapeHtml(field.value || "-")}
-
-            </div>
-
-        `;
-
-        incidentContainer.appendChild(card);
-
-    });
-
-}
-// ==========================================
-// Loading
-// ==========================================
-
-function showLoading() {
-
-    requestStartTime = Date.now();
-
-    aiLoading.classList.remove("hidden");
-
-    aiResponse.innerHTML = `
-        <div class="ai-card loading-card">
-
-            <h3>🤖 AI is thinking...</h3>
-
-            <p>Please wait while OpenRouter analyzes your incident.</p>
-
-        </div>
-    `;
-
-}
-
-function hideLoading() {
-
-    aiLoading.classList.add("hidden");
-
-}
-// ==========================================
-// AI Summary
-// ==========================================
-
-async function summarizeIncident() {
-
-    try {
-
-        if (!currentIncident) {
-
-            await analyzeIncident();
-
-        }
-
-        if (!currentIncident) {
+            alert("Unable to read ServiceNow incident.");
 
             return;
 
         }
 
-        showSection("ai");
+        currentIncident = response.incident;
 
-lastAIAction = "summary";
+        renderIncident();
 
-showLoading();
+        showSection("incident");
 
-console.log("FIELDS SENT TO AI:", currentIncident.fields);
+    }
 
-const result = await analyzeIncidentWithAI(
-    currentIncident.fields
-);
+    catch (e) {
+
+        console.error(e);
+
+        alert(e.message);
+
+    }
+
+}
+
+// =========================================
+// RENDER INCIDENT
+// =========================================
+
+function renderIncident() {
+
+    incidentContainer.innerHTML = "";
+
+    if (
+
+        !currentIncident ||
+
+        !currentIncident.fields
+
+    ) {
+
+        incidentContainer.innerHTML =
+
+            "<p>No incident loaded.</p>";
+
+        return;
+
+    }
+
+    currentIncident.fields.forEach(field => {
+
+        const row = document.createElement("div");
+
+        row.className = "incident-row";
+
+        row.innerHTML = `
+
+            <div class="field-name">
+
+                ${escapeHtml(field.name)}
+
+            </div>
+
+            <div class="field-value">
+
+                ${escapeHtml(field.value)}
+
+            </div>
+
+        `;
+
+        incidentContainer.appendChild(row);
+
+    });
+
+}
+// =========================================
+// SUMMARY
+// =========================================
+
+async function summarizeIncident() {
+
+    if (!currentIncident) {
+
+        await analyzeIncident();
+
+    }
+
+    if (!currentIncident) return;
+
+    lastAIAction = "summary";
+
+    showSection("ai");
+
+    showLoading();
+
+    try {
+
+        const result = await analyzeIncidentWithAI(
+
+            currentIncident.fields
+
+        );
+
+        currentAIResponse = result;
 
         hideLoading();
 
@@ -632,15 +399,15 @@ const result = await analyzeIncidentWithAI(
 
     catch (error) {
 
-        console.error(error);
-
         hideLoading();
+
+        console.error(error);
 
         aiResponse.innerHTML = `
 
-            <div class="ai-card">
+            <div class="ai-card error">
 
-                <h3>Error</h3>
+                <h3>AI Error</h3>
 
                 <p>${escapeHtml(error.message)}</p>
 
@@ -651,53 +418,188 @@ const result = await analyzeIncidentWithAI(
     }
 
 }
-// ==========================================
-// Render AI Response
-// ==========================================
 
-function renderAIResponse(response) {
+// =========================================
+// ROOT CAUSE
+// =========================================
 
-    lastResponse = response;
+async function generateRootCause() {
 
-    aiResponse.innerHTML = "";
+    if (!currentIncident) {
 
-    const elapsed = (
+        await analyzeIncident();
 
-        (Date.now() - requestStartTime) / 1000
+    }
 
-    ).toFixed(1);
+    if (!currentIncident) return;
 
-    const sections = parseAIResponse(response);
+    lastAIAction = "root";
 
-    const header = document.createElement("div");
+    showSection("ai");
 
-    header.className = "ai-card";
+    showLoading();
 
-    header.innerHTML = `
+    try {
 
-        <div style="display:flex;justify-content:space-between;align-items:center;">
+        const result = await generateRootCauseAI(
 
-            <div>
+            currentIncident.fields
 
-                <h3>🤖 AI Response</h3>
+        );
 
-                <small>
+        currentAIResponse = result;
 
-                    Generated in ${elapsed}s
+        hideLoading();
 
-                </small>
+        renderAIResponse(result);
 
-            </div>
+    }
 
-            <div>
+    catch (error) {
 
-                <button id="copyAIResponse">
+        hideLoading();
+
+        console.error(error);
+
+    }
+
+}
+
+// =========================================
+// WORK NOTES
+// =========================================
+
+async function generateWorkNotes() {
+
+    if (!currentIncident) {
+
+        await analyzeIncident();
+
+    }
+
+    if (!currentIncident) return;
+
+    lastAIAction = "worknotes";
+
+    showSection("ai");
+
+    showLoading();
+
+    try {
+
+        const result = await generateWorkNotesAI(
+
+            currentIncident.fields
+
+        );
+
+        currentAIResponse = result;
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        hideLoading();
+
+        console.error(error);
+
+    }
+
+}
+
+// =========================================
+// CUSTOMER UPDATE
+// =========================================
+
+async function generateCustomerReply() {
+
+    if (!currentIncident) {
+
+        await analyzeIncident();
+
+    }
+
+    if (!currentIncident) return;
+
+    lastAIAction = "customer";
+
+    showSection("ai");
+
+    showLoading();
+
+    try {
+
+        const result = await generateCustomerReplyAI(
+
+            currentIncident.fields
+
+        );
+
+        currentAIResponse = result;
+
+        hideLoading();
+
+        renderAIResponse(result);
+
+    }
+
+    catch (error) {
+
+        hideLoading();
+
+        console.error(error);
+
+    }
+
+}
+
+// =========================================
+// LOADING
+// =========================================
+
+function showLoading() {
+
+    aiResponse.innerHTML = `
+
+        <div class="loading-box">
+
+            <div class="loader"></div>
+
+            <p>AI is analyzing the incident...</p>
+
+        </div>
+
+    `;
+
+}
+
+function hideLoading() {
+
+}
+
+// =========================================
+// RENDER AI RESPONSE
+// =========================================
+
+function renderAIResponse(text) {
+
+    aiResponse.innerHTML = `
+
+        <div class="ai-card">
+
+            <div class="ai-toolbar">
+
+                <button id="btnCopyAI">
 
                     📋 Copy
 
                 </button>
 
-                <button id="regenerateAI">
+                <button id="btnRegenerateAI">
 
                     🔄 Regenerate
 
@@ -705,289 +607,76 @@ function renderAIResponse(response) {
 
             </div>
 
+            <pre class="ai-output">
+
+${escapeHtml(text)}
+
+            </pre>
+
         </div>
 
     `;
 
-    aiResponse.appendChild(header);
-
-    sections.forEach(section => {
-
-        const card = document.createElement("div");
-
-        card.className = "ai-card";
-
-        card.innerHTML = `
-
-            <h3>
-
-                ${escapeHtml(section.title)}
-
-            </h3>
-
-            <p>
-
-                ${escapeHtml(section.content)}
-
-            </p>
-
-        `;
-
-        aiResponse.appendChild(card);
-
-    });
-
     document
 
-        .getElementById("copyAIResponse")
+        .getElementById("btnCopyAI")
 
         .addEventListener(
 
             "click",
 
-            () => copyToClipboard(lastResponse)
+            copyAIResponse
 
         );
 
     document
 
-        .getElementById("regenerateAI")
+        .getElementById("btnRegenerateAI")
 
         .addEventListener(
 
             "click",
 
-            regenerateLastAction
+            regenerateAI
 
         );
 
 }
-// ==========================================
-// Escape HTML
-// ==========================================
+// =========================================
+// COPY AI RESPONSE
+// =========================================
 
-function escapeHtml(value) {
+async function copyAIResponse() {
 
-    return String(value)
-
-        .replace(/&/g, "&amp;")
-
-        .replace(/</g, "&lt;")
-
-        .replace(/>/g, "&gt;")
-
-        .replace(/"/g, "&quot;")
-
-        .replace(/'/g, "&#39;");
-
-}
-// ==========================================
-// Root Cause Analysis
-// ==========================================
-
-async function generateRootCause() {
+    if (!currentAIResponse) return;
 
     try {
 
-        if (!currentIncident) {
+        await navigator.clipboard.writeText(
 
-            await analyzeIncident();
+            currentAIResponse
 
-        }
+        );
 
-        if (!currentIncident) {
-
-            return;
-
-        }
-
-        showSection("ai");
-
-lastAIAction = "root";
-
-showLoading();
-
-console.log("FIELDS SENT TO AI (ROOT):", currentIncident.fields);
-
-const result = await generateRootCauseAI(
-
-    currentIncident.fields
-
-);
-
-        hideLoading();
-
-        renderAIResponse(result);
+        alert("AI response copied.");
 
     }
 
-    catch (error) {
+    catch (e) {
 
-        console.error(error);
-
-        hideLoading();
-
-        aiResponse.innerHTML = `
-
-            <div class="ai-card">
-
-                <h3>Error</h3>
-
-                <p>${escapeHtml(error.message)}</p>
-
-            </div>
-
-        `;
+        console.error(e);
 
     }
 
 }
-// ==========================================
-// Generate Work Notes
-// ==========================================
 
-async function generateWorkNotes() {
+// =========================================
+// REGENERATE
+// =========================================
 
-    try {
+async function regenerateAI() {
 
-        if (!currentIncident) {
-
-            await analyzeIncident();
-
-        }
-
-        if (!currentIncident) {
-
-            return;
-
-        }
-
-        showSection("ai");
-
-lastAIAction = "worknotes";
-
-showLoading();
-
-console.log("FIELDS SENT TO AI (WORK NOTES):", currentIncident.fields);
-
-const result = await generateWorkNotesAI(
-
-    currentIncident.fields
-
-);
-
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        hideLoading();
-
-        aiResponse.innerHTML = `
-
-            <div class="ai-card">
-
-                <h3>Error</h3>
-
-                <p>${escapeHtml(error.message)}</p>
-
-            </div>
-
-        `;
-
-    }
-
-}
-// ==========================================
-// Customer Reply
-// ==========================================
-
-async function generateCustomerReply() {
-
-    try {
-
-        if (!currentIncident) {
-
-            await analyzeIncident();
-
-        }
-
-        if (!currentIncident) {
-
-            return;
-
-        }
-
-        showSection("ai");
-
-lastAIAction = "customer";
-
-showLoading();
-
-console.log("FIELDS SENT TO AI (CUSTOMER):", currentIncident.fields);
-
-const result = await generateCustomerReplyAI(
-
-    currentIncident.fields
-
-);
-
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        hideLoading();
-
-        aiResponse.innerHTML = `
-
-            <div class="ai-card">
-
-                <h3>Error</h3>
-
-                <p>${escapeHtml(error.message)}</p>
-
-            </div>
-
-        `;
-
-    }
-
-}
-// ==========================================
-// Copy to Clipboard
-// ==========================================
-
-async function copyToClipboard(text) {
-
-    try {
-
-        await navigator.clipboard.writeText(text);
-
-        alert("Copied to clipboard.");
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-    }
-
-}
-async function regenerateLastAction() {
-
-    switch(lastAIAction){
+    switch (lastAIAction) {
 
         case "summary":
 
@@ -1016,190 +705,169 @@ async function regenerateLastAction() {
     }
 
 }
-// ==========================================
-// Field Icons
-// ==========================================
 
-function getFieldIcon(fieldName) {
+// =========================================
+// SAVE SETTINGS
+// =========================================
 
-    const name = fieldName.toLowerCase();
+async function saveSettings() {
 
-    if (name.includes("number")) return "🎫";
-    if (name.includes("short")) return "📝";
-    if (name.includes("description")) return "📄";
-    if (name.includes("caller")) return "👤";
-    if (name.includes("assigned")) return "👨‍💻";
-    if (name.includes("assignment")) return "👥";
-    if (name.includes("priority")) return "🚨";
-    if (name.includes("impact")) return "📈";
-    if (name.includes("urgency")) return "⚡";
-    if (name.includes("state")) return "📌";
-    if (name.includes("category")) return "📂";
-    if (name.includes("subcategory")) return "📁";
-    if (name.includes("configuration")) return "💻";
-    if (name.includes("service")) return "🌐";
-    if (name.includes("opened")) return "📅";
-    if (name.includes("updated")) return "🔄";
-    if (name.includes("work")) return "🛠️";
-    if (name.includes("close")) return "✅";
+    const apiKey =
 
-    return "📌";
-}
-// ==========================================
-// Apply Theme
-// ==========================================
+        document
 
-async function applyTheme(){
+        .getElementById("apiKey")
 
-    const settings = await chrome.storage.local.get([
+        ?.value
 
-        "theme"
+        ?.trim();
 
-    ]);
+    const model =
 
-    if(!settings.theme){
+        document
 
-        return;
+        .getElementById("modelName")
 
-    }
+        ?.value
 
-    const theme = settings.theme;
-
-    const root = document.documentElement;
-
-    Object.keys(theme).forEach(key=>{
-
-        root.style.setProperty(
-
-            `--${key}`,
-
-            theme[key]
-
-        );
-
-    });
-
-}
-// ==========================================
-// Apply Selected Theme
-// ==========================================
-
-async function applySelectedTheme(){
-
-    const themes = {
-
-        microsoft:{
-
-            primary:"#0f62fe",
-            secondary:"#2563eb",
-            accent:"#06b6d4",
-            background:"#f5f7fb",
-            surface:"#ffffff",
-            text:"#1f2937",
-            border:"#d9dee8"
-
-        },
-
-        servicenow:{
-
-            primary:"#81b441",
-            secondary:"#5c8a2d",
-            accent:"#4caf50",
-            background:"#f5faf2",
-            surface:"#ffffff",
-            text:"#1f2937",
-            border:"#cfe3bf"
-
-        },
-
-        vscode:{
-
-            primary:"#007acc",
-            secondary:"#005a9e",
-            accent:"#00bcf2",
-            background:"#1e1e1e",
-            surface:"#252526",
-            text:"#f3f3f3",
-            border:"#3c3c3c"
-
-        },
-
-        githubdark:{
-
-            primary:"#58a6ff",
-            secondary:"#1f6feb",
-            accent:"#79c0ff",
-            background:"#0d1117",
-            surface:"#161b22",
-            text:"#e6edf3",
-            border:"#30363d"
-
-        },
-
-        ocean:{
-
-            primary:"#0284c7",
-            secondary:"#0369a1",
-            accent:"#22d3ee",
-            background:"#ecfeff",
-            surface:"#ffffff",
-            text:"#0f172a",
-            border:"#bae6fd"
-
-        },
-
-        emerald:{
-
-            primary:"#10b981",
-            secondary:"#059669",
-            accent:"#34d399",
-            background:"#ecfdf5",
-            surface:"#ffffff",
-            text:"#064e3b",
-            border:"#a7f3d0"
-
-        },
-
-        sunset:{
-
-            primary:"#f97316",
-            secondary:"#ea580c",
-            accent:"#fb923c",
-            background:"#fff7ed",
-            surface:"#ffffff",
-            text:"#7c2d12",
-            border:"#fed7aa"
-
-        },
-
-        midnight:{
-
-            primary:"#4338ca",
-            secondary:"#312e81",
-            accent:"#6366f1",
-            background:"#111827",
-            surface:"#1f2937",
-            text:"#f9fafb",
-            border:"#374151"
-
-        }
-
-    };
-
-    const theme = themes[themeSelect.value];
-
-    if(!theme){
-
-        return;
-
-    }
+        ?.trim();
 
     await chrome.storage.local.set({
 
-        theme
+        openRouterApiKey: apiKey,
+
+        openRouterModel: model
 
     });
 
-    await applyTheme();
+    alert("Settings Saved.");
 
 }
+
+// =========================================
+// LOAD SETTINGS
+// =========================================
+
+async function loadSettings() {
+
+    const settings =
+
+        await chrome.storage.local.get([
+
+            "openRouterApiKey",
+
+            "openRouterModel"
+
+        ]);
+
+    if (
+
+        document.getElementById("apiKey")
+
+    ) {
+
+        document.getElementById("apiKey").value =
+
+            settings.openRouterApiKey ||
+
+            "";
+
+    }
+
+    if (
+
+        document.getElementById("modelName")
+
+    ) {
+
+        document.getElementById("modelName").value =
+
+            settings.openRouterModel ||
+
+            "openai/gpt-oss-20b:free";
+
+    }
+
+}
+
+// =========================================
+// HTML ESCAPE
+// =========================================
+
+function escapeHtml(text) {
+
+    if (!text) return "";
+
+    return text
+
+        .replace(/&/g,"&amp;")
+
+        .replace(/</g,"&lt;")
+
+        .replace(/>/g,"&gt;")
+
+        .replace(/"/g,"&quot;")
+
+        .replace(/'/g,"&#039;");
+
+}
+
+// =========================================
+// APPLY THEME
+// =========================================
+
+async function applyTheme(theme) {
+
+    document.documentElement
+
+        .setAttribute(
+
+            "data-theme",
+
+            theme
+
+        );
+
+    await chrome.storage.local.set({
+
+        selectedTheme: theme
+
+    });
+
+}
+
+// =========================================
+// LOAD THEME
+// =========================================
+
+async function loadTheme() {
+
+    const settings =
+
+        await chrome.storage.local.get([
+
+            "selectedTheme"
+
+        ]);
+
+    applyTheme(
+
+        settings.selectedTheme ||
+
+        "microsoft"
+
+    );
+
+}
+
+// =========================================
+// STARTUP
+// =========================================
+
+(async () => {
+
+    await loadSettings();
+
+    await loadTheme();
+
+})();

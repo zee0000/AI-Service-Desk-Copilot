@@ -1,418 +1,335 @@
 // =========================================
-// AI SERVICE DESK COPILOT
+// AI SERVICE DESK COPILOT V2
 // SERVICE NOW CONTENT SCRIPT
 // =========================================
 
+"use strict";
 
-// -----------------------------------------
-// Confirm Content Script Is Loaded
-// -----------------------------------------
+console.log("AI Service Desk Copilot V2 Loaded");
 
-console.log(
-    "AI Service Desk Copilot content script loaded."
-);
+// =========================================
+// CONSTANTS
+// =========================================
 
+const IMPORTANT_FIELDS = [
 
-// -----------------------------------------
-// Get Current Page Data
-// -----------------------------------------
+    "Number",
+    "Caller",
+    "Company",
+    "Priority",
+    "Impact",
+    "Urgency",
+    "State",
+    "Assignment Group",
+    "Assigned To",
+    "Business Service",
+    "Configuration Item",
+    "Category",
+    "Subcategory",
+    "Location",
+    "Short Description",
+    "Description",
+    "Close Notes",
+    "Resolution Notes",
+    "Work Notes",
+    "Additional Comments"
+
+];
+
+// =========================================
+// PAGE INFORMATION
+// =========================================
 
 function getCurrentPageData() {
 
-  return {
+    return {
 
-    url:
-      window.location.href,
+        url: window.location.href,
 
-    title:
-      document.title,
+        title: document.title,
 
-    hostname:
-      window.location.hostname,
+        hostname: window.location.hostname,
 
-    pathname:
-      window.location.pathname
+        pathname: window.location.pathname
 
-  };
+    };
 
 }
 
-
-// -----------------------------------------
-// Get Visible Page Text
-// -----------------------------------------
+// =========================================
+// PAGE TEXT
+// =========================================
 
 function getPageText() {
 
-  return document.body.innerText || "";
+    return document.body.innerText || "";
 
 }
 
+// =========================================
+// CLEAN STRING
+// =========================================
 
-// -----------------------------------------
-// Clean Field Name
-// -----------------------------------------
+function clean(value) {
 
-function cleanFieldName(
-  fieldName
-) {
+    if (!value) return "";
 
-  if (
-    !fieldName
-  ) {
+    return value
 
-    return "";
+        .replace(/\s+/g, " ")
 
-  }
+        .replace(/\*/g, "")
 
-
-  return fieldName
-
-    .replace(
-      /\s+/g,
-      " "
-    )
-
-    .replace(
-      /[:*]+$/,
-      ""
-    )
-
-    .trim();
+        .trim();
 
 }
 
+// =========================================
+// FIELD VALUE
+// =========================================
 
-// -----------------------------------------
-// Get Field Value
-// -----------------------------------------
+function getFieldValue(element) {
 
-function getFieldValue(
-  element
-) {
-
-
-  if (
-    !element
-  ) {
-
-    return "";
-
-  }
-
-
-  // Input / Textarea / Select
-
-  if (
-    element.tagName ===
-    "INPUT" ||
-
-    element.tagName ===
-    "TEXTAREA"
-  ) {
-
-    return element.value || "";
-
-  }
-
-
-  if (
-    element.tagName ===
-    "SELECT"
-  ) {
-
-    const selectedOption =
-      element.options[
-        element.selectedIndex
-      ];
-
-
-    return selectedOption
-      ? selectedOption.text
-      : "";
-
-  }
-
-
-  return element.innerText || "";
-
-}
-
-
-// -----------------------------------------
-// Find Label For Element
-// -----------------------------------------
-
-function findFieldLabel(
-  element
-) {
-
-
-  // Method 1: for attribute
-
-  if (
-    element.id
-  ) {
-
-
-    const label =
-      document.querySelector(
-
-        `label[for="${CSS.escape(
-          element.id
-        )}"]`
-
-      );
-
+    if (!element) return "";
 
     if (
-      label
+
+        element.tagName === "INPUT" ||
+
+        element.tagName === "TEXTAREA"
+
     ) {
 
-      return cleanFieldName(
-        label.innerText
-      );
+        return clean(element.value);
 
     }
 
-  }
-
-
-  // Method 2: Parent label
-
-  const parentLabel =
-    element.closest(
-      "label"
-    );
-
-
-  if (
-    parentLabel
-  ) {
-
-    return cleanFieldName(
-      parentLabel.innerText
-    );
-
-  }
-
-
-  // Method 3: Previous sibling
-
-  const parent =
-    element.parentElement;
-
-
-  if (
-    parent
-  ) {
-
-
-    const possibleLabel =
-      parent.querySelector(
-        "label"
-      );
-
-
     if (
-      possibleLabel
+
+        element.tagName === "SELECT"
+
     ) {
 
-      return cleanFieldName(
-        possibleLabel.innerText
-      );
+        return clean(
+
+            element.options[element.selectedIndex]?.text ||
+
+            ""
+
+        );
 
     }
 
-  }
+    return clean(
 
+        element.innerText ||
 
-  // Method 4: aria-label
+        element.textContent ||
 
-  if (
-    element.getAttribute(
-      "aria-label"
-    )
-  ) {
-
-    return cleanFieldName(
-
-      element.getAttribute(
-        "aria-label"
-      )
+        ""
 
     );
-
-  }
-
-
-  // Method 5: Name attribute
-
-  if (
-    element.name
-  ) {
-
-    return cleanFieldName(
-      element.name
-    );
-
-  }
-
-
-  return "";
 
 }
 
+// =========================================
+// FIND LABEL
+// =========================================
 
-// -----------------------------------------
-// Extract ServiceNow Fields
-// -----------------------------------------
+function findLabel(element) {
 
-function extractServiceNowFields() {
+    if (element.id) {
+
+        const label = document.querySelector(
+
+            `label[for="${CSS.escape(element.id)}"]`
+
+        );
+
+        if (label) {
+
+            return clean(label.innerText);
+
+        }
+
+    }
+
+    const row = element.closest("tr");
+
+    if (row) {
+
+        const td = row.querySelector("td.label");
+
+        if (td) {
+
+            return clean(td.innerText);
+
+        }
+
+    }
+
+    const parent = element.closest(".form-group");
+
+    if (parent) {
+
+        const label = parent.querySelector("label");
+
+        if (label) {
+
+            return clean(label.innerText);
+
+        }
+
+    }
+
+    return "";
+
+}
+// =========================================
+// FIND FIELD BY LABEL
+// =========================================
+
+function findField(labelText) {
+
+    const labels = [...document.querySelectorAll("label")];
+
+    const label = labels.find(l =>
+
+        clean(l.innerText).toLowerCase() ===
+
+        labelText.toLowerCase()
+
+    );
+
+    if (!label) {
+
+        return "";
+
+    }
+
+    const forId = label.getAttribute("for");
+
+    if (forId) {
+
+        const element = document.getElementById(forId);
+
+        if (element) {
+
+            return getFieldValue(element);
+
+        }
+
+    }
+
+    const parent = label.closest("tr") || label.parentElement;
+
+    if (parent) {
+
+        const control = parent.querySelector(
+
+            "input, textarea, select"
+
+        );
+
+        if (control) {
+
+            return getFieldValue(control);
+
+        }
+
+        const display = parent.querySelector(
+
+            ".readonly, .sn-widget-text, .sn-widget-display"
+
+        );
+
+        if (display) {
+
+            return getFieldValue(display);
+
+        }
+
+    }
+
+    return "";
+
+}
+
+// =========================================
+// EXTRACT IMPORTANT FIELDS
+// =========================================
+
+function extractImportantFields() {
+
+    const fields = [];
+
+    IMPORTANT_FIELDS.forEach(fieldName => {
+
+        const value = findField(fieldName);
+
+        if (value) {
+
+            fields.push({
+
+                name: fieldName,
+
+                value: value
+
+            });
+
+        }
+
+    });
+
+    return fields;
+
+}
+
+// =========================================
+// EXTRACT EXTRA VISIBLE FIELDS
+// =========================================
+
+function extractAdditionalFields() {
 
     const fields = [];
 
     const seen = new Set();
 
-    const selectors = [
+    document.querySelectorAll(
 
-        "input",
+        "input[id^='sys_display.'], textarea, select"
 
-        "textarea",
+    ).forEach(element => {
 
-        "select",
+        const label = findLabel(element);
 
-        ".form-control",
-
-        ".sn-widget-text",
-
-        ".sn-widget-display",
-
-        ".outputmsg_text",
-
-        "span",
-
-        "td",
-
-        ".readonly",
-
-        ".form-field",
-
-        ".sn-record-picker"
-
-    ];
-
-    document.querySelectorAll(selectors.join(",")).forEach(element => {
-
-        let label = "";
-
-        let value = "";
-
-        if (element.id) {
-
-            const lbl = document.querySelector(`label[for="${element.id}"]`);
-
-            if (lbl) {
-
-                label = lbl.innerText.trim();
-
-            }
-
-        }
-
-        if (!label) {
-
-            const tr = element.closest("tr");
-
-            if (tr) {
-
-                const tdLabel = tr.querySelector("td.label");
-
-                if (tdLabel) {
-
-                    label = tdLabel.innerText.trim();
-
-                }
-
-            }
-
-        }
-
-        if (!label) {
-
-            const previous = element.previousElementSibling;
-
-            if (previous && previous.tagName === "LABEL") {
-
-                label = previous.innerText.trim();
-
-            }
-
-        }
-
-        if (!label) {
-
-            label = element.getAttribute("aria-label") || "";
-
-        }
-
-        if (!label) {
-
-            label = element.name || "";
-
-        }
+        const value = getFieldValue(element);
 
         if (
 
-            element.tagName === "INPUT" ||
+            !label ||
 
-            element.tagName === "TEXTAREA"
+            !value ||
 
-        ) {
-
-            value = element.value;
-
-        }
-
-        else if (
-
-            element.tagName === "SELECT"
+            seen.has(label)
 
         ) {
-
-            value =
-
-                element.options[element.selectedIndex]?.text ||
-
-                "";
-
-        }
-
-        else {
-
-            value = element.innerText;
-
-        }
-
-        label = label.replace(/\*/g, "").trim();
-
-        value = value.trim();
-
-        if (!label || !value) {
 
             return;
 
         }
 
-        const key = label.toLowerCase();
+        seen.add(label);
 
-        if (seen.has(key)) {
+        if (
+
+            IMPORTANT_FIELDS.includes(label)
+
+        ) {
 
             return;
 
         }
-
-        seen.add(key);
 
         fields.push({
 
@@ -424,40 +341,29 @@ function extractServiceNowFields() {
 
     });
 
-    console.log("FIELDS EXTRACTED", fields);
-
     return fields;
 
 }
-// -----------------------------------------
-// Detect ServiceNow Incident
-// -----------------------------------------
 
-// -----------------------------------------
-// Detect ServiceNow Incident
-// -----------------------------------------
+// =========================================
+// BUILD INCIDENT OBJECT
+// =========================================
 
-function detectServiceNowIncident() {
+function buildIncident() {
 
-    const url = window.location.href;
+    const important = extractImportantFields();
 
-    const isServiceNow = url.includes(".service-now.com");
+    const additional = extractAdditionalFields();
 
-    const isIncidentPage = url.includes("incident.do");
+    const fields = [
 
-    console.log("SERVICE NOW URL:", url);
-    console.log("IS SERVICENOW:", isServiceNow);
-    console.log("IS INCIDENT PAGE:", isIncidentPage);
+        ...important,
 
-    if (!isServiceNow || !isIncidentPage) {
+        ...additional
 
-        return null;
+    ];
 
-    }
-
-    const fields = extractServiceNowFields();
-
-    console.log("EXTRACTED SERVICENOW FIELDS:", fields);
+    console.log("FIELDS:", fields);
 
     return {
 
@@ -465,7 +371,7 @@ function detectServiceNowIncident() {
 
         page: getCurrentPageData(),
 
-        fields: fields,
+        fields,
 
         fieldCount: fields.length,
 
@@ -474,169 +380,110 @@ function detectServiceNowIncident() {
     };
 
 }
-// -----------------------------------------
-// Message Listener
-// -----------------------------------------
+// =========================================
+// DETECT SERVICENOW INCIDENT
+// =========================================
+
+function detectServiceNowIncident() {
+
+    const url = window.location.href;
+
+    if (!url.includes(".service-now.com")) {
+
+        return null;
+
+    }
+
+    if (!url.includes("incident")) {
+
+        return null;
+
+    }
+
+    const incident = buildIncident();
+
+    console.log("INCIDENT:", incident);
+
+    return incident;
+
+}
+
+// =========================================
+// MESSAGE LISTENER
+// =========================================
 
 chrome.runtime.onMessage.addListener(
 
-  (
-    message,
-    sender,
-    sendResponse
-  ) => {
+    (message, sender, sendResponse) => {
 
+        console.log("MESSAGE:", message);
 
-    console.log(
-      "Message received:",
-      message
-    );
+        switch (message.type) {
 
+            case "PING":
 
-    // -------------------------------------
-    // PING
-    // -------------------------------------
+                sendResponse({
 
-    if (
-      message.type ===
-      "PING"
-    ) {
+                    success: true,
 
+                    message: "Content Script Active"
 
-      sendResponse({
+                });
 
-        success:
-          true,
+                return true;
 
-        message:
-          "Content script is active."
+            case "GET_PAGE_TEXT":
 
-      });
+                sendResponse({
 
+                    success: true,
 
-      return true;
+                    text: getPageText()
+
+                });
+
+                return true;
+
+            case "GET_INCIDENT_DATA":
+
+            case "ANALYZE_PAGE":
+
+            {
+
+                const incident = detectServiceNowIncident();
+
+                sendResponse({
+
+                    success: true,
+
+                    incident,
+
+                    page: getCurrentPageData(),
+
+                    text: getPageText()
+
+                });
+
+                return true;
+
+            }
+
+            default:
+
+                sendResponse({
+
+                    success: false,
+
+                    error: "Unknown message"
+
+                });
+
+                return true;
+
+        }
 
     }
 
-
-    // -------------------------------------
-    // ANALYZE PAGE
-    // -------------------------------------
-
-    if (
-      message.type ===
-      "ANALYZE_PAGE"
-    ) {
-
-
-      const pageData =
-        getCurrentPageData();
-
-
-      const incidentData =
-        detectServiceNowIncident();
-
-        console.log(
-  "CONTENT SCRIPT INCIDENT DATA:",
-  incidentData
 );
 
-
-      sendResponse({
-
-        success:
-          true,
-
-        page:
-          pageData,
-
-        incident:
-          incidentData,
-
-        text:
-          getPageText()
-
-      });
-
-
-      return true;
-
-    }
-
-
-    // -------------------------------------
-    // GET PAGE TEXT
-    // -------------------------------------
-
-    if (
-      message.type ===
-      "GET_PAGE_TEXT"
-    ) {
-
-
-      sendResponse({
-
-        success:
-          true,
-
-        text:
-          getPageText()
-
-      });
-
-
-      return true;
-
-    }
-
-
-    // -------------------------------------
-    // GET INCIDENT DATA
-    // -------------------------------------
-
-    if (
-      message.type ===
-      "GET_INCIDENT_DATA"
-    ) {
-
-
-      const incidentData =
-        detectServiceNowIncident();
-
-
-      sendResponse({
-
-        success:
-          true,
-
-        incident:
-          incidentData
-
-      });
-
-
-      return true;
-
-    }
-
-
-    // -------------------------------------
-    // UNKNOWN MESSAGE
-    // -------------------------------------
-
-    sendResponse({
-
-      success:
-        false,
-
-      error:
-        "Unknown message type."
-
-    });
-
-
-    return true;
-
-  }
-
-);
+console.log("AI Service Desk Copilot V2 Ready");

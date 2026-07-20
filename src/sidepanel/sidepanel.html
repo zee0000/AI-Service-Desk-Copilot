@@ -1,415 +1,348 @@
 <!DOCTYPE html>
+
 <html lang="en">
 
 <head>
 
 <meta charset="UTF-8">
 
-<meta name="viewport"
-      content="width=device-width, initial-scale=1.0">
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1.0">
 
-<title>AI Service Desk Copilot</title>
+<title>
 
-<link rel="stylesheet"
-      href="sidepanel.css">
+AI Service Desk Copilot
+
+</title>
+
+<link
+rel="stylesheet"
+href="sidepanel.css">
 
 </head>
 
 <body>
 
-<div id="app">
+<div class="app">
 
-    <!-- ================================= -->
-    <!-- HEADER -->
-    <!-- ================================= -->
+<!-- ====================================== -->
+<!-- HEADER -->
+<!-- ====================================== -->
 
-    <header class="app-header">
+<header class="header">
 
-        <div class="logo">
+<h1>
 
-            🤖
+🤖 AI Service Desk Copilot
 
-        </div>
+</h1>
 
-        <div class="title-area">
+<p>
 
-            <h1>
+ServiceNow & Webex Assistant
 
-                AI Service Desk Copilot
+</p>
 
-            </h1>
+</header>
 
-            <p>
+<!-- ====================================== -->
+<!-- CURRENT PAGE -->
+<!-- ====================================== -->
 
-                ServiceNow & Webex Assistant
+<section class="card">
 
-            </p>
+<h3>
 
-        </div>
+Current Page
 
-    </header>
+</h3>
 
-    <!-- ================================= -->
-    <!-- CURRENT PAGE -->
-    <!-- ================================= -->
+<div
+id="currentPage"
+class="current-page">
 
-    <section class="card">
+Loading...
 
-        <h2>
+</div>
 
-            Current Page
+</section>
 
-        </h2>
+<!-- ====================================== -->
+<!-- NAVIGATION -->
+<!-- ====================================== -->
 
-        <div id="currentPage">
+<nav class="nav">
 
-            Detecting page...
+<button
+id="btnDashboard">
 
-        </div>
+Dashboard
 
-    </section>
+</button>
 
-    <!-- ================================= -->
-    <!-- NAVIGATION -->
-    <!-- ================================= -->
+<button
+id="btnIncident">
 
-    <nav class="navigation">
+Incident
 
-        <button
-            id="navDashboard"
-            class="nav-button active">
+</button>
 
-            Dashboard
+<button
+id="btnAI">
 
-        </button>
+AI Copilot
 
-        <button
-            id="navIncident"
-            class="nav-button">
+</button>
 
-            Incident
+<button
+id="btnSettings">
 
-        </button>
+Settings
 
-        <button
-            id="navAI"
-            class="nav-button">
+</button>
 
-            AI Copilot
+</nav>
 
-        </button>
+<!-- ====================================== -->
+<!-- DASHBOARD -->
+<!-- ====================================== -->
 
-        <button
-            id="navSettings"
-            class="nav-button">
+<section
+id="dashboardSection">
 
-            Settings
+<div class="card">
 
-        </button>
+<h2>
 
-    </nav>
+Dashboard
 
-    <!-- ================================= -->
-    <!-- DASHBOARD -->
-    <!-- ================================= -->
+</h2>
 
-    <section
-        id="dashboardSection"
-        class="page-section">
+<button
+id="btnAnalyze">
 
-        <div class="card">
+🔍 Analyze Incident
 
-            <h2>
+</button>
 
-                Quick Actions
+</div>
 
-            </h2>
+</section>
 
-            <button id="btnAnalyzeIncident">
+<!-- ====================================== -->
+<!-- INCIDENT -->
+<!-- ====================================== -->
 
-                🔍 Analyze Incident
+<section
+id="incidentSection"
+class="hidden">
 
-            </button>
+<div class="card">
 
-            <button id="btnSummarize">
+<h2>
 
-                🤖 AI Summary
+Incident Details
 
-            </button>
+</h2>
 
-            <button id="btnRootCause">
+<div
+id="incidentContainer">
 
-                🔍 Root Cause
+</div>
 
-            </button>
+</div>
 
-            <button id="btnWorkNotes">
+</section>
+<!-- ====================================== -->
+<!-- AI COPILOT -->
+<!-- ====================================== -->
 
-                📝 Work Notes
+<section
+id="aiSection"
+class="hidden">
 
-            </button>
+<div class="card">
 
-            <button id="btnCustomerReply">
+<h2>
 
-                📧 Customer Reply
+🤖 AI Copilot
 
-            </button>
+</h2>
 
-        </div>
+<div class="ai-actions">
 
-    </section>
+<button id="btnSummary">
 
-    <!-- ================================= -->
-    <!-- INCIDENT -->
-    <!-- ================================= -->
+📝 Incident Summary
 
-    <section
-        id="incidentSection"
-        class="page-section hidden">
+</button>
 
-        <div class="card">
+<button id="btnRootCause">
 
-            <h2>
+🧠 Root Cause
 
-                Incident Details
+</button>
 
-            </h2>
+<button id="btnWorkNotes">
 
-            <div
-                id="incidentContainer">
+📋 Work Notes
 
-            </div>
+</button>
 
-        </div>
+<button id="btnCustomerReply">
 
-    </section>
+💬 Customer Reply
 
-    <!-- ================================= -->
-    <!-- AI -->
-    <!-- ================================= -->
+</button>
 
-    <section
-        id="aiSection"
-        class="page-section hidden">
+</div>
 
-        <div class="card">
+<hr>
 
-            <h2>
+<div
+id="aiResponse">
 
-                AI Response
+Select an AI action.
 
-            </h2>
+</div>
 
-            <div
-                id="aiLoading"
-                class="hidden">
+</div>
 
-                🤖 AI is analyzing...
+</section>
 
-            </div>
+<!-- ====================================== -->
+<!-- SETTINGS -->
+<!-- ====================================== -->
 
-            <div
-                id="aiResponse">
+<section
+id="settingsSection"
+class="hidden">
 
-                Click "AI Summary"
+<div class="card">
 
-            </div>
+<h2>
 
-        </div>
+⚙ Settings
 
-    </section>
+</h2>
 
-    <!-- ================================= -->
-    <!-- SETTINGS -->
-    <!-- ================================= -->
-     <hr>
+<label>
 
+OpenRouter API Key
 
-    <section
-    id="settingsSection"
-    class="page-section hidden">
+</label>
 
-    <div class="card settings-card">
+<input
+id="apiKey"
+type="password"
+placeholder="sk-or-v1-...">
 
-        <h2 class="settings-main-title">
+<label>
 
-            ⚙ Settings
+Model
 
-        </h2>
+</label>
 
-        <!-- =============================== -->
-        <!-- AI SETTINGS -->
-        <!-- =============================== -->
+<select
+id="modelName">
 
-        <div class="settings-block">
+<option value="openai/gpt-oss-20b:free">
 
-            <h3 class="settings-title">
+GPT OSS 20B (Free)
 
-                🤖 AI Settings
+</option>
 
-            </h3>
+<option value="google/gemma-4-26b-a4b-it:free">
 
-            <label class="settings-label">
+Gemma 4 26B
 
-                OpenRouter API Key
+</option>
 
-            </label>
+<option value="meta-llama/llama-3.2-3b-instruct:free">
 
-            <input
-                id="apiKey"
-                class="modern-input"
-                type="password">
+Llama 3.2 3B
 
-            <label class="settings-label">
+</option>
 
-                Model
+</select>
 
-            </label>
+<button
+id="btnSaveSettings">
 
-            <input
-                id="modelName"
-                class="modern-input"
-                value="openai/gpt-oss-20b:free">
+💾 Save Settings
 
-            <button
-                id="btnSaveSettings"
-                class="modern-btn primary-btn">
+</button>
 
-                💾 Save Settings
+<hr>
 
-            </button>
+<h3>
 
-        </div>
+🎨 Appearance
 
-        <hr class="settings-divider">
+</h3>
 
-        <!-- =============================== -->
-        <!-- APPEARANCE -->
-        <!-- =============================== -->
+<select
+id="themeSelect">
 
-        <div class="settings-block">
+<option value="microsoft">
 
-            <h3 class="settings-title">
+Microsoft Blue
 
-                🎨 Appearance
+</option>
 
-            </h3>
+<option value="servicenow">
 
-            <label class="settings-label">
+ServiceNow
 
-                Theme
+</option>
 
-            </label>
+<option value="githubdark">
 
-            <select
-                id="themeSelect"
-                class="modern-select">
+GitHub Dark
 
-                <option value="microsoft">Microsoft Blue</option>
-                <option value="servicenow">ServiceNow</option>
-                <option value="vscode">VS Code</option>
-                <option value="githubdark">GitHub Dark</option>
-                <option value="ocean">Ocean</option>
-                <option value="emerald">Emerald</option>
-                <option value="sunset">Sunset</option>
-                <option value="midnight">Midnight</option>
-                <option value="custom">Custom</option>
+</option>
 
-            </select>
+<option value="vscode">
 
-            <button
-                id="btnApplyTheme"
-                class="modern-btn success-btn">
+VS Code
 
-                ✨ Apply Theme
+</option>
 
-            </button>
+<option value="ocean">
 
-        </div>
+Ocean
 
-        <div
-            id="customThemePanel"
-            class="hidden">
+</option>
 
-            <hr class="settings-divider">
+<option value="emerald">
 
-            <h3 class="settings-title">
+Emerald
 
-                🎨 Custom Theme
+</option>
 
-            </h3>
+<option value="sunset">
 
-            <label class="settings-label">
+Sunset
 
-                Primary
+</option>
 
-            </label>
+<option value="midnight">
 
-            <input
-                type="color"
-                id="primaryColor">
+Midnight
 
-            <label class="settings-label">
+</option>
 
-                Secondary
+</select>
 
-            </label>
+<button
+id="btnApplyTheme">
 
-            <input
-                type="color"
-                id="secondaryColor">
+Apply Theme
 
-            <label class="settings-label">
+</button>
 
-                Accent
-
-            </label>
-
-            <input
-                type="color"
-                id="accentColor">
-
-            <label class="settings-label">
-
-                Background
-
-            </label>
-
-            <input
-                type="color"
-                id="backgroundColor">
-
-            <label class="settings-label">
-
-                Surface
-
-            </label>
-
-            <input
-                type="color"
-                id="surfaceColor">
-
-            <label class="settings-label">
-
-                Text
-
-            </label>
-
-            <input
-                type="color"
-                id="textColor">
-
-            <button
-                id="btnSaveCustomTheme"
-                class="modern-btn primary-btn">
-
-                💾 Save Custom Theme
-
-            </button>
-
-        </div>
-
-    </div>
+</div>
 
 </section>
 
