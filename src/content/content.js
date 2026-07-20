@@ -270,188 +270,165 @@ function findFieldLabel(
 
 function extractServiceNowFields() {
 
+    const fields = [];
 
-  const fields =
-    [];
+    const seen = new Set();
 
+    const selectors = [
 
-  const processedElements =
-    new Set();
+        "input",
 
+        "textarea",
 
-  // ---------------------------------------
-  // Find Inputs
-  // ---------------------------------------
+        "select",
 
-  const inputElements =
-    document.querySelectorAll(
+        ".form-control",
 
-      `
-      input,
-      textarea,
-      select
-      `
+        ".sn-widget-text",
 
-    );
+        ".sn-widget-display",
 
+        ".outputmsg_text",
 
-  inputElements.forEach(
+        "span",
 
-    (
-      element
-    ) => {
+        "td",
 
+        ".readonly",
 
-      // Ignore hidden fields
+        ".form-field",
 
-      if (
-        element.type ===
-        "hidden"
-      ) {
+        ".sn-record-picker"
 
-        return;
+    ];
 
-      }
+    document.querySelectorAll(selectors.join(",")).forEach(element => {
 
+        let label = "";
 
-      // Ignore invisible fields
+        let value = "";
 
-      const rect =
-        element.getBoundingClientRect();
+        if (element.id) {
 
+            const lbl = document.querySelector(`label[for="${element.id}"]`);
 
-      if (
-        rect.width ===
-        0 ||
+            if (lbl) {
 
-        rect.height ===
-        0
-      ) {
+                label = lbl.innerText.trim();
 
-        return;
+            }
 
-      }
+        }
 
+        if (!label) {
 
-      const fieldName =
-        findFieldLabel(
-          element
-        );
+            const tr = element.closest("tr");
 
+            if (tr) {
 
-      const fieldValue =
-        getFieldValue(
-          element
-        );
+                const tdLabel = tr.querySelector("td.label");
 
+                if (tdLabel) {
 
-      if (
-        !fieldName
-      ) {
+                    label = tdLabel.innerText.trim();
 
-        return;
+                }
 
-      }
+            }
 
+        }
 
-      if (
-        processedElements.has(
-          element
-        )
-      ) {
+        if (!label) {
 
-        return;
+            const previous = element.previousElementSibling;
 
-      }
+            if (previous && previous.tagName === "LABEL") {
 
+                label = previous.innerText.trim();
 
-      processedElements.add(
-        element
-      );
+            }
 
+        }
 
-      fields.push({
+        if (!label) {
 
-        name:
-          fieldName,
+            label = element.getAttribute("aria-label") || "";
 
-        value:
-          fieldValue,
+        }
 
-        elementId:
-          element.id || "",
+        if (!label) {
 
-        elementName:
-          element.name || "",
+            label = element.name || "";
 
-        type:
-          element.type ||
-          element.tagName.toLowerCase()
+        }
 
-      });
+        if (
 
+            element.tagName === "INPUT" ||
 
-    }
+            element.tagName === "TEXTAREA"
 
-  );
+        ) {
 
+            value = element.value;
 
-  // ---------------------------------------
-  // Remove Duplicates
-  // ---------------------------------------
+        }
 
-  const uniqueFields =
-    [];
+        else if (
 
+            element.tagName === "SELECT"
 
-  const seenNames =
-    new Set();
+        ) {
 
+            value =
 
-  fields.forEach(
+                element.options[element.selectedIndex]?.text ||
 
-    (
-      field
-    ) => {
+                "";
 
+        }
 
-      const normalizedName =
-        field.name
-          .toLowerCase()
-          .trim();
+        else {
 
+            value = element.innerText;
 
-      if (
-        seenNames.has(
-          normalizedName
-        )
-      ) {
+        }
 
-        return;
+        label = label.replace(/\*/g, "").trim();
 
-      }
+        value = value.trim();
 
+        if (!label || !value) {
 
-      seenNames.add(
-        normalizedName
-      );
+            return;
 
+        }
 
-      uniqueFields.push(
-        field
-      );
+        const key = label.toLowerCase();
 
+        if (seen.has(key)) {
 
-    }
+            return;
 
-  );
+        }
 
+        seen.add(key);
 
-  return uniqueFields;
+        fields.push({
+
+            name: label,
+
+            value: value
+
+        });
+
+    });
+
+    console.log("FIELDS EXTRACTED", fields);
+
+    return fields;
 
 }
-
-
 // -----------------------------------------
 // Detect ServiceNow Incident
 // -----------------------------------------
@@ -510,21 +487,17 @@ function detectServiceNowIncident() {
 
     return {
 
-      type:
-        "ServiceNow Incident",
+    type: "ServiceNow Incident",
 
-      page:
-        getCurrentPageData(),
+    page: getCurrentPageData(),
 
-      fields:
-        fields,
+    fields: fields,
 
-      text:
-        getPageText()
+    fieldCount: fields.length,
 
-    };
+    text: getPageText()
 
-  }
+};
 
 
   return null;
