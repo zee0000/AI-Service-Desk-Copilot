@@ -256,84 +256,40 @@ function findField(labelText) {
 }
 
 // =========================================
-// EXTRACT IMPORTANT FIELDS
+// EXTRACT IMPORTANT SERVICENOW FIELDS
 // =========================================
 
 function extractImportantFields() {
 
     const fields = [];
 
-    IMPORTANT_FIELDS.forEach(fieldName => {
-
-        const value = findField(fieldName);
-
-        if (value) {
-
-            fields.push({
-
-                name: fieldName,
-
-                value: value
-
-            });
-
-        }
-
-    });
-
-    return fields;
-
-}
-
-// =========================================
-// EXTRACT EXTRA VISIBLE FIELDS
-// =========================================
-
-function extractAdditionalFields() {
-
-    const fields = [];
-
     const seen = new Set();
 
-    document.querySelectorAll(
+    document.querySelectorAll("label").forEach(label => {
 
-        "input[id^='sys_display.'], textarea, select"
+        const fieldName = clean(label.innerText);
 
-    ).forEach(element => {
+        if (!fieldName) return;
 
-        const label = findLabel(element);
+        const forId = label.getAttribute("for");
+
+        if (!forId) return;
+
+        const element = document.getElementById(forId);
+
+        if (!element) return;
 
         const value = getFieldValue(element);
 
-        if (
+        if (!value) return;
 
-            !label ||
+        if (seen.has(fieldName)) return;
 
-            !value ||
-
-            seen.has(label)
-
-        ) {
-
-            return;
-
-        }
-
-        seen.add(label);
-
-        if (
-
-            IMPORTANT_FIELDS.includes(label)
-
-        ) {
-
-            return;
-
-        }
+        seen.add(fieldName);
 
         fields.push({
 
-            name: label,
+            name: fieldName,
 
             value: value
 
@@ -345,25 +301,80 @@ function extractAdditionalFields() {
 
 }
 
+/// =========================================
+// EXTRACT READONLY FIELDS
+// =========================================
+
+function extractAdditionalFields() {
+
+    const fields = [];
+
+    const seen = new Set();
+
+    document.querySelectorAll(
+
+        ".readonly, .sn-widget-text"
+
+    ).forEach(item => {
+
+        const row = item.closest("tr");
+
+        if (!row) return;
+
+        const label = row.querySelector("td.label");
+
+        if (!label) return;
+
+        const name = clean(label.innerText);
+
+        const value = clean(item.innerText);
+
+        if (!name || !value) return;
+
+        if (seen.has(name)) return;
+
+        seen.add(name);
+
+        fields.push({
+
+            name,
+
+            value
+
+        });
+
+    });
+
+    return fields;
+
+}
 // =========================================
 // BUILD INCIDENT OBJECT
 // =========================================
 
 function buildIncident() {
 
-    const important = extractImportantFields();
-
-    const additional = extractAdditionalFields();
-
     const fields = [
 
-        ...important,
+        ...extractImportantFields(),
 
-        ...additional
+        ...extractAdditionalFields()
 
     ];
 
-    console.log("FIELDS:", fields);
+    const unique = [];
+
+    const seen = new Set();
+
+    fields.forEach(field => {
+
+        if (seen.has(field.name)) return;
+
+        seen.add(field.name);
+
+        unique.push(field);
+
+    });
 
     return {
 
@@ -371,9 +382,9 @@ function buildIncident() {
 
         page: getCurrentPageData(),
 
-        fields,
+        fields: unique,
 
-        fieldCount: fields.length,
+        fieldCount: unique.length,
 
         text: getPageText()
 
