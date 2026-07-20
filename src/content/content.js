@@ -13,26 +13,54 @@ console.log("AI Service Desk Copilot V2 Loaded");
 
 const IMPORTANT_FIELDS = [
 
+    // General
     "Number",
     "Caller",
+    "Anonymous User",
+    "Service State/Region",
+    "Caller State/Province",
+    "Business phone",
+    "Location",
+    "Department",
+    "Country",
+    "Time zone",
     "Company",
-    "Priority",
+
+    // Assignment
+    "Opened",
+    "Opened by",
+    "Contact type",
+    "Assignment group",
+    "Assigned to",
+    "Collaborators",
+    "State",
+    "Substate",
+    "Response Type",
+    "Assignment Date",
+
+    // Classification
+    "Business service",
     "Impact",
     "Urgency",
-    "State",
-    "Assignment Group",
-    "Assigned To",
-    "Business Service",
-    "Configuration Item",
+    "Priority",
     "Category",
-    "Subcategory",
-    "Location",
-    "Short Description",
+    "Category Type",
+    "Category Item",
+    "Configuration item",
+    "Tier",
+
+    // Description
+    "Short description",
     "Description",
-    "Close Notes",
-    "Resolution Notes",
-    "Work Notes",
-    "Additional Comments"
+    "Information",
+
+    // Notes
+    "Work notes",
+    "Additional comments (Customer visible)",
+
+    // Closure
+    "Close code",
+    "Close notes (Customer visible)"
 
 ];
 
@@ -269,6 +297,14 @@ function extractImportantFields() {
 
         const fieldName = clean(label.innerText);
 
+        if (
+    !IMPORTANT_FIELDS.some(
+        f => f.toLowerCase() === fieldName.toLowerCase()
+    )
+) {
+    return;
+}
+
         if (!fieldName) return;
 
         const forId = label.getAttribute("for");
@@ -301,51 +337,18 @@ function extractImportantFields() {
 
 }
 
-/// =========================================
-// EXTRACT READONLY FIELDS
+// =========================================
+// EXTRACT ADDITIONAL FIELDS
+// =========================================
+// Disabled intentionally.
+// We only use the fields defined in IMPORTANT_FIELDS.
+// This prevents extracting Activities, Emails,
+// Related Records, Chat Activity, etc.
 // =========================================
 
 function extractAdditionalFields() {
 
-    const fields = [];
-
-    const seen = new Set();
-
-    document.querySelectorAll(
-
-        ".readonly, .sn-widget-text"
-
-    ).forEach(item => {
-
-        const row = item.closest("tr");
-
-        if (!row) return;
-
-        const label = row.querySelector("td.label");
-
-        if (!label) return;
-
-        const name = clean(label.innerText);
-
-        const value = clean(item.innerText);
-
-        if (!name || !value) return;
-
-        if (seen.has(name)) return;
-
-        seen.add(name);
-
-        fields.push({
-
-            name,
-
-            value
-
-        });
-
-    });
-
-    return fields;
+    return [];
 
 }
 // =========================================
