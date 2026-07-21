@@ -314,17 +314,85 @@ textarea{
 
 .incident-row{
 
-    display:flex;
+    display:grid;
 
-    justify-content:space-between;
+    grid-template-columns:220px 1fr;
 
-    padding:12px;
+    gap:14px;
 
-    border-radius:8px;
+    padding:12px 18px;
 
-    background:var(--background);
+    border-bottom:1px solid var(--border);
 
-    border:1px solid var(--border);
+    align-items:flex-start;
+
+}
+
+.incident-row:last-child{
+
+    border-bottom:none;
+
+}
+
+.incident-card-title{
+
+    padding:16px 20px;
+
+    font-size:16px;
+
+    font-weight:700;
+
+    background:linear-gradient(
+
+        135deg,
+
+        var(--primary),
+
+        var(--secondary)
+
+    );
+
+    color:white;
+
+}
+
+.field-name{
+
+    font-weight:700;
+
+    color:var(--primary);
+
+    font-size:13px;
+
+    text-transform:uppercase;
+
+    letter-spacing:.4px;
+
+}
+
+.field-value{
+
+    color:var(--text);
+
+    font-size:14px;
+
+    line-height:1.55;
+
+    word-break:break-word;
+
+}
+
+.empty-state{
+
+    padding:50px;
+
+    text-align:center;
+
+    color:#777;
+
+    border:2px dashed var(--border);
+
+    border-radius:14px;
 
 }
 
@@ -485,60 +553,29 @@ LOADING
 /* ===========================================
    INCIDENT CARDS
 =========================================== */
+.incident-card{
 
-.incident-card {
+    background:var(--surface);
 
-    background: white;
+    border:1px solid var(--border);
 
-    border-radius: 12px;
+    border-radius:14px;
 
-    padding: 16px;
+    margin-bottom:18px;
 
-    margin-bottom: 12px;
+    overflow:hidden;
 
-    border-left: 5px solid var(--secondary);
+    box-shadow:0 4px 14px rgba(0,0,0,.06);
 
-    box-shadow: 0 3px 10px rgba(0,0,0,.08);
-
-}
-
-.incident-card-header {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 10px;
-
-    margin-bottom: 10px;
+    transition:.25s;
 
 }
 
-.incident-icon {
+.incident-card:hover{
 
-    font-size: 22px;
+    transform:translateY(-2px);
 
-}
-
-.incident-title {
-
-    font-size: 14px;
-
-    font-weight: 700;
-
-    color: var(--secondary);
-
-}
-
-.incident-card-value {
-
-    font-size: 15px;
-
-    color: #222;
-
-    line-height: 1.5;
-
-    word-break: break-word;
+    box-shadow:0 8px 22px rgba(0,0,0,.12);
 
 }
 /* ==========================================
