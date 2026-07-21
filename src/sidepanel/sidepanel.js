@@ -319,44 +319,148 @@ function renderIncident() {
     incidentContainer.innerHTML = "";
 
     if (
-
         !currentIncident ||
-
-        !currentIncident.fields
-
+        !currentIncident.fields ||
+        currentIncident.fields.length === 0
     ) {
 
-        incidentContainer.innerHTML =
-
-            "<p>No incident loaded.</p>";
+        incidentContainer.innerHTML = `
+            <div class="empty-state">
+                No incident information found.
+            </div>
+        `;
 
         return;
 
     }
 
-    currentIncident.fields.forEach(field => {
+    const groups = [
 
-        const row = document.createElement("div");
+        {
+            title: "📋 General Information",
+            fields: [
+                "number",
+                "caller",
+                "company",
+                "location",
+                "department",
+                "country",
+                "timeZone"
+            ]
+        },
 
-        row.className = "incident-row";
+        {
+            title: "👨‍💻 Assignment",
+            fields: [
+                "opened",
+                "openedBy",
+                "assignmentGroup",
+                "assignedTo",
+                "state",
+                "substate"
+            ]
+        },
 
-        row.innerHTML = `
+        {
+            title: "⚡ Priority & Classification",
+            fields: [
+                "priority",
+                "impact",
+                "urgency",
+                "businessService",
+                "configurationItem",
+                "category",
+                "subcategory"
+            ]
+        },
 
-            <div class="field-name">
+        {
+            title: "📝 Description",
+            fields: [
+                "shortDescription",
+                "description"
+            ]
+        },
 
-                ${escapeHtml(field.name)}
+        {
+            title: "📒 Notes",
+            fields: [
+                "workNotes",
+                "additionalComments"
+            ]
+        },
+
+        {
+            title: "✅ Closure",
+            fields: [
+                "closeCode",
+                "closeNotes"
+            ]
+        }
+
+    ];
+
+    const normalize = text =>
+        text
+            .replace(/\s+/g, "")
+            .replace(/[()/-]/g, "")
+            .toLowerCase();
+
+    groups.forEach(group => {
+
+        const card = document.createElement("div");
+
+        card.className = "incident-card";
+
+        card.innerHTML = `
+            <div class="incident-card-title">
+
+                ${group.title}
 
             </div>
-
-            <div class="field-value">
-
-                ${escapeHtml(field.value)}
-
-            </div>
-
         `;
 
-        incidentContainer.appendChild(row);
+        let hasFields = false;
+
+        group.fields.forEach(key => {
+
+            const field = currentIncident.fields.find(f => {
+
+                return normalize(f.name) === normalize(key);
+
+            });
+
+            if (!field) return;
+
+            hasFields = true;
+
+            card.innerHTML += `
+
+                <div class="incident-row">
+
+                    <div class="incident-label">
+
+                        ${beautifyField(field.name)}
+
+                    </div>
+
+                    <div class="incident-value">
+
+                        ${escapeHtml(field.value)}
+
+                    </div>
+
+                </div>
+
+            `;
+
+        });
+
+        if (hasFields) {
+
+            incidentContainer.appendChild(card);
+
+        }
 
     });
 
@@ -809,6 +913,18 @@ function escapeHtml(text) {
         .replace(/"/g,"&quot;")
 
         .replace(/'/g,"&#039;");
+
+}
+
+function beautifyField(name) {
+
+    return name
+
+        .replace(/([A-Z])/g, " $1")
+
+        .replace(/\b\w/g, c => c.toUpperCase())
+
+        .trim();
 
 }
 
