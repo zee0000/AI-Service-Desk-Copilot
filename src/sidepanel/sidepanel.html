@@ -43,29 +43,25 @@
 
     <nav class="tabs">
 
-        <button id="dashboardTab"
-                class="tab active">
+        <button id="btnDashboard" class="tab active">
 
             Dashboard
 
         </button>
 
-        <button id="incidentTab"
-                class="tab">
+        <button id="btnIncident" class="tab">
 
             Incident
 
         </button>
 
-        <button id="aiTab"
-                class="tab">
+        <button id="btnAI" class="tab">
 
             AI Copilot
 
         </button>
 
-        <button id="settingsTab"
-                class="tab">
+        <button id="btnSettings" class="tab">
 
             Settings
 
@@ -93,7 +89,7 @@
 
             <h2>Quick Actions</h2>
 
-            <button id="analyzeButton"
+            <button id="btnAnalyze"
                     class="primaryButton">
 
                 🔍 Analyze Incident
@@ -124,68 +120,92 @@
     <!-- AI -->
 
     <section id="aiSection"
-             class="page">
+         class="page">
 
-        <div class="card">
+    <div class="card">
 
-            <h2>AI Actions</h2>
+        <h2>AI Actions</h2>
 
-            <button id="summaryButton"
-                    class="actionButton">
+        <button id="btnSummary" class="actionButton">
+            📝 AI Summary
+        </button>
 
-                📝 AI Summary
+        <button id="btnRootCause" class="actionButton">
+            🔍 Root Cause
+        </button>
+
+        <button id="btnWorkNotes" class="actionButton">
+            📋 Work Notes
+        </button>
+
+        <button id="btnCustomerReply" class="actionButton">
+            💬 Customer Reply
+        </button>
+
+    </div>
+
+    <div class="card">
+
+        <div id="aiResponse"></div>
+
+        <div style="margin-top:15px">
+
+            <button
+                id="btnCopyAI"
+                class="actionButton">
+
+                📋 Copy
 
             </button>
 
-            <button id="rootCauseButton"
-                    class="actionButton">
+            <button
+                id="btnRegenerateAI"
+                class="actionButton">
 
-                🔍 Root Cause
-
-            </button>
-
-            <button id="workNotesButton"
-                    class="actionButton">
-
-                📋 Work Notes
-
-            </button>
-
-            <button id="customerReplyButton"
-                    class="actionButton">
-
-                💬 Customer Reply
+                🔄 Regenerate
 
             </button>
 
         </div>
 
-        <div id="aiResponse"
-             class="card">
+    </div>
 
-        </div>
-
-    </section>
+</section>
 
     <!-- Settings -->
 
     <section id="settingsSection"
-             class="page">
+         class="page">
 
-        <div class="card">
+    <div class="card">
 
-            <h2>Settings</h2>
+        <h2>OpenRouter Settings</h2>
 
-            <button id="saveSettingsButton"
-                    class="primaryButton">
+        <input
+            id="apiKey"
+            type="password"
+            placeholder="OpenRouter API Key">
 
-                Save Settings
+        <br><br>
 
-            </button>
+        <input
+            id="modelName"
+            type="text"
+            placeholder="google/gemma-4-26b-a4b-it:free">
 
-        </div>
+        <br><br>
 
-    </section>
+        <button
+            id="btnSave"
+            class="primaryButton">
+
+            Save Settings
+
+        </button>
+
+    </div>
+
+</section>
 
 </div>
 
