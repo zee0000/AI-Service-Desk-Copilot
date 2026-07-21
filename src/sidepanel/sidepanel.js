@@ -58,14 +58,30 @@ document.addEventListener(
     initialize
 );
 
-async function initialize(){
+async function initialize() {
 
-    console.log("INITIALIZE CALLED");
-    registerEvents();
+    console.log("STEP 1");
 
-    await loadCurrentTab();
+    try {
 
-    console.log("Sidepanel V2 Ready");
+        console.log("STEP 2");
+
+        registerEvents();
+
+        console.log("STEP 3");
+
+        await loadCurrentTab();
+
+        console.log("STEP 4");
+
+        console.log("Sidepanel Ready");
+
+    }
+    catch (e) {
+
+        console.error("INITIALIZE FAILED", e);
+
+    }
 
 }
 // =========================================
