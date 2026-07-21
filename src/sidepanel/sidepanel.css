@@ -435,3 +435,369 @@ body{
     font-size:14px;
 
 }
+/* ==========================================================
+   NAVIGATION
+   ========================================================== */
+
+.tabs{
+
+    display:flex;
+
+    gap:12px;
+
+    margin-bottom:24px;
+
+}
+
+.tab{
+
+    flex:1;
+
+    border:none;
+
+    background:var(--surface);
+
+    color:var(--text);
+
+    border:1px solid var(--border);
+
+    border-radius:14px;
+
+    padding:14px;
+
+    cursor:pointer;
+
+    font-size:14px;
+
+    font-weight:600;
+
+    transition:.25s;
+
+    box-shadow:var(--shadow);
+
+}
+
+.tab:hover{
+
+    transform:translateY(-2px);
+
+    background:var(--surface2);
+
+}
+
+.tab.active{
+
+    background:linear-gradient(
+        135deg,
+        var(--primary),
+        var(--primaryHover)
+    );
+
+    color:#fff;
+
+}
+
+
+/* ==========================================================
+   PAGE
+   ========================================================== */
+
+.page{
+
+    display:block;
+
+}
+
+.hidden{
+
+    display:none !important;
+
+}
+
+
+/* ==========================================================
+   CARD
+   ========================================================== */
+
+.card{
+
+    background:var(--surface);
+
+    border-radius:18px;
+
+    border:1px solid var(--border);
+
+    padding:20px;
+
+    margin-bottom:18px;
+
+    box-shadow:var(--shadow);
+
+    transition:.25s;
+
+}
+
+.card:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.card h2{
+
+    margin-bottom:18px;
+
+    color:var(--primary);
+
+    font-size:20px;
+
+}
+
+.card h3{
+
+    color:var(--text);
+
+    margin-bottom:12px;
+
+}
+
+
+/* ==========================================================
+   SECTION TITLE
+   ========================================================== */
+
+.sectionTitle{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    margin-bottom:18px;
+
+    font-size:20px;
+
+    font-weight:700;
+
+    color:var(--primary);
+
+}
+
+
+/* ==========================================================
+   BUTTONS
+   ========================================================== */
+
+.primaryButton{
+
+    width:100%;
+
+    border:none;
+
+    cursor:pointer;
+
+    padding:14px;
+
+    border-radius:14px;
+
+    margin-top:10px;
+
+    font-size:15px;
+
+    font-weight:700;
+
+    color:#fff;
+
+    background:linear-gradient(
+        135deg,
+        var(--primary),
+        var(--primaryHover)
+    );
+
+    transition:.25s;
+
+    box-shadow:var(--shadow);
+
+}
+
+.primaryButton:hover{
+
+    transform:translateY(-2px);
+
+}
+
+.actionButton{
+
+    width:100%;
+
+    margin-top:10px;
+
+    border-radius:14px;
+
+    padding:13px;
+
+    cursor:pointer;
+
+    font-size:14px;
+
+    font-weight:600;
+
+    color:var(--text);
+
+    background:var(--surface2);
+
+    border:1px solid var(--border);
+
+    transition:.25s;
+
+}
+
+.actionButton:hover{
+
+    background:var(--primary);
+
+    color:#fff;
+
+}
+
+
+/* ==========================================================
+   BUTTON GROUP
+   ========================================================== */
+
+.buttonGrid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:12px;
+
+}
+
+
+/* ==========================================================
+   INPUTS
+   ========================================================== */
+
+input,
+textarea,
+select{
+
+    width:100%;
+
+    border-radius:12px;
+
+    border:1px solid var(--border);
+
+    background:var(--surface2);
+
+    color:var(--text);
+
+    padding:12px;
+
+    font-size:14px;
+
+    margin-top:8px;
+
+    margin-bottom:14px;
+
+    outline:none;
+
+    transition:.25s;
+
+}
+
+input:focus,
+textarea:focus,
+select:focus{
+
+    border-color:var(--primary);
+
+    box-shadow:
+        0 0 0 4px rgba(37,99,235,.12);
+
+}
+
+
+/* ==========================================================
+   LABEL
+   ========================================================== */
+
+label{
+
+    display:block;
+
+    margin-top:10px;
+
+    margin-bottom:6px;
+
+    font-weight:600;
+
+    color:var(--text);
+
+}
+
+
+/* ==========================================================
+   THEME SELECTOR
+   ========================================================== */
+
+.themeSelector{
+
+    margin-top:12px;
+
+}
+
+.themeSelector select{
+
+    font-weight:600;
+
+}
+
+
+/* ==========================================================
+   DIVIDER
+   ========================================================== */
+
+hr{
+
+    border:none;
+
+    border-top:1px solid var(--border);
+
+    margin:20px 0;
+
+}
+
+
+/* ==========================================================
+   SCROLLBAR
+   ========================================================== */
+
+::-webkit-scrollbar{
+
+    width:10px;
+
+}
+
+::-webkit-scrollbar-track{
+
+    background:var(--bg);
+
+}
+
+::-webkit-scrollbar-thumb{
+
+    background:var(--primary);
+
+    border-radius:10px;
+
+}
+
+::-webkit-scrollbar-thumb:hover{
+
+    background:var(--primaryHover);
+
+}
