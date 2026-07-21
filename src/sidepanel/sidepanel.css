@@ -154,13 +154,13 @@ body{
 }
 .page{
 
-    display:none;
+    display:block;
 
 }
 
-.page.active{
+.hidden{
 
-    display:block;
+    display:none !important;
 
 }
 .card{

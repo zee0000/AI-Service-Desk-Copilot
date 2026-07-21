@@ -1,0 +1,21 @@
+diff --git a/src/sidepanel/sidepanel.css b/src/sidepanel/sidepanel.css
+index 451ccbb..fba5029 100644
+--- a/src/sidepanel/sidepanel.css
++++ b/src/sidepanel/sidepanel.css
+@@ -154,13 +154,13 @@ body{
+ }
+ .page{
+ 
+-    display:none;
++    display:block;
+ 
+ }
+ 
+-.page.active{
++.hidden{
+ 
+-    display:block;
++    display:none !important;
+ 
+ }
+ .card{
