@@ -1,128 +1,18 @@
-/* =========================================
-   THEME VARIABLES
-========================================= */
+/* ==========================================================
+   AI SERVICE DESK COPILOT V4
+   ENTERPRISE UI
+   PART 1
+   ========================================================== */
 
-:root{
 
-    --bg:#f4f6f9;
-
-    --card:#ffffff;
-
-    --header:#2563eb;
-
-    --text:#1f2937;
-
-    --subtext:#6b7280;
-
-    --border:#d1d5db;
-
-    --button:#2563eb;
-
-    --button-hover:#1d4ed8;
-
-    --shadow:0 8px 24px rgba(0,0,0,.12);
-
-}
-/* =========================================
-   MICROSOFT
-========================================= */
-
-[data-theme="microsoft"]{
-
-    --bg:#f3f8fd;
-
-    --card:#ffffff;
-
-    --header:#0078d4;
-
-    --text:#1f2937;
-
-    --subtext:#64748b;
-
-    --border:#dbe5ef;
-
-    --button:#0078d4;
-
-    --button-hover:#106ebe;
-
-}
-/* =========================================
-   DARK
-========================================= */
-
-[data-theme="dark"]{
-
-    --bg:#111827;
-
-    --card:#1f2937;
-
-    --header:#374151;
-
-    --text:#f9fafb;
-
-    --subtext:#cbd5e1;
-
-    --border:#374151;
-
-    --button:#3b82f6;
-
-    --button-hover:#2563eb;
-
-}
-/* =========================================
-   SERVICENOW
-========================================= */
-
-[data-theme="servicenow"]{
-
-    --bg:#eef6ef;
-
-    --card:#ffffff;
-
-    --header:#62d84e;
-
-    --text:#202124;
-
-    --subtext:#5f6368;
-
-    --border:#c7e6c4;
-
-    --button:#62d84e;
-
-    --button-hover:#48b63d;
-
-}
-/* ==========================================
-   AI SERVICE DESK COPILOT V3
-   ========================================== */
-
-:root{
-
-    --primary:#2563eb;
-    --primary-dark:#1d4ed8;
-
-    --background:#f4f7fb;
-    --surface:#ffffff;
-
-    --border:#dbe4f0;
-
-    --text:#1f2937;
-    --text-light:#6b7280;
-
-    --success:#16a34a;
-    --warning:#f59e0b;
-    --danger:#dc2626;
-
-    --radius:14px;
-
-}
+/* ==========================================================
+   RESET
+   ========================================================== */
 
 *{
-
     margin:0;
     padding:0;
     box-sizing:border-box;
-
 }
 
 html,
@@ -131,28 +21,361 @@ body{
     width:100%;
     height:100%;
 
-    background:var(--background);
-
     font-family:
         "Segoe UI",
         Arial,
+        Helvetica,
         sans-serif;
 
-    color:var(--text);
+}
+
+
+/* ==========================================================
+   DEFAULT THEME VARIABLES
+   ========================================================== */
+
+:root{
+
+    --bg:#f4f7fb;
+
+    --surface:#ffffff;
+
+    --surface2:#f8fafc;
+
+    --header:#0078D4;
+
+    --primary:#0078D4;
+
+    --primaryHover:#106EBE;
+
+    --secondary:#64748B;
+
+    --text:#1F2937;
+
+    --text2:#6B7280;
+
+    --border:#D9E2EC;
+
+    --success:#16A34A;
+
+    --warning:#F59E0B;
+
+    --danger:#DC2626;
+
+    --shadow:
+        0 10px 25px rgba(0,0,0,.08);
+
+    --radius:14px;
 
 }
+
+
+/* ==========================================================
+   MICROSOFT
+   ========================================================== */
+
+[data-theme="microsoft"]{
+
+    --bg:#F3F8FD;
+
+    --surface:#FFFFFF;
+
+    --surface2:#F8FAFD;
+
+    --header:#0078D4;
+
+    --primary:#0078D4;
+
+    --primaryHover:#106EBE;
+
+    --text:#1F2937;
+
+    --text2:#64748B;
+
+    --border:#D8E3F0;
+
+}
+
+
+/* ==========================================================
+   DARK PRO
+   ========================================================== */
+
+[data-theme="dark"]{
+
+    --bg:#0F172A;
+
+    --surface:#1E293B;
+
+    --surface2:#273449;
+
+    --header:#111827;
+
+    --primary:#3B82F6;
+
+    --primaryHover:#2563EB;
+
+    --text:#F8FAFC;
+
+    --text2:#CBD5E1;
+
+    --border:#334155;
+
+}
+
+
+/* ==========================================================
+   SERVICENOW
+   ========================================================== */
+
+[data-theme="servicenow"]{
+
+    --bg:#EDF4EE;
+
+    --surface:#FFFFFF;
+
+    --surface2:#F6FAF7;
+
+    --header:#62D84E;
+
+    --primary:#62D84E;
+
+    --primaryHover:#46B63A;
+
+    --text:#1E293B;
+
+    --text2:#64748B;
+
+    --border:#D4E6D5;
+
+}
+
+
+/* ==========================================================
+   LIGHT MODERN
+   ========================================================== */
+
+[data-theme="light"]{
+
+    --bg:#FFFFFF;
+
+    --surface:#FFFFFF;
+
+    --surface2:#F9FAFB;
+
+    --header:#4F46E5;
+
+    --primary:#4F46E5;
+
+    --primaryHover:#4338CA;
+
+    --text:#111827;
+
+    --text2:#6B7280;
+
+    --border:#E5E7EB;
+
+}
+
+
+/* ==========================================================
+   AZURE
+   ========================================================== */
+
+[data-theme="azure"]{
+
+    --bg:#EEF7FF;
+
+    --surface:#FFFFFF;
+
+    --surface2:#F8FBFF;
+
+    --header:#007FFF;
+
+    --primary:#007FFF;
+
+    --primaryHover:#0066D6;
+
+    --text:#172B4D;
+
+    --text2:#5B6B82;
+
+    --border:#C8DCF3;
+
+}
+
+
+/* ==========================================================
+   MATRIX
+   ========================================================== */
+
+[data-theme="matrix"]{
+
+    --bg:#030303;
+
+    --surface:#111111;
+
+    --surface2:#1A1A1A;
+
+    --header:#00C853;
+
+    --primary:#00E676;
+
+    --primaryHover:#00C853;
+
+    --text:#E8FFE8;
+
+    --text2:#8BCF9A;
+
+    --border:#1E4627;
+
+}
+
+
+/* ==========================================================
+   CYBER
+   ========================================================== */
+
+[data-theme="cyber"]{
+
+    --bg:#071421;
+
+    --surface:#0E2235;
+
+    --surface2:#12314D;
+
+    --header:#00C2FF;
+
+    --primary:#00C2FF;
+
+    --primaryHover:#00A8E0;
+
+    --text:#F4FBFF;
+
+    --text2:#9EC6D9;
+
+    --border:#194A6E;
+
+}
+
+
+/* ==========================================================
+   SUNSET
+   ========================================================== */
+
+[data-theme="sunset"]{
+
+    --bg:#FFF6EF;
+
+    --surface:#FFFFFF;
+
+    --surface2:#FFF8F4;
+
+    --header:#FF7849;
+
+    --primary:#FF7849;
+
+    --primaryHover:#F25F2B;
+
+    --text:#3E2723;
+
+    --text2:#795548;
+
+    --border:#FFD8C2;
+
+}
+
+
+/* ==========================================================
+   CRIMSON
+   ========================================================== */
+
+[data-theme="crimson"]{
+
+    --bg:#FFF5F5;
+
+    --surface:#FFFFFF;
+
+    --surface2:#FFF8F8;
+
+    --header:#D32F2F;
+
+    --primary:#D32F2F;
+
+    --primaryHover:#B71C1C;
+
+    --text:#2D1B1B;
+
+    --text2:#7A5A5A;
+
+    --border:#F2CFCF;
+
+}
+
+
+/* ==========================================================
+   MIDNIGHT
+   ========================================================== */
+
+[data-theme="midnight"]{
+
+    --bg:#050816;
+
+    --surface:#101728;
+
+    --surface2:#172033;
+
+    --header:#7C3AED;
+
+    --primary:#8B5CF6;
+
+    --primaryHover:#7C3AED;
+
+    --text:#F4F4FF;
+
+    --text2:#BFC7E8;
+
+    --border:#2C3558;
+
+}
+
+
+/* ==========================================================
+   BODY
+   ========================================================== */
 
 body{
 
-    overflow-y:auto;
+    background:var(--bg);
+
+    color:var(--text);
+
+    transition:
+        background .35s ease,
+        color .35s ease;
 
 }
+
+
+/* ==========================================================
+   APP
+   ========================================================== */
 
 .app{
 
-    padding:18px;
+    padding:20px;
+
+    max-width:1000px;
+
+    margin:auto;
 
 }
+
+
+/* ==========================================================
+   HEADER
+   ========================================================== */
+
 .header{
 
     display:flex;
@@ -167,253 +390,48 @@ body{
 
 .logo{
 
-    width:58px;
-    height:58px;
+    width:64px;
 
-    border-radius:16px;
+    height:64px;
 
-    display:flex;
-    justify-content:center;
-    align-items:center;
+    border-radius:18px;
 
     background:linear-gradient(
         135deg,
         var(--primary),
-        var(--primary-dark)
+        var(--primaryHover)
     );
 
-    color:white;
+    display:flex;
 
-    font-size:30px;
+    align-items:center;
+
+    justify-content:center;
+
+    color:#fff;
+
+    font-size:34px;
+
+    box-shadow:var(--shadow);
 
 }
 
 .header h1{
 
     font-size:28px;
+
+    color:var(--text);
+
     font-weight:700;
 
 }
 
 .header p{
 
-    color:var(--text-light);
-    margin-top:4px;
+    color:var(--text2);
 
-}
-.tabs{
+    margin-top:5px;
 
-    display:flex;
-
-    gap:10px;
-
-    margin-bottom:24px;
-
-}
-
-.tab{
-
-    flex:1;
-
-    border:none;
-
-    background:white;
-
-    border-radius:12px;
-
-    padding:12px;
-
-    cursor:pointer;
-
-    font-weight:600;
-
-    transition:.25s;
-
-    border:1px solid var(--border);
-
-}
-
-.tab:hover{
-
-    background:#eef5ff;
-
-}
-
-.tab.active{
-
-    background:var(--primary);
-
-    color:white;
-
-}
-.page{
-
-    display:block;
-
-}
-
-.hidden{
-
-    display:none !important;
-
-}
-.card{
-
-    background:var(--surface);
-
-    border-radius:16px;
-
-    padding:18px;
-
-    margin-bottom:18px;
-
-    border:1px solid var(--border);
-
-    box-shadow:
-
-        0 6px 18px rgba(0,0,0,.06);
-
-}
-
-.card h2{
-
-    margin-bottom:14px;
-
-    color:var(--primary);
-
-}
-.primaryButton,
-.actionButton{
-
-    width:100%;
-
-    border:none;
-
-    cursor:pointer;
-
-    border-radius:12px;
-
-    padding:14px;
-
-    font-size:15px;
-
-    font-weight:600;
-
-    transition:.25s;
-
-    margin-top:10px;
-
-}
-
-.primaryButton{
-
-    background:var(--primary);
-
-    color:white;
-
-}
-
-.primaryButton:hover{
-
-    background:var(--primary-dark);
-
-}
-
-.actionButton{
-
-    background:white;
-
-    border:1px solid var(--border);
-
-}
-
-.actionButton:hover{
-
-    background:#eef5ff;
-
-}
-/* ==========================================
-   THEME VARIABLES
-========================================== */
-
-:root{
-
-    --bg:#f4f7fb;
-    --card:#ffffff;
-    --text:#1f2937;
-    --border:#dbe4f0;
-    --primary:#2563eb;
-
-}
-
-body{
-
-    background:var(--bg);
-
-    color:var(--text);
-
-}
-
-.card{
-
-    background:var(--card);
-
-    border:1px solid var(--border);
-
-}
-
-.themeSelector{
-
-    margin:20px 0;
-
-}
-
-.themeSelector label{
-
-    display:block;
-
-    margin-bottom:8px;
-
-    font-weight:600;
-
-}
-
-.themeSelector select{
-
-    width:100%;
-
-    padding:10px;
-
-    border-radius:8px;
-
-    border:1px solid var(--border);
-
-}
-
-/* ===========================
-   DARK THEME
-=========================== */
-
-body[data-theme="dark"]{
-
-    --bg:#111827;
-    --card:#1f2937;
-    --text:#f9fafb;
-    --border:#374151;
-    --primary:#3b82f6;
-
-}
-
-/* ===========================
-   SERVICENOW
-=========================== */
-
-body[data-theme="servicenow"]{
-
-    --bg:#eef3f8;
-    --card:#ffffff;
-    --text:#22313f;
-    --border:#c9d4e2;
-    --primary:#2b5fad;
+    font-size:14px;
 
 }
