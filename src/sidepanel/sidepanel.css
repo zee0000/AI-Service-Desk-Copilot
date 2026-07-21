@@ -238,3 +238,88 @@ body{
     background:#eef5ff;
 
 }
+/* ==========================================
+   THEME VARIABLES
+========================================== */
+
+:root{
+
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --text:#1f2937;
+    --border:#dbe4f0;
+    --primary:#2563eb;
+
+}
+
+body{
+
+    background:var(--bg);
+
+    color:var(--text);
+
+}
+
+.card{
+
+    background:var(--card);
+
+    border:1px solid var(--border);
+
+}
+
+.themeSelector{
+
+    margin:20px 0;
+
+}
+
+.themeSelector label{
+
+    display:block;
+
+    margin-bottom:8px;
+
+    font-weight:600;
+
+}
+
+.themeSelector select{
+
+    width:100%;
+
+    padding:10px;
+
+    border-radius:8px;
+
+    border:1px solid var(--border);
+
+}
+
+/* ===========================
+   DARK THEME
+=========================== */
+
+body[data-theme="dark"]{
+
+    --bg:#111827;
+    --card:#1f2937;
+    --text:#f9fafb;
+    --border:#374151;
+    --primary:#3b82f6;
+
+}
+
+/* ===========================
+   SERVICENOW
+=========================== */
+
+body[data-theme="servicenow"]{
+
+    --bg:#eef3f8;
+    --card:#ffffff;
+    --text:#22313f;
+    --border:#c9d4e2;
+    --primary:#2b5fad;
+
+}

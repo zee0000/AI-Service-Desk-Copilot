@@ -72,6 +72,9 @@ async function initialize() {
 
         await loadCurrentTab();
 
+        // Load saved theme
+        await loadTheme();
+
         console.log("STEP 4");
 
         console.log("Sidepanel Ready");
@@ -203,6 +206,19 @@ function registerEvents(){
         "click",
         saveSettings
     );
+    document
+
+.getElementById("themeSelect")
+
+?.addEventListener(
+
+    "change",
+
+    changeTheme
+
+    
+
+);
 
 }
 // =========================================
@@ -1040,3 +1056,67 @@ async function loadTheme() {
     await loadTheme();
 
 })();
+
+// =========================================
+// THEME
+// =========================================
+
+async function changeTheme(e){
+
+    const theme = e.target.value;
+
+    document.body.setAttribute(
+
+        "data-theme",
+
+        theme
+
+    );
+
+    await chrome.storage.local.set({
+
+        theme
+
+    });
+
+}
+
+async function loadTheme(){
+
+    const data =
+
+        await chrome.storage.local.get(
+
+            "theme"
+
+        );
+
+    const theme =
+
+        data.theme ||
+
+        "light";
+
+    document.body.setAttribute(
+
+        "data-theme",
+
+        theme
+
+    );
+
+    const selector =
+
+        document.getElementById(
+
+            "themeSelect"
+
+        );
+
+    if(selector){
+
+        selector.value = theme;
+
+    }
+
+}
