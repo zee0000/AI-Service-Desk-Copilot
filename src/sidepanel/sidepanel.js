@@ -257,10 +257,44 @@ async function analyzeIncident() {
         const [tab] = await chrome.tabs.query({
 
             active: true,
-
             currentWindow: true
 
         });
+
+        if (!tab) {
+
+            alert("No active tab found.");
+
+            return;
+
+        }
+
+        // ---------------------------------
+        // Ensure content script is injected
+        // ---------------------------------
+
+        const ensure = await chrome.runtime.sendMessage({
+
+            type: "ENSURE_CONTENT_SCRIPT",
+
+            tabId: tab.id
+
+        });
+
+        if (!ensure || !ensure.success) {
+
+            alert("Unable to inject content script.");
+
+            return;
+
+        }
+
+        // Give Chrome a moment after injection
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // ---------------------------------
+        // Read ServiceNow page
+        // ---------------------------------
 
         const response = await chrome.tabs.sendMessage(
 
@@ -274,7 +308,7 @@ async function analyzeIncident() {
 
         );
 
-        console.log(response);
+        console.log("Incident Response:", response);
 
         if (
 
@@ -300,16 +334,15 @@ async function analyzeIncident() {
 
     }
 
-    catch (e) {
+    catch (error) {
 
-        console.error(e);
+        console.error(error);
 
-        alert(e.message);
+        alert(error.message);
 
     }
 
 }
-
 // =========================================
 // RENDER INCIDENT
 // =========================================
