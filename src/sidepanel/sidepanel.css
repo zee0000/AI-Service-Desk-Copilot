@@ -1,3 +1,97 @@
+/* =========================================
+   THEME VARIABLES
+========================================= */
+
+:root{
+
+    --bg:#f4f6f9;
+
+    --card:#ffffff;
+
+    --header:#2563eb;
+
+    --text:#1f2937;
+
+    --subtext:#6b7280;
+
+    --border:#d1d5db;
+
+    --button:#2563eb;
+
+    --button-hover:#1d4ed8;
+
+    --shadow:0 8px 24px rgba(0,0,0,.12);
+
+}
+/* =========================================
+   MICROSOFT
+========================================= */
+
+[data-theme="microsoft"]{
+
+    --bg:#f3f8fd;
+
+    --card:#ffffff;
+
+    --header:#0078d4;
+
+    --text:#1f2937;
+
+    --subtext:#64748b;
+
+    --border:#dbe5ef;
+
+    --button:#0078d4;
+
+    --button-hover:#106ebe;
+
+}
+/* =========================================
+   DARK
+========================================= */
+
+[data-theme="dark"]{
+
+    --bg:#111827;
+
+    --card:#1f2937;
+
+    --header:#374151;
+
+    --text:#f9fafb;
+
+    --subtext:#cbd5e1;
+
+    --border:#374151;
+
+    --button:#3b82f6;
+
+    --button-hover:#2563eb;
+
+}
+/* =========================================
+   SERVICENOW
+========================================= */
+
+[data-theme="servicenow"]{
+
+    --bg:#eef6ef;
+
+    --card:#ffffff;
+
+    --header:#62d84e;
+
+    --text:#202124;
+
+    --subtext:#5f6368;
+
+    --border:#c7e6c4;
+
+    --button:#62d84e;
+
+    --button-hover:#48b63d;
+
+}
 /* ==========================================
    AI SERVICE DESK COPILOT V3
    ========================================== */
