@@ -1020,6 +1020,17 @@ async function applyTheme(theme) {
     });
 
 }
+// =========================================
+// CHANGE THEME
+// =========================================
+
+async function changeTheme(e) {
+
+    const theme = e.target.value;
+
+    await applyTheme(theme);
+
+}
 
 // =========================================
 // LOAD THEME
@@ -1027,21 +1038,21 @@ async function applyTheme(theme) {
 
 async function loadTheme() {
 
-    const settings =
+    const settings = await chrome.storage.local.get([
+        "selectedTheme"
+    ]);
 
-        await chrome.storage.local.get([
+    const theme =
+        settings.selectedTheme || "microsoft";
 
-            "selectedTheme"
+    const selector =
+        document.getElementById("themeSelect");
 
-        ]);
+    if (selector) {
+        selector.value = theme;
+    }
 
-    applyTheme(
-
-        settings.selectedTheme ||
-
-        "microsoft"
-
-    );
+    await applyTheme(theme);
 
 }
 
