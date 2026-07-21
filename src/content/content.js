@@ -351,6 +351,146 @@ function extractAdditionalFields() {
     return [];
 
 }
+
+// =========================================
+// FIND ELEMENT BY LABEL
+// =========================================
+
+function getFieldByLabel(labelText) {
+
+    const labels = [...document.querySelectorAll("label")];
+
+    for (const label of labels) {
+
+        const text = clean(label.innerText);
+
+        if (text.toLowerCase() !== labelText.toLowerCase()) {
+
+            continue;
+
+        }
+
+        const forId = label.getAttribute("for");
+
+        if (!forId) {
+
+            continue;
+
+        }
+
+        const element = document.getElementById(forId);
+
+        if (element) {
+
+            return element;
+
+        }
+
+    }
+
+    return null;
+
+}
+
+// =========================================
+// GET FIELD VALUE BY LABEL
+// =========================================
+
+function getValueByLabel(labelText) {
+
+    const element = getFieldByLabel(labelText);
+
+    if (!element) {
+
+        return "";
+
+    }
+
+    return getFieldValue(element);
+
+}
+// =========================================
+// EXTRACT NOTES
+// =========================================
+
+function extractNotesFields() {
+
+    const fields = [];
+
+    const workNotes = getValueByLabel("Work notes");
+
+    if (workNotes) {
+
+        fields.push({
+
+            name: "Work Notes",
+
+            value: workNotes
+
+        });
+
+    }
+
+    const customerComments = getValueByLabel(
+        "Additional comments (Customer visible)"
+    );
+
+    if (customerComments) {
+
+        fields.push({
+
+            name: "Additional Comments",
+
+            value: customerComments
+
+        });
+
+    }
+
+    return fields;
+
+}
+// =========================================
+// EXTRACT CLOSURE
+// =========================================
+
+function extractClosureFields() {
+
+    const fields = [];
+
+    const closeCode = getValueByLabel("Close code");
+
+    if (closeCode) {
+
+        fields.push({
+
+            name: "Close Code",
+
+            value: closeCode
+
+        });
+
+    }
+
+    const closeNotes = getValueByLabel(
+        "Close notes (Customer visible)"
+    );
+
+    if (closeNotes) {
+
+        fields.push({
+
+            name: "Close Notes",
+
+            value: closeNotes
+
+        });
+
+    }
+
+    return fields;
+
+}
 // =========================================
 // BUILD INCIDENT OBJECT
 // =========================================
@@ -361,7 +501,9 @@ function buildIncident() {
 
         ...extractImportantFields(),
 
-        ...extractAdditionalFields()
+        ...extractNotesFields(),
+
+        ...extractClosureFields()
 
     ];
 
@@ -371,7 +513,11 @@ function buildIncident() {
 
     fields.forEach(field => {
 
-        if (seen.has(field.name)) return;
+        if (seen.has(field.name)) {
+
+            return;
+
+        }
 
         seen.add(field.name);
 
