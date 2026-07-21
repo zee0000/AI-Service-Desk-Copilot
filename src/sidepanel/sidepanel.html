@@ -1,24 +1,17 @@
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
 
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
 
-<meta
-name="viewport"
-content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-<title>
+    <title>AI Service Desk Copilot</title>
 
-AI Service Desk Copilot
-
-</title>
-
-<link
-rel="stylesheet"
-href="sidepanel.css">
+    <link rel="stylesheet"
+          href="sidepanel.css">
 
 </head>
 
@@ -26,333 +19,178 @@ href="sidepanel.css">
 
 <div class="app">
 
-<!-- ====================================== -->
-<!-- HEADER -->
-<!-- ====================================== -->
+    <!-- Header -->
 
-<header class="header">
+    <header class="header">
 
-<h1>
+        <div class="logo">
 
-🤖 AI Service Desk Copilot
+            🤖
 
-</h1>
+        </div>
 
-<p>
+        <div>
 
-ServiceNow & Webex Assistant
+            <h1>AI Service Desk Copilot</h1>
 
-</p>
+            <p>ServiceNow & Webex Assistant</p>
 
-</header>
+        </div>
 
-<!-- ====================================== -->
-<!-- CURRENT PAGE -->
-<!-- ====================================== -->
+    </header>
 
-<section class="card">
+    <!-- Navigation -->
 
-<h3>
+    <nav class="tabs">
 
-Current Page
+        <button id="dashboardTab"
+                class="tab active">
 
-</h3>
+            Dashboard
 
-<div
-id="currentPage"
-class="current-page">
+        </button>
 
-Loading...
+        <button id="incidentTab"
+                class="tab">
+
+            Incident
+
+        </button>
+
+        <button id="aiTab"
+                class="tab">
+
+            AI Copilot
+
+        </button>
+
+        <button id="settingsTab"
+                class="tab">
+
+            Settings
+
+        </button>
+
+    </nav>
+
+    <!-- Dashboard -->
+
+    <section id="dashboardSection"
+             class="page active">
+
+        <div class="card">
+
+            <h2>Current Incident</h2>
+
+            <div id="currentPage"
+                 class="urlBox">
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Quick Actions</h2>
+
+            <button id="analyzeButton"
+                    class="primaryButton">
+
+                🔍 Analyze Incident
+
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- Incident -->
+
+    <section id="incidentSection"
+             class="page">
+
+        <h2 class="sectionTitle">
+
+            Incident Details
+
+        </h2>
+
+        <div id="incidentContainer">
+
+        </div>
+
+    </section>
+
+    <!-- AI -->
+
+    <section id="aiSection"
+             class="page">
+
+        <div class="card">
+
+            <h2>AI Actions</h2>
+
+            <button id="summaryButton"
+                    class="actionButton">
+
+                📝 AI Summary
+
+            </button>
+
+            <button id="rootCauseButton"
+                    class="actionButton">
+
+                🔍 Root Cause
+
+            </button>
+
+            <button id="workNotesButton"
+                    class="actionButton">
+
+                📋 Work Notes
+
+            </button>
+
+            <button id="customerReplyButton"
+                    class="actionButton">
+
+                💬 Customer Reply
+
+            </button>
+
+        </div>
+
+        <div id="aiResponse"
+             class="card">
+
+        </div>
+
+    </section>
+
+    <!-- Settings -->
+
+    <section id="settingsSection"
+             class="page">
+
+        <div class="card">
+
+            <h2>Settings</h2>
+
+            <button id="saveSettingsButton"
+                    class="primaryButton">
+
+                Save Settings
+
+            </button>
+
+        </div>
+
+    </section>
 
 </div>
 
-</section>
-
-<!-- ====================================== -->
-<!-- NAVIGATION -->
-<!-- ====================================== -->
-
-<nav class="nav">
-
-<button
-id="btnDashboard">
-
-Dashboard
-
-</button>
-
-<button
-id="btnIncident">
-
-Incident
-
-</button>
-
-<button
-id="btnAI">
-
-AI Copilot
-
-</button>
-
-<button
-id="btnSettings">
-
-Settings
-
-</button>
-
-</nav>
-
-<!-- ====================================== -->
-<!-- DASHBOARD -->
-<!-- ====================================== -->
-
-<section
-id="dashboardSection">
-
-<div class="card">
-
-<h2>
-
-Dashboard
-
-</h2>
-
-<button
-id="btnAnalyze">
-
-🔍 Analyze Incident
-
-</button>
-
-</div>
-
-</section>
-
-<!-- ====================================== -->
-<!-- INCIDENT -->
-<!-- ====================================== -->
-
-<section
-id="incidentSection"
-class="hidden">
-
-<div class="card">
-
-<h2>
-
-Incident Details
-
-</h2>
-
-<div
-id="incidentContainer">
-
-</div>
-
-</div>
-
-</section>
-<!-- ====================================== -->
-<!-- AI COPILOT -->
-<!-- ====================================== -->
-
-<section
-id="aiSection"
-class="hidden">
-
-<div class="card">
-
-<h2>
-
-🤖 AI Copilot
-
-</h2>
-
-<div class="ai-actions">
-
-<button id="btnSummary">
-
-📝 Incident Summary
-
-</button>
-
-<button id="btnRootCause">
-
-🧠 Root Cause
-
-</button>
-
-<button id="btnWorkNotes">
-
-📋 Work Notes
-
-</button>
-
-<button id="btnCustomerReply">
-
-💬 Customer Reply
-
-</button>
-
-</div>
-
-<hr>
-
-<div
-id="aiResponse">
-
-Select an AI action.
-
-</div>
-
-</div>
-
-</section>
-
-<!-- ====================================== -->
-<!-- SETTINGS -->
-<!-- ====================================== -->
-
-<section
-id="settingsSection"
-class="hidden">
-
-<div class="card">
-
-<h2>
-
-⚙ Settings
-
-</h2>
-
-<label>
-
-OpenRouter API Key
-
-</label>
-
-<input
-id="apiKey"
-type="password"
-placeholder="sk-or-v1-...">
-
-<label>
-
-Model
-
-</label>
-
-<select
-id="modelName">
-
-<option value="openai/gpt-oss-20b:free">
-
-GPT OSS 20B (Free)
-
-</option>
-
-<option value="google/gemma-4-26b-a4b-it:free">
-
-Gemma 4 26B
-
-</option>
-
-<option value="meta-llama/llama-3.2-3b-instruct:free">
-
-Llama 3.2 3B
-
-</option>
-
-</select>
-
-<button
-id="btnSaveSettings">
-
-💾 Save Settings
-
-</button>
-
-<hr>
-
-<h3>
-
-🎨 Appearance
-
-</h3>
-
-<select
-id="themeSelect">
-
-<option value="microsoft">
-
-Microsoft Blue
-
-</option>
-
-<option value="servicenow">
-
-ServiceNow
-
-</option>
-
-<option value="githubdark">
-
-GitHub Dark
-
-</option>
-
-<option value="vscode">
-
-VS Code
-
-</option>
-
-<option value="ocean">
-
-Ocean
-
-</option>
-
-<option value="emerald">
-
-Emerald
-
-</option>
-
-<option value="sunset">
-
-Sunset
-
-</option>
-
-<option value="midnight">
-
-Midnight
-
-</option>
-
-</select>
-
-<button
-id="btnApplyTheme">
-
-Apply Theme
-
-</button>
-
-</div>
-
-</section>
-
-</div>
-
-<script
-type="module"
-src="sidepanel.js">
-
-</script>
+<script src="sidepanel.js"
+        type="module"></script>
 
 </body>
 

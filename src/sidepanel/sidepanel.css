@@ -1,67 +1,65 @@
 /* ==========================================
-   THEME VARIABLES
-========================================== */
+   AI SERVICE DESK COPILOT V3
+   ========================================== */
 
 :root{
 
-    --primary:#0f62fe;
+    --primary:#2563eb;
+    --primary-dark:#1d4ed8;
 
-    --secondary:#2563eb;
-
-    --accent:#06b6d4;
-
-    --background:#f5f7fb;
-
+    --background:#f4f7fb;
     --surface:#ffffff;
 
+    --border:#dbe4f0;
+
     --text:#1f2937;
+    --text-light:#6b7280;
 
-    --border:#d9dee8;
-
-    --success:#22c55e;
-
+    --success:#16a34a;
     --warning:#f59e0b;
+    --danger:#dc2626;
 
-    --danger:#ef4444;
-
-    --shadow:0 8px 20px rgba(0,0,0,.08);
-
-    --radius:12px;
+    --radius:14px;
 
 }
-/* ===========================================
-   AI Service Desk Copilot
-   Modern Side Panel UI
-=========================================== */
 
 *{
+
     margin:0;
     padding:0;
     box-sizing:border-box;
+
 }
 
 html,
 body{
+
     width:100%;
     height:100%;
-    font-family:Segoe UI,Arial,sans-serif;
+
     background:var(--background);
+
+    font-family:
+        "Segoe UI",
+        Arial,
+        sans-serif;
+
     color:var(--text);
+
 }
 
 body{
+
     overflow-y:auto;
+
 }
 
-#app{
+.app{
+
     padding:18px;
+
 }
-
-/* ===========================================
-   HEADER
-=========================================== */
-
-.app-header{
+.header{
 
     display:flex;
 
@@ -69,1108 +67,174 @@ body{
 
     gap:16px;
 
-    background:linear-gradient(135deg,var(--secondary),#1d4ed8);
-
-    color:#fff;
-
-    padding:18px;
-
-    border-radius:14px;
-
-    margin-bottom:18px;
-
-    box-shadow:0 10px 24px rgba(0,0,0,.12);
+    margin-bottom:24px;
 
 }
 
 .logo{
 
     width:58px;
-
     height:58px;
 
-    border-radius:50%;
-
-    background:rgba(255,255,255,.18);
+    border-radius:16px;
 
     display:flex;
-
+    justify-content:center;
     align-items:center;
 
-    justify-content:center;
+    background:linear-gradient(
+        135deg,
+        var(--primary),
+        var(--primary-dark)
+    );
+
+    color:white;
 
     font-size:30px;
 
 }
 
-.title-area h1{
+.header h1{
 
-    font-size:20px;
-
+    font-size:28px;
     font-weight:700;
 
 }
 
-.title-area p{
+.header p{
 
+    color:var(--text-light);
     margin-top:4px;
 
-    opacity:.9;
-
-    font-size:13px;
-
 }
-
-/* ===========================================
-   CARDS
-=========================================== */
-
-.card{
-
-    background:var(--surface);
-
-    border-radius:14px;
-
-    padding:18px;
-
-    margin-bottom:18px;
-
-    box-shadow:0 4px 14px rgba(0,0,0,.08);
-
-}
-
-.card h2{
-
-    font-size:16px;
-
-    color:var(--secondary);
-
-    margin-bottom:14px;
-
-}
-
-#currentPage{
-
-    word-break:break-word;
-
-    font-size:13px;
-
-    line-height:1.5;
-
-    background:color-mix(in srgb, var(--primary) 10%, white);
-
-    padding:12px;
-
-    border-radius:8px;
-
-}
-
-/* ===========================================
-   NAVIGATION
-=========================================== */
-
-.navigation{
-
-    display:grid;
-
-    grid-template-columns:repeat(2,1fr);
-
-    gap:10px;
-
-    margin-bottom:18px;
-
-}
-
-.nav-button{
-
-    border:none;
-
-    background:var(--surface);
-
-    padding:14px;
-
-    border-radius:10px;
-
-    cursor:pointer;
-
-    font-size:14px;
-
-    font-weight:600;
-
-    transition:.25s;
-
-    box-shadow:0 2px 8px rgba(0,0,0,.08);
-
-}
-
-.nav-button:hover{
-
-    background:var(--secondary);
-
-    color:#fff;
-
-}
-
-.nav-button.active{
-
-    background:var(--secondary);
-
-    color:#fff;
-
-}
-
-/* ===========================================
-   BUTTONS
-=========================================== */
-
-button{
-
-    cursor:pointer;
-
-}
-
-.card button:not(.modern-btn){
-
-    width:100%;
-
-    border:none;
-
-    border-radius:10px;
-
-    background:var(--secondary);
-
-    color:#fff;
-
-    padding:14px;
-
-    margin-bottom:10px;
-
-    font-size:14px;
-
-    font-weight:600;
-
-    transition:.25s;
-
-}
-
-.card button:not(.modern-btn):hover{
-
-    background:#1d4ed8;
-
-}
-
-.card button:hover{
-
-    background:#1d4ed8;
-
-}
-
-/* ===========================================
-   INPUTS
-=========================================== */
-
-textarea,
-input{
-
-    width:100%;
-
-    border:1px solid var(--border);
-
-    border-radius:10px;
-
-    padding:12px;
-
-    font-size:14px;
-
-    margin-top:10px;
-
-    margin-bottom:14px;
-
-    resize:vertical;
-
-    background:var(--surface);
-
-}
-
-textarea{
-
-    min-height:110px;
-
-}
-
-/* ===========================================
-   INCIDENT AREA
-=========================================== */
-
-#incidentContainer{
+.tabs{
 
     display:flex;
 
-    flex-direction:column;
-
     gap:10px;
 
-}
-
-.incident-row{
-
-    display:grid;
-
-    grid-template-columns:220px 1fr;
-
-    gap:14px;
-
-    padding:12px 18px;
-
-    border-bottom:1px solid var(--border);
-
-    align-items:flex-start;
+    margin-bottom:24px;
 
 }
 
-.incident-row:last-child{
+.tab{
 
-    border-bottom:none;
+    flex:1;
 
-}
-
-.incident-card-title{
-
-    padding:16px 20px;
-
-    font-size:16px;
-
-    font-weight:700;
-
-    background:linear-gradient(
-
-        135deg,
-
-        var(--primary),
-
-        var(--secondary)
-
-    );
-
-    color:white;
-
-}
-
-.field-name{
-
-    font-weight:700;
-
-    color:var(--primary);
-
-    font-size:13px;
-
-    text-transform:uppercase;
-
-    letter-spacing:.4px;
-
-}
-
-.field-value{
-
-    color:var(--text);
-
-    font-size:14px;
-
-    line-height:1.55;
-
-    word-break:break-word;
-
-}
-
-.empty-state{
-
-    padding:50px;
-
-    text-align:center;
-
-    color:#777;
-
-    border:2px dashed var(--border);
-
-    border-radius:14px;
-
-}
-
-.incident-label{
-
-    font-weight:600;
-
-    color:var(--text);
-
-}
-
-.incident-value{
-
-    color:var(--text);
-
-    text-align:right;
-
-}
-
-/*==========================================
-AI PANEL
-==========================================*/
-
-#aiLoading{
-
-    background:var(--secondary);
-
-    color:white;
-
-    padding:14px;
-
-    border-radius:10px;
-
-    margin-bottom:15px;
-
-    font-weight:600;
-
-}
-
-#aiResponse{
-
-    display:flex;
-
-    flex-direction:column;
-
-    gap:16px;
-
-}
-
-.ai-card{
+    border:none;
 
     background:white;
 
-    border-left:5px solid var(--secondary);
+    border-radius:12px;
 
-    border-radius:10px;
-
-    padding:16px;
-
-    box-shadow:0 4px 12px rgba(0,0,0,.08);
-
-}
-
-.ai-card h3{
-
-    color:var(--secondary);
-
-    margin-bottom:12px;
-
-    font-size:15px;
-
-}
-
-.ai-card p{
-
-    line-height:1.6;
-
-    white-space:pre-wrap;
-
-}
-
-.copy-button{
-
-    margin-top:15px;
-
-    width:100%;
-
-    background:var(--secondary);
-
-    color:white;
-
-    border:none;
-
-    padding:10px;
-
-    border-radius:8px;
+    padding:12px;
 
     cursor:pointer;
 
-}
+    font-weight:600;
 
-.copy-button:hover{
+    transition:.25s;
 
-    background:#1746a2;
-
-}
-
-/*==========================================
-LOADING
-==========================================*/
-
-.spinner{
-
-    width:22px;
-
-    height:22px;
-
-    border:3px solid var(--border);
-
-    border-top:3px solid var(--secondary);
-
-    border-radius:50%;
-
-    animation:spin .8s linear infinite;
+    border:1px solid var(--border);
 
 }
 
-@keyframes spin{
+.tab:hover{
 
-    from{
-
-        transform:rotate(0deg);
-
-    }
-
-    to{
-
-        transform:rotate(360deg);
-
-    }
+    background:#eef5ff;
 
 }
-/* ===========================================
-   HELPERS
-=========================================== */
 
-.hidden{
+.tab.active{
+
+    background:var(--primary);
+
+    color:white;
+
+}
+.page{
 
     display:none;
 
 }
 
-.page-section{
-
-    margin-bottom:20px;
-
-}
-/* ===========================================
-   INCIDENT CARDS
-=========================================== */
-.incident-card{
-
-    background:var(--surface);
-
-    border:1px solid var(--border);
-
-    border-radius:14px;
-
-    margin-bottom:18px;
-
-    overflow:hidden;
-
-    box-shadow:0 4px 14px rgba(0,0,0,.06);
-
-    transition:.25s;
-
-}
-
-.incident-card:hover{
-
-    transform:translateY(-2px);
-
-    box-shadow:0 8px 22px rgba(0,0,0,.12);
-
-}
-/* ==========================================
-   AI RESPONSE CARDS
-========================================== */
-
-.ai-card {
-
-    background: var(--surface);
-
-    border-radius: 12px;
-
-    padding: 16px;
-
-    margin-bottom: 16px;
-
-    border: 1px solid #dcdcdc;
-
-    box-shadow: 0 2px 6px rgba(0,0,0,.08);
-
-}
-
-.ai-card h3 {
-
-    margin: 0 0 12px;
-
-    color: var(--primary);
-
-    font-size: 16px;
-
-    font-weight: 700;
-
-}
-
-.ai-card p {
-
-    margin: 0;
-
-    line-height: 1.6;
-
-    white-space: pre-wrap;
-
-    color: var(--text);
-
-}
-
-/* ==========================================
-   INCIDENT CARD
-========================================== */
-
-.incident-card {
-
-    background: #fff;
-
-    border-radius: 10px;
-
-    border: 1px solid var(--border);
-
-    margin-bottom: 12px;
-
-    padding: 12px;
-
-}
-
-.incident-card-header {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 10px;
-
-    margin-bottom: 8px;
-
-}
-
-.incident-title {
-
-    font-weight: 700;
-
-    color: var(--primary);
-
-}
-
-.incident-card-value {
-
-    word-break: break-word;
-
-    color: var(--text);
-
-}
-
-/* ==========================================
-   BUTTONS
-========================================== */
-
-button {
-
-    cursor: pointer;
-
-    transition: .2s;
-
-}
-
-button:hover {
-
-    transform: translateY(-1px);
-
-}
-
-/* ==========================================
-   LOADING
-========================================== */
-
-.loading-card {
-
-    text-align: center;
-
-    animation: pulse 1.2s infinite;
-
-}
-
-@keyframes pulse {
-
-    0% {
-
-        opacity: .5;
-
-    }
-
-    50% {
-
-        opacity: 1;
-
-    }
-
-    100% {
-
-        opacity: .5;
-
-    }
-
-}
-#customThemePanel{
-
-    margin-top:20px;
-
-    padding:15px;
-
-    border:1px solid var(--border);
-
-    border-radius:12px;
-
-    background:var(--surface);
-
-}
-
-#customThemePanel input[type=color]{
-
-    width:100%;
-
-    height:40px;
-
-    cursor:pointer;
-
-    border:none;
-
-    background:none;
-
-}
-/* ===================================================
-   Appearance Card
-=================================================== */
-
-.appearance-card{
-
-    margin-top:18px;
-
-    padding:22px;
-
-    background:var(--surface);
-
-    border-radius:18px;
-
-    border:1px solid var(--border);
-
-    box-shadow:0 10px 30px rgba(0,0,0,.08);
-
-}
-
-.appearance-title{
-
-    font-size:24px;
-
-    font-weight:700;
-
-    color:var(--primary);
-
-    margin-bottom:18px;
-
-}
-
-.appearance-label{
+.page.active{
 
     display:block;
 
-    font-size:15px;
-
-    font-weight:600;
-
-    margin-bottom:8px;
-
-    color:var(--text);
-
 }
-
-.theme-select-wrapper{
-
-    margin-bottom:18px;
-
-}
-
-.theme-select{
-
-    width:100%;
-
-    height:52px;
-
-    padding:0 18px;
-
-    border-radius:14px;
-
-    border:2px solid var(--primary);
+.card{
 
     background:var(--surface);
-
-    color:var(--text);
-
-    font-size:15px;
-
-    font-weight:600;
-
-    cursor:pointer;
-
-    outline:none;
-
-    transition:.25s;
-
-}
-
-.theme-select:hover{
-
-    box-shadow:0 0 0 4px rgba(15,98,254,.10);
-
-}
-
-.theme-select:focus{
-
-    border-color:var(--accent);
-
-    box-shadow:0 0 0 5px rgba(15,98,254,.18);
-
-}
-
-.theme-apply-btn{
-
-    display:inline-flex;
-
-    align-items:center;
-
-    justify-content:center;
-
-    gap:10px;
-
-    padding:14px 28px;
-
-    border:none;
-
-    border-radius:14px;
-
-    background:linear-gradient(
-        135deg,
-        var(--primary),
-        var(--secondary)
-    );
-
-    color:white;
-
-    font-size:15px;
-
-    font-weight:700;
-
-    cursor:pointer;
-
-    transition:.25s;
-
-    box-shadow:0 10px 24px rgba(0,0,0,.18);
-
-}
-
-.theme-apply-btn:hover{
-
-    transform:translateY(-2px);
-
-    box-shadow:0 16px 28px rgba(0,0,0,.22);
-
-}
-
-.theme-apply-btn:active{
-
-    transform:translateY(0);
-
-}
-
-.settings-divider{
-
-    margin:22px 0;
-
-    border:none;
-
-    border-top:1px solid var(--border);
-
-}
-/* ==========================================================
-   MODERN SETTINGS PAGE
-========================================================== */
-
-.settings-card{
-
-    padding:24px;
-
-    border-radius:20px;
-
-    background:var(--surface);
-
-    border:1px solid var(--border);
-
-    box-shadow:0 12px 35px rgba(0,0,0,.08);
-
-}
-
-.settings-main-title{
-
-    font-size:30px;
-
-    font-weight:700;
-
-    color:var(--primary);
-
-    margin-bottom:28px;
-
-}
-
-.settings-block{
-
-    display:flex;
-
-    flex-direction:column;
-
-    gap:12px;
-
-}
-
-.settings-title{
-
-    font-size:22px;
-
-    font-weight:700;
-
-    color:var(--primary);
-
-    margin-bottom:10px;
-
-}
-
-.settings-label{
-
-    font-size:14px;
-
-    font-weight:600;
-
-    color:var(--text);
-
-}
-
-.settings-divider{
-
-    margin:28px 0;
-
-    border:none;
-
-    border-top:1px solid var(--border);
-
-}
-
-/* ==========================================================
-   INPUTS
-========================================================== */
-
-.modern-input{
-
-    width:100%;
-
-    height:50px;
-
-    padding:0 16px;
-
-    border-radius:14px;
-
-    border:2px solid var(--border);
-
-    background:var(--surface);
-
-    color:var(--text);
-
-    font-size:15px;
-
-    transition:.25s;
-
-    box-sizing:border-box;
-
-}
-
-.modern-input:focus{
-
-    outline:none;
-
-    border-color:var(--primary);
-
-    box-shadow:0 0 0 4px rgba(15,98,254,.12);
-
-}
-
-/* ==========================================================
-   DROPDOWN
-========================================================== */
-
-.modern-select{
-
-    width:100%;
-
-    height:54px;
-
-    padding:0 18px;
 
     border-radius:16px;
 
-    border:2px solid var(--primary);
+    padding:18px;
 
-    background:var(--surface);
+    margin-bottom:18px;
 
-    color:var(--text);
+    border:1px solid var(--border);
+
+    box-shadow:
+
+        0 6px 18px rgba(0,0,0,.06);
+
+}
+
+.card h2{
+
+    margin-bottom:14px;
+
+    color:var(--primary);
+
+}
+.primaryButton,
+.actionButton{
+
+    width:100%;
+
+    border:none;
+
+    cursor:pointer;
+
+    border-radius:12px;
+
+    padding:14px;
 
     font-size:15px;
 
     font-weight:600;
 
-    cursor:pointer;
-
     transition:.25s;
-
-    margin-bottom:18px;
-
-    box-sizing:border-box;
-
-}
-
-.modern-select:hover{
-
-    box-shadow:0 0 0 5px rgba(15,98,254,.08);
-
-}
-
-.modern-select:focus{
-
-    outline:none;
-
-    border-color:var(--accent);
-
-    box-shadow:0 0 0 5px rgba(15,98,254,.18);
-
-}
-
-/* ==========================================================
-   BUTTONS
-========================================================== */
-
-.modern-btn{
-
-    height:50px;
-
-    padding:0 24px;
-
-    border:none;
-
-    border-radius:14px;
-
-    cursor:pointer;
-
-    font-size:15px;
-
-    font-weight:700;
-
-    color:#fff;
-
-    transition:.25s;
-
-    display:inline-flex;
-
-    align-items:center;
-
-    justify-content:center;
-
-    gap:10px;
-
-    width:fit-content;
-
-}
-
-.modern-btn:hover{
-
-    transform:translateY(-2px);
-
-}
-
-.modern-btn:active{
-
-    transform:translateY(0);
-
-}
-
-.primary-btn{
-
-    background:linear-gradient(
-        135deg,
-        var(--primary),
-        var(--secondary)
-    );
-
-    box-shadow:0 10px 24px rgba(0,0,0,.18);
-
-}
-
-.success-btn{
-
-    background:linear-gradient(
-        135deg,
-        #52b788,
-        #2d6a4f
-    );
-
-    box-shadow:0 10px 24px rgba(45,106,79,.28);
-
-}
-
-/* ==========================================================
-   COLOR PICKERS
-========================================================== */
-
-#customThemePanel{
 
     margin-top:10px;
 
 }
 
-#customThemePanel input[type=color]{
+.primaryButton{
 
-    width:100%;
+    background:var(--primary);
 
-    height:52px;
-
-    border:none;
-
-    border-radius:12px;
-
-    cursor:pointer;
-
-    background:none;
-
-    margin-bottom:14px;
-
-    padding:0;
+    color:white;
 
 }
 
-/* ==========================================================
-   MOBILE
-========================================================== */
+.primaryButton:hover{
 
-@media (max-width:700px){
+    background:var(--primary-dark);
 
-    .modern-btn{
+}
 
-        width:100%;
+.actionButton{
 
-    }
+    background:white;
+
+    border:1px solid var(--border);
+
+}
+
+.actionButton:hover{
+
+    background:#eef5ff;
 
 }
