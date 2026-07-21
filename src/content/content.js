@@ -65,6 +65,56 @@ const IMPORTANT_FIELDS = [
 ];
 
 // =========================================
+// SERVICENOW FIELD MAP
+// =========================================
+
+const SN_FIELDS = {
+
+    number: "number",
+
+    caller: "caller_id",
+
+    company: "company",
+
+    location: "location",
+
+    department: "department",
+
+    assignmentGroup: "assignment_group",
+
+    assignedTo: "assigned_to",
+
+    state: "state",
+
+    impact: "impact",
+
+    urgency: "urgency",
+
+    priority: "priority",
+
+    businessService: "business_service",
+
+    configurationItem: "cmdb_ci",
+
+    category: "category",
+
+    subcategory: "subcategory",
+
+    shortDescription: "short_description",
+
+    description: "description",
+
+    workNotes: "work_notes",
+
+    additionalComments: "comments",
+
+    closeCode: "close_code",
+
+    closeNotes: "close_notes"
+
+};
+
+// =========================================
 // PAGE INFORMATION
 // =========================================
 
@@ -157,6 +207,48 @@ function getFieldValue(element) {
         ""
 
     );
+
+}
+
+// =========================================
+// GET SERVICENOW FIELD
+// =========================================
+
+function getSNFieldValue(fieldName) {
+
+    const display = document.getElementById(
+
+        "sys_display.incident." + fieldName
+
+    );
+
+    if (display) {
+
+        return clean(display.value);
+
+    }
+
+    const input = document.getElementById(
+
+        "incident." + fieldName
+
+    );
+
+    if (input) {
+
+        return clean(
+
+            input.value ||
+
+            input.innerText ||
+
+            input.textContent
+
+        );
+
+    }
+
+    return "";
 
 }
 
@@ -284,50 +376,24 @@ function findField(labelText) {
 }
 
 // =========================================
-// EXTRACT IMPORTANT SERVICENOW FIELDS
+// EXTRACT IMPORTANT FIELDS
 // =========================================
 
 function extractImportantFields() {
 
     const fields = [];
 
-    const seen = new Set();
+    Object.entries(SN_FIELDS).forEach(([label, field]) => {
 
-    document.querySelectorAll("label").forEach(label => {
-
-        const fieldName = clean(label.innerText);
-
-        if (
-    !IMPORTANT_FIELDS.some(
-        f => f.toLowerCase() === fieldName.toLowerCase()
-    )
-) {
-    return;
-}
-
-        if (!fieldName) return;
-
-        const forId = label.getAttribute("for");
-
-        if (!forId) return;
-
-        const element = document.getElementById(forId);
-
-        if (!element) return;
-
-        const value = getFieldValue(element);
+        const value = getSNFieldValue(field);
 
         if (!value) return;
 
-        if (seen.has(fieldName)) return;
-
-        seen.add(fieldName);
-
         fields.push({
 
-            name: fieldName,
+            name: label,
 
-            value: value
+            value
 
         });
 
