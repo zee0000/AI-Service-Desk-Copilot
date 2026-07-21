@@ -74,103 +74,252 @@
     <section id="dashboardSection"
              class="page active">
 
+        <div class="topGrid">
+
+    <div class="card currentCard">
+
+        <div class="cardHeader">
+
+            🔗 Current Incident
+
+        </div>
+
+        <div
+            id="currentPage"
+            class="urlBox">
+
+        </div>
+
+    </div>
+
+    <div class="card quickCard">
+
+        <div class="cardHeader">
+
+            ⚡ Quick Actions
+
+        </div>
+
+        <button
+            id="btnAnalyze"
+            class="primaryButton">
+
+            🔍 Analyze Incident
+
+        </button>
+
+    </div>
+
+</div>
+<div class="mainGrid">
+
+    <div class="leftColumn">
+
         <div class="card">
 
-            <h2>Current Incident</h2>
+            <div class="cardHeader">
 
-            <div id="currentPage"
-                 class="urlBox">
+                📋 Incident Details
+
+            </div>
+
+            <div id="incidentContainer">
 
             </div>
 
         </div>
 
+    </div>
+
+    <div class="rightColumn">
+
         <div class="card">
 
-            <h2>Quick Actions</h2>
+            <div class="cardHeader">
 
-            <button id="btnAnalyze"
-                    class="primaryButton">
+                ✨ AI Analysis Output
 
-                🔍 Analyze Incident
+            </div>
 
-            </button>
+            <div id="aiResponse">
+
+            </div>
+
+            <div class="buttonGrid">
+
+                <button
+                    id="btnCopyAI"
+                    class="actionButton">
+
+                    📋 Copy
+
+                </button>
+
+                <button
+                    id="btnRegenerateAI"
+                    class="actionButton">
+
+                    🔄 Regenerate
+
+                </button>
+
+            </div>
 
         </div>
+
+    </div>
+
+</div>
+
+<div class="bottomGrid">
+
+    <div class="card">
+
+        <div class="cardHeader">
+
+            📊 Dashboard Statistics
+
+        </div>
+
+        <div class="statsGrid">
+
+            <div class="statBox">
+
+                <div class="statNumber">
+
+                    0
+
+                </div>
+
+                <div class="statText">
+
+                    Incidents Analyzed
+
+                </div>
+
+            </div>
+
+            <div class="statBox">
+
+                <div class="statNumber">
+
+                    GPT
+
+                </div>
+
+                <div class="statText">
+
+                    AI Model
+
+                </div>
+
+            </div>
+
+            <div class="statBox">
+
+                <div class="statNumber">
+
+                    Ready
+
+                </div>
+
+                <div class="statText">
+
+                    Status
+
+                </div>
+
+            </div>
+
+            <div class="statBox">
+
+                <div class="statNumber">
+
+                    0
+
+                </div>
+
+                <div class="statText">
+
+                    AI Requests
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card">
+
+        <div class="cardHeader">
+
+            🤖 AI Information
+
+        </div>
+
+        <div class="infoRow">
+
+            <span>Current Model</span>
+
+            <strong id="currentModel">
+
+                OpenRouter
+
+            </strong>
+
+        </div>
+
+        <div class="infoRow">
+
+            <span>Theme</span>
+
+            <strong id="currentTheme">
+
+                Microsoft
+
+            </strong>
+
+        </div>
+
+        <div class="infoRow">
+
+            <span>Extension</span>
+
+            <strong>
+
+                Connected
+
+            </strong>
+
+        </div>
+
+        <div class="infoRow">
+
+            <span>Version</span>
+
+            <strong>
+
+                V2 Enterprise
+
+            </strong>
+
+        </div>
+
+    </div>
+
+</div>
 
     </section>
 
     <!-- Incident -->
 
-    <section id="incidentSection"
-             class="page">
-
-        <h2 class="sectionTitle">
-
-            Incident Details
-
-        </h2>
-
-        <div id="incidentContainer">
-
-        </div>
-
-    </section>
+    <section id="incidentSection" class="hidden"></section>
 
     <!-- AI -->
 
-    <section id="aiSection"
-         class="page">
-
-    <div class="card">
-
-        <h2>AI Actions</h2>
-
-        <button id="btnSummary" class="actionButton">
-            📝 AI Summary
-        </button>
-
-        <button id="btnRootCause" class="actionButton">
-            🔍 Root Cause
-        </button>
-
-        <button id="btnWorkNotes" class="actionButton">
-            📋 Work Notes
-        </button>
-
-        <button id="btnCustomerReply" class="actionButton">
-            💬 Customer Reply
-        </button>
-
-    </div>
-
-    <div class="card">
-
-        <div id="aiResponse"></div>
-
-        <div style="margin-top:15px">
-
-            <button
-                id="btnCopyAI"
-                class="actionButton">
-
-                📋 Copy
-
-            </button>
-
-            <button
-                id="btnRegenerateAI"
-                class="actionButton">
-
-                🔄 Regenerate
-
-            </button>
-
-        </div>
-
-    </div>
-
-</section>
+  <section id="aiSection" class="hidden"></section>
 
     <!-- Settings -->
 
@@ -245,9 +394,10 @@
 
 </div>
 
-<script src="sidepanel.js"
-        type="module"></script>
+
 
 </body>
+<script src="sidepanel.js"
+        type="module"></script>
 
 </html>

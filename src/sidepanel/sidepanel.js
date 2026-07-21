@@ -505,23 +505,33 @@ function renderIncident() {
 
             card.innerHTML += `
 
-                <div class="incident-row">
+<div class="incidentField">
 
-                    <div class="incident-label">
+    <div class="fieldHeader">
 
-                        ${beautifyField(field.name)}
+        <div class="fieldIcon">
 
-                    </div>
+            📌
 
-                    <div class="incident-value">
+        </div>
 
-                        ${escapeHtml(field.value)}
+        <div class="fieldTitle">
 
-                    </div>
+            ${beautifyField(field.name)}
 
-                </div>
+        </div>
 
-            `;
+    </div>
+
+    <div class="fieldContent">
+
+        ${escapeHtml(field.value)}
+
+    </div>
+
+</div>
+
+`;
 
         });
 
