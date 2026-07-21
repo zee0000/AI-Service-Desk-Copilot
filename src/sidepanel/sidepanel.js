@@ -53,16 +53,14 @@ document.getElementById("currentPage");
 // INIT
 // =========================================
 
-window.addEventListener(
-
+document.addEventListener(
     "DOMContentLoaded",
-
     initialize
-
 );
 
 async function initialize(){
 
+    console.log("INITIALIZE CALLED");
     registerEvents();
 
     await loadCurrentTab();
@@ -182,6 +180,12 @@ function registerEvents(){
 
         generateCustomerReply
 
+    );
+    document
+    .getElementById("btnSave")
+    ?.addEventListener(
+        "click",
+        saveSettings
     );
 
 }
