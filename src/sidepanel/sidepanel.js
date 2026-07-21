@@ -248,26 +248,27 @@ async function loadCurrentTab() {
 function showSection(section) {
 
     dashboardSection?.classList.add("hidden");
+    incidentSection?.classList.add("hidden");
+    aiSection?.classList.add("hidden");
     settingsSection?.classList.add("hidden");
 
     switch (section) {
 
         case "dashboard":
+            dashboardSection?.classList.remove("hidden");
+            break;
 
         case "incident":
+            incidentSection?.classList.remove("hidden");
+            break;
 
         case "ai":
-
-            dashboardSection?.classList.remove("hidden");
-
+            aiSection?.classList.remove("hidden");
             break;
 
         case "settings":
-
             settingsSection?.classList.remove("hidden");
-
             break;
-
     }
 
 }
