@@ -63,6 +63,11 @@ document.getElementById("aiResponse");
 const currentPage =
 document.getElementById("currentPage");
 
+const btnInsertWorkNotes =
+document.getElementById("btnInsertWorkNotes");
+
+const btnInsertCustomerReply =
+document.getElementById("btnInsertCustomerReply");
 // =========================================
 // INIT
 // =========================================
@@ -245,6 +250,20 @@ document
 ?.addEventListener(
     "click",
     regenerateAI
+);
+
+document
+.getElementById("btnInsertWorkNotes")
+?.addEventListener(
+    "click",
+    insertWorkNotes
+);
+
+document
+.getElementById("btnInsertCustomerReply")
+?.addEventListener(
+    "click",
+    insertCustomerReply
 );
 
 }
@@ -936,6 +955,26 @@ function renderAIResponse(text) {
 
         </div>
     `;
+}
+
+// =========================================
+// INSERT WORK NOTES
+// =========================================
+
+async function insertWorkNotes() {
+
+    console.log("Insert Work Notes clicked");
+
+}
+
+// =========================================
+// INSERT CUSTOMER REPLY
+// =========================================
+
+async function insertCustomerReply() {
+
+    console.log("Insert Customer Reply clicked");
+
 }
 // =========================================
 // COPY AI RESPONSE
