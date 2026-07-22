@@ -963,7 +963,39 @@ function renderAIResponse(text) {
 
 async function insertWorkNotes() {
 
-    console.log("Insert Work Notes clicked");
+    const [tab] = await chrome.tabs.query({
+
+        active: true,
+
+        currentWindow: true
+
+    });
+
+    if (!tab) {
+
+        return;
+
+    }
+
+    chrome.tabs.sendMessage(
+
+        tab.id,
+
+        {
+
+            type: "INSERT_WORK_NOTES",
+
+            text: aiResponses.workNotes
+
+        },
+
+        response => {
+
+            console.log(response);
+
+        }
+
+    );
 
 }
 
@@ -973,7 +1005,39 @@ async function insertWorkNotes() {
 
 async function insertCustomerReply() {
 
-    console.log("Insert Customer Reply clicked");
+    const [tab] = await chrome.tabs.query({
+
+        active: true,
+
+        currentWindow: true
+
+    });
+
+    if (!tab) {
+
+        return;
+
+    }
+
+    chrome.tabs.sendMessage(
+
+        tab.id,
+
+        {
+
+            type: "INSERT_CUSTOMER_REPLY",
+
+            text: aiResponses.customerReply
+
+        },
+
+        response => {
+
+            console.log(response);
+
+        }
+
+    );
 
 }
 // =========================================
