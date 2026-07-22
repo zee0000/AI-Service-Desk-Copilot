@@ -354,6 +354,10 @@ async function analyzeIncident() {
 
         currentIncident = response.incident;
 
+console.log("Current Incident:", currentIncident);
+console.log("Incident Fields:", currentIncident.fields);
+
+
         renderIncident();
 
         showSection("incident");
@@ -468,6 +472,7 @@ function renderIncident() {
     groups.forEach(group => {
 
         const card = document.createElement("div");
+        console.log("Rendering group:", group.title);
 
         card.className = "incident-card";
 
@@ -483,17 +488,21 @@ function renderIncident() {
 
         group.fields.forEach(key => {
 
-            const field = currentIncident.fields.find(f => {
+    console.log("Looking for field:", key);
 
-                return normalize(f.name) === normalize(key);
+    const field = currentIncident.fields.find(f => {
 
-            });
+        return normalize(f.name) === normalize(key);
 
-            if (!field) return;
+    });
 
-            hasFields = true;
+    console.log("Matched field:", field);
 
-            card.innerHTML += `
+    if (!field) return;
+
+    hasFields = true;
+
+    card.innerHTML += `
 
 <div class="incidentField">
 
@@ -523,7 +532,7 @@ function renderIncident() {
 
 `;
 
-        });
+});
 
         if (hasFields) {
 
