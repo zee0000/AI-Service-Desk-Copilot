@@ -694,6 +694,40 @@ chrome.runtime.onMessage.addListener(
 
             }
 
+            case "INSERT_WORK_NOTES":
+{
+
+    console.log("INSERT_WORK_NOTES received");
+
+    sendResponse({
+
+        success: true,
+
+        message: "Work Notes request received"
+
+    });
+
+    return true;
+
+}
+
+case "INSERT_CUSTOMER_REPLY":
+{
+
+    console.log("INSERT_CUSTOMER_REPLY received");
+
+    sendResponse({
+
+        success: true,
+
+        message: "Customer Reply request received"
+
+    });
+
+    return true;
+
+}
+
             default:
 
                 sendResponse({
