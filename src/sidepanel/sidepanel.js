@@ -789,7 +789,8 @@ function renderAIResponse(text) {
 
     for (let line of lines) {
 
-        line = escapeHtml(line.trim());
+        line = escapeHtml(line  .replace(/\uFEFF/g, "")   .trim()
+);
 
         if (!line) {
             continue;
@@ -798,7 +799,7 @@ function renderAIResponse(text) {
         // ------------------------------
         // Section Heading (# ...)
         // ------------------------------
-        if (line.startsWith("# ")) {
+        if (/^#+\s/.test(line)) {
 
             if (inSection) {
                 html += `
@@ -812,7 +813,7 @@ function renderAIResponse(text) {
 
                     <div class="aiSectionTitle">
 
-                        ${line.substring(2)}
+                        ${line.replace(/^#+\s*/, "")}
 
                     </div>
 
