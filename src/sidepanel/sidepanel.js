@@ -219,6 +219,19 @@ function registerEvents(){
     
 
 );
+document
+.getElementById("btnCopyAI")
+?.addEventListener(
+    "click",
+    copyAIResponse
+);
+
+document
+.getElementById("btnRegenerateAI")
+?.addEventListener(
+    "click",
+    regenerateAI
+);
 
 }
 // =========================================
@@ -771,57 +784,13 @@ function renderAIResponse(text) {
 
     aiResponse.innerHTML = `
 
-        <div class="ai-card">
-
-            <div class="ai-toolbar">
-
-                <button id="btnCopyAI">
-
-                    📋 Copy
-
-                </button>
-
-                <button id="btnRegenerateAI">
-
-                    🔄 Regenerate
-
-                </button>
-
-            </div>
-
-            <pre class="ai-output">
+        <pre class="ai-output">
 
 ${escapeHtml(text)}
 
-            </pre>
-
-        </div>
+        </pre>
 
     `;
-
-    document
-
-        .getElementById("btnCopyAI")
-
-        .addEventListener(
-
-            "click",
-
-            copyAIResponse
-
-        );
-
-    document
-
-        .getElementById("btnRegenerateAI")
-
-        .addEventListener(
-
-            "click",
-
-            regenerateAI
-
-        );
 
 }
 // =========================================
