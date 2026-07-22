@@ -397,10 +397,10 @@ body{
     border-radius:18px;
 
     background:linear-gradient(
-        135deg,
-        var(--primary),
-        var(--primaryHover)
-    );
+    90deg,
+    var(--primary),
+    var(--primaryHover)
+);
 
     display:flex;
 
@@ -1913,19 +1913,17 @@ textarea{
 
     padding:25px;
 
-    white-space:pre-wrap;
-
-    word-break:break-word;
-
-    line-height:1.8;
-
     font-size:15px;
 
     color:var(--text);
 
-    max-height:550px;
+    line-height:1.8;
 
-    overflow:auto;
+    white-space:normal;
+
+    word-break:break-word;
+
+    overflow-wrap:anywhere;
 
 }
 /* ==========================================
@@ -1944,7 +1942,7 @@ textarea{
 
     background:var(--surface);
 
-    overflow:hidden;
+      overflow:visible;
 
     box-shadow:var(--shadow);
 
@@ -2009,15 +2007,45 @@ textarea{
 }
 .aiSectionContent{
 
+    display:block;
+
     padding:22px;
+
+    width:100%;
+
+}
+
+.aiSectionContent > *{
+
+    margin-top:0;
+
+    margin-bottom:14px;
 
 }
 
 .aiSectionContent p{
 
-    margin-bottom:14px;
+    margin:0 0 14px 0;
 
     line-height:1.8;
+
+}
+
+.aiSectionContent p:last-child{
+
+    margin-bottom:0;
+
+}
+
+.aiSectionContent strong{
+
+    font-weight:700;
+
+}
+
+.aiSectionContent br{
+
+    display:block;
 
 }
 /* ==========================================
