@@ -782,33 +782,54 @@ function hideLoading() {
 
 function renderAIResponse(text) {
 
-    const html = `
+    let html = escapeHtml(text);
+
+    // Main Sections
+    html = html.replace(
+        /^# (.+)$/gm,
+        '<div class="aiSection"><div class="aiSectionTitle">$1</div>'
+    );
+
+    // Sub Sections
+    html = html.replace(
+        /^## (.+)$/gm,
+        '<div class="aiSubTitle">$1</div>'
+    );
+
+    // Bullet Lists
+    html = html.replace(
+        /^\- (.+)$/gm,
+        '<div class="aiBullet">✔ $1</div>'
+    );
+
+    // Numbered Lists
+    html = html.replace(
+        /^(\d+)\.\s(.+)$/gm,
+        '<div class="aiStep"><span>$1.</span> $2</div>'
+    );
+
+    // Blank Lines
+    html = html.replace(/\n\n/g, "<br><br>");
+
+    aiResponse.innerHTML = `
 
 <div class="aiResultCard">
 
     <div class="aiResultHeader">
 
-        <span class="aiIcon">🤖</span>
-
-        <span class="aiTitle">
-
-            AI Response
-
-        </span>
+        🤖 AI Copilot Response
 
     </div>
 
     <div class="aiResultBody">
 
-${escapeHtml(text)}
+${html}
 
     </div>
 
 </div>
 
 `;
-
-    aiResponse.innerHTML = html;
 
 }
 // =========================================
