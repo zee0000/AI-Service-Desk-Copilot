@@ -782,15 +782,33 @@ function hideLoading() {
 
 function renderAIResponse(text) {
 
-    aiResponse.innerHTML = `
+    const html = `
 
-        <pre class="ai-output">
+<div class="aiResultCard">
+
+    <div class="aiResultHeader">
+
+        <span class="aiIcon">🤖</span>
+
+        <span class="aiTitle">
+
+            AI Response
+
+        </span>
+
+    </div>
+
+    <div class="aiResultBody">
 
 ${escapeHtml(text)}
 
-        </pre>
+    </div>
 
-    `;
+</div>
+
+`;
+
+    aiResponse.innerHTML = html;
 
 }
 // =========================================
