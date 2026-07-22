@@ -668,11 +668,17 @@ body{
 
 .buttonGrid{
 
-    display:grid;
+    display:flex;
 
-    grid-template-columns:1fr 1fr;
+    gap:16px;
 
-    gap:12px;
+    margin-top:20px;
+
+}
+
+.buttonGrid button{
+
+    flex:1;
 
 }
 
@@ -1235,7 +1241,15 @@ hr{
 
 #aiResponse{
 
-    margin-top:20px;
+    width:100%;
+
+    min-height:350px;
+
+    max-height:650px;
+
+    overflow-y:auto;
+
+    overflow-x:hidden;
 
     background:var(--surface);
 
@@ -1243,17 +1257,23 @@ hr{
 
     border-radius:18px;
 
-    padding:20px;
+    padding:24px;
 
-    box-shadow:var(--shadow);
+    margin-bottom:20px;
 
-    color:var(--text);
-
-    line-height:1.8;
+    box-sizing:border-box;
 
     white-space:pre-wrap;
 
-    animation:fadeIn .35s ease;
+    word-break:break-word;
+
+    overflow-wrap:anywhere;
+
+    line-height:1.8;
+
+    color:var(--text);
+
+    box-shadow:var(--shadow);
 
 }
 
