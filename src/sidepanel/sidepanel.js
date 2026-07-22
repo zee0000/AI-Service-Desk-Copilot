@@ -782,6 +782,15 @@ function hideLoading() {
 
 function renderAIResponse(text) {
 
+    console.log(JSON.stringify(text));
+
+    // Normalize AI response
+    text = text
+        .replace(/\r/g, "")
+        .replace(/\uFEFF/g, "")
+        .replace(/^\s+/, "")
+        .replace(/\n{3,}/g, "\n\n");
+
     const lines = text.split("\n");
 
     let html = "";
