@@ -910,51 +910,6 @@ hr{
    AI RESPONSE
 ========================================================== */
 
-.aiResponse{
-
-    background:var(--surface);
-
-    border-radius:18px;
-
-    border:1px solid var(--border);
-
-    box-shadow:var(--shadow);
-
-    overflow:hidden;
-
-    margin-top:20px;
-
-}
-
-.aiHeader{
-
-    background:linear-gradient(
-        135deg,
-        var(--primary),
-        var(--primaryHover)
-    );
-
-    color:white;
-
-    padding:16px;
-
-    font-size:18px;
-
-    font-weight:700;
-
-}
-
-.aiBody{
-
-    padding:20px;
-
-    color:var(--text);
-
-    line-height:1.8;
-
-    white-space:pre-wrap;
-
-}
 
 
 /* ==========================================================
@@ -1221,37 +1176,21 @@ hr{
 
     width:100%;
 
-    min-height:350px;
+    margin:0;
 
-    max-height:650px;
+    padding:0;
 
-    overflow-y:auto;
+    background:none;
 
-    overflow-x:hidden;
+    border:none;
 
-    background:var(--surface);
+    box-shadow:none;
 
-    border:1px solid var(--border);
+    min-height:auto;
 
-    border-radius:18px;
+    max-height:none;
 
-    padding:24px;
-
-    margin-bottom:20px;
-
-    box-sizing:border-box;
-
-    white-space:pre-wrap;
-
-    word-break:break-word;
-
-    overflow-wrap:anywhere;
-
-    line-height:1.8;
-
-    color:var(--text);
-
-    box-shadow:var(--shadow);
+    overflow:visible;
 
 }
 
@@ -1282,21 +1221,7 @@ hr{
    COPY BUTTONS
 ========================================== */
 
-.aiToolbar{
 
-    display:flex;
-
-    gap:10px;
-
-    margin-top:18px;
-
-}
-
-.aiToolbar button{
-
-    flex:1;
-
-}
 
 
 /* ==========================================
@@ -1924,6 +1849,10 @@ textarea{
     word-break:break-word;
 
     overflow-wrap:anywhere;
+
+    max-height:650px;
+
+    overflow-y:auto;
 
 }
 /* ==========================================
