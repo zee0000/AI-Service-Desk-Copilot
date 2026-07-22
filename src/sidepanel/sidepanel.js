@@ -782,55 +782,128 @@ function hideLoading() {
 
 function renderAIResponse(text) {
 
-    let html = escapeHtml(text);
+    const lines = text.split("\n");
 
-    // Main Sections
-    html = html.replace(
-        /^# (.+)$/gm,
-        '<div class="aiSection"><div class="aiSectionTitle">$1</div>'
-    );
+    let html = "";
+    let inSection = false;
 
-    // Sub Sections
-    html = html.replace(
-        /^## (.+)$/gm,
-        '<div class="aiSubTitle">$1</div>'
-    );
+    for (let line of lines) {
 
-    // Bullet Lists
-    html = html.replace(
-        /^\- (.+)$/gm,
-        '<div class="aiBullet">✔ $1</div>'
-    );
+        line = escapeHtml(line.trim());
 
-    // Numbered Lists
-    html = html.replace(
-        /^(\d+)\.\s(.+)$/gm,
-        '<div class="aiStep"><span>$1.</span> $2</div>'
-    );
+        if (!line) {
+            continue;
+        }
 
-    // Blank Lines
-    html = html.replace(/\n\n/g, "<br><br>");
+        // ------------------------------
+        // Section Heading (# ...)
+        // ------------------------------
+        if (line.startsWith("# ")) {
+
+            if (inSection) {
+                html += `
+                    </div>
+                </div>
+                `;
+            }
+
+            html += `
+                <div class="aiSection">
+
+                    <div class="aiSectionTitle">
+
+                        ${line.substring(2)}
+
+                    </div>
+
+                    <div class="aiSectionContent">
+            `;
+
+            inSection = true;
+
+            continue;
+        }
+
+        // ------------------------------
+        // Bold (**text**)
+        // ------------------------------
+        line = line.replace(
+            /\*\*(.*?)\*\*/g,
+            "<strong>$1</strong>"
+        );
+
+        // ------------------------------
+        // Numbered list
+        // ------------------------------
+        if (/^\d+\./.test(line)) {
+
+            html += `
+                <div class="aiStep">
+
+                    ${line}
+
+                </div>
+            `;
+
+            continue;
+        }
+
+        // ------------------------------
+        // Bullet list
+        // ------------------------------
+        if (
+            line.startsWith("- ") ||
+            line.startsWith("* ")
+        ) {
+
+            html += `
+                <div class="aiBullet">
+
+                    ✔ ${line.substring(2)}
+
+                </div>
+            `;
+
+            continue;
+        }
+
+        // ------------------------------
+        // Normal paragraph
+        // ------------------------------
+        html += `
+            <p>
+
+                ${line}
+
+            </p>
+        `;
+    }
+
+    if (inSection) {
+
+        html += `
+                </div>
+            </div>
+        `;
+    }
 
     aiResponse.innerHTML = `
+        <div class="aiResultCard">
 
-<div class="aiResultCard">
+            <div class="aiResultHeader">
 
-    <div class="aiResultHeader">
+                🤖 AI Copilot Response
 
-        🤖 AI Copilot Response
+            </div>
 
-    </div>
+            <div class="aiResultBody">
 
-    <div class="aiResultBody">
+                ${html}
 
-${html}
+            </div>
 
-    </div>
-
-</div>
-
-`;
-
+        </div>
+    `;
 }
 // =========================================
 // COPY AI RESPONSE
