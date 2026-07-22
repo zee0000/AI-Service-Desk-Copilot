@@ -20,6 +20,20 @@ import {
 
 let currentIncident = null;
 
+const aiResponses = {
+
+    summary: "",
+
+    rootCause: "",
+
+    workNotes: "",
+
+    customerReply: "",
+
+    email: ""
+
+};
+
 let currentAIResponse = "";
 
 let lastAIAction = "summary";
@@ -584,7 +598,9 @@ async function summarizeIncident() {
 
         );
 
-        currentAIResponse = result;
+        aiResponses.summary = result;
+
+         currentAIResponse = result;
 
         hideLoading();
 
@@ -642,7 +658,9 @@ async function generateRootCause() {
 
         );
 
-        currentAIResponse = result;
+        aiResponses.rootCause = result;
+
+           currentAIResponse = result;
 
         hideLoading();
 
@@ -688,7 +706,9 @@ async function generateWorkNotes() {
 
         );
 
-        currentAIResponse = result;
+        aiResponses.workNotes = result;
+
+           currentAIResponse = result;
 
         hideLoading();
 
@@ -734,7 +754,9 @@ async function generateCustomerReply() {
 
         );
 
-        currentAIResponse = result;
+        aiResponses.customerReply = result;
+
+               currentAIResponse = result;
 
         hideLoading();
 

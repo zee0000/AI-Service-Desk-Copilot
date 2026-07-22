@@ -1836,7 +1836,9 @@ textarea{
 
 .aiResultBody{
 
-    padding:25px;
+
+    padding:15px 20px 20px;
+
 
     font-size:15px;
 
@@ -1861,7 +1863,7 @@ textarea{
 
 .aiSection{
 
-    margin-bottom:24px;
+      margin-bottom:16px;
 
     border:1px solid var(--border);
 
@@ -1879,17 +1881,17 @@ textarea{
 
 .aiSectionTitle{
 
-    padding:18px 22px;
-
-    font-size:19px;
-
-    font-weight:700;
+    background:linear-gradient(
+        90deg,
+        rgba(76,201,72,.12),
+        rgba(76,201,72,.04)
+    );
 
     color:var(--primary);
 
-    background:rgba(0,120,212,.08);
+    font-size:18px;
 
-    border-bottom:1px solid var(--border);
+    font-weight:700;
 
 }
 
