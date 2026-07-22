@@ -956,28 +956,6 @@ hr{
 
 }
 
-.aiSection{
-
-    margin-bottom:22px;
-
-}
-
-.aiSectionTitle{
-
-    color:var(--primary);
-
-    font-size:16px;
-
-    font-weight:700;
-
-    margin-bottom:10px;
-
-    border-bottom:2px solid var(--border);
-
-    padding-bottom:6px;
-
-}
-
 
 /* ==========================================================
    BADGES
