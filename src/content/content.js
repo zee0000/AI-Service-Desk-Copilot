@@ -855,11 +855,45 @@ case "INSERT_CLOSE_NOTES":
 
     console.log("INSERT_CLOSE_NOTES received");
 
+    const field = findField([
+
+        "#incident\\.close_notes",
+
+        "textarea[name='incident.close_notes']",
+
+        "textarea[id='incident.close_notes']"
+
+    ]);
+
+    if (!field) {
+
+        sendResponse({
+
+            success: false,
+
+            error: "Close Notes field not found"
+
+        });
+
+        return true;
+
+    }
+
+    setFieldValue(
+
+        field,
+
+        message.text || ""
+
+    );
+
+    triggerFieldEvents(field);
+
     sendResponse({
 
         success: true,
 
-        message: "Close Notes request received"
+        message: "Close Notes inserted successfully"
 
     });
 
