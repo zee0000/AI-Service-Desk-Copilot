@@ -429,6 +429,21 @@ async function analyzeIncident() {
         }
 
         currentIncident = response.incident;
+        console.log("========== INCIDENT FIELDS ==========");
+
+console.table(
+
+    currentIncident.fields.map(field => ({
+
+        name: field.name,
+
+        value: field.value
+
+    }))
+
+);
+
+console.log("====================================");
 
 console.log("Current Incident:", currentIncident);
 console.log("Incident Fields:", currentIncident.fields);
