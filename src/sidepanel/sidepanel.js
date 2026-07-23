@@ -13,7 +13,16 @@ import {
     generateCloseNotesAI
 
 } from "../ai/openrouter.js";
+import {
 
+    saveIncident
+
+} from "../storage/history.js";
+import {
+
+    getIncidentHistory
+
+} from "../storage/history.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -68,6 +77,13 @@ document.getElementById("btnInsertWorkNotes");
 
 const btnInsertCloseNotes =
 document.getElementById("btnInsertCloseNotes");
+const btnHistory =
+document.getElementById("btnHistory");
+
+const historyContainer =
+document.getElementById("historyContainer");
+
+
 // =========================================
 // INIT
 // =========================================
@@ -266,7 +282,16 @@ document
     insertCloseNotes
 );
 
+btnHistory?.addEventListener(
+
+    "click",
+
+    showHistory
+
+);
+
 }
+
 // =========================================
 // LOAD CURRENT TAB
 // =========================================
@@ -587,6 +612,145 @@ function renderIncident() {
         }
 
     });
+
+}
+// =========================================
+// SHOW AI MEMORY
+// =========================================
+
+async function showHistory() {
+
+    showSection("history");
+
+    const history = await getIncidentHistory();
+
+    historyContainer.innerHTML = "";
+
+    if (history.length === 0) {
+
+        historyContainer.innerHTML = `
+
+            <div class="empty-state">
+
+                No saved incidents.
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    history.forEach(item => {
+
+        historyContainer.innerHTML += `
+
+            <div class="historyCard">
+
+                <div class="historyNumber">
+
+                    ${item.number}
+
+                </div>
+
+                <div class="historyTitle">
+
+                    ${item.shortDescription}
+
+                </div>
+
+                <div class="historyMeta">
+
+                    ${item.priority}
+                    •
+                    ${item.assignmentGroup}
+
+                </div>
+
+                <div class="historyButtons">
+
+                    <button
+                        class="secondaryButton">
+
+                        View
+
+                    </button>
+
+                    <button
+                        class="secondaryButton">
+
+                        Reuse
+
+                    </button>
+
+                    <button
+                        class="dangerButton">
+
+                        Delete
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
+}
+// =========================================
+// BUILD INCIDENT HISTORY RECORD
+// =========================================
+
+function buildIncidentHistoryRecord() {
+
+    if (!currentIncident) {
+
+        return null;
+
+    }
+
+    const getField = (name) => {
+
+        const field = currentIncident.fields.find(
+
+            f => f.name.toLowerCase() === name.toLowerCase()
+
+        );
+
+        return field ? field.value : "";
+
+    };
+
+    return {
+
+        number: getField("Number"),
+
+        shortDescription: getField("Short Description"),
+
+        category: getField("Category"),
+
+        subcategory: getField("Subcategory"),
+
+        priority: getField("Priority"),
+
+        state: getField("State"),
+
+        assignmentGroup: getField("Assignment Group"),
+
+        assignedTo: getField("Assigned To"),
+
+        summary: aiResponses.summary || "",
+
+        rootCause: aiResponses.rootCause || "",
+
+        workNotes: aiResponses.workNotes || "",
+
+        closeNotes: aiResponses.closeNotes || ""
+
+    };
 
 }
 // =========================================
@@ -989,11 +1153,49 @@ async function insertWorkNotes() {
 
         },
 
-        response => {
+       async (response) => {
 
-            console.log(response);
+    console.log(response);
+
+    if (!response || !response.success) {
+
+        alert(
+            response?.error ||
+            "Unable to insert Close Notes."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        const historyRecord = buildIncidentHistoryRecord();
+
+        if (historyRecord) {
+
+            await saveIncident(historyRecord);
+
+            console.log(
+                "Incident saved to AI Memory:",
+                historyRecord.number
+            );
 
         }
+
+    }
+    catch (error) {
+
+        console.error(
+            "Unable to save incident history",
+            error
+        );
+
+    }
+
+    alert("Close Notes inserted successfully.");
+
+}
 
     );
 

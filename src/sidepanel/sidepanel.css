@@ -1980,5 +1980,64 @@ textarea{
 
 }
 /* ==========================================
+   AI MEMORY
+========================================== */
+
+.historyCard{
+
+    background:var(--surface);
+
+    border:1px solid var(--border);
+
+    border-left:5px solid var(--primary);
+
+    border-radius:16px;
+
+    padding:16px;
+
+    margin-bottom:16px;
+
+    box-shadow:var(--shadow);
+
+}
+
+.historyNumber{
+
+    font-size:17px;
+
+    font-weight:700;
+
+    color:var(--primary);
+
+}
+
+.historyTitle{
+
+    margin-top:8px;
+
+    font-size:15px;
+
+}
+
+.historyMeta{
+
+    margin-top:10px;
+
+    color:var(--text2);
+
+    font-size:13px;
+
+}
+
+.historyButtons{
+
+    display:flex;
+
+    gap:10px;
+
+    margin-top:14px;
+
+}
+/* ==========================================
    END
 ========================================== */
