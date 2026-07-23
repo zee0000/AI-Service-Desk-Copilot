@@ -726,49 +726,60 @@ async function showHistory() {
 
 function buildIncidentHistoryRecord() {
 
-    if (!currentIncident) {
+    if (!currentIncident || !currentIncident.fields) {
 
         return null;
 
     }
 
-    const getField = (name) => {
+    // Create a fast lookup table
+    const fieldMap = {};
 
-        const field = currentIncident.fields.find(
+    currentIncident.fields.forEach(field => {
 
-            f => f.name.toLowerCase() === name.toLowerCase()
+        fieldMap[field.name] = field.value;
 
-        );
-
-        return field ? field.value : "";
-
-    };
+    });
 
     return {
 
-        number: getField("Number"),
+        number: fieldMap.number || "",
 
-        shortDescription: getField("Short Description"),
+        shortDescription: fieldMap.shortDescription || "",
 
-        category: getField("Category"),
+        description: fieldMap.description || "",
 
-        subcategory: getField("Subcategory"),
+        caller: fieldMap.caller || "",
 
-        priority: getField("Priority"),
+        category: fieldMap.category || "",
 
-        state: getField("State"),
+        subcategory: fieldMap.subcategory || "",
 
-        assignmentGroup: getField("Assignment Group"),
+        priority: fieldMap.priority || "",
 
-        assignedTo: getField("Assigned To"),
+        impact: fieldMap.impact || "",
+
+        urgency: fieldMap.urgency || "",
+
+        state: fieldMap.state || "",
+
+        assignmentGroup: fieldMap.assignmentGroup || "",
+
+        assignedTo: fieldMap.assignedTo || "",
 
         summary: aiResponses.summary || "",
 
+        businessImpact: aiResponses.businessImpact || "",
+
         rootCause: aiResponses.rootCause || "",
+
+        resolutionSteps: aiResponses.resolutionSteps || "",
 
         workNotes: aiResponses.workNotes || "",
 
-        closeNotes: aiResponses.closeNotes || ""
+        closeNotes: aiResponses.closeNotes || "",
+
+        priorityRecommendation: aiResponses.priorityRecommendation || ""
 
     };
 
