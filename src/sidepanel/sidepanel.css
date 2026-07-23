@@ -1604,6 +1604,29 @@ textarea {
 .aiSectionContent br {
   display: block;
 }
+.ai-card {
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+.ai-card p,
+.ai-card pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    max-width: 100%;
+    margin-top: 10px;
+    line-height: 1.5;
+}
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+}
 /* ==========================================
    AI MEMORY
 ========================================== */
