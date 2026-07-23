@@ -633,7 +633,112 @@ function detectServiceNowIncident() {
     return incident;
 
 }
+// =========================================
+// FIND TEXTAREA
+// =========================================
 
+function findTextarea(possibleNames) {
+
+    for (const name of possibleNames) {
+
+        const selectors = [
+
+            `textarea#${CSS.escape(name)}`,
+
+            `textarea[aria-label="${name}"]`,
+
+            `textarea[placeholder="${name}"]`
+
+        ];
+
+        for (const selector of selectors) {
+
+            const element = document.querySelector(selector);
+
+            if (element) {
+
+                return element;
+
+            }
+
+        }
+
+    }
+
+    return null;
+
+}
+// =========================================
+// FIND FIELD
+// =========================================
+
+function findField(selectors) {
+
+    for (const selector of selectors) {
+
+        const field = document.querySelector(selector);
+
+        if (field) {
+
+            console.log("Field found:", selector);
+
+            return field;
+
+        }
+
+    }
+
+    console.log("Field not found");
+
+    return null;
+
+}
+
+// =========================================
+// SET FIELD VALUE
+// =========================================
+
+function setFieldValue(field, value) {
+
+    if (!field) {
+
+        return false;
+
+    }
+
+    field.focus();
+
+    field.value = value;
+
+    return true;
+
+}
+
+// =========================================
+// TRIGGER SERVICENOW EVENTS
+// =========================================
+
+function triggerFieldEvents(field) {
+
+    if (!field) {
+
+        return;
+
+    }
+
+    field.dispatchEvent(
+        new Event("input", { bubbles: true })
+    );
+
+    field.dispatchEvent(
+        new Event("change", { bubbles: true })
+    );
+
+    field.dispatchEvent(
+        new Event("blur", { bubbles: true })
+    );
+
+}
 // =========================================
 // MESSAGE LISTENER
 // =========================================
@@ -694,16 +799,50 @@ chrome.runtime.onMessage.addListener(
 
             }
 
-            case "INSERT_WORK_NOTES":
+         case "INSERT_WORK_NOTES":
 {
 
     console.log("INSERT_WORK_NOTES received");
+
+    const field = findField([
+
+        "#activity-stream-work_notes-textarea",
+
+        "textarea[aria-label='Work notes']",
+
+        "textarea[placeholder='Work notes']"
+
+    ]);
+
+    if (!field) {
+
+        sendResponse({
+
+            success: false,
+
+            error: "Work Notes field not found"
+
+        });
+
+        return true;
+
+    }
+
+    setFieldValue(
+
+        field,
+
+        message.text || ""
+
+    );
+
+    triggerFieldEvents(field);
 
     sendResponse({
 
         success: true,
 
-        message: "Work Notes request received"
+        message: "Work Notes inserted successfully"
 
     });
 
@@ -711,16 +850,16 @@ chrome.runtime.onMessage.addListener(
 
 }
 
-case "INSERT_CUSTOMER_REPLY":
+case "INSERT_CLOSE_NOTES":
 {
 
-    console.log("INSERT_CUSTOMER_REPLY received");
+    console.log("INSERT_CLOSE_NOTES received");
 
     sendResponse({
 
         success: true,
 
-        message: "Customer Reply request received"
+        message: "Close Notes request received"
 
     });
 

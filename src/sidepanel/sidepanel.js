@@ -10,7 +10,7 @@ import {
     analyzeIncidentWithAI,
     generateRootCauseAI,
     generateWorkNotesAI,
-    generateCustomerReplyAI
+    generateCloseNotesAI
 
 } from "../ai/openrouter.js";
 
@@ -28,7 +28,7 @@ const aiResponses = {
 
     workNotes: "",
 
-    customerReply: "",
+    closeNotes: "",
 
     email: ""
 
@@ -66,8 +66,8 @@ document.getElementById("currentPage");
 const btnInsertWorkNotes =
 document.getElementById("btnInsertWorkNotes");
 
-const btnInsertCustomerReply =
-document.getElementById("btnInsertCustomerReply");
+const btnInsertCloseNotes =
+document.getElementById("btnInsertCloseNotes");
 // =========================================
 // INIT
 // =========================================
@@ -210,13 +210,13 @@ function registerEvents(){
 
     document
 
-    .getElementById("btnCustomerReply")
+    .getElementById("btnCloseNotes")
 
     ?.addEventListener(
 
         "click",
 
-        generateCustomerReply
+        generateCloseNotes
 
     );
     document
@@ -260,10 +260,10 @@ document
 );
 
 document
-.getElementById("btnInsertCustomerReply")
+.getElementById("btnInsertCloseNotes")
 ?.addEventListener(
     "click",
-    insertCustomerReply
+    insertCloseNotes
 );
 
 }
@@ -749,7 +749,7 @@ async function generateWorkNotes() {
 // CUSTOMER UPDATE
 // =========================================
 
-async function generateCustomerReply() {
+async function generateCloseNotes() {
 
     if (!currentIncident) {
 
@@ -759,7 +759,7 @@ async function generateCustomerReply() {
 
     if (!currentIncident) return;
 
-    lastAIAction = "customer";
+    lastAIAction = "closeNotes";
 
     showSection("ai");
 
@@ -767,13 +767,13 @@ async function generateCustomerReply() {
 
     try {
 
-        const result = await generateCustomerReplyAI(
+        const result = await generateCloseNotesAI(
 
             currentIncident.fields
 
         );
 
-        aiResponses.customerReply = result;
+       aiResponses.closeNotes = result;
 
                currentAIResponse = result;
 
@@ -1003,7 +1003,7 @@ async function insertWorkNotes() {
 // INSERT CUSTOMER REPLY
 // =========================================
 
-async function insertCustomerReply() {
+async function insertCloseNotes() {
 
     const [tab] = await chrome.tabs.query({
 
@@ -1025,9 +1025,9 @@ async function insertCustomerReply() {
 
         {
 
-            type: "INSERT_CUSTOMER_REPLY",
+            type: "INSERT_CLOSE_NOTES",
 
-            text: aiResponses.customerReply
+            text: aiResponses.closeNotes
 
         },
 
@@ -1094,9 +1094,9 @@ async function regenerateAI() {
 
             break;
 
-        case "customer":
+        case "closeNotes":
 
-            await generateCustomerReply();
+            await generateCloseNotes();
 
             break;
 

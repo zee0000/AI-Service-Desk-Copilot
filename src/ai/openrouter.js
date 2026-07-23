@@ -9,7 +9,7 @@ import {
     buildIncidentPrompt,
     buildRootCausePrompt,
     buildWorkNotesPrompt,
-    buildCustomerReplyPrompt
+    buildCloseNotesPrompt
 
 } from "./prompts.js";
 // =========================================
@@ -147,11 +147,11 @@ export async function generateWorkNotesAI(fields){
 
 }
 
-export async function generateCustomerReplyAI(fields){
+export async function generateCloseNotesAI(fields){
 
     return await sendPrompt(
 
-        buildCustomerReplyPrompt(fields)
+        buildCloseNotesPrompt(fields)
 
     );
 
