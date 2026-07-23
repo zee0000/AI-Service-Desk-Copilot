@@ -11,11 +11,13 @@ import {
   generateWorkNotesAI,
   generateCloseNotesAI,
 } from "../ai/openrouter.js";
-import { saveIncident } from "../storage/history.js";
-import { getIncidentHistory } from "../storage/history.js";
-import { parseAIResponse } from "../ai/parser.js";
+import {
+    saveIncident,
+    getIncidentHistory,
+    deleteIncident
+} from "../storage/history.js";
 
-import { getIncidentHistory, deleteIncident } from "../storage/history.js";
+import { parseAIResponse } from "../ai/parser.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -59,8 +61,6 @@ const currentPage = document.getElementById("currentPage");
 const btnInsertWorkNotes = document.getElementById("btnInsertWorkNotes");
 
 const btnInsertCloseNotes = document.getElementById("btnInsertCloseNotes");
-
-const historyContainer = document.getElementById("historyContainer");
 
 const btnMemory = document.getElementById("btnMemory");
 
@@ -495,86 +495,7 @@ function renderIncident() {
     }
   });
 }
-// =========================================
-// SHOW AI MEMORY
-// =========================================
 
-async function showHistory() {
-  showSection("history");
-
-  const history = await getIncidentHistory();
-
-  historyContainer.innerHTML = "";
-
-  if (history.length === 0) {
-    historyContainer.innerHTML = `
-
-            <div class="empty-state">
-
-                No saved incidents.
-
-            </div>
-
-        `;
-
-    return;
-  }
-
-  history.forEach((item) => {
-    historyContainer.innerHTML += `
-
-            <div class="historyCard">
-
-                <div class="historyNumber">
-
-                    ${item.number}
-
-                </div>
-
-                <div class="historyTitle">
-
-                    ${item.shortDescription}
-
-                </div>
-
-                <div class="historyMeta">
-
-                    ${item.priority}
-                    •
-                    ${item.assignmentGroup}
-
-                </div>
-
-                <div class="historyButtons">
-
-                    <button
-                        class="secondaryButton">
-
-                        View
-
-                    </button>
-
-                    <button
-                        class="secondaryButton">
-
-                        Reuse
-
-                    </button>
-
-                    <button
-                        class="dangerButton">
-
-                        Delete
-
-                    </button>
-
-                </div>
-
-            </div>
-
-        `;
-  });
-}
 // =========================================
 // BUILD INCIDENT HISTORY RECORD
 // =========================================
