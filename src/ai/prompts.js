@@ -10,9 +10,7 @@
 // =========================================
 
 export function buildIncidentPrompt(fields) {
-  const incident = fields
-    .map((field) => `${field.name}: ${field.value}`)
-    .join("\n");
+  const incident = fields.map((field) => `${field.name}: ${field.value}`).join("\n");
 
   return `
 
@@ -78,9 +76,7 @@ Rules:
 // =========================================
 
 export function buildRootCausePrompt(fields) {
-  const incident = fields
-    .map((field) => `${field.name}: ${field.value}`)
-    .join("\n");
+  const incident = fields.map((field) => `${field.name}: ${field.value}`).join("\n");
 
   return `
 
@@ -108,9 +104,7 @@ Requirements:
 // =========================================
 
 export function buildWorkNotesPrompt(fields) {
-  const incident = fields
-    .map((field) => `${field.name}: ${field.value}`)
-    .join("\n");
+  const incident = fields.map((field) => `${field.name}: ${field.value}`).join("\n");
 
   return `
 
@@ -143,9 +137,7 @@ Requirements:
 // =========================================
 
 export function buildCloseNotesPrompt(fields) {
-  const incident = fields
-    .map((field) => `${field.name}: ${field.value}`)
-    .join("\n");
+  const incident = fields.map((field) => `${field.name}: ${field.value}`).join("\n");
 
   return `
 

@@ -39,7 +39,7 @@ async function saveSelectedFields(fields) {
       },
       () => {
         resolve(true);
-      },
+      }
     );
   });
 }

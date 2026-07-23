@@ -31,7 +31,7 @@ async function ensureContentScript(tabId) {
 
       {
         type: "PING",
-      },
+      }
     );
 
     return true;

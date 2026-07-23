@@ -15,11 +15,7 @@ import {
 // =========================================
 
 async function sendPrompt(prompt) {
-  const settings = await chrome.storage.local.get([
-    "openRouterApiKey",
-
-    "openRouterModel",
-  ]);
+  const settings = await chrome.storage.local.get(["openRouterApiKey", "openRouterModel"]);
 
   const apiKey = settings.openRouterApiKey;
 
@@ -56,8 +52,7 @@ async function sendPrompt(prompt) {
           {
             role: "system",
 
-            content:
-              "You are an ITIL v4 ServiceNow Incident Management expert.",
+            content: "You are an ITIL v4 ServiceNow Incident Management expert.",
           },
 
           {
@@ -67,7 +62,7 @@ async function sendPrompt(prompt) {
           },
         ],
       }),
-    },
+    }
   );
 
   if (!response.ok) {

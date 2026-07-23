@@ -11,11 +11,7 @@ import {
   generateWorkNotesAI,
   generateCloseNotesAI,
 } from "../ai/openrouter.js";
-import {
-    saveIncident,
-    getIncidentHistory,
-    deleteIncident
-} from "../storage/history.js";
+import { saveIncident, getIncidentHistory, deleteIncident } from "../storage/history.js";
 
 import { parseAIResponse } from "../ai/parser.js";
 // =========================================
@@ -107,7 +103,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      () => showSection("dashboard"),
+      () => showSection("dashboard")
     );
 
   document
@@ -117,7 +113,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      () => showSection("incident"),
+      () => showSection("incident")
     );
 
   document
@@ -127,7 +123,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      () => showSection("ai"),
+      () => showSection("ai")
     );
 
   document
@@ -137,7 +133,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      () => showSection("settings"),
+      () => showSection("settings")
     );
 
   document
@@ -147,7 +143,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      analyzeIncident,
+      analyzeIncident
     );
 
   document
@@ -157,7 +153,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      summarizeIncident,
+      summarizeIncident
     );
 
   document
@@ -167,7 +163,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      generateRootCause,
+      generateRootCause
     );
 
   document
@@ -177,7 +173,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      generateWorkNotes,
+      generateWorkNotes
     );
 
   document
@@ -187,7 +183,7 @@ function registerEvents() {
     ?.addEventListener(
       "click",
 
-      generateCloseNotes,
+      generateCloseNotes
     );
   document.getElementById("btnSave")?.addEventListener("click", saveSettings);
   document
@@ -197,23 +193,15 @@ function registerEvents() {
     ?.addEventListener(
       "change",
 
-      changeTheme,
+      changeTheme
     );
-  document
-    .getElementById("btnCopyAI")
-    ?.addEventListener("click", copyAIResponse);
+  document.getElementById("btnCopyAI")?.addEventListener("click", copyAIResponse);
 
-  document
-    .getElementById("btnRegenerateAI")
-    ?.addEventListener("click", regenerateAI);
+  document.getElementById("btnRegenerateAI")?.addEventListener("click", regenerateAI);
 
-  document
-    .getElementById("btnInsertWorkNotes")
-    ?.addEventListener("click", insertWorkNotes);
+  document.getElementById("btnInsertWorkNotes")?.addEventListener("click", insertWorkNotes);
 
-  document
-    .getElementById("btnInsertCloseNotes")
-    ?.addEventListener("click", insertCloseNotes);
+  document.getElementById("btnInsertCloseNotes")?.addEventListener("click", insertCloseNotes);
 
   btnMemory?.addEventListener("click", showMemory);
 }
@@ -312,7 +300,7 @@ async function analyzeIncident() {
 
       {
         type: "ANALYZE_PAGE",
-      },
+      }
     );
 
     console.log("Incident Response:", response);
@@ -331,7 +319,7 @@ async function analyzeIncident() {
         name: field.name,
 
         value: field.value,
-      })),
+      }))
     );
 
     console.log("====================================");
@@ -355,11 +343,7 @@ async function analyzeIncident() {
 function renderIncident() {
   incidentContainer.innerHTML = "";
 
-  if (
-    !currentIncident ||
-    !currentIncident.fields ||
-    currentIncident.fields.length === 0
-  ) {
+  if (!currentIncident || !currentIncident.fields || currentIncident.fields.length === 0) {
     incidentContainer.innerHTML = `
             <div class="empty-state">
                 No incident information found.
@@ -372,27 +356,12 @@ function renderIncident() {
   const groups = [
     {
       title: "📋 General Information",
-      fields: [
-        "number",
-        "caller",
-        "company",
-        "location",
-        "department",
-        "country",
-        "timeZone",
-      ],
+      fields: ["number", "caller", "company", "location", "department", "country", "timeZone"],
     },
 
     {
       title: "👨‍💻 Assignment",
-      fields: [
-        "opened",
-        "openedBy",
-        "assignmentGroup",
-        "assignedTo",
-        "state",
-        "substate",
-      ],
+      fields: ["opened", "openedBy", "assignmentGroup", "assignedTo", "state", "substate"],
     },
 
     {
@@ -939,7 +908,7 @@ async function insertWorkNotes() {
       }
 
       alert("Close Notes inserted successfully.");
-    },
+    }
   );
 }
 
@@ -969,7 +938,7 @@ async function insertCloseNotes() {
 
     (response) => {
       console.log(response);
-    },
+    }
   );
 }
 // =========================================
@@ -1068,11 +1037,12 @@ async function showMemory() {
                 <div class="historyButtons">
 
                     <button
-                        class="actionButton">
+    class="actionButton viewMemory"
+    data-number="${item.number}">
 
-                        👁 View
+    👁 View
 
-                    </button>
+</button>
 
                     <button
                         class="actionButton">
@@ -1094,6 +1064,86 @@ async function showMemory() {
 
         `;
   });
+  document.querySelectorAll(".viewMemory").forEach((button) => {
+    button.addEventListener("click", () => {
+      viewMemoryIncident(button.dataset.number);
+    });
+  });
+}
+// =========================================
+// VIEW MEMORY INCIDENT
+// =========================================
+
+async function viewMemoryIncident(number) {
+  const history = await getIncidentHistory();
+
+  const incident = history.find((item) => item.number === number);
+
+  if (!incident) {
+    return;
+  }
+
+  currentAIResponse = incident.summary || "";
+
+  aiResponse.innerHTML = "";
+
+  if (incident.summary) {
+    aiResponse.innerHTML += `
+
+            <div class="ai-card">
+
+                <h3>Incident Summary</h3>
+
+                <p>${escapeHtml(incident.summary)}</p>
+
+            </div>
+
+        `;
+  }
+
+  if (incident.rootCause) {
+    aiResponse.innerHTML += `
+
+            <div class="ai-card">
+
+                <h3>Root Cause</h3>
+
+                <p>${escapeHtml(incident.rootCause)}</p>
+
+            </div>
+
+        `;
+  }
+
+  if (incident.workNotes) {
+    aiResponse.innerHTML += `
+
+            <div class="ai-card">
+
+                <h3>Work Notes</h3>
+
+                <pre>${escapeHtml(incident.workNotes)}</pre>
+
+            </div>
+
+        `;
+  }
+
+  if (incident.closeNotes) {
+    aiResponse.innerHTML += `
+
+            <div class="ai-card">
+
+                <h3>Close Notes</h3>
+
+                <pre>${escapeHtml(incident.closeNotes)}</pre>
+
+            </div>
+
+        `;
+  }
+
+  showSection("ai");
 }
 // =========================================
 // SAVE SETTINGS
@@ -1126,11 +1176,7 @@ async function saveSettings() {
 // =========================================
 
 async function loadSettings() {
-  const settings = await chrome.storage.local.get([
-    "openRouterApiKey",
-
-    "openRouterModel",
-  ]);
+  const settings = await chrome.storage.local.get(["openRouterApiKey", "openRouterModel"]);
 
   if (document.getElementById("apiKey")) {
     document.getElementById("apiKey").value = settings.openRouterApiKey || "";
@@ -1180,7 +1226,7 @@ async function applyTheme(theme) {
   document.documentElement.setAttribute(
     "data-theme",
 
-    theme,
+    theme
   );
 
   await chrome.storage.local.set({

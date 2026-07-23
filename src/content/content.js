@@ -194,9 +194,7 @@ function getSNFieldValue(fieldName) {
 
 function findLabel(element) {
   if (element.id) {
-    const label = document.querySelector(
-      `label[for="${CSS.escape(element.id)}"]`,
-    );
+    const label = document.querySelector(`label[for="${CSS.escape(element.id)}"]`);
 
     if (label) {
       return clean(label.innerText);
@@ -232,9 +230,7 @@ function findLabel(element) {
 function findField(labelText) {
   const labels = [...document.querySelectorAll("label")];
 
-  const label = labels.find(
-    (l) => clean(l.innerText).toLowerCase() === labelText.toLowerCase(),
-  );
+  const label = labels.find((l) => clean(l.innerText).toLowerCase() === labelText.toLowerCase());
 
   if (!label) {
     return "";
@@ -259,9 +255,7 @@ function findField(labelText) {
       return getFieldValue(control);
     }
 
-    const display = parent.querySelector(
-      ".readonly, .sn-widget-text, .sn-widget-display",
-    );
+    const display = parent.querySelector(".readonly, .sn-widget-text, .sn-widget-display");
 
     if (display) {
       return getFieldValue(display);
@@ -366,9 +360,7 @@ function extractNotesFields() {
     });
   }
 
-  const customerComments = getValueByLabel(
-    "Additional comments (Customer visible)",
-  );
+  const customerComments = getValueByLabel("Additional comments (Customer visible)");
 
   if (customerComments) {
     fields.push({
@@ -414,13 +406,7 @@ function extractClosureFields() {
 // =========================================
 
 function buildIncident() {
-  const fields = [
-    ...extractImportantFields(),
-
-    ...extractNotesFields(),
-
-    ...extractClosureFields(),
-  ];
+  const fields = [...extractImportantFields(), ...extractNotesFields(), ...extractClosureFields()];
 
   const unique = [];
 
@@ -613,7 +599,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       setFieldValue(
         field,
 
-        message.text || "",
+        message.text || ""
       );
 
       triggerFieldEvents(field);
@@ -651,7 +637,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       setFieldValue(
         field,
 
-        message.text || "",
+        message.text || ""
       );
 
       triggerFieldEvents(field);
