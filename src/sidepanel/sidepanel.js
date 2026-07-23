@@ -28,6 +28,11 @@ import {
     parseAIResponse
 
 } from "../ai/parser.js";
+
+import {
+    getIncidentHistory,
+    deleteIncident
+} from "../storage/history.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -87,6 +92,12 @@ document.getElementById("btnHistory");
 
 const historyContainer =
 document.getElementById("historyContainer");
+
+const btnMemory =
+document.getElementById("btnMemory");
+
+const memoryContainer =
+document.getElementById("memoryContainer");
 
 
 // =========================================
@@ -293,6 +304,10 @@ btnHistory?.addEventListener(
 
     showHistory
 
+);
+btnMemory?.addEventListener(
+    "click",
+    showMemory
 );
 
 }
@@ -1394,7 +1409,92 @@ async function regenerateAI() {
     }
 
 }
+// =========================================
+// SHOW AI MEMORY
+// =========================================
 
+async function showMemory() {
+
+    showSection("memory");
+
+    const history = await getIncidentHistory();
+
+    memoryContainer.innerHTML = "";
+
+    if (!history || history.length === 0) {
+
+        memoryContainer.innerHTML = `
+
+            <div class="empty-state">
+
+                No AI Memory available.
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    history.forEach(item => {
+
+        memoryContainer.innerHTML += `
+
+            <div class="historyCard">
+
+                <div class="historyNumber">
+
+                    ${item.number}
+
+                </div>
+
+                <div class="historyTitle">
+
+                    ${item.shortDescription || "No Description"}
+
+                </div>
+
+                <div class="historyMeta">
+
+                    ${item.assignmentGroup || "Unassigned"}
+                    •
+                    Priority ${item.priority || "-"}
+
+                </div>
+
+                <div class="historyButtons">
+
+                    <button
+                        class="actionButton">
+
+                        👁 View
+
+                    </button>
+
+                    <button
+                        class="actionButton">
+
+                        ♻ Reuse
+
+                    </button>
+
+                    <button
+                        class="actionButton">
+
+                        🗑 Delete
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
+}
 // =========================================
 // SAVE SETTINGS
 // =========================================
