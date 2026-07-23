@@ -3,25 +3,13 @@
 // SERVICE WORKER
 // =========================================
 
-
 // -----------------------------------------
 // Extension Installed
 // -----------------------------------------
 
-chrome.runtime.onInstalled.addListener(
-
-  () => {
-
-
-    console.log(
-      "AI Service Desk Copilot installed."
-    );
-
-
-  }
-
-);
-
+chrome.runtime.onInstalled.addListener(() => {
+  console.log("AI Service Desk Copilot installed.");
+});
 
 // -----------------------------------------
 // Enable Side Panel When Extension Icon
@@ -29,149 +17,57 @@ chrome.runtime.onInstalled.addListener(
 // -----------------------------------------
 
 chrome.sidePanel.setPanelBehavior({
-
-  openPanelOnActionClick:
-    false
-
+  openPanelOnActionClick: false,
 });
-
 
 // -----------------------------------------
 // Ensure Content Script Is Available
 // -----------------------------------------
 
-async function ensureContentScript(
-  tabId
-) {
-
-
+async function ensureContentScript(tabId) {
   try {
-
-
     await chrome.tabs.sendMessage(
-
       tabId,
 
       {
-
-        type:
-          "PING"
-
-      }
-
+        type: "PING",
+      },
     );
-
 
     return true;
-
-  }
-
-
-  catch (
-    error
-  ) {
-
-
-    console.log(
-      "Content script not available. Injecting..."
-    );
-
+  } catch (error) {
+    console.log("Content script not available. Injecting...");
 
     try {
-
-
       await chrome.scripting.executeScript({
-
         target: {
-
-          tabId:
-            tabId
-
+          tabId: tabId,
         },
 
-        files: [
-
-          "src/content/content.js"
-
-        ]
-
+        files: ["src/content/content.js"],
       });
 
-
       return true;
-
-    }
-
-
-    catch (
-      injectionError
-    ) {
-
-
-      console.error(
-        "Content script injection failed:",
-        injectionError
-      );
-
+    } catch (injectionError) {
+      console.error("Content script injection failed:", injectionError);
 
       return false;
-
     }
-
   }
-
 }
-
 
 // -----------------------------------------
 // Message Handling
 // -----------------------------------------
 
-chrome.runtime.onMessage.addListener(
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "ENSURE_CONTENT_SCRIPT") {
+    ensureContentScript(message.tabId).then((success) => {
+      sendResponse({
+        success: success,
+      });
+    });
 
-  (
-    message,
-    sender,
-    sendResponse
-  ) => {
-
-
-    if (
-      message.type ===
-      "ENSURE_CONTENT_SCRIPT"
-    ) {
-
-
-      ensureContentScript(
-
-        message.tabId
-
-      )
-
-      .then(
-
-        (
-          success
-        ) => {
-
-
-          sendResponse({
-
-            success:
-              success
-
-          });
-
-
-        }
-
-      );
-
-
-      return true;
-
-    }
-
+    return true;
   }
-
-);
+});

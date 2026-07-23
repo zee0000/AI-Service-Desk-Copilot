@@ -14,11 +14,9 @@ const MAX_INCIDENTS = 50;
 // =========================================
 
 export async function getIncidentHistory() {
+  const data = await chrome.storage.local.get(STORAGE_KEY);
 
-    const data = await chrome.storage.local.get(STORAGE_KEY);
-
-    return data[STORAGE_KEY] || [];
-
+  return data[STORAGE_KEY] || [];
 }
 
 // =========================================
@@ -26,44 +24,32 @@ export async function getIncidentHistory() {
 // =========================================
 
 export async function saveIncident(incident) {
+  let history = await getIncidentHistory();
 
-    let history = await getIncidentHistory();
+  // Remove duplicate incident number
+  history = history.filter((item) => item.number !== incident.number);
 
-    // Remove duplicate incident number
-    history = history.filter(
+  // Add newest incident
+  history.unshift({
+    ...incident,
 
-        item => item.number !== incident.number
+    createdAt: new Date().toISOString(),
 
-    );
+    lastUsed: new Date().toISOString(),
 
-    // Add newest incident
-    history.unshift({
+    useCount: 1,
+  });
 
-        ...incident,
+  // Keep only latest 50
+  if (history.length > MAX_INCIDENTS) {
+    history = history.slice(0, MAX_INCIDENTS);
+  }
 
-        createdAt: new Date().toISOString(),
+  await chrome.storage.local.set({
+    [STORAGE_KEY]: history,
+  });
 
-        lastUsed: new Date().toISOString(),
-
-        useCount: 1
-
-    });
-
-    // Keep only latest 50
-    if (history.length > MAX_INCIDENTS) {
-
-        history = history.slice(0, MAX_INCIDENTS);
-
-    }
-
-    await chrome.storage.local.set({
-
-        [STORAGE_KEY]: history
-
-    });
-
-    return history;
-
+  return history;
 }
 
 // =========================================
@@ -71,21 +57,13 @@ export async function saveIncident(incident) {
 // =========================================
 
 export async function deleteIncident(number) {
+  let history = await getIncidentHistory();
 
-    let history = await getIncidentHistory();
+  history = history.filter((item) => item.number !== number);
 
-    history = history.filter(
-
-        item => item.number !== number
-
-    );
-
-    await chrome.storage.local.set({
-
-        [STORAGE_KEY]: history
-
-    });
-
+  await chrome.storage.local.set({
+    [STORAGE_KEY]: history,
+  });
 }
 
 // =========================================
@@ -93,13 +71,7 @@ export async function deleteIncident(number) {
 // =========================================
 
 export async function clearIncidentHistory() {
-
-    await chrome.storage.local.remove(
-
-        STORAGE_KEY
-
-    );
-
+  await chrome.storage.local.remove(STORAGE_KEY);
 }
 
 // =========================================
@@ -107,27 +79,19 @@ export async function clearIncidentHistory() {
 // =========================================
 
 export async function updateIncidentUsage(number) {
+  let history = await getIncidentHistory();
 
-    let history = await getIncidentHistory();
+  history = history.map((item) => {
+    if (item.number === number) {
+      item.useCount++;
 
-    history = history.map(item => {
+      item.lastUsed = new Date().toISOString();
+    }
 
-        if (item.number === number) {
+    return item;
+  });
 
-            item.useCount++;
-
-            item.lastUsed = new Date().toISOString();
-
-        }
-
-        return item;
-
-    });
-
-    await chrome.storage.local.set({
-
-        [STORAGE_KEY]: history
-
-    });
-
+  await chrome.storage.local.set({
+    [STORAGE_KEY]: history,
+  });
 }

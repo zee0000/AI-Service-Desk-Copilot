@@ -6,33 +6,16 @@
 "use strict";
 
 import {
-
-    analyzeIncidentWithAI,
-    generateRootCauseAI,
-    generateWorkNotesAI,
-    generateCloseNotesAI
-
+  analyzeIncidentWithAI,
+  generateRootCauseAI,
+  generateWorkNotesAI,
+  generateCloseNotesAI,
 } from "../ai/openrouter.js";
-import {
+import { saveIncident } from "../storage/history.js";
+import { getIncidentHistory } from "../storage/history.js";
+import { parseAIResponse } from "../ai/parser.js";
 
-    saveIncident
-
-} from "../storage/history.js";
-import {
-
-    getIncidentHistory
-
-} from "../storage/history.js";
-import {
-
-    parseAIResponse
-
-} from "../ai/parser.js";
-
-import {
-    getIncidentHistory,
-    deleteIncident
-} from "../storage/history.js";
+import { getIncidentHistory, deleteIncident } from "../storage/history.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -40,17 +23,15 @@ import {
 let currentIncident = null;
 
 const aiResponses = {
+  summary: "",
 
-    summary: "",
+  rootCause: "",
 
-    rootCause: "",
+  workNotes: "",
 
-    workNotes: "",
+  closeNotes: "",
 
-    closeNotes: "",
-
-    email: ""
-
+  email: "",
 };
 
 let currentAIResponse = "";
@@ -61,255 +42,180 @@ let lastAIAction = "summary";
 // DOM
 // =========================================
 
-const dashboardSection =
-document.getElementById("dashboardSection");
+const dashboardSection = document.getElementById("dashboardSection");
 
-const incidentSection =
-document.getElementById("incidentSection");
+const incidentSection = document.getElementById("incidentSection");
 
-const aiSection =
-document.getElementById("aiSection");
+const aiSection = document.getElementById("aiSection");
 
-const settingsSection =
-document.getElementById("settingsSection");
+const settingsSection = document.getElementById("settingsSection");
 
-const incidentContainer =
-document.getElementById("incidentContainer");
+const incidentContainer = document.getElementById("incidentContainer");
 
-const aiResponse =
-document.getElementById("aiResponse");
+const aiResponse = document.getElementById("aiResponse");
 
-const currentPage =
-document.getElementById("currentPage");
+const currentPage = document.getElementById("currentPage");
 
-const btnInsertWorkNotes =
-document.getElementById("btnInsertWorkNotes");
+const btnInsertWorkNotes = document.getElementById("btnInsertWorkNotes");
 
-const btnInsertCloseNotes =
-document.getElementById("btnInsertCloseNotes");
-const btnHistory =
-document.getElementById("btnHistory");
+const btnInsertCloseNotes = document.getElementById("btnInsertCloseNotes");
 
-const historyContainer =
-document.getElementById("historyContainer");
+const historyContainer = document.getElementById("historyContainer");
 
-const btnMemory =
-document.getElementById("btnMemory");
+const btnMemory = document.getElementById("btnMemory");
 
-const memoryContainer =
-document.getElementById("memoryContainer");
-
+const memoryContainer = document.getElementById("memoryContainer");
+const memorySection = document.getElementById("memorySection");
 
 // =========================================
 // INIT
 // =========================================
 
-document.addEventListener(
-    "DOMContentLoaded",
-    initialize
-);
+document.addEventListener("DOMContentLoaded", initialize);
 
 async function initialize() {
+  console.log("STEP 1");
 
-    console.log("STEP 1");
+  try {
+    console.log("STEP 2");
 
-    try {
+    registerEvents();
 
-        console.log("STEP 2");
+    console.log("STEP 3");
 
-        registerEvents();
+    await loadCurrentTab();
 
-        console.log("STEP 3");
+    // Load saved theme
+    await loadTheme();
 
-        await loadCurrentTab();
+    console.log("STEP 4");
 
-        // Load saved theme
-        await loadTheme();
-
-        console.log("STEP 4");
-
-        console.log("Sidepanel Ready");
-
-    }
-    catch (e) {
-
-        console.error("INITIALIZE FAILED", e);
-
-    }
-
+    console.log("Sidepanel Ready");
+  } catch (e) {
+    console.error("INITIALIZE FAILED", e);
+  }
 }
 // =========================================
 // REGISTER EVENTS
 // =========================================
 
-function registerEvents(){
-
-    document
+function registerEvents() {
+  document
 
     .getElementById("btnDashboard")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        ()=>showSection("dashboard")
-
+      () => showSection("dashboard"),
     );
 
-    document
+  document
 
     .getElementById("btnIncident")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        ()=>showSection("incident")
-
+      () => showSection("incident"),
     );
 
-    document
+  document
 
     .getElementById("btnAI")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        ()=>showSection("ai")
-
+      () => showSection("ai"),
     );
 
-    document
+  document
 
     .getElementById("btnSettings")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        ()=>showSection("settings")
-
+      () => showSection("settings"),
     );
 
-    document
+  document
 
     .getElementById("btnAnalyze")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        analyzeIncident
-
+      analyzeIncident,
     );
 
-    document
+  document
 
     .getElementById("btnSummary")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        summarizeIncident
-
+      summarizeIncident,
     );
 
-    document
+  document
 
     .getElementById("btnRootCause")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        generateRootCause
-
+      generateRootCause,
     );
 
-    document
+  document
 
     .getElementById("btnWorkNotes")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        generateWorkNotes
-
+      generateWorkNotes,
     );
 
-    document
+  document
 
     .getElementById("btnCloseNotes")
 
     ?.addEventListener(
+      "click",
 
-        "click",
-
-        generateCloseNotes
-
+      generateCloseNotes,
     );
-    document
-    .getElementById("btnSave")
+  document.getElementById("btnSave")?.addEventListener("click", saveSettings);
+  document
+
+    .getElementById("themeSelect")
+
     ?.addEventListener(
-        "click",
-        saveSettings
+      "change",
+
+      changeTheme,
     );
-    document
+  document
+    .getElementById("btnCopyAI")
+    ?.addEventListener("click", copyAIResponse);
 
-.getElementById("themeSelect")
+  document
+    .getElementById("btnRegenerateAI")
+    ?.addEventListener("click", regenerateAI);
 
-?.addEventListener(
+  document
+    .getElementById("btnInsertWorkNotes")
+    ?.addEventListener("click", insertWorkNotes);
 
-    "change",
+  document
+    .getElementById("btnInsertCloseNotes")
+    ?.addEventListener("click", insertCloseNotes);
 
-    changeTheme
-
-    
-
-);
-document
-.getElementById("btnCopyAI")
-?.addEventListener(
-    "click",
-    copyAIResponse
-);
-
-document
-.getElementById("btnRegenerateAI")
-?.addEventListener(
-    "click",
-    regenerateAI
-);
-
-document
-.getElementById("btnInsertWorkNotes")
-?.addEventListener(
-    "click",
-    insertWorkNotes
-);
-
-document
-.getElementById("btnInsertCloseNotes")
-?.addEventListener(
-    "click",
-    insertCloseNotes
-);
-
-btnHistory?.addEventListener(
-
-    "click",
-
-    showHistory
-
-);
-btnMemory?.addEventListener(
-    "click",
-    showMemory
-);
-
+  btnMemory?.addEventListener("click", showMemory);
 }
 
 // =========================================
@@ -317,19 +223,15 @@ btnMemory?.addEventListener(
 // =========================================
 
 async function loadCurrentTab() {
+  const [tab] = await chrome.tabs.query({
+    active: true,
 
-    const [tab] = await chrome.tabs.query({
+    currentWindow: true,
+  });
 
-        active: true,
+  if (!tab) return;
 
-        currentWindow: true
-
-    });
-
-    if (!tab) return;
-
-    currentPage.textContent = tab.url;
-
+  currentPage.textContent = tab.url;
 }
 
 // =========================================
@@ -337,252 +239,204 @@ async function loadCurrentTab() {
 // =========================================
 
 function showSection(section) {
+  dashboardSection?.classList.add("hidden");
+  incidentSection?.classList.add("hidden");
+  aiSection?.classList.add("hidden");
+  memorySection?.classList.add("hidden");
+  settingsSection?.classList.add("hidden");
 
-    dashboardSection?.classList.add("hidden");
-    incidentSection?.classList.add("hidden");
-    aiSection?.classList.add("hidden");
-    settingsSection?.classList.add("hidden");
+  switch (section) {
+    case "dashboard":
+      dashboardSection?.classList.remove("hidden");
+      break;
 
-    switch (section) {
+    case "incident":
+      incidentSection?.classList.remove("hidden");
+      break;
 
-        case "dashboard":
-            dashboardSection?.classList.remove("hidden");
-            break;
+    case "ai":
+      aiSection?.classList.remove("hidden");
+      break;
 
-        case "incident":
-            incidentSection?.classList.remove("hidden");
-            break;
+    case "memory":
+      memorySection?.classList.remove("hidden");
+      break;
 
-        case "ai":
-            aiSection?.classList.remove("hidden");
-            break;
-
-        case "settings":
-            settingsSection?.classList.remove("hidden");
-            break;
-    }
-
+    case "settings":
+      settingsSection?.classList.remove("hidden");
+      break;
+  }
 }
 // =========================================
 // ANALYZE INCIDENT
 // =========================================
 
 async function analyzeIncident() {
+  try {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
 
-    try {
+    if (!tab) {
+      alert("No active tab found.");
 
-        const [tab] = await chrome.tabs.query({
+      return;
+    }
 
-            active: true,
-            currentWindow: true
+    // ---------------------------------
+    // Ensure content script is injected
+    // ---------------------------------
 
-        });
+    const ensure = await chrome.runtime.sendMessage({
+      type: "ENSURE_CONTENT_SCRIPT",
 
-        if (!tab) {
+      tabId: tab.id,
+    });
 
-            alert("No active tab found.");
+    if (!ensure || !ensure.success) {
+      alert("Unable to inject content script.");
 
-            return;
+      return;
+    }
 
-        }
+    // Give Chrome a moment after injection
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
-        // ---------------------------------
-        // Ensure content script is injected
-        // ---------------------------------
+    // ---------------------------------
+    // Read ServiceNow page
+    // ---------------------------------
 
-        const ensure = await chrome.runtime.sendMessage({
+    const response = await chrome.tabs.sendMessage(
+      tab.id,
 
-            type: "ENSURE_CONTENT_SCRIPT",
+      {
+        type: "ANALYZE_PAGE",
+      },
+    );
 
-            tabId: tab.id
+    console.log("Incident Response:", response);
 
-        });
+    if (!response || !response.success || !response.incident) {
+      alert("Unable to read ServiceNow incident.");
 
-        if (!ensure || !ensure.success) {
+      return;
+    }
 
-            alert("Unable to inject content script.");
+    currentIncident = response.incident;
+    console.log("========== INCIDENT FIELDS ==========");
 
-            return;
-
-        }
-
-        // Give Chrome a moment after injection
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        // ---------------------------------
-        // Read ServiceNow page
-        // ---------------------------------
-
-        const response = await chrome.tabs.sendMessage(
-
-            tab.id,
-
-            {
-
-                type: "ANALYZE_PAGE"
-
-            }
-
-        );
-
-        console.log("Incident Response:", response);
-
-        if (
-
-            !response ||
-
-            !response.success ||
-
-            !response.incident
-
-        ) {
-
-            alert("Unable to read ServiceNow incident.");
-
-            return;
-
-        }
-
-        currentIncident = response.incident;
-        console.log("========== INCIDENT FIELDS ==========");
-
-console.table(
-
-    currentIncident.fields.map(field => ({
-
+    console.table(
+      currentIncident.fields.map((field) => ({
         name: field.name,
 
-        value: field.value
+        value: field.value,
+      })),
+    );
 
-    }))
+    console.log("====================================");
 
-);
+    console.log("Current Incident:", currentIncident);
+    console.log("Incident Fields:", currentIncident.fields);
 
-console.log("====================================");
+    renderIncident();
 
-console.log("Current Incident:", currentIncident);
-console.log("Incident Fields:", currentIncident.fields);
+    showSection("incident");
+  } catch (error) {
+    console.error(error);
 
-
-        renderIncident();
-
-        showSection("incident");
-
-    }
-
-    catch (error) {
-
-        console.error(error);
-
-        alert(error.message);
-
-    }
-
+    alert(error.message);
+  }
 }
 // =========================================
 // RENDER INCIDENT
 // =========================================
 
 function renderIncident() {
+  incidentContainer.innerHTML = "";
 
-    incidentContainer.innerHTML = "";
-
-    if (
-        !currentIncident ||
-        !currentIncident.fields ||
-        currentIncident.fields.length === 0
-    ) {
-
-        incidentContainer.innerHTML = `
+  if (
+    !currentIncident ||
+    !currentIncident.fields ||
+    currentIncident.fields.length === 0
+  ) {
+    incidentContainer.innerHTML = `
             <div class="empty-state">
                 No incident information found.
             </div>
         `;
 
-        return;
+    return;
+  }
 
-    }
+  const groups = [
+    {
+      title: "📋 General Information",
+      fields: [
+        "number",
+        "caller",
+        "company",
+        "location",
+        "department",
+        "country",
+        "timeZone",
+      ],
+    },
 
-    const groups = [
+    {
+      title: "👨‍💻 Assignment",
+      fields: [
+        "opened",
+        "openedBy",
+        "assignmentGroup",
+        "assignedTo",
+        "state",
+        "substate",
+      ],
+    },
 
-        {
-            title: "📋 General Information",
-            fields: [
-                "number",
-                "caller",
-                "company",
-                "location",
-                "department",
-                "country",
-                "timeZone"
-            ]
-        },
+    {
+      title: "⚡ Priority & Classification",
+      fields: [
+        "priority",
+        "impact",
+        "urgency",
+        "businessService",
+        "configurationItem",
+        "category",
+        "subcategory",
+      ],
+    },
 
-        {
-            title: "👨‍💻 Assignment",
-            fields: [
-                "opened",
-                "openedBy",
-                "assignmentGroup",
-                "assignedTo",
-                "state",
-                "substate"
-            ]
-        },
+    {
+      title: "📝 Description",
+      fields: ["shortDescription", "description"],
+    },
 
-        {
-            title: "⚡ Priority & Classification",
-            fields: [
-                "priority",
-                "impact",
-                "urgency",
-                "businessService",
-                "configurationItem",
-                "category",
-                "subcategory"
-            ]
-        },
+    {
+      title: "📒 Notes",
+      fields: ["workNotes", "additionalComments"],
+    },
 
-        {
-            title: "📝 Description",
-            fields: [
-                "shortDescription",
-                "description"
-            ]
-        },
+    {
+      title: "✅ Closure",
+      fields: ["closeCode", "closeNotes"],
+    },
+  ];
 
-        {
-            title: "📒 Notes",
-            fields: [
-                "workNotes",
-                "additionalComments"
-            ]
-        },
+  const normalize = (text) =>
+    text
+      .replace(/\s+/g, "")
+      .replace(/[()/-]/g, "")
+      .toLowerCase();
 
-        {
-            title: "✅ Closure",
-            fields: [
-                "closeCode",
-                "closeNotes"
-            ]
-        }
+  groups.forEach((group) => {
+    const card = document.createElement("div");
+    console.log("Rendering group:", group.title);
 
-    ];
+    card.className = "incident-card";
 
-    const normalize = text =>
-        text
-            .replace(/\s+/g, "")
-            .replace(/[()/-]/g, "")
-            .toLowerCase();
-
-    groups.forEach(group => {
-
-        const card = document.createElement("div");
-        console.log("Rendering group:", group.title);
-
-        card.className = "incident-card";
-
-        card.innerHTML = `
+    card.innerHTML = `
             <div class="incident-card-title">
 
                 ${group.title}
@@ -590,25 +444,22 @@ function renderIncident() {
             </div>
         `;
 
-        let hasFields = false;
+    let hasFields = false;
 
-        group.fields.forEach(key => {
+    group.fields.forEach((key) => {
+      console.log("Looking for field:", key);
 
-    console.log("Looking for field:", key);
-
-    const field = currentIncident.fields.find(f => {
-
+      const field = currentIncident.fields.find((f) => {
         return normalize(f.name) === normalize(key);
+      });
 
-    });
+      console.log("Matched field:", field);
 
-    console.log("Matched field:", field);
+      if (!field) return;
 
-    if (!field) return;
+      hasFields = true;
 
-    hasFields = true;
-
-    card.innerHTML += `
+      card.innerHTML += `
 
 <div class="incidentField">
 
@@ -637,33 +488,26 @@ function renderIncident() {
 </div>
 
 `;
-
-});
-
-        if (hasFields) {
-
-            incidentContainer.appendChild(card);
-
-        }
-
     });
 
+    if (hasFields) {
+      incidentContainer.appendChild(card);
+    }
+  });
 }
 // =========================================
 // SHOW AI MEMORY
 // =========================================
 
 async function showHistory() {
+  showSection("history");
 
-    showSection("history");
+  const history = await getIncidentHistory();
 
-    const history = await getIncidentHistory();
+  historyContainer.innerHTML = "";
 
-    historyContainer.innerHTML = "";
-
-    if (history.length === 0) {
-
-        historyContainer.innerHTML = `
+  if (history.length === 0) {
+    historyContainer.innerHTML = `
 
             <div class="empty-state">
 
@@ -673,13 +517,11 @@ async function showHistory() {
 
         `;
 
-        return;
+    return;
+  }
 
-    }
-
-    history.forEach(item => {
-
-        historyContainer.innerHTML += `
+  history.forEach((item) => {
+    historyContainer.innerHTML += `
 
             <div class="historyCard">
 
@@ -731,177 +573,143 @@ async function showHistory() {
             </div>
 
         `;
-
-    });
-
+  });
 }
 // =========================================
 // BUILD INCIDENT HISTORY RECORD
 // =========================================
 
 function buildIncidentHistoryRecord() {
+  if (!currentIncident || !currentIncident.fields) {
+    return null;
+  }
 
-    if (!currentIncident || !currentIncident.fields) {
+  // Create a fast lookup table
+  const fieldMap = {};
 
-        return null;
+  currentIncident.fields.forEach((field) => {
+    fieldMap[field.name] = field.value;
+  });
 
-    }
+  return {
+    number: fieldMap.number || "",
 
-    // Create a fast lookup table
-    const fieldMap = {};
+    shortDescription: fieldMap.shortDescription || "",
 
-    currentIncident.fields.forEach(field => {
+    description: fieldMap.description || "",
 
-        fieldMap[field.name] = field.value;
+    caller: fieldMap.caller || "",
 
-    });
+    category: fieldMap.category || "",
 
-    return {
+    subcategory: fieldMap.subcategory || "",
 
-        number: fieldMap.number || "",
+    priority: fieldMap.priority || "",
 
-        shortDescription: fieldMap.shortDescription || "",
+    impact: fieldMap.impact || "",
 
-        description: fieldMap.description || "",
+    urgency: fieldMap.urgency || "",
 
-        caller: fieldMap.caller || "",
+    state: fieldMap.state || "",
 
-        category: fieldMap.category || "",
+    assignmentGroup: fieldMap.assignmentGroup || "",
 
-        subcategory: fieldMap.subcategory || "",
+    assignedTo: fieldMap.assignedTo || "",
 
-        priority: fieldMap.priority || "",
+    summary: aiResponses.summary || "",
 
-        impact: fieldMap.impact || "",
+    businessImpact: aiResponses.businessImpact || "",
 
-        urgency: fieldMap.urgency || "",
+    rootCause: aiResponses.rootCause || "",
 
-        state: fieldMap.state || "",
+    resolutionSteps: aiResponses.resolutionSteps || "",
 
-        assignmentGroup: fieldMap.assignmentGroup || "",
+    workNotes: aiResponses.workNotes || "",
 
-        assignedTo: fieldMap.assignedTo || "",
+    closeNotes: aiResponses.closeNotes || "",
 
-        summary: aiResponses.summary || "",
-
-        businessImpact: aiResponses.businessImpact || "",
-
-        rootCause: aiResponses.rootCause || "",
-
-        resolutionSteps: aiResponses.resolutionSteps || "",
-
-        workNotes: aiResponses.workNotes || "",
-
-        closeNotes: aiResponses.closeNotes || "",
-
-        priorityRecommendation: aiResponses.priorityRecommendation || ""
-
-    };
-
+    priorityRecommendation: aiResponses.priorityRecommendation || "",
+  };
 }
 // =========================================
 // SUMMARY
 // =========================================
 
 async function summarizeIncident() {
+  if (!currentIncident) {
+    await analyzeIncident();
+  }
 
-    if (!currentIncident) {
+  if (!currentIncident) return;
 
-        await analyzeIncident();
+  lastAIAction = "summary";
 
-    }
+  showSection("ai");
 
-    if (!currentIncident) return;
+  showLoading();
 
-    lastAIAction = "summary";
+  try {
+    const result = await analyzeIncidentWithAI(currentIncident.fields);
 
-    showSection("ai");
+    // -------------------------------------
+    // Save complete AI response
+    // -------------------------------------
 
-    showLoading();
+    currentAIResponse = result;
 
-    try {
+    // -------------------------------------
+    // Parse AI sections
+    // -------------------------------------
 
-        const result = await analyzeIncidentWithAI(
+    const sections = parseAIResponse(result);
 
-            currentIncident.fields
-
-        );
-
-          // -------------------------------------
-         // Save complete AI response
-        // -------------------------------------
-
-              currentAIResponse = result;
-
-         // -------------------------------------
-        // Parse AI sections
-       // -------------------------------------
-
-const sections = parseAIResponse(result);
-
-sections.forEach(section => {
-
-    switch (section.title.toLowerCase()) {
-
+    sections.forEach((section) => {
+      switch (section.title.toLowerCase()) {
         case "incident summary":
-
-            aiResponses.summary = section.content;
-            break;
+          aiResponses.summary = section.content;
+          break;
 
         case "business impact":
-
-            aiResponses.businessImpact = section.content;
-            break;
+          aiResponses.businessImpact = section.content;
+          break;
 
         case "root cause":
-
-            aiResponses.rootCause = section.content;
-            break;
+          aiResponses.rootCause = section.content;
+          break;
 
         case "resolution steps":
-
-            aiResponses.resolutionSteps = section.content;
-            break;
+          aiResponses.resolutionSteps = section.content;
+          break;
 
         case "suggested assignment group":
-
-            aiResponses.assignmentGroup = section.content;
-            break;
+          aiResponses.assignmentGroup = section.content;
+          break;
 
         case "work notes":
-
-            aiResponses.workNotes = section.content;
-            break;
+          aiResponses.workNotes = section.content;
+          break;
 
         case "close notes":
-
-            aiResponses.closeNotes = section.content;
-            break;
+          aiResponses.closeNotes = section.content;
+          break;
 
         case "priority recommendation":
+          aiResponses.priorityRecommendation = section.content;
+          break;
+      }
+    });
+    // <-- ADD IT HERE
+    console.log("AI Parsed Sections:", aiResponses);
 
-            aiResponses.priorityRecommendation = section.content;
-            break;
+    hideLoading();
 
-    }
+    renderAIResponse(result);
+  } catch (error) {
+    hideLoading();
 
-});
-// <-- ADD IT HERE
-console.log("AI Parsed Sections:", aiResponses);
+    console.error(error);
 
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        hideLoading();
-
-        console.error(error);
-
-        aiResponse.innerHTML = `
+    aiResponse.innerHTML = `
 
             <div class="ai-card error">
 
@@ -912,9 +720,7 @@ console.log("AI Parsed Sections:", aiResponses);
             </div>
 
         `;
-
-    }
-
+  }
 }
 
 // =========================================
@@ -922,47 +728,33 @@ console.log("AI Parsed Sections:", aiResponses);
 // =========================================
 
 async function generateRootCause() {
+  if (!currentIncident) {
+    await analyzeIncident();
+  }
 
-    if (!currentIncident) {
+  if (!currentIncident) return;
 
-        await analyzeIncident();
+  lastAIAction = "root";
 
-    }
+  showSection("ai");
 
-    if (!currentIncident) return;
+  showLoading();
 
-    lastAIAction = "root";
+  try {
+    const result = await generateRootCauseAI(currentIncident.fields);
 
-    showSection("ai");
+    aiResponses.rootCause = result;
 
-    showLoading();
+    currentAIResponse = result;
 
-    try {
+    hideLoading();
 
-        const result = await generateRootCauseAI(
+    renderAIResponse(result);
+  } catch (error) {
+    hideLoading();
 
-            currentIncident.fields
-
-        );
-
-        aiResponses.rootCause = result;
-
-           currentAIResponse = result;
-
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        hideLoading();
-
-        console.error(error);
-
-    }
-
+    console.error(error);
+  }
 }
 
 // =========================================
@@ -970,47 +762,33 @@ async function generateRootCause() {
 // =========================================
 
 async function generateWorkNotes() {
+  if (!currentIncident) {
+    await analyzeIncident();
+  }
 
-    if (!currentIncident) {
+  if (!currentIncident) return;
 
-        await analyzeIncident();
+  lastAIAction = "worknotes";
 
-    }
+  showSection("ai");
 
-    if (!currentIncident) return;
+  showLoading();
 
-    lastAIAction = "worknotes";
+  try {
+    const result = await generateWorkNotesAI(currentIncident.fields);
 
-    showSection("ai");
+    aiResponses.workNotes = result;
 
-    showLoading();
+    currentAIResponse = result;
 
-    try {
+    hideLoading();
 
-        const result = await generateWorkNotesAI(
+    renderAIResponse(result);
+  } catch (error) {
+    hideLoading();
 
-            currentIncident.fields
-
-        );
-
-        aiResponses.workNotes = result;
-
-           currentAIResponse = result;
-
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        hideLoading();
-
-        console.error(error);
-
-    }
-
+    console.error(error);
+  }
 }
 
 // =========================================
@@ -1018,47 +796,33 @@ async function generateWorkNotes() {
 // =========================================
 
 async function generateCloseNotes() {
+  if (!currentIncident) {
+    await analyzeIncident();
+  }
 
-    if (!currentIncident) {
+  if (!currentIncident) return;
 
-        await analyzeIncident();
+  lastAIAction = "closeNotes";
 
-    }
+  showSection("ai");
 
-    if (!currentIncident) return;
+  showLoading();
 
-    lastAIAction = "closeNotes";
+  try {
+    const result = await generateCloseNotesAI(currentIncident.fields);
 
-    showSection("ai");
+    aiResponses.closeNotes = result;
 
-    showLoading();
+    currentAIResponse = result;
 
-    try {
+    hideLoading();
 
-        const result = await generateCloseNotesAI(
+    renderAIResponse(result);
+  } catch (error) {
+    hideLoading();
 
-            currentIncident.fields
-
-        );
-
-       aiResponses.closeNotes = result;
-
-               currentAIResponse = result;
-
-        hideLoading();
-
-        renderAIResponse(result);
-
-    }
-
-    catch (error) {
-
-        hideLoading();
-
-        console.error(error);
-
-    }
-
+    console.error(error);
+  }
 }
 
 // =========================================
@@ -1066,8 +830,7 @@ async function generateCloseNotes() {
 // =========================================
 
 function showLoading() {
-
-    aiResponse.innerHTML = `
+  aiResponse.innerHTML = `
 
         <div class="loading-box">
 
@@ -1078,55 +841,48 @@ function showLoading() {
         </div>
 
     `;
-
 }
 
-function hideLoading() {
-
-}
+function hideLoading() {}
 
 // =========================================
 // RENDER AI RESPONSE
 // =========================================
 
 function renderAIResponse(text) {
+  console.log(JSON.stringify(text));
 
-    console.log(JSON.stringify(text));
+  // Normalize AI response
+  text = text
+    .replace(/\r/g, "")
+    .replace(/\uFEFF/g, "")
+    .replace(/^\s+/, "")
+    .replace(/\n{3,}/g, "\n\n");
 
-    // Normalize AI response
-    text = text
-        .replace(/\r/g, "")
-        .replace(/\uFEFF/g, "")
-        .replace(/^\s+/, "")
-        .replace(/\n{3,}/g, "\n\n");
+  const lines = text.split("\n");
 
-    const lines = text.split("\n");
+  let html = "";
+  let inSection = false;
 
-    let html = "";
-    let inSection = false;
+  for (let line of lines) {
+    line = escapeHtml(line.replace(/\uFEFF/g, "").trim());
 
-    for (let line of lines) {
+    if (!line) {
+      continue;
+    }
 
-        line = escapeHtml(line  .replace(/\uFEFF/g, "")   .trim()
-);
-
-        if (!line) {
-            continue;
-        }
-
-        // ------------------------------
-        // Section Heading (# ...)
-        // ------------------------------
-        if (/^#+\s/.test(line)) {
-
-            if (inSection) {
-                html += `
+    // ------------------------------
+    // Section Heading (# ...)
+    // ------------------------------
+    if (/^#+\s/.test(line)) {
+      if (inSection) {
+        html += `
                     </div>
                 </div>
                 `;
-            }
+      }
 
-            html += `
+      html += `
                 <div class="aiSection">
 
                     <div class="aiSectionTitle">
@@ -1138,25 +894,21 @@ function renderAIResponse(text) {
                     <div class="aiSectionContent">
             `;
 
-            inSection = true;
+      inSection = true;
 
-            continue;
-        }
+      continue;
+    }
 
-        // ------------------------------
-        // Bold (**text**)
-        // ------------------------------
-        line = line.replace(
-            /\*\*(.*?)\*\*/g,
-            "<strong>$1</strong>"
-        );
+    // ------------------------------
+    // Bold (**text**)
+    // ------------------------------
+    line = line.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
 
-        // ------------------------------
-        // Numbered list
-        // ------------------------------
-        if (/^\d+\./.test(line)) {
-
-            html += `
+    // ------------------------------
+    // Numbered list
+    // ------------------------------
+    if (/^\d+\./.test(line)) {
+      html += `
                 <div class="aiStep">
 
                     ${line}
@@ -1164,18 +916,14 @@ function renderAIResponse(text) {
                 </div>
             `;
 
-            continue;
-        }
+      continue;
+    }
 
-        // ------------------------------
-        // Bullet list
-        // ------------------------------
-        if (
-            line.startsWith("- ") ||
-            line.startsWith("* ")
-        ) {
-
-            html += `
+    // ------------------------------
+    // Bullet list
+    // ------------------------------
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      html += `
                 <div class="aiBullet">
 
                     ✔ ${line.substring(2)}
@@ -1183,30 +931,29 @@ function renderAIResponse(text) {
                 </div>
             `;
 
-            continue;
-        }
+      continue;
+    }
 
-        // ------------------------------
-        // Normal paragraph
-        // ------------------------------
-        html += `
+    // ------------------------------
+    // Normal paragraph
+    // ------------------------------
+    html += `
             <p>
 
                 ${line}
 
             </p>
         `;
-    }
+  }
 
-    if (inSection) {
-
-        html += `
+  if (inSection) {
+    html += `
                 </div>
             </div>
         `;
-    }
+  }
 
-    aiResponse.innerHTML = `
+  aiResponse.innerHTML = `
         <div class="aiResultCard">
 
             <div class="aiResultHeader">
@@ -1230,79 +977,49 @@ function renderAIResponse(text) {
 // =========================================
 
 async function insertWorkNotes() {
+  const [tab] = await chrome.tabs.query({
+    active: true,
 
-    const [tab] = await chrome.tabs.query({
+    currentWindow: true,
+  });
 
-        active: true,
+  if (!tab) {
+    return;
+  }
 
-        currentWindow: true
+  chrome.tabs.sendMessage(
+    tab.id,
 
-    });
+    {
+      type: "INSERT_WORK_NOTES",
 
-    if (!tab) {
+      text: aiResponses.workNotes,
+    },
 
-        return;
+    async (response) => {
+      console.log(response);
 
-    }
-
-    chrome.tabs.sendMessage(
-
-        tab.id,
-
-        {
-
-            type: "INSERT_WORK_NOTES",
-
-            text: aiResponses.workNotes
-
-        },
-
-       async (response) => {
-
-    console.log(response);
-
-    if (!response || !response.success) {
-
-        alert(
-            response?.error ||
-            "Unable to insert Close Notes."
-        );
+      if (!response || !response.success) {
+        alert(response?.error || "Unable to insert Close Notes.");
 
         return;
+      }
 
-    }
-
-    try {
-
+      try {
         const historyRecord = buildIncidentHistoryRecord();
 
         if (historyRecord) {
+          await saveIncident(historyRecord);
 
-            await saveIncident(historyRecord);
-
-            console.log(
-                "Incident saved to AI Memory:",
-                historyRecord.number
-            );
-
+          console.log("Incident saved to AI Memory:", historyRecord.number);
         }
+      } catch (error) {
+        console.error("Unable to save incident history", error);
+      }
 
-    }
-    catch (error) {
-
-        console.error(
-            "Unable to save incident history",
-            error
-        );
-
-    }
-
-    alert("Close Notes inserted successfully.");
-
-}
-
-    );
-
+      alert("Close Notes inserted successfully.");
+    },
+  );
 }
 
 // =========================================
@@ -1310,68 +1027,44 @@ async function insertWorkNotes() {
 // =========================================
 
 async function insertCloseNotes() {
+  const [tab] = await chrome.tabs.query({
+    active: true,
 
-    const [tab] = await chrome.tabs.query({
+    currentWindow: true,
+  });
 
-        active: true,
+  if (!tab) {
+    return;
+  }
 
-        currentWindow: true
+  chrome.tabs.sendMessage(
+    tab.id,
 
-    });
+    {
+      type: "INSERT_CLOSE_NOTES",
 
-    if (!tab) {
+      text: aiResponses.closeNotes,
+    },
 
-        return;
-
-    }
-
-    chrome.tabs.sendMessage(
-
-        tab.id,
-
-        {
-
-            type: "INSERT_CLOSE_NOTES",
-
-            text: aiResponses.closeNotes
-
-        },
-
-        response => {
-
-            console.log(response);
-
-        }
-
-    );
-
+    (response) => {
+      console.log(response);
+    },
+  );
 }
 // =========================================
 // COPY AI RESPONSE
 // =========================================
 
 async function copyAIResponse() {
+  if (!currentAIResponse) return;
 
-    if (!currentAIResponse) return;
+  try {
+    await navigator.clipboard.writeText(currentAIResponse);
 
-    try {
-
-        await navigator.clipboard.writeText(
-
-            currentAIResponse
-
-        );
-
-        alert("AI response copied.");
-
-    }
-
-    catch (e) {
-
-        console.error(e);
-
-    }
-
+    alert("AI response copied.");
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 // =========================================
@@ -1379,51 +1072,41 @@ async function copyAIResponse() {
 // =========================================
 
 async function regenerateAI() {
+  switch (lastAIAction) {
+    case "summary":
+      await summarizeIncident();
 
-    switch (lastAIAction) {
+      break;
 
-        case "summary":
+    case "root":
+      await generateRootCause();
 
-            await summarizeIncident();
+      break;
 
-            break;
+    case "worknotes":
+      await generateWorkNotes();
 
-        case "root":
+      break;
 
-            await generateRootCause();
+    case "closeNotes":
+      await generateCloseNotes();
 
-            break;
-
-        case "worknotes":
-
-            await generateWorkNotes();
-
-            break;
-
-        case "closeNotes":
-
-            await generateCloseNotes();
-
-            break;
-
-    }
-
+      break;
+  }
 }
 // =========================================
 // SHOW AI MEMORY
 // =========================================
 
 async function showMemory() {
+  showSection("memory");
 
-    showSection("memory");
+  const history = await getIncidentHistory();
 
-    const history = await getIncidentHistory();
+  memoryContainer.innerHTML = "";
 
-    memoryContainer.innerHTML = "";
-
-    if (!history || history.length === 0) {
-
-        memoryContainer.innerHTML = `
+  if (!history || history.length === 0) {
+    memoryContainer.innerHTML = `
 
             <div class="empty-state">
 
@@ -1433,13 +1116,11 @@ async function showMemory() {
 
         `;
 
-        return;
+    return;
+  }
 
-    }
-
-    history.forEach(item => {
-
-        memoryContainer.innerHTML += `
+  history.forEach((item) => {
+    memoryContainer.innerHTML += `
 
             <div class="historyCard">
 
@@ -1491,46 +1172,32 @@ async function showMemory() {
             </div>
 
         `;
-
-    });
-
+  });
 }
 // =========================================
 // SAVE SETTINGS
 // =========================================
 
 async function saveSettings() {
+  const apiKey = document
 
-    const apiKey =
+    .getElementById("apiKey")
 
-        document
+    ?.value?.trim();
 
-        .getElementById("apiKey")
+  const model = document
 
-        ?.value
+    .getElementById("modelName")
 
-        ?.trim();
+    ?.value?.trim();
 
-    const model =
+  await chrome.storage.local.set({
+    openRouterApiKey: apiKey,
 
-        document
+    openRouterModel: model,
+  });
 
-        .getElementById("modelName")
-
-        ?.value
-
-        ?.trim();
-
-    await chrome.storage.local.set({
-
-        openRouterApiKey: apiKey,
-
-        openRouterModel: model
-
-    });
-
-    alert("Settings Saved.");
-
+  alert("Settings Saved.");
 }
 
 // =========================================
@@ -1538,45 +1205,20 @@ async function saveSettings() {
 // =========================================
 
 async function loadSettings() {
+  const settings = await chrome.storage.local.get([
+    "openRouterApiKey",
 
-    const settings =
+    "openRouterModel",
+  ]);
 
-        await chrome.storage.local.get([
+  if (document.getElementById("apiKey")) {
+    document.getElementById("apiKey").value = settings.openRouterApiKey || "";
+  }
 
-            "openRouterApiKey",
-
-            "openRouterModel"
-
-        ]);
-
-    if (
-
-        document.getElementById("apiKey")
-
-    ) {
-
-        document.getElementById("apiKey").value =
-
-            settings.openRouterApiKey ||
-
-            "";
-
-    }
-
-    if (
-
-        document.getElementById("modelName")
-
-    ) {
-
-        document.getElementById("modelName").value =
-
-            settings.openRouterModel ||
-
-            "openai/gpt-oss-20b:free";
-
-    }
-
+  if (document.getElementById("modelName")) {
+    document.getElementById("modelName").value =
+      settings.openRouterModel || "openai/gpt-oss-20b:free";
+  }
 }
 
 // =========================================
@@ -1584,33 +1226,29 @@ async function loadSettings() {
 // =========================================
 
 function escapeHtml(text) {
+  if (!text) return "";
 
-    if (!text) return "";
+  return text
 
-    return text
+    .replace(/&/g, "&amp;")
 
-        .replace(/&/g,"&amp;")
+    .replace(/</g, "&lt;")
 
-        .replace(/</g,"&lt;")
+    .replace(/>/g, "&gt;")
 
-        .replace(/>/g,"&gt;")
+    .replace(/"/g, "&quot;")
 
-        .replace(/"/g,"&quot;")
-
-        .replace(/'/g,"&#039;");
-
+    .replace(/'/g, "&#039;");
 }
 
 function beautifyField(name) {
+  return name
 
-    return name
+    .replace(/([A-Z])/g, " $1")
 
-        .replace(/([A-Z])/g, " $1")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
 
-        .replace(/\b\w/g, c => c.toUpperCase())
-
-        .trim();
-
+    .trim();
 }
 
 // =========================================
@@ -1618,34 +1256,24 @@ function beautifyField(name) {
 // =========================================
 
 async function applyTheme(theme) {
+  document.documentElement.setAttribute(
+    "data-theme",
 
-    document.documentElement
+    theme,
+  );
 
-        .setAttribute(
-
-            "data-theme",
-
-            theme
-
-        );
-
-    await chrome.storage.local.set({
-
-        selectedTheme: theme
-
-    });
-
+  await chrome.storage.local.set({
+    selectedTheme: theme,
+  });
 }
 // =========================================
 // CHANGE THEME
 // =========================================
 
 async function changeTheme(e) {
+  const theme = e.target.value;
 
-    const theme = e.target.value;
-
-    await applyTheme(theme);
-
+  await applyTheme(theme);
 }
 
 // =========================================
@@ -1653,23 +1281,17 @@ async function changeTheme(e) {
 // =========================================
 
 async function loadTheme() {
+  const settings = await chrome.storage.local.get(["selectedTheme"]);
 
-    const settings = await chrome.storage.local.get([
-        "selectedTheme"
-    ]);
+  const theme = settings.selectedTheme || "microsoft";
 
-    const theme =
-        settings.selectedTheme || "microsoft";
+  const selector = document.getElementById("themeSelect");
 
-    const selector =
-        document.getElementById("themeSelect");
+  if (selector) {
+    selector.value = theme;
+  }
 
-    if (selector) {
-        selector.value = theme;
-    }
-
-    await applyTheme(theme);
-
+  await applyTheme(theme);
 }
 
 // =========================================
@@ -1677,10 +1299,7 @@ async function loadTheme() {
 // =========================================
 
 (async () => {
+  await loadSettings();
 
-    await loadSettings();
-
-    await loadTheme();
-
+  await loadTheme();
 })();
-

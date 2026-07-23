@@ -12,56 +12,54 @@ console.log("AI Service Desk Copilot V2 Loaded");
 // =========================================
 
 const IMPORTANT_FIELDS = [
+  // General
+  "Number",
+  "Caller",
+  "Anonymous User",
+  "Service State/Region",
+  "Caller State/Province",
+  "Business phone",
+  "Location",
+  "Department",
+  "Country",
+  "Time zone",
+  "Company",
 
-    // General
-    "Number",
-    "Caller",
-    "Anonymous User",
-    "Service State/Region",
-    "Caller State/Province",
-    "Business phone",
-    "Location",
-    "Department",
-    "Country",
-    "Time zone",
-    "Company",
+  // Assignment
+  "Opened",
+  "Opened by",
+  "Contact type",
+  "Assignment group",
+  "Assigned to",
+  "Collaborators",
+  "State",
+  "Substate",
+  "Response Type",
+  "Assignment Date",
 
-    // Assignment
-    "Opened",
-    "Opened by",
-    "Contact type",
-    "Assignment group",
-    "Assigned to",
-    "Collaborators",
-    "State",
-    "Substate",
-    "Response Type",
-    "Assignment Date",
+  // Classification
+  "Business service",
+  "Impact",
+  "Urgency",
+  "Priority",
+  "Category",
+  "Category Type",
+  "Category Item",
+  "Configuration item",
+  "Tier",
 
-    // Classification
-    "Business service",
-    "Impact",
-    "Urgency",
-    "Priority",
-    "Category",
-    "Category Type",
-    "Category Item",
-    "Configuration item",
-    "Tier",
+  // Description
+  "Short description",
+  "Description",
+  "Information",
 
-    // Description
-    "Short description",
-    "Description",
-    "Information",
+  // Notes
+  "Work notes",
+  "Additional comments (Customer visible)",
 
-    // Notes
-    "Work notes",
-    "Additional comments (Customer visible)",
-
-    // Closure
-    "Close code",
-    "Close notes (Customer visible)"
-
+  // Closure
+  "Close code",
+  "Close notes (Customer visible)",
 ];
 
 // =========================================
@@ -69,49 +67,47 @@ const IMPORTANT_FIELDS = [
 // =========================================
 
 const SN_FIELDS = {
+  number: "number",
 
-    number: "number",
+  caller: "caller_id",
 
-    caller: "caller_id",
+  company: "company",
 
-    company: "company",
+  location: "location",
 
-    location: "location",
+  department: "department",
 
-    department: "department",
+  assignmentGroup: "assignment_group",
 
-    assignmentGroup: "assignment_group",
+  assignedTo: "assigned_to",
 
-    assignedTo: "assigned_to",
+  state: "state",
 
-    state: "state",
+  impact: "impact",
 
-    impact: "impact",
+  urgency: "urgency",
 
-    urgency: "urgency",
+  priority: "priority",
 
-    priority: "priority",
+  businessService: "business_service",
 
-    businessService: "business_service",
+  configurationItem: "cmdb_ci",
 
-    configurationItem: "cmdb_ci",
+  category: "category",
 
-    category: "category",
+  subcategory: "subcategory",
 
-    subcategory: "subcategory",
+  shortDescription: "short_description",
 
-    shortDescription: "short_description",
+  description: "description",
 
-    description: "description",
+  workNotes: "work_notes",
 
-    workNotes: "work_notes",
+  additionalComments: "comments",
 
-    additionalComments: "comments",
+  closeCode: "close_code",
 
-    closeCode: "close_code",
-
-    closeNotes: "close_notes"
-
+  closeNotes: "close_notes",
 };
 
 // =========================================
@@ -119,19 +115,15 @@ const SN_FIELDS = {
 // =========================================
 
 function getCurrentPageData() {
+  return {
+    url: window.location.href,
 
-    return {
+    title: document.title,
 
-        url: window.location.href,
+    hostname: window.location.hostname,
 
-        title: document.title,
-
-        hostname: window.location.hostname,
-
-        pathname: window.location.pathname
-
-    };
-
+    pathname: window.location.pathname,
+  };
 }
 
 // =========================================
@@ -139,9 +131,7 @@ function getCurrentPageData() {
 // =========================================
 
 function getPageText() {
-
-    return document.body.innerText || "";
-
+  return document.body.innerText || "";
 }
 
 // =========================================
@@ -149,17 +139,15 @@ function getPageText() {
 // =========================================
 
 function clean(value) {
+  if (!value) return "";
 
-    if (!value) return "";
+  return value
 
-    return value
+    .replace(/\s+/g, " ")
 
-        .replace(/\s+/g, " ")
+    .replace(/\*/g, "")
 
-        .replace(/\*/g, "")
-
-        .trim();
-
+    .trim();
 }
 
 // =========================================
@@ -167,47 +155,17 @@ function clean(value) {
 // =========================================
 
 function getFieldValue(element) {
+  if (!element) return "";
 
-    if (!element) return "";
+  if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
+    return clean(element.value);
+  }
 
-    if (
+  if (element.tagName === "SELECT") {
+    return clean(element.options[element.selectedIndex]?.text || "");
+  }
 
-        element.tagName === "INPUT" ||
-
-        element.tagName === "TEXTAREA"
-
-    ) {
-
-        return clean(element.value);
-
-    }
-
-    if (
-
-        element.tagName === "SELECT"
-
-    ) {
-
-        return clean(
-
-            element.options[element.selectedIndex]?.text ||
-
-            ""
-
-        );
-
-    }
-
-    return clean(
-
-        element.innerText ||
-
-        element.textContent ||
-
-        ""
-
-    );
-
+  return clean(element.innerText || element.textContent || "");
 }
 
 // =========================================
@@ -215,41 +173,19 @@ function getFieldValue(element) {
 // =========================================
 
 function getSNFieldValue(fieldName) {
+  const display = document.getElementById("sys_display.incident." + fieldName);
 
-    const display = document.getElementById(
+  if (display) {
+    return clean(display.value);
+  }
 
-        "sys_display.incident." + fieldName
+  const input = document.getElementById("incident." + fieldName);
 
-    );
+  if (input) {
+    return clean(input.value || input.innerText || input.textContent);
+  }
 
-    if (display) {
-
-        return clean(display.value);
-
-    }
-
-    const input = document.getElementById(
-
-        "incident." + fieldName
-
-    );
-
-    if (input) {
-
-        return clean(
-
-            input.value ||
-
-            input.innerText ||
-
-            input.textContent
-
-        );
-
-    }
-
-    return "";
-
+  return "";
 }
 
 // =========================================
@@ -257,122 +193,82 @@ function getSNFieldValue(fieldName) {
 // =========================================
 
 function findLabel(element) {
+  if (element.id) {
+    const label = document.querySelector(
+      `label[for="${CSS.escape(element.id)}"]`,
+    );
 
-    if (element.id) {
-
-        const label = document.querySelector(
-
-            `label[for="${CSS.escape(element.id)}"]`
-
-        );
-
-        if (label) {
-
-            return clean(label.innerText);
-
-        }
-
+    if (label) {
+      return clean(label.innerText);
     }
+  }
 
-    const row = element.closest("tr");
+  const row = element.closest("tr");
 
-    if (row) {
+  if (row) {
+    const td = row.querySelector("td.label");
 
-        const td = row.querySelector("td.label");
-
-        if (td) {
-
-            return clean(td.innerText);
-
-        }
-
+    if (td) {
+      return clean(td.innerText);
     }
+  }
 
-    const parent = element.closest(".form-group");
+  const parent = element.closest(".form-group");
 
-    if (parent) {
+  if (parent) {
+    const label = parent.querySelector("label");
 
-        const label = parent.querySelector("label");
-
-        if (label) {
-
-            return clean(label.innerText);
-
-        }
-
+    if (label) {
+      return clean(label.innerText);
     }
+  }
 
-    return "";
-
+  return "";
 }
 // =========================================
 // FIND FIELD BY LABEL
 // =========================================
 
 function findField(labelText) {
+  const labels = [...document.querySelectorAll("label")];
 
-    const labels = [...document.querySelectorAll("label")];
+  const label = labels.find(
+    (l) => clean(l.innerText).toLowerCase() === labelText.toLowerCase(),
+  );
 
-    const label = labels.find(l =>
+  if (!label) {
+    return "";
+  }
 
-        clean(l.innerText).toLowerCase() ===
+  const forId = label.getAttribute("for");
 
-        labelText.toLowerCase()
+  if (forId) {
+    const element = document.getElementById(forId);
 
+    if (element) {
+      return getFieldValue(element);
+    }
+  }
+
+  const parent = label.closest("tr") || label.parentElement;
+
+  if (parent) {
+    const control = parent.querySelector("input, textarea, select");
+
+    if (control) {
+      return getFieldValue(control);
+    }
+
+    const display = parent.querySelector(
+      ".readonly, .sn-widget-text, .sn-widget-display",
     );
 
-    if (!label) {
-
-        return "";
-
+    if (display) {
+      return getFieldValue(display);
     }
+  }
 
-    const forId = label.getAttribute("for");
-
-    if (forId) {
-
-        const element = document.getElementById(forId);
-
-        if (element) {
-
-            return getFieldValue(element);
-
-        }
-
-    }
-
-    const parent = label.closest("tr") || label.parentElement;
-
-    if (parent) {
-
-        const control = parent.querySelector(
-
-            "input, textarea, select"
-
-        );
-
-        if (control) {
-
-            return getFieldValue(control);
-
-        }
-
-        const display = parent.querySelector(
-
-            ".readonly, .sn-widget-text, .sn-widget-display"
-
-        );
-
-        if (display) {
-
-            return getFieldValue(display);
-
-        }
-
-    }
-
-    return "";
-
+  return "";
 }
 
 // =========================================
@@ -380,27 +276,21 @@ function findField(labelText) {
 // =========================================
 
 function extractImportantFields() {
+  const fields = [];
 
-    const fields = [];
+  Object.entries(SN_FIELDS).forEach(([label, field]) => {
+    const value = getSNFieldValue(field);
 
-    Object.entries(SN_FIELDS).forEach(([label, field]) => {
+    if (!value) return;
 
-        const value = getSNFieldValue(field);
+    fields.push({
+      name: label,
 
-        if (!value) return;
-
-        fields.push({
-
-            name: label,
-
-            value
-
-        });
-
+      value,
     });
+  });
 
-    return fields;
-
+  return fields;
 }
 
 // =========================================
@@ -413,9 +303,7 @@ function extractImportantFields() {
 // =========================================
 
 function extractAdditionalFields() {
-
-    return [];
-
+  return [];
 }
 
 // =========================================
@@ -423,39 +311,29 @@ function extractAdditionalFields() {
 // =========================================
 
 function getFieldByLabel(labelText) {
+  const labels = [...document.querySelectorAll("label")];
 
-    const labels = [...document.querySelectorAll("label")];
+  for (const label of labels) {
+    const text = clean(label.innerText);
 
-    for (const label of labels) {
-
-        const text = clean(label.innerText);
-
-        if (text.toLowerCase() !== labelText.toLowerCase()) {
-
-            continue;
-
-        }
-
-        const forId = label.getAttribute("for");
-
-        if (!forId) {
-
-            continue;
-
-        }
-
-        const element = document.getElementById(forId);
-
-        if (element) {
-
-            return element;
-
-        }
-
+    if (text.toLowerCase() !== labelText.toLowerCase()) {
+      continue;
     }
 
-    return null;
+    const forId = label.getAttribute("for");
 
+    if (!forId) {
+      continue;
+    }
+
+    const element = document.getElementById(forId);
+
+    if (element) {
+      return element;
+    }
+  }
+
+  return null;
 }
 
 // =========================================
@@ -463,235 +341,177 @@ function getFieldByLabel(labelText) {
 // =========================================
 
 function getValueByLabel(labelText) {
+  const element = getFieldByLabel(labelText);
 
-    const element = getFieldByLabel(labelText);
+  if (!element) {
+    return "";
+  }
 
-    if (!element) {
-
-        return "";
-
-    }
-
-    return getFieldValue(element);
-
+  return getFieldValue(element);
 }
 // =========================================
 // EXTRACT NOTES
 // =========================================
 
 function extractNotesFields() {
+  const fields = [];
 
-    const fields = [];
+  const workNotes = getValueByLabel("Work notes");
 
-    const workNotes = getValueByLabel("Work notes");
+  if (workNotes) {
+    fields.push({
+      name: "Work Notes",
 
-    if (workNotes) {
+      value: workNotes,
+    });
+  }
 
-        fields.push({
+  const customerComments = getValueByLabel(
+    "Additional comments (Customer visible)",
+  );
 
-            name: "Work Notes",
+  if (customerComments) {
+    fields.push({
+      name: "Additional Comments",
 
-            value: workNotes
+      value: customerComments,
+    });
+  }
 
-        });
-
-    }
-
-    const customerComments = getValueByLabel(
-        "Additional comments (Customer visible)"
-    );
-
-    if (customerComments) {
-
-        fields.push({
-
-            name: "Additional Comments",
-
-            value: customerComments
-
-        });
-
-    }
-
-    return fields;
-
+  return fields;
 }
 // =========================================
 // EXTRACT CLOSURE
 // =========================================
 
 function extractClosureFields() {
+  const fields = [];
 
-    const fields = [];
+  const closeCode = getValueByLabel("Close code");
 
-    const closeCode = getValueByLabel("Close code");
+  if (closeCode) {
+    fields.push({
+      name: "Close Code",
 
-    if (closeCode) {
+      value: closeCode,
+    });
+  }
 
-        fields.push({
+  const closeNotes = getValueByLabel("Close notes (Customer visible)");
 
-            name: "Close Code",
+  if (closeNotes) {
+    fields.push({
+      name: "Close Notes",
 
-            value: closeCode
+      value: closeNotes,
+    });
+  }
 
-        });
-
-    }
-
-    const closeNotes = getValueByLabel(
-        "Close notes (Customer visible)"
-    );
-
-    if (closeNotes) {
-
-        fields.push({
-
-            name: "Close Notes",
-
-            value: closeNotes
-
-        });
-
-    }
-
-    return fields;
-
+  return fields;
 }
 // =========================================
 // BUILD INCIDENT OBJECT
 // =========================================
 
 function buildIncident() {
+  const fields = [
+    ...extractImportantFields(),
 
-    const fields = [
+    ...extractNotesFields(),
 
-        ...extractImportantFields(),
+    ...extractClosureFields(),
+  ];
 
-        ...extractNotesFields(),
+  const unique = [];
 
-        ...extractClosureFields()
+  const seen = new Set();
 
-    ];
+  fields.forEach((field) => {
+    if (seen.has(field.name)) {
+      return;
+    }
 
-    const unique = [];
+    seen.add(field.name);
 
-    const seen = new Set();
+    unique.push(field);
+  });
 
-    fields.forEach(field => {
+  return {
+    type: "ServiceNow Incident",
 
-        if (seen.has(field.name)) {
+    page: getCurrentPageData(),
 
-            return;
+    fields: unique,
 
-        }
+    fieldCount: unique.length,
 
-        seen.add(field.name);
-
-        unique.push(field);
-
-    });
-
-    return {
-
-        type: "ServiceNow Incident",
-
-        page: getCurrentPageData(),
-
-        fields: unique,
-
-        fieldCount: unique.length,
-
-        text: getPageText()
-
-    };
-
+    text: getPageText(),
+  };
 }
 // =========================================
 // DETECT SERVICENOW INCIDENT
 // =========================================
 
 function detectServiceNowIncident() {
+  const url = window.location.href;
 
-    const url = window.location.href;
+  if (!url.includes(".service-now.com")) {
+    return null;
+  }
 
-    if (!url.includes(".service-now.com")) {
+  if (!url.includes("incident")) {
+    return null;
+  }
 
-        return null;
+  const incident = buildIncident();
 
-    }
+  console.log("INCIDENT:", incident);
 
-    if (!url.includes("incident")) {
-
-        return null;
-
-    }
-
-    const incident = buildIncident();
-
-    console.log("INCIDENT:", incident);
-
-    return incident;
-
+  return incident;
 }
 // =========================================
 // FIND TEXTAREA
 // =========================================
 
 function findTextarea(possibleNames) {
+  for (const name of possibleNames) {
+    const selectors = [
+      `textarea#${CSS.escape(name)}`,
 
-    for (const name of possibleNames) {
+      `textarea[aria-label="${name}"]`,
 
-        const selectors = [
+      `textarea[placeholder="${name}"]`,
+    ];
 
-            `textarea#${CSS.escape(name)}`,
+    for (const selector of selectors) {
+      const element = document.querySelector(selector);
 
-            `textarea[aria-label="${name}"]`,
-
-            `textarea[placeholder="${name}"]`
-
-        ];
-
-        for (const selector of selectors) {
-
-            const element = document.querySelector(selector);
-
-            if (element) {
-
-                return element;
-
-            }
-
-        }
-
+      if (element) {
+        return element;
+      }
     }
+  }
 
-    return null;
-
+  return null;
 }
 // =========================================
 // FIND FIELD
 // =========================================
 
 function findField(selectors) {
+  for (const selector of selectors) {
+    const field = document.querySelector(selector);
 
-    for (const selector of selectors) {
+    if (field) {
+      console.log("Field found:", selector);
 
-        const field = document.querySelector(selector);
-
-        if (field) {
-
-            console.log("Field found:", selector);
-
-            return field;
-
-        }
-
+      return field;
     }
+  }
 
-    console.log("Field not found");
+  console.log("Field not found");
 
-    return null;
-
+  return null;
 }
 
 // =========================================
@@ -699,19 +519,15 @@ function findField(selectors) {
 // =========================================
 
 function setFieldValue(field, value) {
+  if (!field) {
+    return false;
+  }
 
-    if (!field) {
+  field.focus();
 
-        return false;
+  field.value = value;
 
-    }
-
-    field.focus();
-
-    field.value = value;
-
-    return true;
-
+  return true;
 }
 
 // =========================================
@@ -719,204 +535,145 @@ function setFieldValue(field, value) {
 // =========================================
 
 function triggerFieldEvents(field) {
+  if (!field) {
+    return;
+  }
 
-    if (!field) {
+  field.dispatchEvent(new Event("input", { bubbles: true }));
 
-        return;
+  field.dispatchEvent(new Event("change", { bubbles: true }));
 
-    }
-
-    field.dispatchEvent(
-        new Event("input", { bubbles: true })
-    );
-
-    field.dispatchEvent(
-        new Event("change", { bubbles: true })
-    );
-
-    field.dispatchEvent(
-        new Event("blur", { bubbles: true })
-    );
-
+  field.dispatchEvent(new Event("blur", { bubbles: true }));
 }
 // =========================================
 // MESSAGE LISTENER
 // =========================================
 
-chrome.runtime.onMessage.addListener(
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  console.log("MESSAGE:", message);
 
-    (message, sender, sendResponse) => {
+  switch (message.type) {
+    case "PING":
+      sendResponse({
+        success: true,
 
-        console.log("MESSAGE:", message);
+        message: "Content Script Active",
+      });
 
-        switch (message.type) {
+      return true;
 
-            case "PING":
+    case "GET_PAGE_TEXT":
+      sendResponse({
+        success: true,
 
-                sendResponse({
+        text: getPageText(),
+      });
 
-                    success: true,
+      return true;
 
-                    message: "Content Script Active"
+    case "GET_INCIDENT_DATA":
 
-                });
+    case "ANALYZE_PAGE": {
+      const incident = detectServiceNowIncident();
 
-                return true;
+      sendResponse({
+        success: true,
 
-            case "GET_PAGE_TEXT":
+        incident,
 
-                sendResponse({
+        page: getCurrentPageData(),
 
-                    success: true,
+        text: getPageText(),
+      });
 
-                    text: getPageText()
+      return true;
+    }
 
-                });
+    case "INSERT_WORK_NOTES": {
+      console.log("INSERT_WORK_NOTES received");
 
-                return true;
-
-            case "GET_INCIDENT_DATA":
-
-            case "ANALYZE_PAGE":
-
-            {
-
-                const incident = detectServiceNowIncident();
-
-                sendResponse({
-
-                    success: true,
-
-                    incident,
-
-                    page: getCurrentPageData(),
-
-                    text: getPageText()
-
-                });
-
-                return true;
-
-            }
-
-         case "INSERT_WORK_NOTES":
-{
-
-    console.log("INSERT_WORK_NOTES received");
-
-    const field = findField([
-
+      const field = findField([
         "#activity-stream-work_notes-textarea",
 
         "textarea[aria-label='Work notes']",
 
-        "textarea[placeholder='Work notes']"
+        "textarea[placeholder='Work notes']",
+      ]);
 
-    ]);
-
-    if (!field) {
-
+      if (!field) {
         sendResponse({
+          success: false,
 
-            success: false,
-
-            error: "Work Notes field not found"
-
+          error: "Work Notes field not found",
         });
 
         return true;
+      }
 
-    }
-
-    setFieldValue(
-
+      setFieldValue(
         field,
 
-        message.text || ""
+        message.text || "",
+      );
 
-    );
+      triggerFieldEvents(field);
 
-    triggerFieldEvents(field);
-
-    sendResponse({
-
+      sendResponse({
         success: true,
 
-        message: "Work Notes inserted successfully"
+        message: "Work Notes inserted successfully",
+      });
 
-    });
+      return true;
+    }
 
-    return true;
+    case "INSERT_CLOSE_NOTES": {
+      console.log("INSERT_CLOSE_NOTES received");
 
-}
-
-case "INSERT_CLOSE_NOTES":
-{
-
-    console.log("INSERT_CLOSE_NOTES received");
-
-    const field = findField([
-
+      const field = findField([
         "#incident\\.close_notes",
 
         "textarea[name='incident.close_notes']",
 
-        "textarea[id='incident.close_notes']"
+        "textarea[id='incident.close_notes']",
+      ]);
 
-    ]);
-
-    if (!field) {
-
+      if (!field) {
         sendResponse({
+          success: false,
 
-            success: false,
-
-            error: "Close Notes field not found"
-
+          error: "Close Notes field not found",
         });
 
         return true;
+      }
 
-    }
-
-    setFieldValue(
-
+      setFieldValue(
         field,
 
-        message.text || ""
+        message.text || "",
+      );
 
-    );
+      triggerFieldEvents(field);
 
-    triggerFieldEvents(field);
-
-    sendResponse({
-
+      sendResponse({
         success: true,
 
-        message: "Close Notes inserted successfully"
+        message: "Close Notes inserted successfully",
+      });
 
-    });
-
-    return true;
-
-}
-
-            default:
-
-                sendResponse({
-
-                    success: false,
-
-                    error: "Unknown message"
-
-                });
-
-                return true;
-
-        }
-
+      return true;
     }
 
-);
+    default:
+      sendResponse({
+        success: false,
+
+        error: "Unknown message",
+      });
+
+      return true;
+  }
+});
 
 console.log("AI Service Desk Copilot V2 Ready");

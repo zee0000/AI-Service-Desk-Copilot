@@ -5,154 +5,101 @@
 "use strict";
 
 import {
-
-    buildIncidentPrompt,
-    buildRootCausePrompt,
-    buildWorkNotesPrompt,
-    buildCloseNotesPrompt
-
+  buildIncidentPrompt,
+  buildRootCausePrompt,
+  buildWorkNotesPrompt,
+  buildCloseNotesPrompt,
 } from "./prompts.js";
 // =========================================
 // Send Prompt To OpenRouter
 // =========================================
 
-async function sendPrompt(prompt){
+async function sendPrompt(prompt) {
+  const settings = await chrome.storage.local.get([
+    "openRouterApiKey",
 
-    const settings = await chrome.storage.local.get([
+    "openRouterModel",
+  ]);
 
-        "openRouterApiKey",
+  const apiKey = settings.openRouterApiKey;
 
-        "openRouterModel"
+  if (!apiKey) {
+    throw new Error("OpenRouter API Key is missing.");
+  }
 
-    ]);
+  const model = settings.openRouterModel || "openai/gpt-oss-20b:free";
 
-    const apiKey = settings.openRouterApiKey;
+  const response = await fetch(
+    "https://openrouter.ai/api/v1/chat/completions",
 
-    if(!apiKey){
+    {
+      method: "POST",
 
-        throw new Error(
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
 
-            "OpenRouter API Key is missing."
+        "Content-Type": "application/json",
 
-        );
+        "HTTP-Referer": "https://github.com",
 
-    }
+        "X-Title": "AI Service Desk Copilot",
+      },
 
-    const model = settings.openRouterModel ||
+      body: JSON.stringify({
+        model,
 
-        "openai/gpt-oss-20b:free";
+        temperature: 0.2,
 
-    const response = await fetch(
+        max_tokens: 1500,
 
-        "https://openrouter.ai/api/v1/chat/completions",
+        messages: [
+          {
+            role: "system",
 
-        {
+            content:
+              "You are an ITIL v4 ServiceNow Incident Management expert.",
+          },
 
-            method:"POST",
+          {
+            role: "user",
 
-            headers:{
+            content: prompt,
+          },
+        ],
+      }),
+    },
+  );
 
-                "Authorization":`Bearer ${apiKey}`,
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
 
-                "Content-Type":"application/json",
+  const json = await response.json();
 
-                "HTTP-Referer":"https://github.com",
-
-                "X-Title":"AI Service Desk Copilot"
-
-            },
-
-            body:JSON.stringify({
-
-                model,
-
-                temperature:0.2,
-
-                max_tokens:1500,
-
-                messages:[
-
-                    {
-
-                        role:"system",
-
-                        content:"You are an ITIL v4 ServiceNow Incident Management expert."
-
-                    },
-
-                    {
-
-                        role:"user",
-
-                        content:prompt
-
-                    }
-
-                ]
-
-            })
-
-        }
-
-    );
-
-    if(!response.ok){
-
-        throw new Error(
-
-            await response.text()
-
-        );
-
-    }
-
-    const json = await response.json();
-
-    return json.choices[0].message.content;
-
+  return json.choices[0].message.content;
 }
 
 export async function analyzeIncidentWithAI(fields) {
+  console.log("========== AI DEBUG ==========");
+  console.log("FIELDS RECEIVED:", fields);
+  console.log("FIELD COUNT:", fields?.length);
 
-    console.log("========== AI DEBUG ==========");
-    console.log("FIELDS RECEIVED:", fields);
-    console.log("FIELD COUNT:", fields?.length);
+  const prompt = buildIncidentPrompt(fields);
 
-    const prompt = buildIncidentPrompt(fields);
+  console.log("PROMPT SENT TO OPENROUTER:");
+  console.log(prompt);
+  console.log("==============================");
 
-    console.log("PROMPT SENT TO OPENROUTER:");
-    console.log(prompt);
-    console.log("==============================");
-
-    return await sendPrompt(prompt);
-
+  return await sendPrompt(prompt);
 }
-export async function generateRootCauseAI(fields){
-
-    return await sendPrompt(
-
-        buildRootCausePrompt(fields)
-
-    );
-
+export async function generateRootCauseAI(fields) {
+  return await sendPrompt(buildRootCausePrompt(fields));
 }
 
-export async function generateWorkNotesAI(fields){
-
-    return await sendPrompt(
-
-        buildWorkNotesPrompt(fields)
-
-    );
-
+export async function generateWorkNotesAI(fields) {
+  return await sendPrompt(buildWorkNotesPrompt(fields));
 }
 
-export async function generateCloseNotesAI(fields){
-
-    return await sendPrompt(
-
-        buildCloseNotesPrompt(fields)
-
-    );
-
+export async function generateCloseNotesAI(fields) {
+  return await sendPrompt(buildCloseNotesPrompt(fields));
 }

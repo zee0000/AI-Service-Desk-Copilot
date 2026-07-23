@@ -10,12 +10,11 @@
 // =========================================
 
 export function buildIncidentPrompt(fields) {
+  const incident = fields
+    .map((field) => `${field.name}: ${field.value}`)
+    .join("\n");
 
-    const incident = fields
-        .map(field => `${field.name}: ${field.value}`)
-        .join("\n");
-
-    return `
+  return `
 
 You are a Senior IT Infrastructure Engineer, ServiceNow Incident Manager, and ITIL v4 Expert.
 
@@ -72,20 +71,18 @@ Rules:
 - Use professional enterprise IT language.
 
 `;
-
 }
 
 // =========================================
 // ROOT CAUSE
 // =========================================
 
-export function buildRootCausePrompt(fields){
+export function buildRootCausePrompt(fields) {
+  const incident = fields
+    .map((field) => `${field.name}: ${field.value}`)
+    .join("\n");
 
-    const incident = fields
-        .map(field => `${field.name}: ${field.value}`)
-        .join("\n");
-
-    return `
+  return `
 
 You are a Senior Infrastructure Engineer.
 
@@ -104,20 +101,18 @@ Requirements:
 - Do not generate work notes.
 
 `;
-
 }
 
 // =========================================
 // WORK NOTES
 // =========================================
 
-export function buildWorkNotesPrompt(fields){
+export function buildWorkNotesPrompt(fields) {
+  const incident = fields
+    .map((field) => `${field.name}: ${field.value}`)
+    .join("\n");
 
-    const incident = fields
-        .map(field => `${field.name}: ${field.value}`)
-        .join("\n");
-
-    return `
+  return `
 
 You are a Senior ServiceNow Support Engineer.
 
@@ -141,20 +136,18 @@ Requirements:
 - Use professional ServiceNow language.
 
 `;
-
 }
 
 // =========================================
 // CLOSE NOTES
 // =========================================
 
-export function buildCloseNotesPrompt(fields){
+export function buildCloseNotesPrompt(fields) {
+  const incident = fields
+    .map((field) => `${field.name}: ${field.value}`)
+    .join("\n");
 
-    const incident = fields
-        .map(field => `${field.name}: ${field.value}`)
-        .join("\n");
-
-    return `
+  return `
 
 You are a Senior ServiceNow Support Engineer.
 
@@ -178,5 +171,4 @@ Requirements:
 - Write as a single professional Close Notes entry suitable for ServiceNow.
 
 `;
-
 }
