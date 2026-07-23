@@ -23,6 +23,11 @@ import {
     getIncidentHistory
 
 } from "../storage/history.js";
+import {
+
+    parseAIResponse
+
+} from "../ai/parser.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -781,9 +786,67 @@ async function summarizeIncident() {
 
         );
 
-        aiResponses.summary = result;
+          // -------------------------------------
+         // Save complete AI response
+        // -------------------------------------
 
-         currentAIResponse = result;
+              currentAIResponse = result;
+
+         // -------------------------------------
+        // Parse AI sections
+       // -------------------------------------
+
+const sections = parseAIResponse(result);
+
+sections.forEach(section => {
+
+    switch (section.title.toLowerCase()) {
+
+        case "incident summary":
+
+            aiResponses.summary = section.content;
+            break;
+
+        case "business impact":
+
+            aiResponses.businessImpact = section.content;
+            break;
+
+        case "root cause":
+
+            aiResponses.rootCause = section.content;
+            break;
+
+        case "resolution steps":
+
+            aiResponses.resolutionSteps = section.content;
+            break;
+
+        case "suggested assignment group":
+
+            aiResponses.assignmentGroup = section.content;
+            break;
+
+        case "work notes":
+
+            aiResponses.workNotes = section.content;
+            break;
+
+        case "close notes":
+
+            aiResponses.closeNotes = section.content;
+            break;
+
+        case "priority recommendation":
+
+            aiResponses.priorityRecommendation = section.content;
+            break;
+
+    }
+
+});
+// <-- ADD IT HERE
+console.log("AI Parsed Sections:", aiResponses);
 
         hideLoading();
 
