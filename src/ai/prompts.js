@@ -51,6 +51,16 @@ Recommend the most appropriate ServiceNow assignment group.
 # Work Notes
 
 Generate professional internal ServiceNow Work Notes suitable for engineers.
+Rules:
+
+- Use bullet points only.
+- Do NOT include timestamps.
+- Do NOT include dates.
+- Do NOT include UTC times.
+- Focus only on the technical actions performed.
+- Keep the notes concise and professional.
+- Use enterprise IT terminology.
+- Maximum 12 bullet points.
 
 # Close Notes
 

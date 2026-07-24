@@ -1605,27 +1605,27 @@ textarea {
   display: block;
 }
 .ai-card {
-    width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .ai-card p,
 .ai-card pre {
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    word-break: break-word;
-    max-width: 100%;
-    margin-top: 10px;
-    line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  max-width: 100%;
+  margin-top: 10px;
+  line-height: 1.5;
 }
 pre {
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
-    word-break: break-word;
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
 }
 /* ==========================================
    AI MEMORY
@@ -1675,6 +1675,37 @@ pre {
   gap: 10px;
 
   margin-top: 14px;
+}
+.memorySearch {
+  margin: 20px 0;
+}
+
+.memorySearch input {
+  width: 100%;
+
+  padding: 14px 18px;
+
+  border-radius: 12px;
+
+  border: 1px solid var(--border-color);
+
+  background: var(--card-bg);
+
+  color: var(--text-color);
+
+  font-size: 15px;
+
+  box-sizing: border-box;
+
+  outline: none;
+
+  transition: 0.25s;
+}
+
+.memorySearch input:focus {
+  border-color: var(--primary);
+
+  box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.15);
 }
 /* ==========================================
    END

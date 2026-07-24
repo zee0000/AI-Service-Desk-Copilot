@@ -7,11 +7,11 @@
 
 import {
   analyzeIncidentWithAI,
+  generateCloseNotesAI,
   generateRootCauseAI,
   generateWorkNotesAI,
-  generateCloseNotesAI,
 } from "../ai/openrouter.js";
-import { saveIncident, getIncidentHistory, deleteIncident } from "../storage/history.js";
+import { getIncidentHistory, saveIncident } from "../storage/history.js";
 
 import { parseAIResponse } from "../ai/parser.js";
 // =========================================
@@ -62,6 +62,7 @@ const btnMemory = document.getElementById("btnMemory");
 
 const memoryContainer = document.getElementById("memoryContainer");
 const memorySection = document.getElementById("memorySection");
+const memorySearch = document.getElementById("memorySearch");
 
 // =========================================
 // INIT
@@ -204,6 +205,29 @@ function registerEvents() {
   document.getElementById("btnInsertCloseNotes")?.addEventListener("click", insertCloseNotes);
 
   btnMemory?.addEventListener("click", showMemory);
+  memorySearch?.addEventListener("input", async (e) => {
+    const keyword = e.target.value.trim().toLowerCase();
+
+    const history = await getIncidentHistory();
+
+    if (!keyword) {
+      showMemory(history);
+      return;
+    }
+
+    const filtered = history.filter((item) => {
+      return (
+        (item.number || "").toLowerCase().includes(keyword) ||
+        (item.shortDescription || "").toLowerCase().includes(keyword) ||
+        (item.assignmentGroup || "").toLowerCase().includes(keyword) ||
+        (item.assignedTo || "").toLowerCase().includes(keyword) ||
+        (item.category || "").toLowerCase().includes(keyword) ||
+        (item.subcategory || "").toLowerCase().includes(keyword)
+      );
+    });
+
+    showMemory(filtered);
+  });
 }
 
 // =========================================
@@ -988,10 +1012,11 @@ async function regenerateAI() {
 // SHOW AI MEMORY
 // =========================================
 
-async function showMemory() {
+async function showMemory(memoryList = null) {
   showSection("memory");
 
-  const history = await getIncidentHistory();
+  const history = memoryList || (await getIncidentHistory());
+  let filteredHistory = history;
 
   memoryContainer.innerHTML = "";
 
@@ -1009,7 +1034,7 @@ async function showMemory() {
     return;
   }
 
-  history.forEach((item) => {
+  filteredHistory.forEach((item) => {
     memoryContainer.innerHTML += `
 
             <div class="historyCard">
