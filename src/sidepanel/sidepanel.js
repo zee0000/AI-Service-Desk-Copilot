@@ -929,6 +929,8 @@ async function insertWorkNotes() {
   if (!tab) {
     return;
   }
+  console.log("Work Notes to insert:");
+console.log(aiResponses.workNotes);
 
   chrome.tabs.sendMessage(
     tab.id,
@@ -960,7 +962,7 @@ async function insertWorkNotes() {
         console.error("Unable to save incident history", error);
       }
 
-      alert("Close Notes inserted successfully.");
+      alert("Work Notes inserted successfully.");
     }
   );
 }
@@ -979,7 +981,8 @@ async function insertCloseNotes() {
   if (!tab) {
     return;
   }
-
+console.log("Close Notes to insert:");
+console.log(aiResponses.closeNotes);
   chrome.tabs.sendMessage(
     tab.id,
 
@@ -990,8 +993,20 @@ async function insertCloseNotes() {
     },
 
     (response) => {
-      console.log(response);
-    }
+
+  console.log(response);
+
+  if (!response || !response.success) {
+
+    alert(response?.error || "Unable to insert Close Notes.");
+
+    return;
+
+  }
+
+  alert("Close Notes inserted successfully.");
+
+}
   );
 }
 // =========================================
