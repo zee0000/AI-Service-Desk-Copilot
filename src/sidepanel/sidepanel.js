@@ -1336,9 +1336,11 @@ async function loadTheme() {
 function showSummaryCache() {
   if (!aiResponses.summary) return;
 
-  currentAIResponse = aiResponses.summary;
+  currentAIResponse = `# Incident Summary
 
-  renderAIResponse(aiResponses.summary);
+${aiResponses.summary}`;
+
+  renderAIResponse(currentAIResponse);
 }
 
 // =========================================
@@ -1348,9 +1350,11 @@ function showSummaryCache() {
 function showRootCauseCache() {
   if (!aiResponses.rootCause) return;
 
-  currentAIResponse = aiResponses.rootCause;
+  currentAIResponse = `# Root Cause
 
-  renderAIResponse(aiResponses.rootCause);
+${aiResponses.rootCause}`;
+
+  renderAIResponse(currentAIResponse);
 }
 
 // =========================================
@@ -1360,9 +1364,11 @@ function showRootCauseCache() {
 function showWorkNotesCache() {
   if (!aiResponses.workNotes) return;
 
-  currentAIResponse = aiResponses.workNotes;
+  currentAIResponse = `# Work Notes
 
-  renderAIResponse(aiResponses.workNotes);
+${aiResponses.workNotes}`;
+
+  renderAIResponse(currentAIResponse);
 }
 
 // =========================================
@@ -1372,9 +1378,26 @@ function showWorkNotesCache() {
 function showCloseNotesCache() {
   if (!aiResponses.closeNotes) return;
 
-  currentAIResponse = aiResponses.closeNotes;
+  currentAIResponse = `# Close Notes
 
-  renderAIResponse(aiResponses.closeNotes);
+${aiResponses.closeNotes}`;
+
+  renderAIResponse(currentAIResponse);
+}
+// =========================================
+// EXTRACT AI SECTION
+// =========================================
+
+function extractSection(text, title) {
+  const regex = new RegExp(
+    `#\\s*${title}\\s*([\\s\\S]*?)(?=\\n#\\s|$)`,
+
+    "i"
+  );
+
+  const match = text.match(regex);
+
+  return match ? match[1].trim() : "";
 }
 // =========================================
 // STARTUP
