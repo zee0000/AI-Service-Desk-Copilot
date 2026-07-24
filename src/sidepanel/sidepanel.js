@@ -662,6 +662,16 @@ async function generateRootCause() {
 
   lastAIAction = "root";
 
+  // -------------------------------------
+  // Use cached response if available
+  // -------------------------------------
+
+  if (aiResponses.rootCause) {
+    showRootCauseCache();
+
+    return;
+  }
+
   showSection("ai");
 
   showLoading();
@@ -682,7 +692,6 @@ async function generateRootCause() {
     console.error(error);
   }
 }
-
 // =========================================
 // WORK NOTES
 // =========================================
@@ -695,6 +704,10 @@ async function generateWorkNotes() {
   if (!currentIncident) return;
 
   lastAIAction = "worknotes";
+  if (aiResponses.workNotes) {
+    showWorkNotesCache();
+    return;
+  }
 
   showSection("ai");
 
@@ -729,6 +742,10 @@ async function generateCloseNotes() {
   if (!currentIncident) return;
 
   lastAIAction = "closeNotes";
+  if (aiResponses.closeNotes) {
+    showCloseNotesCache();
+    return;
+  }
 
   showSection("ai");
 
