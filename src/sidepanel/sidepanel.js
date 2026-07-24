@@ -1098,7 +1098,7 @@ async function showMemory(memoryList = null) {
 
 </button>
 
-                    <button
+                <button
     class="actionButton reuseMemory"
     data-number="${item.number}">
 
@@ -1206,6 +1206,41 @@ async function viewMemoryIncident(number) {
   }
 
   showSection("ai");
+}
+// =========================================
+// REUSE MEMORY INCIDENT
+// =========================================
+
+async function reuseMemoryIncident(number) {
+  const history = await getIncidentHistory();
+
+  const incident = history.find((item) => item.number === number);
+
+  if (!incident) return;
+
+  // Restore AI cache
+
+  aiResponses.summary = incident.summary || "";
+
+  aiResponses.rootCause = incident.rootCause || "";
+
+  aiResponses.workNotes = incident.workNotes || "";
+
+  aiResponses.closeNotes = incident.closeNotes || "";
+
+  // Restore current response
+
+  currentAIResponse = `# Incident Summary
+
+${aiResponses.summary}`;
+
+  // Open AI Workspace
+
+  showSection("ai");
+
+  // Display Summary
+
+  showSummaryCache();
 }
 // =========================================
 // REUSE MEMORY INCIDENT
