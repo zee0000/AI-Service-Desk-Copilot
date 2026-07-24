@@ -11,7 +11,7 @@ import {
   generateRootCauseAI,
   generateWorkNotesAI,
 } from "../ai/openrouter.js";
-import { getIncidentHistory, saveIncident } from "../storage/history.js";
+import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/history.js";
 
 import { parseAIResponse } from "../ai/parser.js";
 // =========================================
@@ -930,7 +930,7 @@ async function insertWorkNotes() {
     return;
   }
   console.log("Work Notes to insert:");
-console.log(aiResponses.workNotes);
+  console.log(aiResponses.workNotes);
 
   chrome.tabs.sendMessage(
     tab.id,
@@ -981,8 +981,8 @@ async function insertCloseNotes() {
   if (!tab) {
     return;
   }
-console.log("Close Notes to insert:");
-console.log(aiResponses.closeNotes);
+  console.log("Close Notes to insert:");
+  console.log(aiResponses.closeNotes);
   chrome.tabs.sendMessage(
     tab.id,
 
@@ -993,20 +993,16 @@ console.log(aiResponses.closeNotes);
     },
 
     (response) => {
+      console.log(response);
 
-  console.log(response);
+      if (!response || !response.success) {
+        alert(response?.error || "Unable to insert Close Notes.");
 
-  if (!response || !response.success) {
+        return;
+      }
 
-    alert(response?.error || "Unable to insert Close Notes.");
-
-    return;
-
-  }
-
-  alert("Close Notes inserted successfully.");
-
-}
+      alert("Close Notes inserted successfully.");
+    }
   );
 }
 // =========================================
@@ -1122,11 +1118,12 @@ async function showMemory(memoryList = null) {
 </button>
 
                     <button
-                        class="actionButton">
+    class="actionButton deleteMemory"
+    data-number="${item.number}">
 
-                        🗑 Delete
+    🗑 Delete
 
-                    </button>
+</button>
 
                 </div>
 
@@ -1144,6 +1141,11 @@ async function showMemory(memoryList = null) {
   document.querySelectorAll(".reuseMemory").forEach((button) => {
     button.addEventListener("click", () => {
       reuseMemoryIncident(button.dataset.number);
+    });
+  });
+  document.querySelectorAll(".deleteMemory").forEach((button) => {
+    button.addEventListener("click", () => {
+      deleteMemoryIncident(button.dataset.number);
     });
   });
 }
@@ -1257,7 +1259,21 @@ ${aiResponses.summary}`;
 
   showSummaryCache();
 }
+// =========================================
+// DELETE MEMORY INCIDENT
+// =========================================
 
+async function deleteMemoryIncident(number) {
+  const confirmed = confirm(`Delete AI Memory for ${number} ?`);
+
+  if (!confirmed) {
+    return;
+  }
+
+  await deleteIncident(number);
+
+  await showMemory();
+}
 // =========================================
 // SAVE SETTINGS
 // =========================================
