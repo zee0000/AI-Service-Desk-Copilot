@@ -578,7 +578,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "INSERT_WORK_NOTES": {
       console.log("INSERT_WORK_NOTES received");
 
-      const field = findField([
+      const field = findFieldBySelectors([
         "#activity-stream-work_notes-textarea",
 
         "textarea[aria-label='Work notes']",
@@ -616,7 +616,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "INSERT_CLOSE_NOTES": {
       console.log("INSERT_CLOSE_NOTES received");
 
-      const field = findField([
+      const field = findFieldBySelectors([
         "#incident\\.close_notes",
 
         "textarea[name='incident.close_notes']",
