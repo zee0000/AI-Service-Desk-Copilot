@@ -197,6 +197,13 @@ function registerEvents() {
   document.getElementById("btnInsertCloseNotes")?.addEventListener("click", insertCloseNotes);
 
   btnMemory?.addEventListener("click", showMemory);
+  document.getElementById("viewSummary")?.addEventListener("click", showSummaryCache);
+
+  document.getElementById("viewRootCause")?.addEventListener("click", showRootCauseCache);
+
+  document.getElementById("viewWorkNotes")?.addEventListener("click", showWorkNotesCache);
+
+  document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
   memorySearch?.addEventListener("input", async (e) => {
     const keyword = e.target.value.trim().toLowerCase();
 
@@ -1322,7 +1329,53 @@ async function loadTheme() {
 
   await applyTheme(theme);
 }
+// =========================================
+// SHOW SUMMARY CACHE
+// =========================================
 
+function showSummaryCache() {
+  if (!aiResponses.summary) return;
+
+  currentAIResponse = aiResponses.summary;
+
+  renderAIResponse(aiResponses.summary);
+}
+
+// =========================================
+// SHOW ROOT CAUSE CACHE
+// =========================================
+
+function showRootCauseCache() {
+  if (!aiResponses.rootCause) return;
+
+  currentAIResponse = aiResponses.rootCause;
+
+  renderAIResponse(aiResponses.rootCause);
+}
+
+// =========================================
+// SHOW WORK NOTES CACHE
+// =========================================
+
+function showWorkNotesCache() {
+  if (!aiResponses.workNotes) return;
+
+  currentAIResponse = aiResponses.workNotes;
+
+  renderAIResponse(aiResponses.workNotes);
+}
+
+// =========================================
+// SHOW CLOSE NOTES CACHE
+// =========================================
+
+function showCloseNotesCache() {
+  if (!aiResponses.closeNotes) return;
+
+  currentAIResponse = aiResponses.closeNotes;
+
+  renderAIResponse(aiResponses.closeNotes);
+}
 // =========================================
 // STARTUP
 // =========================================

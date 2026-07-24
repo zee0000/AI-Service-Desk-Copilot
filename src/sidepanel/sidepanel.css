@@ -1707,6 +1707,21 @@ pre {
 
   box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.15);
 }
+.aiViewTabs {
+  display: flex;
+
+  gap: 8px;
+
+  margin-bottom: 15px;
+
+  flex-wrap: wrap;
+}
+
+.aiViewTabs .secondaryButton {
+  flex: 1;
+
+  min-width: 120px;
+}
 /* ==========================================
    END
 ========================================== */
