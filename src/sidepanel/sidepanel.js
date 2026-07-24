@@ -117,15 +117,7 @@ function registerEvents() {
       () => showSection("incident")
     );
 
-  document
-
-    .getElementById("btnAI")
-
-    ?.addEventListener(
-      "click",
-
-      () => showSection("ai")
-    );
+  document.getElementById("btnAI")?.addEventListener("click", showAISection);
 
   document
 
@@ -277,6 +269,17 @@ function showSection(section) {
     case "settings":
       settingsSection?.classList.remove("hidden");
       break;
+  }
+}
+// =========================================
+// SHOW AI SECTION
+// =========================================
+
+function showAISection() {
+  showSection("ai");
+
+  if (currentAIResponse) {
+    renderAIResponse(currentAIResponse);
   }
 }
 // =========================================
