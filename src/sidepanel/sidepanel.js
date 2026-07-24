@@ -629,6 +629,7 @@ async function summarizeIncident() {
     hideLoading();
 
     renderAIResponse(result);
+    setWorkspaceTab("viewSummary");
   } catch (error) {
     hideLoading();
 
@@ -1330,10 +1331,23 @@ async function loadTheme() {
   await applyTheme(theme);
 }
 // =========================================
+// WORKSPACE TABS
+// =========================================
+
+function setWorkspaceTab(buttonId) {
+  document
+    .querySelectorAll(".aiViewTabs .secondaryButton")
+    .forEach((btn) => btn.classList.remove("active"));
+
+  document.getElementById(buttonId)?.classList.add("active");
+}
+// =========================================
 // SHOW SUMMARY CACHE
 // =========================================
 
 function showSummaryCache() {
+  setWorkspaceTab("viewSummary");
+
   if (!aiResponses.summary) return;
 
   currentAIResponse = `# Incident Summary
@@ -1348,6 +1362,8 @@ ${aiResponses.summary}`;
 // =========================================
 
 function showRootCauseCache() {
+  setWorkspaceTab("viewRootCause");
+
   if (!aiResponses.rootCause) return;
 
   currentAIResponse = `# Root Cause
@@ -1362,6 +1378,8 @@ ${aiResponses.rootCause}`;
 // =========================================
 
 function showWorkNotesCache() {
+  setWorkspaceTab("viewWorkNotes");
+
   if (!aiResponses.workNotes) return;
 
   currentAIResponse = `# Work Notes
@@ -1376,6 +1394,8 @@ ${aiResponses.workNotes}`;
 // =========================================
 
 function showCloseNotesCache() {
+  setWorkspaceTab("viewCloseNotes");
+
   if (!aiResponses.closeNotes) return;
 
   currentAIResponse = `# Close Notes

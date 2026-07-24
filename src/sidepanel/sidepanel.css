@@ -1710,17 +1710,45 @@ pre {
 .aiViewTabs {
   display: flex;
 
-  gap: 8px;
+  gap: 10px;
 
-  margin-bottom: 15px;
-
-  flex-wrap: wrap;
+  margin-bottom: 18px;
 }
 
 .aiViewTabs .secondaryButton {
   flex: 1;
 
-  min-width: 120px;
+  padding: 12px 16px;
+
+  border-radius: 10px;
+
+  border: 1px solid var(--border-color);
+
+  background: var(--card-bg);
+
+  color: var(--text-color);
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.25s ease;
+}
+.aiViewTabs .secondaryButton:hover {
+  transform: translateY(-2px);
+
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+}
+.aiViewTabs .secondaryButton.active {
+  background: var(--primary-color);
+
+  color: #fff;
+
+  border-color: var(--primary-color);
+
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 /* ==========================================
    END
