@@ -10,7 +10,9 @@ import {
   generateCloseNotesAI,
   generateRootCauseAI,
   generateWorkNotesAI,
+  generateEmailAI,
 } from "../ai/openrouter.js";
+
 import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/history.js";
 
 import { parseAIResponse } from "../ai/parser.js";
@@ -204,6 +206,8 @@ function registerEvents() {
   document.getElementById("viewWorkNotes")?.addEventListener("click", showWorkNotesCache);
 
   document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
+  document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
+
   memorySearch?.addEventListener("input", async (e) => {
     const keyword = e.target.value.trim().toLowerCase();
 

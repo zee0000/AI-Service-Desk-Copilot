@@ -5,10 +5,11 @@
 "use strict";
 
 import {
+  buildCloseNotesPrompt,
+  buildEmailPrompt,
   buildIncidentPrompt,
   buildRootCausePrompt,
   buildWorkNotesPrompt,
-  buildCloseNotesPrompt,
 } from "./prompts.js";
 // =========================================
 // Send Prompt To OpenRouter
@@ -97,4 +98,11 @@ export async function generateWorkNotesAI(fields) {
 
 export async function generateCloseNotesAI(fields) {
   return await sendPrompt(buildCloseNotesPrompt(fields));
+}
+// =========================================
+// GENERATE EMAIL
+// =========================================
+
+export async function generateEmailAI(prompt) {
+  return await sendPrompt(buildEmailPrompt(prompt));
 }

@@ -48,45 +48,22 @@
           </div>
 
           <div class="card quickCard">
+            <div class="cardHeader">⚡ Quick Actions</div>
 
-    <div class="cardHeader">
+            <button id="btnAnalyze" class="primaryButton">🔍 Analyze Incident</button>
+          </div>
 
-        ⚡ Quick Actions
+          <div class="card">
+            <div class="cardHeader">✉️ Email Generator</div>
 
-    </div>
+            <textarea
+              id="emailPrompt"
+              rows="5"
+              placeholder="Describe the email you want to generate..."
+            ></textarea>
 
-    <button
-        id="btnAnalyze"
-        class="primaryButton">
-
-        🔍 Analyze Incident
-
-    </button>
-
-</div>
-
-<div class="card">
-
-    <div class="cardHeader">
-
-        ✉️ Email Generator
-
-    </div>
-
-    <textarea
-        id="emailPrompt"
-        rows="5"
-        placeholder="Describe the email you want to generate..."></textarea>
-
-    <button
-        id="btnGenerateEmail"
-        class="primaryButton">
-
-        ✨ Generate Email
-
-    </button>
-
-</div>
+            <button id="btnGenerateEmail" class="primaryButton">✨ Generate Email</button>
+          </div>
         </div>
         <div class="mainGrid">
           <div class="leftColumn">

@@ -174,3 +174,36 @@ Requirements:
 
 `;
 }
+// =========================================
+// EMAIL PROMPT
+// =========================================
+
+export function buildEmailPrompt(userPrompt) {
+  return `
+
+You are a Senior IT Service Desk Engineer.
+
+Generate a professional customer email.
+
+Requirements:
+
+- Create a meaningful email subject.
+- Start with a professional greeting.
+- Write in clear, polite and professional English.
+- Be concise but complete.
+- If the user asks for information, politely request it.
+- If the user asks for an update, provide a professional update.
+- If the user asks for a resolution email, clearly explain the resolution.
+- Do not use unnecessary technical jargon.
+- Finish with:
+
+Kind regards,
+
+Service Desk
+
+User Request:
+
+${userPrompt}
+
+`;
+}
