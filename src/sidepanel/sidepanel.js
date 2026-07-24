@@ -8,9 +8,9 @@
 import {
   analyzeIncidentWithAI,
   generateCloseNotesAI,
+  generateEmailAI,
   generateRootCauseAI,
   generateWorkNotesAI,
-  generateEmailAI,
 } from "../ai/openrouter.js";
 
 import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/history.js";
@@ -1051,6 +1051,50 @@ async function regenerateAI() {
 
       break;
   }
+}
+// =========================================
+// GENERATE EMAIL
+// =========================================
+
+async function generateEmail() {
+
+  const prompt = document
+    .getElementById("emailPrompt")
+    .value
+    .trim();
+
+  if (!prompt) {
+
+    alert("Please enter an email request.");
+
+    return;
+
+  }
+
+  showSection("ai");
+
+  showLoading();
+
+  try {
+
+    const result = await generateEmailAI(prompt);
+
+    currentAIResponse = result;
+
+    hideLoading();
+
+    renderAIResponse(result);
+
+  } catch (error) {
+
+    hideLoading();
+
+    console.error(error);
+
+    alert(error.message);
+
+  }
+
 }
 // =========================================
 // SHOW AI MEMORY
