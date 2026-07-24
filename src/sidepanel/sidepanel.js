@@ -1242,31 +1242,7 @@ ${aiResponses.summary}`;
 
   showSummaryCache();
 }
-// =========================================
-// REUSE MEMORY INCIDENT
-// =========================================
 
-async function reuseMemoryIncident(number) {
-  const history = await getIncidentHistory();
-
-  const incident = history.find((item) => item.number === number);
-
-  if (!incident) {
-    return;
-  }
-
-  aiResponses.summary = incident.summary || "";
-
-  aiResponses.rootCause = incident.rootCause || "";
-
-  aiResponses.workNotes = incident.workNotes || "";
-
-  aiResponses.closeNotes = incident.closeNotes || "";
-
-  currentAIResponse = aiResponses.summary;
-
-  showAISection();
-}
 // =========================================
 // SAVE SETTINGS
 // =========================================

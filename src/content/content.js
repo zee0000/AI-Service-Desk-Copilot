@@ -484,7 +484,7 @@ function findTextarea(possibleNames) {
 // FIND FIELD
 // =========================================
 
-function findField(selectors) {
+function findFieldBySelectors(selectors) {
   for (const selector of selectors) {
     const field = document.querySelector(selector);
 
