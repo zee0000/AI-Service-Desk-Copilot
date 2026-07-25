@@ -38,6 +38,7 @@ const aiResponses = {
 let currentAIResponse = "";
 
 let lastAIAction = "summary";
+let currentAIType = "";
 
 // =========================================
 // DOM
@@ -283,6 +284,33 @@ function showSection(section) {
 
     case "settings":
       settingsSection?.classList.remove("hidden");
+      break;
+  }
+}
+// =========================================
+// UPDATE AI ACTION BUTTONS
+// =========================================
+
+function updateAIButtons() {
+  const btnInsertWork = document.getElementById("btnInsertWorkNotes");
+  const btnInsertClose = document.getElementById("btnInsertCloseNotes");
+  const btnSaveTemplate = document.getElementById("btnSaveEmailTemplate");
+
+  btnInsertWork?.classList.add("hidden");
+  btnInsertClose?.classList.add("hidden");
+  btnSaveTemplate?.classList.add("hidden");
+
+  switch (currentAIType) {
+    case "workNotes":
+      btnInsertWork?.classList.remove("hidden");
+      break;
+
+    case "closeNotes":
+      btnInsertClose?.classList.remove("hidden");
+      break;
+
+    case "email":
+      btnSaveTemplate?.classList.remove("hidden");
       break;
   }
 }
@@ -635,6 +663,9 @@ async function summarizeIncident() {
     console.log("AI Parsed Sections:", aiResponses);
 
     hideLoading();
+    currentAIType = "summary";
+
+    updateAIButtons();
 
     renderAIResponse(result);
     setWorkspaceTab("viewSummary");
@@ -692,6 +723,9 @@ async function generateRootCause() {
     currentAIResponse = result;
 
     hideLoading();
+    currentAIType = "rootCause";
+
+    updateAIButtons();
 
     renderAIResponse(result);
   } catch (error) {
@@ -729,6 +763,9 @@ async function generateWorkNotes() {
     currentAIResponse = result;
 
     hideLoading();
+    currentAIType = "workNotes";
+
+    updateAIButtons();
 
     renderAIResponse(result);
   } catch (error) {
@@ -767,6 +804,9 @@ async function generateCloseNotes() {
     currentAIResponse = result;
 
     hideLoading();
+    currentAIType = "closeNotes";
+
+    updateAIButtons();
 
     renderAIResponse(result);
   } catch (error) {
@@ -1079,6 +1119,9 @@ async function generateEmail() {
     currentAIResponse = result;
 
     hideLoading();
+    currentAIType = "email";
+
+    updateAIButtons();
 
     renderAIResponse(result);
   } catch (error) {
