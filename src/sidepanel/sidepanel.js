@@ -4,6 +4,7 @@
 // =========================================
 
 "use strict";
+import { saveEmailTemplate } from "../storage/emailTemplates.js";
 
 import {
   analyzeIncidentWithAI,
@@ -207,6 +208,9 @@ function registerEvents() {
 
   document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
   document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
+  document
+    .getElementById("btnSaveEmailTemplate")
+    ?.addEventListener("click", saveCurrentEmailTemplate);
 
   memorySearch?.addEventListener("input", async (e) => {
     const keyword = e.target.value.trim().toLowerCase();
@@ -1057,18 +1061,12 @@ async function regenerateAI() {
 // =========================================
 
 async function generateEmail() {
-
-  const prompt = document
-    .getElementById("emailPrompt")
-    .value
-    .trim();
+  const prompt = document.getElementById("emailPrompt").value.trim();
 
   if (!prompt) {
-
     alert("Please enter an email request.");
 
     return;
-
   }
 
   showSection("ai");
@@ -1076,7 +1074,6 @@ async function generateEmail() {
   showLoading();
 
   try {
-
     const result = await generateEmailAI(prompt);
 
     currentAIResponse = result;
@@ -1084,17 +1081,52 @@ async function generateEmail() {
     hideLoading();
 
     renderAIResponse(result);
-
   } catch (error) {
-
     hideLoading();
 
     console.error(error);
 
     alert(error.message);
+  }
+}
+// =========================================
+// SAVE EMAIL TEMPLATE
+// =========================================
 
+async function saveCurrentEmailTemplate() {
+  if (!currentAIResponse) {
+    alert("Generate an email first.");
+
+    return;
   }
 
+  const category = prompt("Enter Category:", "General");
+
+  if (!category) {
+    return;
+  }
+
+  const title = prompt("Template Name:", "New Email Template");
+
+  if (!title) {
+    return;
+  }
+
+  await saveEmailTemplate({
+    id: Date.now().toString(),
+
+    title,
+
+    category,
+
+    prompt: document.getElementById("emailPrompt").value,
+
+    email: currentAIResponse,
+
+    created: new Date().toISOString(),
+  });
+
+  alert("Email Template saved successfully.");
 }
 // =========================================
 // SHOW AI MEMORY
