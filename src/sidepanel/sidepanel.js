@@ -4,7 +4,11 @@
 // =========================================
 
 "use strict";
-import { saveEmailTemplate } from "../storage/emailTemplates.js";
+import {
+  saveEmailTemplate,
+  getEmailTemplates,
+  deleteEmailTemplate,
+} from "../storage/emailTemplates.js";
 
 import {
   analyzeIncidentWithAI,
@@ -1292,6 +1296,72 @@ async function showMemory(memoryList = null) {
 
 async function showEmailTemplates() {
   showSection("emailTemplates");
+
+  const templates = await getEmailTemplates();
+
+  emailTemplatesContainer.innerHTML = "";
+
+  if (!templates.length) {
+    emailTemplatesContainer.innerHTML = `
+
+            <div class="empty-state">
+
+                No saved email templates.
+
+            </div>
+
+        `;
+
+    return;
+  }
+
+  templates.forEach((item) => {
+    emailTemplatesContainer.innerHTML += `
+
+            <div class="historyCard">
+
+                <div class="historyNumber">
+
+                    ${item.category}
+
+                </div>
+
+                <div class="historyTitle">
+
+                    ${item.title}
+
+                </div>
+
+                <div class="historyMeta">
+
+                    ${new Date(item.created).toLocaleString()}
+
+                </div>
+
+                <div class="historyButtons">
+
+                    <button
+                        class="actionButton copyEmailTemplate"
+                        data-id="${item.id}">
+
+                        📋 Copy
+
+                    </button>
+
+                    <button
+                        class="actionButton deleteEmailTemplate"
+                        data-id="${item.id}">
+
+                        🗑 Delete
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+  });
 }
 // =========================================
 // VIEW MEMORY INCIDENT
