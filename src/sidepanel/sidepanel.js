@@ -67,7 +67,11 @@ const btnMemory = document.getElementById("btnMemory");
 const memoryContainer = document.getElementById("memoryContainer");
 const memorySection = document.getElementById("memorySection");
 const memorySearch = document.getElementById("memorySearch");
+const emailTemplatesSection = document.getElementById("emailTemplatesSection");
 
+const emailTemplatesContainer = document.getElementById("emailTemplatesContainer");
+
+const emailSearch = document.getElementById("emailSearch");
 // =========================================
 // INIT
 // =========================================
@@ -110,7 +114,11 @@ function registerEvents() {
 
       () => showSection("dashboard")
     );
+  document.getElementById("btnEmailTemplates")?.addEventListener(
+    "click",
 
+    showEmailTemplates
+  );
   document
 
     .getElementById("btnIncident")
@@ -264,6 +272,7 @@ function showSection(section) {
   aiSection?.classList.add("hidden");
   memorySection?.classList.add("hidden");
   settingsSection?.classList.add("hidden");
+  emailTemplatesSection?.classList.add("hidden");
 
   switch (section) {
     case "dashboard":
@@ -280,6 +289,11 @@ function showSection(section) {
 
     case "memory":
       memorySection?.classList.remove("hidden");
+
+      break;
+    case "emailTemplates":
+      emailTemplatesSection?.classList.remove("hidden");
+
       break;
 
     case "settings":
@@ -1271,6 +1285,13 @@ async function showMemory(memoryList = null) {
       deleteMemoryIncident(button.dataset.number);
     });
   });
+}
+// =========================================
+// SHOW EMAIL TEMPLATES
+// =========================================
+
+async function showEmailTemplates() {
+  showSection("emailTemplates");
 }
 // =========================================
 // VIEW MEMORY INCIDENT
