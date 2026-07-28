@@ -221,7 +221,7 @@ function registerEvents() {
 
   document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
   document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
-  
+
   document
     .getElementById("btnSaveEmailTemplate")
     ?.addEventListener("click", saveCurrentEmailTemplate);
@@ -250,32 +250,24 @@ function registerEvents() {
     showMemory(filtered);
   });
   emailSearch?.addEventListener(
-
     "input",
 
     async (e) => {
+      const keyword = e.target.value.trim().toLowerCase();
 
-        const keyword = e.target.value
-            .trim()
-            .toLowerCase();
+      const templates = await getEmailTemplates();
 
-        const templates = await getEmailTemplates();
+      const filtered = templates.filter((item) =>
+        JSON.stringify(item)
 
-        const filtered = templates.filter((item) =>
+          .toLowerCase()
 
-            JSON.stringify(item)
+          .includes(keyword)
+      );
 
-                .toLowerCase()
-
-                .includes(keyword)
-
-        );
-
-        showEmailTemplates(filtered);
-
+      showEmailTemplates(filtered);
     }
-
-);
+  );
 }
 
 // =========================================
@@ -332,6 +324,17 @@ function showSection(section) {
       settingsSection?.classList.remove("hidden");
       break;
   }
+}
+// =========================================
+// SET CURRENT AI TYPE
+// =========================================
+
+function setCurrentAIType(type) {
+
+    currentAIType = type;
+
+    updateAIButtons();
+
 }
 // =========================================
 // UPDATE AI ACTION BUTTONS
@@ -709,9 +712,7 @@ async function summarizeIncident() {
     console.log("AI Parsed Sections:", aiResponses);
 
     hideLoading();
-    currentAIType = "summary";
-
-    updateAIButtons();
+    setCurrentAIType("summary");
 
     renderAIResponse(result);
     setWorkspaceTab("viewSummary");
@@ -769,9 +770,7 @@ async function generateRootCause() {
     currentAIResponse = result;
 
     hideLoading();
-    currentAIType = "rootCause";
-
-    updateAIButtons();
+    setCurrentAIType("summary");
 
     renderAIResponse(result);
   } catch (error) {
@@ -809,9 +808,7 @@ async function generateWorkNotes() {
     currentAIResponse = result;
 
     hideLoading();
-    currentAIType = "workNotes";
-
-    updateAIButtons();
+   setCurrentAIType("summary");
 
     renderAIResponse(result);
   } catch (error) {
@@ -850,9 +847,7 @@ async function generateCloseNotes() {
     currentAIResponse = result;
 
     hideLoading();
-    currentAIType = "closeNotes";
-
-    updateAIButtons();
+   setCurrentAIType("summary");
 
     renderAIResponse(result);
   } catch (error) {
@@ -1165,9 +1160,7 @@ async function generateEmail() {
     currentAIResponse = result;
 
     hideLoading();
-    currentAIType = "email";
-
-    updateAIButtons();
+    setCurrentAIType("summary");
 
     renderAIResponse(result);
   } catch (error) {
@@ -1325,7 +1318,7 @@ async function showMemory(memoryList = null) {
 async function showEmailTemplates(templateList = null) {
   showSection("emailTemplates");
 
-  const templates = templateList || await getEmailTemplates();
+  const templates = templateList || (await getEmailTemplates());
 
   emailTemplatesContainer.innerHTML = "";
 
@@ -1390,96 +1383,50 @@ async function showEmailTemplates(templateList = null) {
 
         `;
   });
-  document
-    .querySelectorAll(".copyEmailTemplate")
-    .forEach((button) => {
-
-        button.addEventListener(
-            "click",
-            () => {
-
-                copyEmailTemplate(
-
-                    button.dataset.id
-
-                );
-
-            }
-        );
-
+  document.querySelectorAll(".copyEmailTemplate").forEach((button) => {
+    button.addEventListener("click", () => {
+      copyEmailTemplate(button.dataset.id);
     });
-    document
-    .querySelectorAll(".deleteEmailTemplate")
-    .forEach((button) => {
-
-        button.addEventListener(
-            "click",
-            () => {
-
-                deleteEmailTemplateConfirm(
-
-                    button.dataset.id
-
-                );
-
-            }
-        );
-
+  });
+  document.querySelectorAll(".deleteEmailTemplate").forEach((button) => {
+    button.addEventListener("click", () => {
+      deleteEmailTemplateConfirm(button.dataset.id);
     });
+  });
 }
 // =========================================
 // COPY EMAIL TEMPLATE
 // =========================================
 
 async function copyEmailTemplate(id) {
+  const templates = await getEmailTemplates();
 
-    const templates = await getEmailTemplates();
+  const template = templates.find((item) => item.id === id);
 
-    const template = templates.find(
+  if (!template) {
+    alert("Template not found.");
 
-        (item) => item.id === id
+    return;
+  }
 
-    );
+  await navigator.clipboard.writeText(template.email);
 
-    if (!template) {
-
-        alert("Template not found.");
-
-        return;
-
-    }
-
-    await navigator.clipboard.writeText(
-
-        template.email
-
-    );
-
-    alert("Email copied to clipboard.");
-
+  alert("Email copied to clipboard.");
 }
 // =========================================
 // DELETE EMAIL TEMPLATE
 // =========================================
 
 async function deleteEmailTemplateConfirm(id) {
+  const ok = confirm("Delete this email template?");
 
-    const ok = confirm(
+  if (!ok) {
+    return;
+  }
 
-        "Delete this email template?"
+  await deleteEmailTemplate(id);
 
-    );
-
-    if (!ok) {
-
-        return;
-
-    }
-
-    await deleteEmailTemplate(id);
-
-    await showEmailTemplates();
-
+  await showEmailTemplates();
 }
 // =========================================
 // VIEW MEMORY INCIDENT
@@ -1737,7 +1684,10 @@ function setWorkspaceTab(buttonId) {
 // =========================================
 
 function showSummaryCache() {
-  setWorkspaceTab("viewSummary");
+
+    setCurrentAIType("summary");
+
+    setWorkspaceTab("viewSummary");
 
   if (!aiResponses.summary) return;
 
@@ -1753,7 +1703,10 @@ ${aiResponses.summary}`;
 // =========================================
 
 function showRootCauseCache() {
-  setWorkspaceTab("viewRootCause");
+
+    setCurrentAIType("rootCause");
+
+    setWorkspaceTab("viewRootCause");
 
   if (!aiResponses.rootCause) return;
 
@@ -1769,7 +1722,10 @@ ${aiResponses.rootCause}`;
 // =========================================
 
 function showWorkNotesCache() {
-  setWorkspaceTab("viewWorkNotes");
+
+    setCurrentAIType("workNotes");
+
+    setWorkspaceTab("viewWorkNotes");
 
   if (!aiResponses.workNotes) return;
 
@@ -1785,7 +1741,10 @@ ${aiResponses.workNotes}`;
 // =========================================
 
 function showCloseNotesCache() {
-  setWorkspaceTab("viewCloseNotes");
+
+    setCurrentAIType("closeNotes");
+
+    setWorkspaceTab("viewCloseNotes");
 
   if (!aiResponses.closeNotes) return;
 
