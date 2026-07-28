@@ -4,7 +4,7 @@
 // =========================================
 
 "use strict";
-import { detectRecordType } from "./record-detector.js";
+//import { detectRecordType } from "./record-detector.js";
 console.log("AI Service Desk Copilot V2 Loaded");
 
 // =========================================
@@ -564,7 +564,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // Detect record type
       // ----------------------------------------
 
-      const record = detectRecordType();
+      const record = {
+  recordType: "incident",
+  table: "incident",
+  number: "",
+};
 
       console.log("========== RECORD DETECTOR ==========");
       console.log(record);
