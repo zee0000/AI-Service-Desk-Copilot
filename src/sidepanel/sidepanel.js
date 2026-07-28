@@ -142,6 +142,7 @@ async function initialize() {
     await loadCurrentTab();
     await loadDashboardStats();
     await loadRecentTemplates();
+    showToast("✅ Template saved");
 
     // Load saved theme
     await loadTheme();
@@ -1587,7 +1588,13 @@ async function deleteEmailTemplateConfirm(id) {
 
   await deleteEmailTemplate(id);
 
-  await showEmailTemplates();
+await showEmailTemplates();
+
+await loadRecentTemplates();
+
+await loadDashboardStats();
+
+showToast("🗑 Template deleted");
 }
 // =========================================
 // VIEW MEMORY INCIDENT

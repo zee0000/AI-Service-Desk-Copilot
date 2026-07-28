@@ -1878,6 +1878,39 @@ pre {
     bottom:40px;
 
 }
+.cardHeader.between{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+}
+
+.linkButton{
+
+    background:none;
+
+    border:none;
+
+    color:var(--primary);
+
+    font-size:13px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    padding:0;
+
+}
+
+.linkButton:hover{
+
+    text-decoration:underline;
+
+}
 /* ==========================================
    END
 ========================================== */
