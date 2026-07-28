@@ -4,7 +4,8 @@
 // =========================================
 
 "use strict";
-
+import { detectRecordType }
+from "./record-detector.js";
 console.log("AI Service Desk Copilot V2 Loaded");
 
 // =========================================
@@ -560,12 +561,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "GET_INCIDENT_DATA":
 
     case "ANALYZE_PAGE": {
+      // ----------------------------------------
+  // Detect record type
+  // ----------------------------------------
+
+  const record = detectRecordType();
+
+  console.log("========== RECORD DETECTOR ==========");
+  console.log(record);
+  console.log("====================================");
       const incident = detectServiceNowIncident();
 
       sendResponse({
         success: true,
 
         incident,
+        record,
 
         page: getCurrentPageData(),
 

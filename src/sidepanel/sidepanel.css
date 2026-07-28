@@ -1834,91 +1834,78 @@ pre {
   color: white;
 }
 
+#toast {
+  position: fixed;
 
-#toast{
+  bottom: 20px;
 
-    position:fixed;
+  left: 50%;
 
-    bottom:20px;
+  transform: translateX(-50%);
 
-    left:50%;
+  background: var(--primary);
 
-    transform:translateX(-50%);
+  color: #fff;
 
-    background:var(--primary);
+  padding: 12px 22px;
 
-    color:#fff;
+  border-radius: 12px;
 
-    padding:12px 22px;
+  font-weight: 600;
 
-    border-radius:12px;
+  opacity: 0;
 
-    font-weight:600;
+  pointer-events: none;
 
-    opacity:0;
+  transition: 0.3s;
 
-    pointer-events:none;
+  z-index: 99999;
 
-    transition:.3s;
-
-    z-index:99999;
-
-    box-shadow:0 10px 30px rgba(0,0,0,.25);
-
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
-#toast.show{
+#toast.show {
+  opacity: 1;
 
-    opacity:1;
-
-    bottom:40px;
-
+  bottom: 40px;
 }
-.cardHeader.between{
+.cardHeader.between {
+  display: flex;
 
-    display:flex;
+  justify-content: space-between;
 
-    justify-content:space-between;
-
-    align-items:center;
-
+  align-items: center;
 }
 
-.linkButton{
+.linkButton {
+  background: none;
 
-    background:none;
+  border: none;
 
-    border:none;
+  color: var(--primary);
 
-    color:var(--primary);
+  font-size: 13px;
 
-    font-size:13px;
+  font-weight: 600;
 
-    font-weight:600;
+  cursor: pointer;
 
-    cursor:pointer;
-
-    padding:0;
-
+  padding: 0;
 }
 
-.linkButton:hover{
-
-    text-decoration:underline;
-
+.linkButton:hover {
+  text-decoration: underline;
 }
 /* ==========================================
    CARD HEADER WITH ACTION
 ========================================== */
 
 .cardHeader.between {
+  display: flex;
 
-    display: flex;
+  justify-content: space-between;
 
-    justify-content: space-between;
-
-    align-items: center;
-
+  align-items: center;
 }
 
 /* ==========================================
@@ -1926,31 +1913,27 @@ pre {
 ========================================== */
 
 .linkButton {
+  background: transparent;
 
-    background: transparent;
+  border: none;
 
-    border: none;
+  color: var(--primary);
 
-    color: var(--primary);
+  font-size: 13px;
 
-    font-size: 13px;
+  font-weight: 600;
 
-    font-weight: 600;
+  cursor: pointer;
 
-    cursor: pointer;
+  padding: 0;
 
-    padding: 0;
-
-    transition: .25s;
-
+  transition: 0.25s;
 }
 
 .linkButton:hover {
+  color: var(--primaryHover);
 
-    color: var(--primaryHover);
-
-    text-decoration: underline;
-
+  text-decoration: underline;
 }
 /* ==========================================
    END
