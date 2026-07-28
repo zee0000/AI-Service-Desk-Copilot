@@ -1380,6 +1380,24 @@ async function showEmailTemplates() {
         );
 
     });
+    document
+    .querySelectorAll(".deleteEmailTemplate")
+    .forEach((button) => {
+
+        button.addEventListener(
+            "click",
+            () => {
+
+                deleteEmailTemplateConfirm(
+
+                    button.dataset.id
+
+                );
+
+            }
+        );
+
+    });
 }
 // =========================================
 // COPY EMAIL TEMPLATE
@@ -1410,6 +1428,29 @@ async function copyEmailTemplate(id) {
     );
 
     alert("Email copied to clipboard.");
+
+}
+// =========================================
+// DELETE EMAIL TEMPLATE
+// =========================================
+
+async function deleteEmailTemplateConfirm(id) {
+
+    const ok = confirm(
+
+        "Delete this email template?"
+
+    );
+
+    if (!ok) {
+
+        return;
+
+    }
+
+    await deleteEmailTemplate(id);
+
+    await showEmailTemplates();
 
 }
 // =========================================
