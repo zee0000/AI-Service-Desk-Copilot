@@ -1834,11 +1834,7 @@ pre {
   color: white;
 }
 
-.dashboardFooter {
-  margin-top: 15px;
 
-  text-align: right;
-}
 #toast{
 
     position:fixed;
@@ -1909,6 +1905,51 @@ pre {
 .linkButton:hover{
 
     text-decoration:underline;
+
+}
+/* ==========================================
+   CARD HEADER WITH ACTION
+========================================== */
+
+.cardHeader.between {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+}
+
+/* ==========================================
+   HEADER LINK BUTTON
+========================================== */
+
+.linkButton {
+
+    background: transparent;
+
+    border: none;
+
+    color: var(--primary);
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    padding: 0;
+
+    transition: .25s;
+
+}
+
+.linkButton:hover {
+
+    color: var(--primaryHover);
+
+    text-decoration: underline;
 
 }
 /* ==========================================
