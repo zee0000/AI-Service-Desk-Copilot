@@ -1362,6 +1362,55 @@ async function showEmailTemplates() {
 
         `;
   });
+  document
+    .querySelectorAll(".copyEmailTemplate")
+    .forEach((button) => {
+
+        button.addEventListener(
+            "click",
+            () => {
+
+                copyEmailTemplate(
+
+                    button.dataset.id
+
+                );
+
+            }
+        );
+
+    });
+}
+// =========================================
+// COPY EMAIL TEMPLATE
+// =========================================
+
+async function copyEmailTemplate(id) {
+
+    const templates = await getEmailTemplates();
+
+    const template = templates.find(
+
+        (item) => item.id === id
+
+    );
+
+    if (!template) {
+
+        alert("Template not found.");
+
+        return;
+
+    }
+
+    await navigator.clipboard.writeText(
+
+        template.email
+
+    );
+
+    alert("Email copied to clipboard.");
+
 }
 // =========================================
 // VIEW MEMORY INCIDENT
