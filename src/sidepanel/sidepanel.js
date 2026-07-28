@@ -330,11 +330,9 @@ function showSection(section) {
 // =========================================
 
 function setCurrentAIType(type) {
+  currentAIType = type;
 
-    currentAIType = type;
-
-    updateAIButtons();
-
+  updateAIButtons();
 }
 // =========================================
 // UPDATE AI ACTION BUTTONS
@@ -808,7 +806,7 @@ async function generateWorkNotes() {
     currentAIResponse = result;
 
     hideLoading();
-   setCurrentAIType("summary");
+    setCurrentAIType("summary");
 
     renderAIResponse(result);
   } catch (error) {
@@ -847,7 +845,7 @@ async function generateCloseNotes() {
     currentAIResponse = result;
 
     hideLoading();
-   setCurrentAIType("summary");
+    setCurrentAIType("summary");
 
     renderAIResponse(result);
   } catch (error) {
@@ -1160,7 +1158,8 @@ async function generateEmail() {
     currentAIResponse = result;
 
     hideLoading();
-    setCurrentAIType("summary");
+
+    setCurrentAIType("email");
 
     renderAIResponse(result);
   } catch (error) {
@@ -1684,10 +1683,9 @@ function setWorkspaceTab(buttonId) {
 // =========================================
 
 function showSummaryCache() {
+  setCurrentAIType("summary");
 
-    setCurrentAIType("summary");
-
-    setWorkspaceTab("viewSummary");
+  setWorkspaceTab("viewSummary");
 
   if (!aiResponses.summary) return;
 
@@ -1703,10 +1701,9 @@ ${aiResponses.summary}`;
 // =========================================
 
 function showRootCauseCache() {
+  setCurrentAIType("rootCause");
 
-    setCurrentAIType("rootCause");
-
-    setWorkspaceTab("viewRootCause");
+  setWorkspaceTab("viewRootCause");
 
   if (!aiResponses.rootCause) return;
 
@@ -1722,10 +1719,9 @@ ${aiResponses.rootCause}`;
 // =========================================
 
 function showWorkNotesCache() {
+  setCurrentAIType("workNotes");
 
-    setCurrentAIType("workNotes");
-
-    setWorkspaceTab("viewWorkNotes");
+  setWorkspaceTab("viewWorkNotes");
 
   if (!aiResponses.workNotes) return;
 
@@ -1741,10 +1737,9 @@ ${aiResponses.workNotes}`;
 // =========================================
 
 function showCloseNotesCache() {
+  setCurrentAIType("closeNotes");
 
-    setCurrentAIType("closeNotes");
-
-    setWorkspaceTab("viewCloseNotes");
+  setWorkspaceTab("viewCloseNotes");
 
   if (!aiResponses.closeNotes) return;
 
