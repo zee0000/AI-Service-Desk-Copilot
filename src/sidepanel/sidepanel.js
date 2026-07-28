@@ -89,6 +89,25 @@ const favoriteStat = document.getElementById("favoriteStat");
 const recentTemplatesContainer = document.getElementById("recentTemplatesContainer");
 
 const btnViewAllTemplates = document.getElementById("btnViewAllTemplates");
+const toast =
+document.getElementById("toast");
+// =========================================
+// TOAST
+// =========================================
+
+function showToast(message){
+
+    toast.textContent = message;
+
+    toast.classList.add("show");
+
+    setTimeout(()=>{
+
+        toast.classList.remove("show");
+
+    },2000);
+
+}
 // =========================================
 // LOAD DASHBOARD STATS
 // =========================================
@@ -272,7 +291,7 @@ function registerEvents() {
     "click",
 
     () => {
-      alert("Favorites coming soon.");
+      showToast("Favorites coming soon.");
     }
   );
 
@@ -362,6 +381,56 @@ async function loadRecentTemplates() {
 
             `;
     });
+    document
+    .querySelectorAll(".recentTemplate")
+    .forEach(card => {
+
+        card.addEventListener(
+
+            "click",
+
+            () => {
+
+                copyRecentTemplate(
+
+                    card.dataset.id
+
+                );
+
+            }
+
+        );
+
+    });
+}
+// =========================================
+// COPY RECENT TEMPLATE
+// =========================================
+
+async function copyRecentTemplate(id) {
+
+    const templates = await getEmailTemplates();
+
+    const template = templates.find(
+
+        item => item.id === id
+
+    );
+
+    if (!template) {
+
+        return;
+
+    }
+
+    await navigator.clipboard.writeText(
+
+        template.email
+
+    );
+
+    showToast("📋 Template copied to clipboard");
+
 }
 // =========================================
 // LOAD CURRENT TAB
@@ -1142,7 +1211,7 @@ async function insertWorkNotes() {
         console.error("Unable to save incident history", error);
       }
 
-      alert("Work Notes inserted successfully.");
+      showToast("Work Notes inserted successfully.");
     }
   );
 }
@@ -1181,7 +1250,7 @@ async function insertCloseNotes() {
         return;
       }
 
-      alert("Close Notes inserted successfully.");
+      showToast("Close Notes inserted successfully.");
     }
   );
 }
@@ -1195,7 +1264,7 @@ async function copyAIResponse() {
   try {
     await navigator.clipboard.writeText(currentAIResponse);
 
-    alert("AI response copied.");
+    showToast("AI response copied.");
   } catch (e) {
     console.error(e);
   }
@@ -1300,7 +1369,7 @@ async function saveCurrentEmailTemplate() {
     created: new Date().toISOString(),
   });
 
-  alert("Email Template saved successfully.");
+showToast("✅ Template saved");
 }
 // =========================================
 // SHOW AI MEMORY
@@ -1496,14 +1565,14 @@ async function copyEmailTemplate(id) {
   const template = templates.find((item) => item.id === id);
 
   if (!template) {
-    alert("Template not found.");
+    showToast("⚠️ Template not found.");
 
     return;
   }
 
   await navigator.clipboard.writeText(template.email);
 
-  alert("Email copied to clipboard.");
+  showToast("📋 Email copied");
 }
 // =========================================
 // DELETE EMAIL TEMPLATE
@@ -1668,7 +1737,7 @@ async function saveSettings() {
     openRouterModel: model,
   });
 
-  alert("Settings Saved.");
+  showToast("Settings Saved.");
 }
 
 // =========================================
