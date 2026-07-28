@@ -81,14 +81,11 @@ const memoryCount = document.getElementById("memoryCount");
 const templateCount = document.getElementById("templateCount");
 
 const favoriteCount = document.getElementById("favoriteCount");
-const memoryStat =
-document.getElementById("memoryStat");
+const memoryStat = document.getElementById("memoryStat");
 
-const templateStat =
-document.getElementById("templateStat");
+const templateStat = document.getElementById("templateStat");
 
-const favoriteStat =
-document.getElementById("favoriteStat");
+const favoriteStat = document.getElementById("favoriteStat");
 // =========================================
 // LOAD DASHBOARD STATS
 // =========================================
@@ -251,32 +248,24 @@ function registerEvents() {
   document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
   document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
   memoryStat?.addEventListener(
-
     "click",
 
     () => showMemory()
+  );
 
-);
-
-templateStat?.addEventListener(
-
+  templateStat?.addEventListener(
     "click",
 
     () => showEmailTemplates()
+  );
 
-);
-
-favoriteStat?.addEventListener(
-
+  favoriteStat?.addEventListener(
     "click",
 
     () => {
-
-        alert("Favorites coming soon.");
-
+      alert("Favorites coming soon.");
     }
-
-);
+  );
 
   document
     .getElementById("btnSaveEmailTemplate")

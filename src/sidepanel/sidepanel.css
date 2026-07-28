@@ -832,14 +832,12 @@ hr {
   transition: 0.25s;
 }
 
-.statCard:hover{
+.statCard:hover {
+  transform: translateY(-4px);
 
-    transform:translateY(-4px);
+  border-color: var(--primary);
 
-    border-color:var(--primary);
-
-    box-shadow:0 10px 24px rgba(0,0,0,.12);
-
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 .statNumber {
@@ -1811,10 +1809,8 @@ pre {
 
   color: var(--text2);
 }
-.statCard{
-
-    cursor:pointer;
-
+.statCard {
+  cursor: pointer;
 }
 /* ==========================================
    END
