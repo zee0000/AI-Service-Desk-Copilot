@@ -41,6 +41,7 @@ const aiResponses = {
 
 let currentAIResponse = "";
 
+
 let lastAIAction = "summary";
 let currentAIType = "";
 
@@ -91,6 +92,8 @@ const recentTemplatesContainer = document.getElementById("recentTemplatesContain
 const btnViewAllTemplates = document.getElementById("btnViewAllTemplates");
 const toast =
 document.getElementById("toast");
+const aiActionBar =
+document.getElementById("aiActionBar");
 // =========================================
 // TOAST
 // =========================================
@@ -136,13 +139,14 @@ async function initialize() {
     console.log("STEP 2");
 
     registerEvents();
+    aiActionBar?.classList.add("hidden");
 
     console.log("STEP 3");
 
     await loadCurrentTab();
     await loadDashboardStats();
     await loadRecentTemplates();
-    showToast("✅ Template saved");
+    
 
     // Load saved theme
     await loadTheme();
@@ -525,15 +529,46 @@ function updateAIButtons() {
   }
 }
 // =========================================
+// SHOW AI ACTION BAR
+// =========================================
+
+function showAIActionBar() {
+
+    aiActionBar?.classList.remove("hidden");
+
+    updateAIButtons();
+
+}
+
+// =========================================
+// HIDE AI ACTION BAR
+// =========================================
+
+function hideAIActionBar() {
+
+    aiActionBar?.classList.add("hidden");
+
+}
+// =========================================
 // SHOW AI SECTION
 // =========================================
 
 function showAISection() {
-  showSection("ai");
 
-  if (currentAIResponse) {
+    showSection("ai");
+
+   if (currentAIResponse) {
+
     renderAIResponse(currentAIResponse);
-  }
+
+    showAIActionBar();
+
+}else {
+
+         hideAIActionBar();
+
+    }
+
 }
 
 // =========================================
@@ -876,6 +911,9 @@ async function summarizeIncident() {
     setCurrentAIType("summary");
 
     renderAIResponse(result);
+    
+
+showAIActionBar();
     setWorkspaceTab("viewSummary");
   } catch (error) {
     hideLoading();
@@ -934,6 +972,8 @@ async function generateRootCause() {
     setCurrentAIType("summary");
 
     renderAIResponse(result);
+
+showAIActionBar();
   } catch (error) {
     hideLoading();
 
@@ -972,6 +1012,9 @@ async function generateWorkNotes() {
     setCurrentAIType("summary");
 
     renderAIResponse(result);
+
+showAIActionBar();
+
   } catch (error) {
     hideLoading();
 
@@ -1011,6 +1054,8 @@ async function generateCloseNotes() {
     setCurrentAIType("summary");
 
     renderAIResponse(result);
+
+showAIActionBar();
   } catch (error) {
     hideLoading();
 
@@ -1325,6 +1370,8 @@ async function generateEmail() {
     setCurrentAIType("email");
 
     renderAIResponse(result);
+
+showAIActionBar();
   } catch (error) {
     hideLoading();
 
@@ -1863,6 +1910,7 @@ function showSummaryCache() {
 ${aiResponses.summary}`;
 
   renderAIResponse(currentAIResponse);
+  showAIActionBar();
 }
 
 // =========================================
@@ -1881,6 +1929,7 @@ function showRootCauseCache() {
 ${aiResponses.rootCause}`;
 
   renderAIResponse(currentAIResponse);
+  showAIActionBar();
 }
 
 // =========================================
@@ -1899,6 +1948,7 @@ function showWorkNotesCache() {
 ${aiResponses.workNotes}`;
 
   renderAIResponse(currentAIResponse);
+  showAIActionBar();
 }
 
 // =========================================
@@ -1917,6 +1967,7 @@ function showCloseNotesCache() {
 ${aiResponses.closeNotes}`;
 
   renderAIResponse(currentAIResponse);
+  showAIActionBar();
 }
 // =========================================
 // EXTRACT AI SECTION
