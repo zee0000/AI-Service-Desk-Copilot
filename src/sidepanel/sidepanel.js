@@ -221,6 +221,7 @@ function registerEvents() {
 
   document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
   document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
+  
   document
     .getElementById("btnSaveEmailTemplate")
     ?.addEventListener("click", saveCurrentEmailTemplate);
@@ -248,6 +249,33 @@ function registerEvents() {
 
     showMemory(filtered);
   });
+  emailSearch?.addEventListener(
+
+    "input",
+
+    async (e) => {
+
+        const keyword = e.target.value
+            .trim()
+            .toLowerCase();
+
+        const templates = await getEmailTemplates();
+
+        const filtered = templates.filter((item) =>
+
+            JSON.stringify(item)
+
+                .toLowerCase()
+
+                .includes(keyword)
+
+        );
+
+        showEmailTemplates(filtered);
+
+    }
+
+);
 }
 
 // =========================================
@@ -1294,10 +1322,10 @@ async function showMemory(memoryList = null) {
 // SHOW EMAIL TEMPLATES
 // =========================================
 
-async function showEmailTemplates() {
+async function showEmailTemplates(templateList = null) {
   showSection("emailTemplates");
 
-  const templates = await getEmailTemplates();
+  const templates = templateList || await getEmailTemplates();
 
   emailTemplatesContainer.innerHTML = "";
 
