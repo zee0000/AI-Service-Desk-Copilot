@@ -584,8 +584,8 @@ async function analyzeIncident() {
 
       return;
     }
-console.log("========== RECORD ==========");
-console.log(response.record);
+    console.log("========== RECORD ==========");
+    console.log(response.record);
     currentIncident = response.incident;
     console.log("========== INCIDENT FIELDS ==========");
 
