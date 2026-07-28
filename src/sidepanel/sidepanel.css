@@ -1760,6 +1760,51 @@ pre {
 
   box-shadow: var(--shadow);
 }
+.statsGrid {
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 16px;
+
+  margin-top: 16px;
+}
+
+.statCard {
+  background: var(--surface2);
+
+  border: 1px solid var(--border);
+
+  border-radius: 16px;
+
+  padding: 18px;
+
+  text-align: center;
+
+  transition: 0.25s;
+}
+
+.statCard:hover {
+  transform: translateY(-3px);
+
+  box-shadow: var(--shadow);
+}
+
+.statValue {
+  font-size: 28px;
+
+  font-weight: 700;
+
+  color: var(--primary);
+}
+
+.statLabel {
+  margin-top: 8px;
+
+  font-size: 13px;
+
+  color: var(--text2);
+}
 /* ==========================================
    END
 ========================================== */

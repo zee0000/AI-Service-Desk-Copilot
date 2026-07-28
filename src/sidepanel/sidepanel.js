@@ -76,6 +76,26 @@ const emailTemplatesSection = document.getElementById("emailTemplatesSection");
 const emailTemplatesContainer = document.getElementById("emailTemplatesContainer");
 
 const emailSearch = document.getElementById("emailSearch");
+const memoryCount = document.getElementById("memoryCount");
+
+const templateCount = document.getElementById("templateCount");
+
+const favoriteCount = document.getElementById("favoriteCount");
+// =========================================
+// LOAD DASHBOARD STATS
+// =========================================
+
+async function loadDashboardStats() {
+  const history = await getIncidentHistory();
+
+  const templates = await getEmailTemplates();
+
+  memoryCount.textContent = history.length;
+
+  templateCount.textContent = templates.length;
+
+  favoriteCount.textContent = "0";
+}
 // =========================================
 // INIT
 // =========================================
@@ -93,6 +113,7 @@ async function initialize() {
     console.log("STEP 3");
 
     await loadCurrentTab();
+    await loadDashboardStats();
 
     // Load saved theme
     await loadTheme();
