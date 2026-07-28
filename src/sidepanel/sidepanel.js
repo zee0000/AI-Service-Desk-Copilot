@@ -86,15 +86,9 @@ const memoryStat = document.getElementById("memoryStat");
 const templateStat = document.getElementById("templateStat");
 
 const favoriteStat = document.getElementById("favoriteStat");
-const recentTemplatesContainer =
-document.getElementById(
-    "recentTemplatesContainer"
-);
+const recentTemplatesContainer = document.getElementById("recentTemplatesContainer");
 
-const btnViewAllTemplates =
-document.getElementById(
-    "btnViewAllTemplates"
-);
+const btnViewAllTemplates = document.getElementById("btnViewAllTemplates");
 // =========================================
 // LOAD DASHBOARD STATS
 // =========================================
@@ -230,13 +224,11 @@ function registerEvents() {
 
       generateCloseNotes
     );
-    btnViewAllTemplates?.addEventListener(
-
+  btnViewAllTemplates?.addEventListener(
     "click",
 
     () => showEmailTemplates()
-
-);
+  );
   document.getElementById("btnSave")?.addEventListener("click", saveSettings);
   document
 
@@ -336,15 +328,12 @@ function registerEvents() {
 // =========================================
 
 async function loadRecentTemplates() {
+  const templates = await getEmailTemplates();
 
-    const templates =
-        await getEmailTemplates();
+  recentTemplatesContainer.innerHTML = "";
 
-    recentTemplatesContainer.innerHTML = "";
-
-    if (!templates.length) {
-
-        recentTemplatesContainer.innerHTML = `
+  if (!templates.length) {
+    recentTemplatesContainer.innerHTML = `
 
             <div class="empty-state">
 
@@ -354,16 +343,14 @@ async function loadRecentTemplates() {
 
         `;
 
-        return;
+    return;
+  }
 
-    }
-
-    templates
-        .slice(-3)
-        .reverse()
-        .forEach((item) => {
-
-            recentTemplatesContainer.innerHTML += `
+  templates
+    .slice(-3)
+    .reverse()
+    .forEach((item) => {
+      recentTemplatesContainer.innerHTML += `
 
                 <div
                     class="recentTemplate"
@@ -374,9 +361,7 @@ async function loadRecentTemplates() {
                 </div>
 
             `;
-
-        });
-
+    });
 }
 // =========================================
 // LOAD CURRENT TAB
