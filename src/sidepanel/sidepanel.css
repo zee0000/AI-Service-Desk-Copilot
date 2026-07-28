@@ -1812,6 +1812,39 @@ pre {
 .statCard {
   cursor: pointer;
 }
+.recentTemplate {
+
+    padding: 12px;
+
+    margin-top: 10px;
+
+    border-radius: 10px;
+
+    background: var(--surface2);
+
+    border: 1px solid var(--border);
+
+    cursor: pointer;
+
+    transition: .25s;
+
+}
+
+.recentTemplate:hover {
+
+    background: var(--primary);
+
+    color: white;
+
+}
+
+.dashboardFooter {
+
+    margin-top: 15px;
+
+    text-align: right;
+
+}
 /* ==========================================
    END
 ========================================== */

@@ -86,6 +86,15 @@ const memoryStat = document.getElementById("memoryStat");
 const templateStat = document.getElementById("templateStat");
 
 const favoriteStat = document.getElementById("favoriteStat");
+const recentTemplatesContainer =
+document.getElementById(
+    "recentTemplatesContainer"
+);
+
+const btnViewAllTemplates =
+document.getElementById(
+    "btnViewAllTemplates"
+);
 // =========================================
 // LOAD DASHBOARD STATS
 // =========================================
@@ -119,6 +128,7 @@ async function initialize() {
 
     await loadCurrentTab();
     await loadDashboardStats();
+    await loadRecentTemplates();
 
     // Load saved theme
     await loadTheme();
@@ -220,6 +230,13 @@ function registerEvents() {
 
       generateCloseNotes
     );
+    btnViewAllTemplates?.addEventListener(
+
+    "click",
+
+    () => showEmailTemplates()
+
+);
   document.getElementById("btnSave")?.addEventListener("click", saveSettings);
   document
 
@@ -314,7 +331,53 @@ function registerEvents() {
     }
   );
 }
+// =========================================
+// LOAD RECENT EMAIL TEMPLATES
+// =========================================
 
+async function loadRecentTemplates() {
+
+    const templates =
+        await getEmailTemplates();
+
+    recentTemplatesContainer.innerHTML = "";
+
+    if (!templates.length) {
+
+        recentTemplatesContainer.innerHTML = `
+
+            <div class="empty-state">
+
+                No saved templates.
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    templates
+        .slice(-3)
+        .reverse()
+        .forEach((item) => {
+
+            recentTemplatesContainer.innerHTML += `
+
+                <div
+                    class="recentTemplate"
+                    data-id="${item.id}">
+
+                    📧 ${item.title}
+
+                </div>
+
+            `;
+
+        });
+
+}
 // =========================================
 // LOAD CURRENT TAB
 // =========================================
