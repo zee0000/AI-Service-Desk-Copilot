@@ -692,6 +692,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
 
       return true;
+      case "DISCOVER_FIELDS": {
+
+    console.log("====================================");
+    console.log("FIELD DISCOVERY STARTED");
+    console.log("====================================");
+
+    sendResponse({
+        success: true,
+        message: "Discovery request received."
+    });
+
+    return true;
+}
 
     case "GET_PAGE_TEXT":
       sendResponse({

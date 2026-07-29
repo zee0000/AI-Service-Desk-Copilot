@@ -1967,6 +1967,34 @@ function extractSection(text, title) {
 
 async function discoverFields() {
 
-    showToast("Developer Tool - Coming in Step 3");
+    const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+    });
 
+    if (!tab) {
+        showToast("No active tab.");
+        return;
+    }
+
+    try {
+
+        const response = await chrome.tabs.sendMessage(
+            tab.id,
+            {
+                type: "DISCOVER_FIELDS",
+            }
+        );
+
+        console.log(response);
+
+        showToast(response.message);
+
+    } catch (error) {
+
+        console.error(error);
+
+        showToast("Discovery failed.");
+
+    }
 }
