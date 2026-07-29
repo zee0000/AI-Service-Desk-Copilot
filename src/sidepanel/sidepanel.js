@@ -92,6 +92,11 @@ const recentTemplatesContainer = document.getElementById("recentTemplatesContain
 const btnViewAllTemplates = document.getElementById("btnViewAllTemplates");
 const toast = document.getElementById("toast");
 const aiActionBar = document.getElementById("aiActionBar");
+const btnDiscoverFields = document.getElementById("btnDiscoverFields");
+
+const fieldDiscoveryResults = document.getElementById(
+  "fieldDiscoveryResults"
+);
 // =========================================
 // TOAST
 // =========================================
@@ -165,6 +170,10 @@ function registerEvents() {
 
       () => showSection("dashboard")
     );
+    btnDiscoverFields?.addEventListener(
+    "click",
+    discoverFields
+);
   document.getElementById("btnEmailTemplates")?.addEventListener(
     "click",
 
@@ -1952,3 +1961,12 @@ function extractSection(text, title) {
 
   await loadTheme();
 })();
+// =========================================
+// DISCOVER SERVICENOW FIELDS
+// =========================================
+
+async function discoverFields() {
+
+    showToast("Developer Tool - Coming in Step 3");
+
+}
