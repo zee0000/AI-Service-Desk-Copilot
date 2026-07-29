@@ -94,9 +94,7 @@ const toast = document.getElementById("toast");
 const aiActionBar = document.getElementById("aiActionBar");
 const btnDiscoverFields = document.getElementById("btnDiscoverFields");
 
-const fieldDiscoveryResults = document.getElementById(
-  "fieldDiscoveryResults"
-);
+const fieldDiscoveryResults = document.getElementById("fieldDiscoveryResults");
 // =========================================
 // TOAST
 // =========================================
@@ -170,10 +168,7 @@ function registerEvents() {
 
       () => showSection("dashboard")
     );
-    btnDiscoverFields?.addEventListener(
-    "click",
-    discoverFields
-);
+  btnDiscoverFields?.addEventListener("click", discoverFields);
   document.getElementById("btnEmailTemplates")?.addEventListener(
     "click",
 
@@ -595,8 +590,8 @@ async function analyzeIncident() {
       return;
     }
     console.log("========== FULL RESPONSE ==========");
-console.log(response);
-console.log("==================================");
+    console.log(response);
+    console.log("==================================");
     currentIncident = response.incident;
     console.log("========== INCIDENT FIELDS ==========");
 
@@ -1977,26 +1972,35 @@ async function discoverFields() {
         return;
     }
 
+    // Ensure content script is injected
+    const ensure = await chrome.runtime.sendMessage({
+        type: "ENSURE_CONTENT_SCRIPT",
+        tabId: tab.id,
+    });
+
+    if (!ensure || !ensure.success) {
+        showToast("Unable to inject content script.");
+        return;
+    }
+
+    // Small delay after injection
+    await new Promise(resolve => setTimeout(resolve, 300));
+
     try {
 
-        const response = await chrome.tabs.sendMessage(
-            tab.id,
-            {
-                type: "DISCOVER_FIELDS",
-            }
-        );
+        const response = await chrome.tabs.sendMessage(tab.id, {
+            type: "DISCOVER_FIELDS",
+        });
 
-        console.clear();
+        console.table(response.fields);
 
-console.table(response.fields);
-
-showToast(`Found ${response.fields.length} fields`);
+        showToast(`Found ${response.fields.length} fields`);
 
     } catch (error) {
 
         console.error(error);
 
-        showToast("Discovery failed.");
+        showToast(error.message);
 
     }
 }

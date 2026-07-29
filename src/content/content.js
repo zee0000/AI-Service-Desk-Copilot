@@ -12,7 +12,6 @@ console.log("AI Service Desk Copilot V2 Loaded");
 // =========================================
 
 const FIELD_MAP = {
-
   number: ["Number"],
 
   caller: ["Caller", "Requested For"],
@@ -41,16 +40,9 @@ const FIELD_MAP = {
 
   urgency: ["Urgency"],
 
-  configurationItem: [
-    "Configuration Item",
-    "CI",
-    "Affected CI",
-  ],
+  configurationItem: ["Configuration Item", "CI", "Affected CI"],
 
-  businessService: [
-    "Business Service",
-    "Service",
-  ],
+  businessService: ["Business Service", "Service"],
 
   category: ["Category"],
 
@@ -62,10 +54,7 @@ const FIELD_MAP = {
 
   workNotes: ["Work Notes"],
 
-  additionalComments: [
-    "Additional Comments",
-    "Comments",
-  ],
+  additionalComments: ["Additional Comments", "Comments"],
 
   closeCode: ["Close Code"],
 
@@ -81,11 +70,7 @@ function normalizeFieldName(fieldName) {
   const normalized = fieldName.trim().toLowerCase();
 
   for (const [key, aliases] of Object.entries(FIELD_MAP)) {
-    if (
-      aliases.some(
-        (alias) => alias.trim().toLowerCase() === normalized
-      )
-    ) {
+    if (aliases.some((alias) => alias.trim().toLowerCase() === normalized)) {
       return key;
     }
   }
@@ -417,17 +402,17 @@ function findField(labelText) {
 function extractImportantFields() {
   const fields = [];
 
- Object.entries(SN_FIELDS).forEach(([label, field]) => {
-  const value = getSNFieldValue(field);
+  Object.entries(SN_FIELDS).forEach(([label, field]) => {
+    const value = getSNFieldValue(field);
 
-  if (!value) return;
+    if (!value) return;
 
-  fields.push({
-    name: normalizeFieldName(label),
+    fields.push({
+      name: normalizeFieldName(label),
 
-    value,
+      value,
+    });
   });
-});
 
   return fields;
 }
@@ -681,29 +666,23 @@ function triggerFieldEvents(field) {
 // =========================================
 
 function discoverFields() {
+  const results = [];
 
-    const results = [];
+  document.querySelectorAll("input, textarea, select").forEach((field) => {
+    results.push({
+      id: field.id || "",
 
-    document.querySelectorAll("input, textarea, select").forEach((field) => {
+      name: field.name || "",
 
-        results.push({
+      type: field.type || field.tagName,
 
-            id: field.id || "",
+      value: field.value || "",
 
-            name: field.name || "",
-
-            type: field.type || field.tagName,
-
-            value: field.value || "",
-
-            label: field.getAttribute("aria-label") || ""
-
-        });
-
+      label: field.getAttribute("aria-label") || "",
     });
+  });
 
-    return results;
-
+  return results;
 }
 // =========================================
 // MESSAGE LISTENER
@@ -721,22 +700,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
 
       return true;
-      case "DISCOVER_FIELDS": {
+    case "DISCOVER_FIELDS": {
+      console.log("====================================");
+      console.log("FIELD DISCOVERY STARTED");
+      console.log("====================================");
 
-    console.log("====================================");
-    console.log("FIELD DISCOVERY STARTED");
-    console.log("====================================");
+      sendResponse({
+        success: true,
 
-    sendResponse({
+        fields: discoverFields(),
+      });
 
-    success: true,
-
-    fields: discoverFields()
-
-});
-
-    return true;
-}
+      return true;
+    }
 
     case "GET_PAGE_TEXT":
       sendResponse({
@@ -755,10 +731,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // ----------------------------------------
 
       const record = {
-  recordType: "incident",
-  table: "incident",
-  number: "",
-};
+        recordType: "incident",
+        table: "incident",
+        number: "",
+      };
 
       console.log("========== RECORD DETECTOR ==========");
       console.log(record);

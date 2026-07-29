@@ -1,35 +1,35 @@
 "use strict";
 
 export const INCIDENT_FIELDS = [
-    "number",
-    "caller",
-    "company",
-    "location",
-    "department",
-    "country",
-    "timeZone",
+  "number",
+  "caller",
+  "company",
+  "location",
+  "department",
+  "country",
+  "timeZone",
 
-    "assignmentGroup",
-    "assignedTo",
-    "state",
-    "substate",
+  "assignmentGroup",
+  "assignedTo",
+  "state",
+  "substate",
 
-    "priority",
-    "impact",
-    "urgency",
+  "priority",
+  "impact",
+  "urgency",
 
-    "configurationItem",
-    "businessService",
+  "configurationItem",
+  "businessService",
 
-    "category",
-    "subcategory",
+  "category",
+  "subcategory",
 
-    "shortDescription",
-    "description",
+  "shortDescription",
+  "description",
 
-    "workNotes",
-    "additionalComments",
+  "workNotes",
+  "additionalComments",
 
-    "closeCode",
-    "closeNotes"
+  "closeCode",
+  "closeNotes",
 ];
