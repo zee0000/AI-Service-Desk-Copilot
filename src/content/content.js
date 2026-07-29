@@ -5,8 +5,7 @@
 
 "use strict";
 //import { detectRecordType } from "./record-detector.js";
-import { INCIDENT_FIELDS } from "./field-maps.js";
-console.log("INCIDENT_FIELDS:", INCIDENT_FIELDS);
+
 console.log("AI Service Desk Copilot V2 Loaded");
 
 // =========================================
