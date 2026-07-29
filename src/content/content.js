@@ -147,11 +147,11 @@ const IMPORTANT_FIELDS = [
   "Close notes (Customer visible)",
 ];
 
-// =========================================
-// SERVICENOW FIELD MAP
-// =========================================
-
 const SN_FIELDS = {
+  // =====================================
+  // GENERAL
+  // =====================================
+
   number: "number",
 
   caller: "caller_id",
@@ -162,11 +162,33 @@ const SN_FIELDS = {
 
   department: "department",
 
+  openedBy: "opened_by",
+
+  opened: "opened_at",
+
+  updated: "sys_updated_on",
+
+  updatedBy: "sys_updated_by",
+
+  contactType: "contact_type",
+
+  // =====================================
+  // ASSIGNMENT
+  // =====================================
+
   assignmentGroup: "assignment_group",
 
   assignedTo: "assigned_to",
 
   state: "state",
+
+  incidentState: "incident_state",
+
+  holdReason: "hold_reason",
+
+  // =====================================
+  // PRIORITY
+  // =====================================
 
   impact: "impact",
 
@@ -174,25 +196,63 @@ const SN_FIELDS = {
 
   priority: "priority",
 
+  severity: "severity",
+
+  // =====================================
+  // SERVICE
+  // =====================================
+
   businessService: "business_service",
 
+  serviceOffering: "service_offering",
+
   configurationItem: "cmdb_ci",
+
+  // =====================================
+  // CLASSIFICATION
+  // =====================================
 
   category: "category",
 
   subcategory: "subcategory",
 
+  // =====================================
+  // INCIDENT
+  // =====================================
+
   shortDescription: "short_description",
 
   description: "description",
+
+  // =====================================
+  // NOTES
+  // =====================================
 
   workNotes: "work_notes",
 
   additionalComments: "comments",
 
+  // =====================================
+  // CLOSURE
+  // =====================================
+
   closeCode: "close_code",
 
   closeNotes: "close_notes",
+
+  resolvedBy: "resolved_by",
+
+  resolvedAt: "resolved_at",
+
+  // =====================================
+  // RELATIONSHIPS
+  // =====================================
+
+  parentIncident: "parent_incident",
+
+  problem: "problem_id",
+
+  changeRequest: "rfc",
 };
 
 // =========================================
