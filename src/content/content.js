@@ -7,7 +7,91 @@
 //import { detectRecordType } from "./record-detector.js";
 
 console.log("AI Service Desk Copilot V2 Loaded");
+// =========================================
+// UNIVERSAL FIELD MAP
+// =========================================
 
+const FIELD_MAP = {
+
+  number: ["Number"],
+
+  caller: ["Caller", "Requested For"],
+
+  company: ["Company"],
+
+  location: ["Location"],
+
+  department: ["Department"],
+
+  country: ["Country"],
+
+  timeZone: ["Time Zone"],
+
+  assignmentGroup: ["Assignment Group"],
+
+  assignedTo: ["Assigned To"],
+
+  state: ["State"],
+
+  substate: ["Substate"],
+
+  priority: ["Priority"],
+
+  impact: ["Impact"],
+
+  urgency: ["Urgency"],
+
+  configurationItem: [
+    "Configuration Item",
+    "CI",
+    "Affected CI",
+  ],
+
+  businessService: [
+    "Business Service",
+    "Service",
+  ],
+
+  category: ["Category"],
+
+  subcategory: ["Subcategory"],
+
+  shortDescription: ["Short Description"],
+
+  description: ["Description"],
+
+  workNotes: ["Work Notes"],
+
+  additionalComments: [
+    "Additional Comments",
+    "Comments",
+  ],
+
+  closeCode: ["Close Code"],
+
+  closeNotes: ["Close Notes"],
+};
+// =========================================
+// NORMALIZE FIELD NAME
+// =========================================
+
+function normalizeFieldName(fieldName) {
+  if (!fieldName) return fieldName;
+
+  const normalized = fieldName.trim().toLowerCase();
+
+  for (const [key, aliases] of Object.entries(FIELD_MAP)) {
+    if (
+      aliases.some(
+        (alias) => alias.trim().toLowerCase() === normalized
+      )
+    ) {
+      return key;
+    }
+  }
+
+  return fieldName;
+}
 // =========================================
 // CONSTANTS
 // =========================================
@@ -273,17 +357,17 @@ function findField(labelText) {
 function extractImportantFields() {
   const fields = [];
 
-  Object.entries(SN_FIELDS).forEach(([label, field]) => {
-    const value = getSNFieldValue(field);
+ Object.entries(SN_FIELDS).forEach(([label, field]) => {
+  const value = getSNFieldValue(field);
 
-    if (!value) return;
+  if (!value) return;
 
-    fields.push({
-      name: label,
+  fields.push({
+    name: normalizeFieldName(label),
 
-      value,
-    });
+    value,
   });
+});
 
   return fields;
 }
