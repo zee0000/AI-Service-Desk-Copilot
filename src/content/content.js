@@ -677,6 +677,35 @@ function triggerFieldEvents(field) {
   field.dispatchEvent(new Event("blur", { bubbles: true }));
 }
 // =========================================
+// DISCOVER ALL FORM FIELDS
+// =========================================
+
+function discoverFields() {
+
+    const results = [];
+
+    document.querySelectorAll("input, textarea, select").forEach((field) => {
+
+        results.push({
+
+            id: field.id || "",
+
+            name: field.name || "",
+
+            type: field.type || field.tagName,
+
+            value: field.value || "",
+
+            label: field.getAttribute("aria-label") || ""
+
+        });
+
+    });
+
+    return results;
+
+}
+// =========================================
 // MESSAGE LISTENER
 // =========================================
 
@@ -699,9 +728,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log("====================================");
 
     sendResponse({
-        success: true,
-        message: "Discovery request received."
-    });
+
+    success: true,
+
+    fields: discoverFields()
+
+});
 
     return true;
 }

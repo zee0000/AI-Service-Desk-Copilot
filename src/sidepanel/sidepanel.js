@@ -1986,9 +1986,11 @@ async function discoverFields() {
             }
         );
 
-        console.log(response);
+        console.clear();
 
-        showToast(response.message);
+console.table(response.fields);
+
+showToast(`Found ${response.fields.length} fields`);
 
     } catch (error) {
 
