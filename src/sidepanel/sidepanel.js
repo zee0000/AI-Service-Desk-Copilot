@@ -1998,7 +1998,14 @@ async function discoverFields() {
 
         const response = await chrome.tabs.sendMessage(tab.id, {
             type: "DISCOVER_FIELDS",
+            
         });
+        console.log("DISCOVER RESPONSE:");
+console.log(response);
+console.log("FIELDS:");
+console.log(response.fields);
+console.log("COUNT:");
+console.log(response.fields?.length);
 
         renderDiscoveredFields(response.fields);
 
@@ -2016,7 +2023,14 @@ showToast(`Found ${response.fields.length} fields`);
 // RENDER DISCOVERED FIELDS
 // =========================================
 
+
 function renderDiscoveredFields(fields) {
+  console.log("DISCOVER RESPONSE:");
+console.log(response);
+console.log("FIELDS:");
+console.log(response.fields);
+console.log("COUNT:");
+console.log(response.fields?.length);
 
     discoverStats.innerHTML = `
         <b>Total Fields:</b> ${fields.length}
