@@ -718,18 +718,14 @@ function discoverFields() {
     return results;
 }
 // =========================================
-// ACTIVITY PARSER
+// TIMELINE PARSER
 // =========================================
 
 function parseActivities() {
 
-    const activities = [];
+    const timeline = [];
 
-    // Placeholder for Phase 10
-    // We'll replace this with real parsing
-    // after we inspect your ServiceNow activity stream.
-
-    return activities;
+    return timeline;
 
 }
 // =========================================
@@ -740,39 +736,37 @@ function buildContext(parsedRecord) {
 
     return {
 
-        record: parsedRecord.record,
+    record: parsedRecord.record,
 
-        page: parsedRecord.page,
+    page: parsedRecord.page,
 
-        text: parsedRecord.text,
+    text: parsedRecord.text,
 
-        fields: parsedRecord.extractedFields,
+    fields: parsedRecord.extractedFields,
 
-        fieldCount: parsedRecord.fieldCount,
+    fieldCount: parsedRecord.fieldCount,
 
-        activities: parseActivities(),
+    timeline: parseActivities(),
 
-        emails: [],
+    communications: [],
 
-        attachments: [],
+    attachments: [],
 
-        relatedRecords: [],
+    relatedRecords: [],
 
-        timeline: [],
+    knowledge: [],
 
-        knowledge: [],
+    environment: {
 
-        environment: {
+        url: window.location.href,
 
-            url: window.location.href,
+        hostname: window.location.hostname,
 
-            hostname: window.location.hostname,
+        title: document.title
 
-            title: document.title
+    }
 
-        }
-
-    };
+};
 
 }
 // =========================================
@@ -1020,8 +1014,8 @@ const context = buildContext(parsedRecord);
 
 console.log("========== AI CONTEXT ==========");
 console.log(context);
-console.log("========== ACTIVITIES ==========");
-console.log(context.activities);
+console.log("========== TIMELINE ==========");
+console.log(context.timeline);
 
 sendResponse({
 
