@@ -718,12 +718,63 @@ function discoverFields() {
     return results;
 }
 // =========================================
+// GET ACTIVITY STREAM
+// =========================================
+
+function getActivityText() {
+
+    const selectors = [
+
+        "#activity-stream",
+
+        ".sn-stream",
+
+        ".activity-stream",
+
+        ".journal-output",
+
+        ".sn-feed",
+
+        ".stream-container",
+
+        ".timeline"
+
+    ];
+
+    for (const selector of selectors) {
+
+        const element = document.querySelector(selector);
+
+        if (element) {
+
+            console.log("Activity Stream Found:", selector);
+
+            return element.innerText;
+
+        }
+
+    }
+
+    console.log("Activity Stream NOT Found");
+
+    return "";
+
+}
+// =========================================
 // TIMELINE PARSER
 // =========================================
 
 function parseActivities() {
 
     const timeline = [];
+
+    const activity = getActivityText();
+
+    console.log("========== RAW ACTIVITY ==========");
+
+    console.log(activity);
+
+    console.log("==================================");
 
     return timeline;
 
