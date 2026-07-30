@@ -723,30 +723,26 @@ function discoverFields() {
 
 function getActivityText() {
 
-    const stream = document.querySelector(".sn-stream");
+    document.querySelectorAll("*").forEach(el => {
 
-    if (!stream) {
+        const text = el.innerText || "";
 
-        console.log("No activity stream.");
+        if (
+            text.includes("Activities:") &&
+            text.includes("Work notes") &&
+            text.length > 500
+        ) {
 
-        return "";
+            console.log("========== POSSIBLE ACTIVITY ==========");
+            console.log(el);
+            console.log("TEXT LENGTH:", text.length);
+            console.log(text.substring(0, 2000));
+            console.log("======================================");
+        }
 
-    }
+    });
 
-    console.log("========== STREAM HTML ==========");
-
-    console.log(stream.innerHTML);
-
-    console.log("===============================");
-
-    console.log("========== CHILDREN ==========");
-
-    console.log(stream.children);
-
-    console.log("==============================");
-
-    return stream.innerText;
-
+    return "";
 }
 // =========================================
 // TIMELINE PARSER
