@@ -829,6 +829,32 @@ function getTags() {
 
     return tags;
 }
+function getKnowledge() {
+
+    const knowledge = [];
+
+    document.querySelectorAll("#incident\\.m2m_kb_task\\.task_table tbody tr").forEach(row => {
+
+        const cells = row.querySelectorAll("td");
+
+        if (cells.length < 4) return;
+
+        const numberLink = cells[2].querySelector("a");
+        const titleLink = cells[3].querySelector("a");
+
+        knowledge.push({
+            number: numberLink ? numberLink.innerText.trim() : "",
+            title: titleLink ? titleLink.innerText.trim() : "",
+            href: numberLink ? numberLink.href : ""
+        });
+
+    });
+
+    console.log("========== KNOWLEDGE ==========");
+    console.table(knowledge);
+
+    return knowledge;
+}
 function getAttachments() {
 
     const attachments = [];
@@ -916,7 +942,7 @@ function buildContext(parsedRecord) {
 
     relatedRecords: [],
 
-    knowledge: [],
+    knowledge: getKnowledge(),
     tags: getTags(),
 
     environment: {
