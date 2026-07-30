@@ -814,21 +814,20 @@ if (!content) {
 }
 function getTags() {
 
+    console.log("getTags() called");
+
     const tags = [];
 
     document.querySelectorAll("#document_tags .tagit-label").forEach(tag => {
-
         tags.push({
             name: tag.innerText.trim()
         });
-
     });
 
     console.log("========== TAGS ==========");
     console.table(tags);
 
     return tags;
-
 }
 function buildTimeline(lines) {
 
