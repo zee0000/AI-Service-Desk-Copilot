@@ -2025,12 +2025,11 @@ showToast(`Found ${response.fields.length} fields`);
 
 
 function renderDiscoveredFields(fields) {
-  console.log("DISCOVER RESPONSE:");
-console.log(response);
-console.log("FIELDS:");
-console.log(response.fields);
-console.log("COUNT:");
-console.log(response.fields?.length);
+console.log("RENDER RECEIVED:");
+console.log(fields);
+
+console.log("RENDER COUNT:");
+console.log(fields?.length);
 
     discoverStats.innerHTML = `
         <b>Total Fields:</b> ${fields.length}
