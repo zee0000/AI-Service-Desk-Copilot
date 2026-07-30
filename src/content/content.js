@@ -947,7 +947,7 @@ function buildContext(parsedRecord) {
 
     timeline: parseActivities(),
 
-    communications: [],
+    communications: getEmails(),
 
     attachments: getAttachments(),
 
@@ -967,6 +967,81 @@ function buildContext(parsedRecord) {
     }
 
 };
+
+}
+function getEmails() {
+
+    const emails = [];
+
+    document.querySelectorAll(".h-card").forEach(card => {
+
+        const type = card.querySelector(".sn-card-component-time span");
+
+        if (!type)
+            return;
+
+        const eventType = type.innerText.trim();
+
+        if (eventType !== "Email sent" && eventType !== "Email received")
+            return;
+
+        const email = {
+            type: eventType,
+            subject: "",
+            from: "",
+            to: "",
+            cc: "",
+            createdBy: "",
+            date: ""
+        };
+
+        const creator = card.querySelector(".sn-card-component-createdby");
+        if (creator)
+            email.createdBy = creator.innerText.trim();
+
+        const date = card.querySelector(".date-calendar");
+        if (date)
+            email.date = date.innerText.trim();
+
+        card.querySelectorAll(".sn-widget-list-table li").forEach(row => {
+
+            const cells = row.querySelectorAll(".sn-widget-list-table-cell");
+
+            if (cells.length < 2)
+                return;
+
+            const key = cells[0].innerText.trim().replace(":", "");
+            const value = cells[1].innerText.trim();
+
+            switch (key) {
+
+                case "Subject":
+                    email.subject = value;
+                    break;
+
+                case "From":
+                    email.from = value;
+                    break;
+
+                case "To":
+                    email.to = value;
+                    break;
+
+                case "Cc":
+                    email.cc = value;
+                    break;
+            }
+
+        });
+
+        emails.push(email);
+
+    });
+
+    console.log("========== EMAILS ==========");
+    console.table(emails);
+
+    return emails;
 
 }
 // =========================================
