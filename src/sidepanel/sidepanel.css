@@ -1935,6 +1935,59 @@ pre {
 
   text-decoration: underline;
 }
+.discoverRow{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    gap:16px;
+
+    padding:8px 12px;
+
+    border-bottom:1px solid #eee;
+
+}
+
+.discoverLabel{
+
+    font-weight:600;
+
+    width:40%;
+
+    word-break:break-word;
+
+}
+
+.discoverValue{
+
+    width:60%;
+
+    color:#555;
+
+    word-break:break-word;
+
+    text-align:right;
+
+}
+
+#discoverTable{
+
+    max-height:450px;
+
+    overflow:auto;
+
+    margin-top:15px;
+
+}
+
+#discoverSearch{
+
+    width:100%;
+
+    margin:15px 0;
+
+}
 /* ==========================================
    END
 ========================================== */

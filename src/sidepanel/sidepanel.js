@@ -95,6 +95,14 @@ const aiActionBar = document.getElementById("aiActionBar");
 const btnDiscoverFields = document.getElementById("btnDiscoverFields");
 
 const fieldDiscoveryResults = document.getElementById("fieldDiscoveryResults");
+const discoverStats =
+    document.getElementById("discoverStats");
+
+const discoverSearch =
+    document.getElementById("discoverSearch");
+
+const discoverTable =
+    document.getElementById("discoverTable");
 // =========================================
 // TOAST
 // =========================================
@@ -1992,9 +2000,9 @@ async function discoverFields() {
             type: "DISCOVER_FIELDS",
         });
 
-        console.table(response.fields);
+        renderDiscoveredFields(response.fields);
 
-        showToast(`Found ${response.fields.length} fields`);
+showToast(`Found ${response.fields.length} fields`);
 
     } catch (error) {
 
@@ -2003,4 +2011,37 @@ async function discoverFields() {
         showToast(error.message);
 
     }
+}
+// =========================================
+// RENDER DISCOVERED FIELDS
+// =========================================
+
+function renderDiscoveredFields(fields) {
+
+    discoverStats.innerHTML = `
+        <b>Total Fields:</b> ${fields.length}
+    `;
+
+    discoverTable.innerHTML = "";
+
+    fields.forEach(field => {
+
+        discoverTable.innerHTML += `
+
+            <div class="discoverRow">
+
+                <div class="discoverLabel">
+                    ${field.name || field.id}
+                </div>
+
+                <div class="discoverValue">
+                    ${field.value}
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
 }
