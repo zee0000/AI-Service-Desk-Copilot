@@ -666,23 +666,31 @@ function triggerFieldEvents(field) {
 // =========================================
 
 function discoverFields() {
-  const results = [];
 
-  document.querySelectorAll("input, textarea, select").forEach((field) => {
-    results.push({
-      id: field.id || "",
+    const results = [];
 
-      name: field.name || "",
+    document.querySelectorAll("input, textarea, select").forEach((field) => {
 
-      type: field.type || field.tagName,
+        results.push({
 
-      value: field.value || "",
+            id: field.id || "",
 
-      label: field.getAttribute("aria-label") || "",
+            name: field.name || "",
+
+            type: field.type || field.tagName,
+
+            value: field.value || "",
+
+            label: field.getAttribute("aria-label") || ""
+
+        });
+
     });
-  });
 
-  return results;
+    console.log("DISCOVERED IN CONTENT SCRIPT:", results.length);
+    console.log(results);
+
+    return results;
 }
 // =========================================
 // MESSAGE LISTENER
@@ -700,19 +708,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
 
       return true;
-    case "DISCOVER_FIELDS": {
-      console.log("====================================");
-      console.log("FIELD DISCOVERY STARTED");
-      console.log("====================================");
+   case "DISCOVER_FIELDS": {
 
-      sendResponse({
+    const fields = discoverFields();
+
+    console.log("RETURNING:", fields.length);
+
+    sendResponse({
+
         success: true,
 
-        fields: discoverFields(),
-      });
+        fields
 
-      return true;
-    }
+    });
+
+    return true;
+}
 
     case "GET_PAGE_TEXT":
       sendResponse({
