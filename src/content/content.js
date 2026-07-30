@@ -829,6 +829,24 @@ function getTags() {
 
     return tags;
 }
+function getAttachments() {
+
+    const attachments = [];
+
+    document.querySelectorAll("a[href*='sys_attachment']").forEach(link => {
+
+        attachments.push({
+            name: link.innerText.trim(),
+            href: link.href
+        });
+
+    });
+
+    console.log("========== ATTACHMENTS ==========");
+    console.table(attachments);
+
+    return attachments;
+}
 function buildTimeline(lines) {
 
     const timeline = [];
@@ -894,7 +912,7 @@ function buildContext(parsedRecord) {
 
     communications: [],
 
-    attachments: [],
+    attachments: getAttachments(),
 
     relatedRecords: [],
 
