@@ -718,6 +718,21 @@ function discoverFields() {
     return results;
 }
 // =========================================
+// ACTIVITY PARSER
+// =========================================
+
+function parseActivities() {
+
+    const activities = [];
+
+    // Placeholder for Phase 10
+    // We'll replace this with real parsing
+    // after we inspect your ServiceNow activity stream.
+
+    return activities;
+
+}
+// =========================================
 // UNIVERSAL CONTEXT BUILDER
 // =========================================
 
@@ -735,7 +750,7 @@ function buildContext(parsedRecord) {
 
         fieldCount: parsedRecord.fieldCount,
 
-        activities: [],
+        activities: parseActivities(),
 
         emails: [],
 
@@ -1005,6 +1020,8 @@ const context = buildContext(parsedRecord);
 
 console.log("========== AI CONTEXT ==========");
 console.log(context);
+console.log("========== ACTIVITIES ==========");
+console.log(context.activities);
 
 sendResponse({
 
