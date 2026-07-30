@@ -1081,7 +1081,7 @@ function getEmails() {
     });
 
     console.log("========== EMAILS ==========");
-    console.table(emails);
+console.log(emails);
 
     return emails;
 
