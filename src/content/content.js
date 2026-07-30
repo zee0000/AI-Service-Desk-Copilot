@@ -800,6 +800,12 @@ sendResponse({
 
     success: true,
 
+    incident,
+    record,
+    page: getCurrentPageData(),
+    text: getPageText(),
+
+    // Future architecture
     parsedRecord
 
 });
