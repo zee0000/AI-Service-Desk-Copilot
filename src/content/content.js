@@ -753,16 +753,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       console.log("====================================");
       const incident = detectServiceNowIncident();
 
-      sendResponse({
-        success: true,
+      const parsedRecord = {
 
-        incident,
-        record,
+    record,
 
-        page: getCurrentPageData(),
+    incident,
 
-        text: getPageText(),
-      });
+    page: getCurrentPageData(),
+
+    text: getPageText(),
+
+    extractedFields: incident.fields,
+
+    fieldCount: incident.fieldCount
+
+};
+
+sendResponse({
+
+    success: true,
+
+    parsedRecord
+
+});
 
       return true;
     }

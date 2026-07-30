@@ -598,18 +598,34 @@ async function analyzeIncident() {
       return;
     }
     console.log("========== FULL RESPONSE ==========");
-    console.log(response);
-    console.log("==================================");
-    currentIncident = response.incident;
-    console.log("========== INCIDENT FIELDS ==========");
+console.log(response);
+console.log("==================================");
 
-    console.table(
-      currentIncident.fields.map((field) => ({
-        name: field.name,
+// Use the new architecture if available,
+// otherwise fall back to the existing one.
+const parsedRecord = response.parsedRecord || {
+  incident: response.incident,
+  record: response.record,
+  page: response.page,
+  text: response.text,
+  extractedFields: response.incident?.fields || [],
+};
 
-        value: field.value,
-      }))
-    );
+currentIncident = parsedRecord.incident;
+
+console.log("========== PARSED RECORD ==========");
+console.log(parsedRecord);
+
+console.log("========== INCIDENT FIELDS ==========");
+
+console.table(
+  parsedRecord.extractedFields.map((field) => ({
+    name: field.name,
+    value: field.value,
+  }))
+);
+
+
 
     console.log("====================================");
 
