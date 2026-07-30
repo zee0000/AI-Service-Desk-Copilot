@@ -969,6 +969,31 @@ function buildContext(parsedRecord) {
 };
 
 }
+function testEmailIframe() {
+
+    const iframe = document.querySelector(".activity-stream-email-iframe");
+
+    if (!iframe) {
+        console.log("No email iframe found.");
+        return;
+    }
+
+    try {
+
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+
+        console.log("Iframe document:", doc);
+
+        console.log("Body:");
+        console.log(doc.body.innerText);
+
+    } catch (e) {
+
+        console.error("Cannot access iframe:", e);
+
+    }
+
+}
 function getEmails() {
 
     const emails = [];
