@@ -753,48 +753,37 @@ function parseActivities() {
 
     const timeline = [];
 
-    const entries = document.querySelectorAll(
-        "#sn_form_inline_stream_entries li.h-card"
-    );
+    let activityText = "";
 
-    console.log("Timeline Entries:", entries.length);
+    document.querySelectorAll("*").forEach(el => {
 
-    entries.forEach(entry => {
+        const text = el.innerText || "";
 
-        const author =
-            entry.querySelector(".sn-card-component-createdby")
-                ?.innerText.trim() || "";
+        if (
+            text.includes("Activities:") &&
+            text.includes("Work notes") &&
+            text.includes("Email sent")
+        ) {
 
-        const type =
-            entry.querySelector(".sn-card-component-time span")
-                ?.innerText.trim() || "";
+            activityText = text;
 
-        const date =
-            entry.querySelector(".date-calendar")
-                ?.innerText.trim() || "";
-
-        const content =
-            entry.querySelector(".sn-card-component_summary")
-                ?.innerText.trim() ||
-
-            entry.querySelector(".sn-card-component_records")
-                ?.innerText.trim() ||
-
-            "";
-
-        timeline.push({
-            author,
-            type,
-            date,
-            content
-        });
+        }
 
     });
 
-    console.log("========== TIMELINE ==========");
-    console.table(timeline);
+    console.log(activityText);
 
-    return timeline;
+    if (!activityText)
+        return timeline;
+
+    const lines = activityText
+        .split("\n")
+        .map(x => x.trim())
+        .filter(Boolean);
+
+    console.log(lines);
+
+    return lines;
 
 }
 // =========================================
