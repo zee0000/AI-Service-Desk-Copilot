@@ -5,7 +5,7 @@
 
 "use strict";
 //import { detectRecordType } from "./record-detector.js";
-import { detectPageType } from "./page-resolver.js";
+//import { detectPageType } from "./page-resolver.js";
 
 console.log("AI Service Desk Copilot V2 Loaded");
 // =========================================
@@ -61,6 +61,29 @@ const FIELD_MAP = {
 
   closeNotes: ["Close Notes"],
 };
+function detectPageType() {
+
+    const path = window.location.pathname;
+
+    if (path.startsWith("/incident.do")) {
+        return {
+            type: "classic-incident",
+            supported: true
+        };
+    }
+
+    if (path.startsWith("/now/nav")) {
+        return {
+            type: "navigator",
+            supported: false
+        };
+    }
+
+    return {
+        type: "unknown",
+        supported: false
+    };
+}
 // =========================================
 // NORMALIZE FIELD NAME
 // =========================================
