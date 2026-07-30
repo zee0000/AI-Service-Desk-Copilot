@@ -763,6 +763,129 @@ function buildContext(parsedRecord) {
 // =========================================
 // MESSAGE LISTENER
 // =========================================
+    // =========================================
+
+// UNIVERSAL RECORD DETECTOR
+
+// =========================================
+
+
+
+function detectRecord() {
+
+
+
+    const path = window.location.pathname.toLowerCase();
+
+
+
+    if (path.includes("incident.do")) {
+
+        return {
+
+            recordType: "incident",
+
+            table: "incident"
+
+        };
+
+    }
+
+
+
+    if (path.includes("sc_req_item.do")) {
+
+        return {
+
+            recordType: "ritm",
+
+            table: "sc_req_item"
+
+        };
+
+    }
+
+
+
+    if (path.includes("sc_task.do")) {
+
+        return {
+
+            recordType: "sctask",
+
+            table: "sc_task"
+
+        };
+
+    }
+
+
+
+    if (path.includes("task.do")) {
+
+        return {
+
+            recordType: "task",
+
+            table: "task"
+
+        };
+
+    }
+
+
+
+    if (path.includes("change_request.do")) {
+
+        return {
+
+            recordType: "change",
+
+            table: "change_request"
+
+        };
+
+    }
+
+
+
+    if (path.includes("problem.do")) {
+
+        return {
+
+            recordType: "problem",
+
+            table: "problem"
+
+        };
+
+    }
+
+
+
+    if (path.includes("kb_knowledge.do")) {
+
+        return {
+
+            recordType: "knowledge",
+
+            table: "kb_knowledge"
+
+        };
+
+    }
+
+
+
+    return {
+
+        recordType: "unknown",
+
+        table: "unknown"
+
+    };
+
+}
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
@@ -805,23 +928,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "GET_INCIDENT_DATA":
 
     case "ANALYZE_PAGE": {
-      // ----------------------------------------
-      // Detect record type
-      // ----------------------------------------
 
-      const record = {
-        recordType: "incident",
-        table: "incident",
-        number: "",
-      };
-const pageType = detectPageType();
+    const record = detectRecord();
 
-console.log("========== PAGE TYPE ==========");
-console.log(pageType);
-      console.log("========== RECORD DETECTOR ==========");
-      console.log(record);
-      console.log("====================================");
-      const incident = detectServiceNowIncident();
+    console.log("========== RECORD ==========");
+    console.log(record);
+
+    const pageType = detectPageType();
+
+    console.log("========== PAGE TYPE ==========");
+    console.log(pageType);
+
+    const incident = detectServiceNowIncident();
 
       const parsedRecord = {
 
