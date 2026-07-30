@@ -795,18 +795,26 @@ console.log(pageType);
     fieldCount: incident.fieldCount
 
 };
+const context = buildContext(parsedRecord);
+
+console.log("========== AI CONTEXT ==========");
+console.log(context);
 
 sendResponse({
 
     success: true,
 
-    incident,
-    record,
-    page: getCurrentPageData(),
-    text: getPageText(),
+    context,
 
-    // Future architecture
-    parsedRecord
+    parsedRecord,
+
+    incident,
+
+    record,
+
+    page: getCurrentPageData(),
+
+    text: getPageText()
 
 });
 

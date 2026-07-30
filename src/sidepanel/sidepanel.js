@@ -615,6 +615,8 @@ currentIncident = parsedRecord.incident;
 
 console.log("========== PARSED RECORD ==========");
 console.log(parsedRecord);
+console.log("========== AI CONTEXT ==========");
+console.log(response.context);
 
 console.log("========== INCIDENT FIELDS ==========");
 
