@@ -5,6 +5,7 @@
 
 "use strict";
 //import { detectRecordType } from "./record-detector.js";
+import { detectPageType } from "./page-resolver.js";
 
 console.log("AI Service Desk Copilot V2 Loaded");
 // =========================================
@@ -747,7 +748,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         table: "incident",
         number: "",
       };
+const pageType = detectPageType();
 
+console.log("========== PAGE TYPE ==========");
+console.log(pageType);
       console.log("========== RECORD DETECTOR ==========");
       console.log(record);
       console.log("====================================");
