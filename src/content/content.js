@@ -667,30 +667,17 @@ function triggerFieldEvents(field) {
 
 function discoverFields() {
 
-    const results = [];
+    console.log("Current URL:", window.location.href);
 
-    document.querySelectorAll("input, textarea, select").forEach((field) => {
+    console.log("Title:", document.title);
 
-        results.push({
+    console.log("Inputs:", document.querySelectorAll("input").length);
 
-            id: field.id || "",
+    console.log("Textareas:", document.querySelectorAll("textarea").length);
 
-            name: field.name || "",
+    console.log("Selects:", document.querySelectorAll("select").length);
 
-            type: field.type || field.tagName,
-
-            value: field.value || "",
-
-            label: field.getAttribute("aria-label") || ""
-
-        });
-
-    });
-
-    console.log("DISCOVERED IN CONTENT SCRIPT:", results.length);
-    console.log(results);
-
-    return results;
+    return [];
 }
 // =========================================
 // MESSAGE LISTENER
