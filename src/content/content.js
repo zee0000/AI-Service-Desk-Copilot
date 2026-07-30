@@ -772,10 +772,25 @@ function parseActivities() {
                 ?.innerText
                 ?.trim() || "";
 
-        const content =
-            card.querySelector(".sn-card-component_summary")
-                ?.innerText
-                ?.trim() || "";
+        let content = "";
+
+const summary = card.querySelector(
+    ".sn-card-component_summary"
+);
+
+if (summary)
+    content = summary.innerText.trim();
+
+if (!content) {
+
+    const records = card.querySelector(
+        ".sn-card-component_records"
+    );
+
+    if (records)
+        content = records.innerText.trim();
+
+}
 
         timeline.push({
 
@@ -795,6 +810,24 @@ function parseActivities() {
     console.table(timeline);
 
     return timeline;
+
+}
+function getTags() {
+
+    const tags = [];
+
+    document.querySelectorAll("#document_tags .tagit-label").forEach(tag => {
+
+        tags.push({
+            name: tag.innerText.trim()
+        });
+
+    });
+
+    console.log("========== TAGS ==========");
+    console.table(tags);
+
+    return tags;
 
 }
 function buildTimeline(lines) {
@@ -867,6 +900,7 @@ function buildContext(parsedRecord) {
     relatedRecords: [],
 
     knowledge: [],
+    tags: getTags(),
 
     environment: {
 
