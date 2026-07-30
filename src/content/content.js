@@ -1017,7 +1017,8 @@ function getEmails() {
             to: "",
             cc: "",
             createdBy: "",
-            date: ""
+            date: "",
+            body: ""
         };
 
         const creator = card.querySelector(".sn-card-component-createdby");
@@ -1058,6 +1059,22 @@ function getEmails() {
             }
 
         });
+
+        // Read email body from iframe
+        const iframe = card.querySelector(".activity-stream-email-iframe");
+
+        if (iframe) {
+            try {
+
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+
+                if (doc && doc.body)
+                    email.body = doc.body.innerText.trim();
+
+            } catch (e) {
+                console.warn("Unable to read email body.", e);
+            }
+        }
 
         emails.push(email);
 
