@@ -1061,7 +1061,9 @@ function getEmails() {
         });
 
         // Read email body from iframe
+        console.log(card);
         const iframe = card.querySelector(".activity-stream-email-iframe");
+        console.log("Iframe:", iframe);
 
         if (iframe) {
             try {
