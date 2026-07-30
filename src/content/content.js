@@ -937,33 +937,22 @@ function detectRecord() {
 
 function discoverActivityStream() {
 
-    console.log("========== ACTIVITY DISCOVERY ==========");
+    const stream = document.querySelector(".sn-form-stream-init");
 
-    const selectors = [
+    if (!stream) {
+        console.log("No Activity Stream");
+        return [];
+    }
 
-        ".sn-stream",
-        ".activity-stream",
-        ".stream-container",
-        ".sn-feed",
-        ".journal-output",
-        ".activity_table",
-        ".timeline",
-        ".sn-feed-list"
+    console.log("========== STREAM FOUND ==========");
+    console.log(stream);
 
-    ];
+    const text = stream.innerText;
 
-    selectors.forEach(selector => {
+    console.log("========== STREAM TEXT ==========");
+    console.log(text);
 
-        const elements = document.querySelectorAll(selector);
-
-        console.log(selector, "=>", elements.length);
-
-    });
-
-    console.log("========================================");
-
-    return true;
-
+    return text;
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
