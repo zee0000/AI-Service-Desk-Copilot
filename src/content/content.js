@@ -723,26 +723,23 @@ function discoverFields() {
 
 function getActivityText() {
 
-    document.querySelectorAll("*").forEach(el => {
+    const stream = document.querySelector(
+        "td[sn-stream-container]"
+    );
 
-        const text = el.innerText || "";
+    if (!stream) {
+        console.log("Activity stream not found.");
+        return "";
+    }
 
-        if (
-            text.includes("Activities:") &&
-            text.includes("Work notes") &&
-            text.length > 500
-        ) {
+    console.log("========== STREAM FOUND ==========");
+    console.log(stream);
 
-            console.log("========== POSSIBLE ACTIVITY ==========");
-            console.log(el);
-            console.log("TEXT LENGTH:", text.length);
-            console.log(text.substring(0, 2000));
-            console.log("======================================");
-        }
+    console.log("========== TEXT LENGTH ==========");
+    console.log(stream.innerText.length);
 
-    });
+    return stream.innerText;
 
-    return "";
 }
 // =========================================
 // TIMELINE PARSER
@@ -750,18 +747,12 @@ function getActivityText() {
 
 function parseActivities() {
 
-     const timeline = [];
+    const text = getActivityText();
 
-    const activity = getActivityText();
+    console.log("========== TIMELINE TEXT ==========");
+    console.log(text);
 
-    console.log("========== RAW ACTIVITY ==========");
-
-    console.log(activity);
-
-    console.log("==================================");
-
-    return timeline;
-
+    return [];
 
 }
 // =========================================
