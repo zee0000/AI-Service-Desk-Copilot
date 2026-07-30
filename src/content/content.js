@@ -777,41 +777,33 @@ function parseActivities() {
     console.log("========== RAW ACTIVITY ==========");
     console.log(activityText);
 
-    const lines = activityText
-        .split("\n")
-        .map(x => x.trim())
-        .filter(Boolean);
+    const regex =
+/([A-Z]{2,}|System)\n([^\n]+)\n(Work notes|Field changes|Email sent|Email received|Additional comments)•(\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})/g;
 
-    for (let i = 0; i < lines.length; i++) {
+let match;
 
-        const match = lines[i].match(
-            /(Work notes|Field changes|Email sent|Email received|Additional comments).*?(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/
-        );
+while ((match = regex.exec(activityText)) !== null) {
 
-        if (!match)
-            continue;
+    timeline.push({
 
-        timeline.push({
+        initials: match[1],
 
-            initials: lines[i - 2] || "",
+        author: match[2],
 
-            author: lines[i - 1] || "",
+        type: match[3],
 
-            type: match[1],
+        date: match[4],
 
-            date: match[2],
+        content: ""
 
-            content: ""
+    });
 
-        });
+}
 
-    }
+console.log("========== TIMELINE ==========");
+console.table(timeline);
 
-    console.log("========== TIMELINE ==========");
-    console.table(timeline);
-
-    return timeline;
-
+return timeline;
 }
 function buildTimeline(lines) {
 
