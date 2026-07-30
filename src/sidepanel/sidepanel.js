@@ -158,6 +158,7 @@ async function initialize() {
     console.log("STEP 4");
 
     console.log("Sidepanel Ready");
+    discoverActivity();
   } catch (e) {
     console.error("INITIALIZE FAILED", e);
   }
