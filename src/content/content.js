@@ -753,57 +753,49 @@ function parseActivities() {
 
     const timeline = [];
 
-    let activityText = "";
+    document.querySelectorAll(
+        "#sn_form_inline_stream_entries li.h-card"
+    ).forEach(card => {
 
-    document.querySelectorAll("*").forEach(el => {
+        const author =
+            card.querySelector(".sn-card-component-createdby")
+                ?.innerText
+                ?.trim() || "";
 
-        const txt = (el.innerText || "").trim();
+        const type =
+            card.querySelector(".sn-card-component-time span")
+                ?.innerText
+                ?.trim() || "";
 
-        if (
-            txt.includes("Activities:") &&
-            txt.includes("Work notes")
-        ) {
+        const date =
+            card.querySelector(".date-calendar")
+                ?.innerText
+                ?.trim() || "";
 
-            if (txt.length > activityText.length)
-                activityText = txt;
+        const content =
+            card.querySelector(".sn-card-component_summary")
+                ?.innerText
+                ?.trim() || "";
 
-        }
+        timeline.push({
 
-    });
+            author,
 
-    if (!activityText)
-        return [];
+            type,
 
-    console.log("========== RAW ACTIVITY ==========");
-    console.log(activityText);
+            date,
 
-    const regex =
-/([A-Z]{2,}|System)\n([^\n]+)\n(Work notes|Field changes|Email sent|Email received|Additional comments)•(\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})/g;
+            content
 
-let match;
-
-while ((match = regex.exec(activityText)) !== null) {
-
-    timeline.push({
-
-        initials: match[1],
-
-        author: match[2],
-
-        type: match[3],
-
-        date: match[4],
-
-        content: ""
+        });
 
     });
 
-}
+    console.log("========== TIMELINE ==========");
+    console.table(timeline);
 
-console.log("========== TIMELINE ==========");
-console.table(timeline);
+    return timeline;
 
-return timeline;
 }
 function buildTimeline(lines) {
 
