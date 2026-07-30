@@ -757,33 +757,60 @@ function parseActivities() {
 
     document.querySelectorAll("*").forEach(el => {
 
-        const text = el.innerText || "";
+        const txt = (el.innerText || "").trim();
 
         if (
-            text.includes("Activities:") &&
-            text.includes("Work notes") &&
-            text.includes("Email sent")
+            txt.includes("Activities:") &&
+            txt.includes("Work notes")
         ) {
 
-            activityText = text;
+            if (txt.length > activityText.length)
+                activityText = txt;
 
         }
 
     });
 
-    console.log(activityText);
-
     if (!activityText)
-        return timeline;
+        return [];
+
+    console.log("========== RAW ACTIVITY ==========");
+    console.log(activityText);
 
     const lines = activityText
         .split("\n")
         .map(x => x.trim())
         .filter(Boolean);
 
-    console.log(lines);
+    for (let i = 0; i < lines.length; i++) {
 
-    return buildTimeline(lines);
+        const match = lines[i].match(
+            /(Work notes|Field changes|Email sent|Email received|Additional comments).*?(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/
+        );
+
+        if (!match)
+            continue;
+
+        timeline.push({
+
+            initials: lines[i - 2] || "",
+
+            author: lines[i - 1] || "",
+
+            type: match[1],
+
+            date: match[2],
+
+            content: ""
+
+        });
+
+    }
+
+    console.log("========== TIMELINE ==========");
+    console.table(timeline);
+
+    return timeline;
 
 }
 function buildTimeline(lines) {
