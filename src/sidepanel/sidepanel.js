@@ -643,6 +643,23 @@ console.table(
     alert(error.message);
   }
 }
+async function discoverActivity() {
+
+    const [tab] = await chrome.tabs.query({
+
+        active: true,
+
+        currentWindow: true
+
+    });
+
+    await chrome.tabs.sendMessage(tab.id, {
+
+        type: "DISCOVER_ACTIVITY"
+
+    });
+
+}
 // =========================================
 // RENDER INCIDENT
 // =========================================

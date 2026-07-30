@@ -886,6 +886,40 @@ function detectRecord() {
     };
 
 }
+// =========================================
+// DISCOVER ACTIVITY STREAM
+// =========================================
+
+function discoverActivityStream() {
+
+    console.log("========== ACTIVITY DISCOVERY ==========");
+
+    const selectors = [
+
+        ".sn-stream",
+        ".activity-stream",
+        ".stream-container",
+        ".sn-feed",
+        ".journal-output",
+        ".activity_table",
+        ".timeline",
+        ".sn-feed-list"
+
+    ];
+
+    selectors.forEach(selector => {
+
+        const elements = document.querySelectorAll(selector);
+
+        console.log(selector, "=>", elements.length);
+
+    });
+
+    console.log("========================================");
+
+    return true;
+
+}
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
@@ -926,6 +960,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return true;
 
     case "GET_INCIDENT_DATA":
+      case "DISCOVER_ACTIVITY": {
+
+    discoverActivityStream();
+
+    sendResponse({
+        success: true
+    });
+
+    return true;
+
+}
 
     case "ANALYZE_PAGE": {
 
