@@ -858,11 +858,22 @@ function getKnowledge() {
 function getAttachments() {
 
     const attachments = [];
+    const seen = new Set();
 
     document.querySelectorAll("a[href*='sys_attachment']").forEach(link => {
 
+        const name = link.innerText.trim();
+
+        if (!name)
+            return;
+
+        if (seen.has(name))
+            return;
+
+        seen.add(name);
+
         attachments.push({
-            name: link.innerText.trim(),
+            name,
             href: link.href
         });
 
