@@ -667,17 +667,31 @@ function triggerFieldEvents(field) {
 
 function discoverFields() {
 
-    console.log("Current URL:", window.location.href);
+    console.log("===== DISCOVER FIELDS =====");
+    console.log("URL:", window.location.href);
+    console.log("TITLE:", document.title);
 
-    console.log("Title:", document.title);
+    const inputs = document.querySelectorAll("input");
+    const textareas = document.querySelectorAll("textarea");
+    const selects = document.querySelectorAll("select");
 
-    console.log("Inputs:", document.querySelectorAll("input").length);
+    console.log("Inputs:", inputs.length);
+    console.log("Textareas:", textareas.length);
+    console.log("Selects:", selects.length);
 
-    console.log("Textareas:", document.querySelectorAll("textarea").length);
+    const results = [];
 
-    console.log("Selects:", document.querySelectorAll("select").length);
+    inputs.forEach(field => {
+        results.push({
+            id: field.id,
+            name: field.name,
+            value: field.value
+        });
+    });
 
-    return [];
+    console.log("Returning:", results.length);
+
+    return results;
 }
 // =========================================
 // MESSAGE LISTENER
