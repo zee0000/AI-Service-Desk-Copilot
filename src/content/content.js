@@ -745,14 +745,56 @@ function getActivityText() {
 // TIMELINE PARSER
 // =========================================
 
+// =========================================
+// TIMELINE PARSER
+// =========================================
+
 function parseActivities() {
 
-    const text = getActivityText();
+    const timeline = [];
 
-    console.log("========== TIMELINE TEXT ==========");
-    console.log(text);
+    const entries = document.querySelectorAll(
+        "#sn_form_inline_stream_entries li.h-card"
+    );
 
-    return [];
+    console.log("Timeline Entries:", entries.length);
+
+    entries.forEach(entry => {
+
+        const author =
+            entry.querySelector(".sn-card-component-createdby")
+                ?.innerText.trim() || "";
+
+        const type =
+            entry.querySelector(".sn-card-component-time span")
+                ?.innerText.trim() || "";
+
+        const date =
+            entry.querySelector(".date-calendar")
+                ?.innerText.trim() || "";
+
+        const content =
+            entry.querySelector(".sn-card-component_summary")
+                ?.innerText.trim() ||
+
+            entry.querySelector(".sn-card-component_records")
+                ?.innerText.trim() ||
+
+            "";
+
+        timeline.push({
+            author,
+            type,
+            date,
+            content
+        });
+
+    });
+
+    console.log("========== TIMELINE ==========");
+    console.table(timeline);
+
+    return timeline;
 
 }
 // =========================================
