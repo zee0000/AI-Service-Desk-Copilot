@@ -723,44 +723,29 @@ function discoverFields() {
 
 function getActivityText() {
 
-    console.log("========== ACTIVITY SEARCH ==========");
+    const stream = document.querySelector(".sn-stream");
 
-    const selectors = [
+    if (!stream) {
 
-        "#activity-stream",
-        ".sn-stream",
-        ".activity-stream",
-        ".journal-output",
-        ".sn-feed",
-        ".stream-container",
-        ".timeline",
-        "sn-record-activity",
-        "sn-activity-stream",
-        "[data-test='activity-stream']"
+        console.log("No activity stream.");
 
-    ];
-
-    for (const selector of selectors) {
-
-        const elements = document.querySelectorAll(selector);
-
-        console.log(selector, "=", elements.length);
-
-        if (elements.length > 0) {
-
-            console.log("FOUND:", selector);
-
-            console.log(elements[0]);
-
-            return elements[0].innerText;
-
-        }
+        return "";
 
     }
 
-    console.log("NO ACTIVITY STREAM FOUND");
+    console.log("========== STREAM HTML ==========");
 
-    return "";
+    console.log(stream.innerHTML);
+
+    console.log("===============================");
+
+    console.log("========== CHILDREN ==========");
+
+    console.log(stream.children);
+
+    console.log("==============================");
+
+    return stream.innerText;
 
 }
 // =========================================
