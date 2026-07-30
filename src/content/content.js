@@ -783,7 +783,50 @@ function parseActivities() {
 
     console.log(lines);
 
-    return lines;
+    return buildTimeline(lines);
+
+}
+function buildTimeline(lines) {
+
+    const timeline = [];
+
+    for (let i = 0; i < lines.length; i++) {
+
+        const line = lines[i];
+
+        // Match:
+        // Work notes•2026-07-29 18:08:28
+
+        const match = line.match(
+            /(.*)•(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/
+        );
+
+        if (!match)
+            continue;
+
+        const type = match[1].trim();
+
+        const date = match[2];
+
+        const author = lines[i - 1] || "";
+
+        timeline.push({
+
+            author,
+
+            type,
+
+            date,
+
+            content: ""
+
+        });
+
+    }
+
+    console.table(timeline);
+
+    return timeline;
 
 }
 // =========================================
