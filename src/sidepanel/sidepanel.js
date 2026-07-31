@@ -630,8 +630,17 @@ const parsedRecord = response.parsedRecord || {
   fieldCount: response.fieldCount || 0
 };
 
-currentIncident = parsedRecord.incident || {
-    fields: parsedRecord.extractedFields || []
+currentIncident = {
+    ...(parsedRecord.incident || {}),
+    fields:
+        response.context?.fields?.length
+            ? response.context.fields
+            : (parsedRecord.extractedFields || []),
+    fieldCount:
+        response.context?.fieldCount ??
+        parsedRecord.fieldCount ??
+        parsedRecord.extractedFields?.length ??
+        0
 };
 
 console.log("========== PARSED RECORD ==========");
