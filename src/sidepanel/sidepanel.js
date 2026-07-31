@@ -716,7 +716,15 @@ function findFieldByAliases(aliases) {
 
     return currentIncident.fields.find(field => {
 
-        const fieldName = normalize(field.name);
+        const fieldNames = [
+    normalize(field.name),
+    normalize(field.id),
+    normalize(field.originalName || "")
+];
+
+return aliases.some(alias =>
+    fieldNames.includes(normalize(alias))
+);
 
         return aliases.some(alias =>
             fieldName === normalize(alias)
