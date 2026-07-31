@@ -1645,6 +1645,109 @@ function normalizeServiceNowFields(fields) {
 
 }
 // =========================================
+// BUILD UNIVERSAL RECORD MODEL
+// =========================================
+
+function buildRecordModel(parsedRecord) {
+
+    const fields = parsedRecord.extractedFields || [];
+
+    const get = (name) => {
+
+        const field = fields.find(f => f.name === name);
+
+        return field ? field.value : "";
+
+    };
+
+    return {
+
+        meta: {
+
+            type: parsedRecord.record?.type || "",
+            number: get("number"),
+            table: parsedRecord.record?.table || "",
+            sysId: parsedRecord.record?.sysId || "",
+            url: window.location.href
+
+        },
+
+        people: {
+
+            caller: get("caller"),
+            requestedFor: get("requestedFor"),
+            openedBy: get("openedBy"),
+            assignedTo: get("assignedTo"),
+            manager: get("manager")
+
+        },
+
+        assignment: {
+
+            assignmentGroup: get("assignmentGroup"),
+            state: get("state"),
+            substate: get("substate")
+
+        },
+
+        priority: {
+
+            priority: get("priority"),
+            impact: get("impact"),
+            urgency: get("urgency")
+
+        },
+
+        business: {
+
+            category: get("category"),
+            subcategory: get("subcategory"),
+            businessService: get("businessService"),
+            configurationItem: get("configurationItem")
+
+        },
+
+        employee: {
+
+            employeeId: get("employeeId"),
+            employeeEmail: get("employeeEmail"),
+            employeeType: get("employeeType"),
+            department: get("department"),
+            location: get("location"),
+            country: get("country"),
+            timeZone: get("timeZone"),
+            address: get("address"),
+            cityState: get("cityState"),
+            jobTitle: get("jobTitle")
+
+        },
+
+        content: {
+
+            shortDescription: get("shortDescription"),
+            description: get("description"),
+            workNotes: get("workNotes"),
+            closeNotes: get("closeNotes"),
+            additionalComments: get("additionalComments")
+
+        },
+
+        activity: {
+
+            timeline: [],
+            emails: [],
+            fieldChanges: []
+
+        },
+
+        attachments: [],
+
+        rawFields: fields
+
+    };
+
+}
+// =========================================
 // PARSE DESCRIPTION FOR HIDDEN FIELDS
 // =========================================
 
@@ -1856,6 +1959,10 @@ fieldCount:
         : (incident ? incident.fieldCount : 0)
 
 };
+const recordModel = buildRecordModel(parsedRecord);
+
+console.log("========== RECORD MODEL ==========");
+console.log(recordModel);
 const context = buildContext(parsedRecord);
 
 console.log("========== AI CONTEXT ==========");
@@ -1872,6 +1979,7 @@ sendResponse({
     success: true,
 
     context,
+    recordModel,
 
     parsedRecord,
 

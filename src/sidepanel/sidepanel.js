@@ -27,6 +27,7 @@ import { parseAIResponse } from "../ai/parser.js";
 // =========================================
 
 let currentIncident = null;
+let currentRecordModel = null;
 
 const aiResponses = {
   summary: "",
@@ -642,6 +643,21 @@ currentIncident = {
         parsedRecord.extractedFields?.length ??
         0
 };
+// =========================================
+// Universal Record Model
+// =========================================
+
+currentRecordModel = response.recordModel;
+
+console.log("========== RECORD MODEL ==========");
+console.log(currentRecordModel);
+
+window.recordModel = currentRecordModel;
+
+console.log("========== RECORD MODEL ==========");
+console.log(recordModel);
+
+window.recordModel = recordModel;
 
 console.log("========== PARSED RECORD ==========");
 console.log(parsedRecord);
