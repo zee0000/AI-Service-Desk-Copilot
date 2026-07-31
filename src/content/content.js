@@ -1460,17 +1460,28 @@ document.querySelectorAll("input").forEach(el => {
 
     if (!value) return;
 
-    fields.push({
+    let name = normalizeFieldName(getFieldLabel(el));
 
-        name: normalizeFieldName(getFieldLabel(el)),
+if (!name || name === el.id) {
 
-        id: el.id,
+    name = el.id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
 
-        type: "input",
+}
 
-        value
+fields.push({
 
-    });
+    name,
+
+    id: el.id,
+
+    type: "input",
+
+    value
+
+});
 
 });
 
@@ -1478,12 +1489,28 @@ document.querySelectorAll("input").forEach(el => {
     document.querySelectorAll("textarea").forEach(el => {
         if (!el.id || !el.value) return;
 
-        fields.push({
-            name: normalizeFieldName(getFieldLabel(el)),
-            id: el.id,
-            type: "textarea",
-            value: el.value.trim()
-        });
+        let name = normalizeFieldName(getFieldLabel(el));
+
+if (!name || name === el.id) {
+
+    name = el.id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
+
+}
+
+fields.push({
+
+    name,
+
+    id: el.id,
+
+    type: "input",
+
+    value
+
+});
     });
 
     // Selects
@@ -1492,12 +1519,28 @@ document.querySelectorAll("input").forEach(el => {
 
         if (!value) return;
 
-        fields.push({
-            name: normalizeFieldName(getFieldLabel(el)),
-            id: el.id,
-            type: "select",
-            value
-        });
+        let name = normalizeFieldName(getFieldLabel(el));
+
+if (!name || name === el.id) {
+
+    name = el.id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
+
+}
+
+fields.push({
+
+    name,
+
+    id: el.id,
+
+    type: "input",
+
+    value
+
+});
     });
     console.log("========== GENERIC FIELDS ==========");
 console.table(fields);
