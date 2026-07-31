@@ -782,9 +782,66 @@ function renderIncident() {
     group.fields.forEach((key) => {
       console.log("Looking for field:", key);
 
-      const field = currentIncident.fields.find((f) => {
-        return normalize(f.name) === normalize(key);
-      });
+      const aliases = {
+    caller: [
+        "caller",
+        "caller id",
+        "requested for",
+        "requestedfor",
+        "customer"
+    ],
+
+    opened: [
+        "opened",
+        "opened date",
+        "opened at"
+    ],
+
+    businessService: [
+        "business service",
+        "businessservice",
+        "service"
+    ],
+
+    subcategory: [
+        "subcategory",
+        "sub category",
+        "category type"
+    ],
+
+    closeCode: [
+        "close code",
+        "closure code",
+        "resolution code"
+    ],
+
+    country: [
+        "country",
+        "country region",
+        "region"
+    ],
+
+    location: [
+        "location",
+        "site"
+    ],
+
+    department: [
+        "department",
+        "cost center"
+    ],
+
+    timeZone: [
+        "time zone",
+        "timezone"
+    ]
+};
+
+const names = aliases[key] || [key];
+
+const field = currentIncident.fields.find(f =>
+    names.some(n => normalize(f.name) === normalize(n))
+);
 
       console.log("Matched field:", field);
 
