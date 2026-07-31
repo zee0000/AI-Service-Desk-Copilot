@@ -1527,7 +1527,14 @@ const unique = [...uniqueMap.values()];
 
 console.log("Unique Fields:", unique.length);
 console.table(unique);
+console.log("========== CALLER FIELDS ==========");
 
+console.table(
+    unique.filter(f =>
+        (f.id || "").toLowerCase().includes("caller") ||
+        (f.name || "").toLowerCase().includes("caller")
+    )
+);
 return unique;
 
 }
