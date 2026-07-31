@@ -1365,6 +1365,8 @@ console.log("========== AI CONTEXT ==========");
 console.log(context);
 console.log("========== TIMELINE ==========");
 console.log(context.timeline);
+console.log("========== WORK NOTES ==========");
+console.log(context.workNotes);
 
 sendResponse({
 
