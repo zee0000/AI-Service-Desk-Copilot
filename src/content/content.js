@@ -1406,6 +1406,8 @@ function discoverActivityStream() {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
+   console.log("========== RECORD DETECTION ==========");
+    console.log(detectRecord());
 
   switch (message.type) {
     case "PING":
