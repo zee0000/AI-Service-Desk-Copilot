@@ -1935,58 +1935,48 @@ pre {
 
   text-decoration: underline;
 }
-.discoverRow{
+.discoverRow {
+  display: flex;
 
-    display:flex;
+  justify-content: space-between;
 
-    justify-content:space-between;
+  gap: 16px;
 
-    gap:16px;
+  padding: 8px 12px;
 
-    padding:8px 12px;
-
-    border-bottom:1px solid #eee;
-
+  border-bottom: 1px solid #eee;
 }
 
-.discoverLabel{
+.discoverLabel {
+  font-weight: 600;
 
-    font-weight:600;
+  width: 40%;
 
-    width:40%;
-
-    word-break:break-word;
-
+  word-break: break-word;
 }
 
-.discoverValue{
+.discoverValue {
+  width: 60%;
 
-    width:60%;
+  color: #555;
 
-    color:#555;
+  word-break: break-word;
 
-    word-break:break-word;
-
-    text-align:right;
-
+  text-align: right;
 }
 
-#discoverTable{
+#discoverTable {
+  max-height: 450px;
 
-    max-height:450px;
+  overflow: auto;
 
-    overflow:auto;
-
-    margin-top:15px;
-
+  margin-top: 15px;
 }
 
-#discoverSearch{
+#discoverSearch {
+  width: 100%;
 
-    width:100%;
-
-    margin:15px 0;
-
+  margin: 15px 0;
 }
 /* ==========================================
    END

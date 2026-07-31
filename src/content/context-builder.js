@@ -5,41 +5,35 @@
 "use strict";
 
 function buildContext(parsedRecord) {
+  return {
+    record: parsedRecord.record,
 
-    return {
+    page: parsedRecord.page,
 
-        record: parsedRecord.record,
+    text: parsedRecord.text,
 
-        page: parsedRecord.page,
+    fields: parsedRecord.extractedFields,
 
-        text: parsedRecord.text,
+    fieldCount: parsedRecord.fieldCount,
 
-        fields: parsedRecord.extractedFields,
+    activities: [],
 
-        fieldCount: parsedRecord.fieldCount,
+    emails: [],
 
-        activities: [],
+    attachments: [],
 
-        emails: [],
+    relatedRecords: [],
 
-        attachments: [],
+    timeline: [],
 
-        relatedRecords: [],
+    knowledge: [],
 
-        timeline: [],
+    environment: {
+      url: window.location.href,
 
-        knowledge: [],
+      hostname: window.location.hostname,
 
-        environment: {
-
-            url: window.location.href,
-
-            hostname: window.location.hostname,
-
-            title: document.title
-
-        }
-
-    };
-
+      title: document.title,
+    },
+  };
 }

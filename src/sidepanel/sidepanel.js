@@ -96,14 +96,11 @@ const aiActionBar = document.getElementById("aiActionBar");
 const btnDiscoverFields = document.getElementById("btnDiscoverFields");
 
 const fieldDiscoveryResults = document.getElementById("fieldDiscoveryResults");
-const discoverStats =
-    document.getElementById("discoverStats");
+const discoverStats = document.getElementById("discoverStats");
 
-const discoverSearch =
-    document.getElementById("discoverSearch");
+const discoverSearch = document.getElementById("discoverSearch");
 
-const discoverTable =
-    document.getElementById("discoverTable");
+const discoverTable = document.getElementById("discoverTable");
 // =========================================
 // TOAST
 // =========================================
@@ -157,8 +154,6 @@ async function initialize() {
     await loadTheme();
 
     console.log("STEP 4");
-
-   
   } catch (e) {
     console.error("INITIALIZE FAILED", e);
   }
@@ -593,104 +588,102 @@ async function analyzeIncident() {
 
     console.log("Incident Response:", response);
     console.log("========== SIDE PANEL RESPONSE ==========");
-console.log(response);
-console.log("success:", response?.success);
-console.log("parsedRecord:", response?.parsedRecord);
-console.log("record:", response?.record);
-console.log("incident:", response?.incident);
-console.log("context:", response?.context);
-console.log("========================================");
+    console.log(response);
+    console.log("success:", response?.success);
+    console.log("parsedRecord:", response?.parsedRecord);
+    console.log("record:", response?.record);
+    console.log("incident:", response?.incident);
+    console.log("context:", response?.context);
+    console.log("========================================");
     console.log("========== RESPONSE ==========");
-console.log(response);
-console.log("response.record =", response.record);
-console.log("response.parsedRecord =", response.parsedRecord);
-console.log("response.incident =", response.incident);
-console.log("==============================");
+    console.log(response);
+    console.log("response.record =", response.record);
+    console.log("response.parsedRecord =", response.parsedRecord);
+    console.log("response.incident =", response.incident);
+    console.log("==============================");
 
     if (!response || !response.success) {
-    alert("Unable to read ServiceNow record.");
-    return;
-}
+      alert("Unable to read ServiceNow record.");
+      return;
+    }
 
-if (!response.parsedRecord && !response.record) {
-    alert("No supported ServiceNow record found.");
-    return;
-}
+    if (!response.parsedRecord && !response.record) {
+      alert("No supported ServiceNow record found.");
+      return;
+    }
     console.log("========== FULL RESPONSE ==========");
-console.log(response);
-console.log("==================================");
+    console.log(response);
+    console.log("==================================");
 
-// Use the new architecture if available,
-// otherwise fall back to the existing one.
-const parsedRecord = response.parsedRecord || {
-  record: response.record,
-  incident: response.incident,
-  page: response.page,
-  text: response.text,
-  extractedFields: response.extractedFields || [],
-  fieldCount: response.fieldCount || 0
-};
+    // Use the new architecture if available,
+    // otherwise fall back to the existing one.
+    const parsedRecord = response.parsedRecord || {
+      record: response.record,
+      incident: response.incident,
+      page: response.page,
+      text: response.text,
+      extractedFields: response.extractedFields || [],
+      fieldCount: response.fieldCount || 0,
+    };
 
-currentIncident = {
-    ...(parsedRecord.incident || {}),
-    fields:
-        response.context?.fields?.length
-            ? response.context.fields
-            : (parsedRecord.extractedFields || []),
-    fieldCount:
+    currentIncident = {
+      ...(parsedRecord.incident || {}),
+      fields: response.context?.fields?.length
+        ? response.context.fields
+        : parsedRecord.extractedFields || [],
+      fieldCount:
         response.context?.fieldCount ??
         parsedRecord.fieldCount ??
         parsedRecord.extractedFields?.length ??
-        0
-};
-// =========================================
-// Universal Record Model
-// =========================================
+        0,
+    };
+    // =========================================
+    // Universal Record Model
+    // =========================================
 
-currentRecordModel = response.recordModel;
+    currentRecordModel = response.recordModel;
 
-console.log("========== RECORD MODEL ==========");
-console.log(currentRecordModel);
+    console.log("========== RECORD MODEL ==========");
+    console.log(currentRecordModel);
 
-window.recordModel = currentRecordModel;
+    window.recordModel = currentRecordModel;
 
-console.log("========== RECORD MODEL ==========");
-console.log(recordModel);
+    console.log("========== RECORD MODEL ==========");
+    console.log(recordModel);
 
-window.recordModel = recordModel;
+    window.recordModel = recordModel;
 
-console.log("========== PARSED RECORD ==========");
-console.log(parsedRecord);
-console.log("parsedRecord keys:", Object.keys(parsedRecord));
-console.log("record:", parsedRecord.record);
-console.log("context:", response.context);
-console.log("context.fields:", response.context.fields);
-console.log("context.fieldCount:", response.context.fieldCount);
-console.log("========== AI CONTEXT ==========");
-console.log(response.context);
+    console.log("========== PARSED RECORD ==========");
+    console.log(parsedRecord);
+    console.log("parsedRecord keys:", Object.keys(parsedRecord));
+    console.log("record:", parsedRecord.record);
+    console.log("context:", response.context);
+    console.log("context.fields:", response.context.fields);
+    console.log("context.fieldCount:", response.context.fieldCount);
+    console.log("========== AI CONTEXT ==========");
+    console.log(response.context);
 
-console.log("========== INCIDENT FIELDS ==========");
+    console.log("========== INCIDENT FIELDS ==========");
 
-console.table(
-  parsedRecord.extractedFields.map((field) => ({
-    name: field.name,
-    value: field.value,
-  }))
-);
-
-
+    console.table(
+      parsedRecord.extractedFields.map((field) => ({
+        name: field.name,
+        value: field.value,
+      }))
+    );
 
     console.log("====================================");
 
     console.log("Current Incident:", currentIncident);
 
-if (currentIncident) {
-    console.log("Incident Fields:", currentIncident.fields);
-} else {
-    console.log("No incident object returned.");
-}
+    if (currentIncident) {
+      console.log("Incident Fields:", currentIncident.fields);
+    } else {
+      console.log("No incident object returned.");
+    }
 
     renderIncident();
+
 
     showSection("incident");
   } catch (error) {
@@ -700,21 +693,15 @@ if (currentIncident) {
   }
 }
 async function discoverActivity() {
+  const [tab] = await chrome.tabs.query({
+    active: true,
 
-    const [tab] = await chrome.tabs.query({
+    currentWindow: true,
+  });
 
-        active: true,
-
-        currentWindow: true
-
-    });
-
-    await chrome.tabs.sendMessage(tab.id, {
-
-        type: "DISCOVER_ACTIVITY"
-
-    });
-
+  await chrome.tabs.sendMessage(tab.id, {
+    type: "DISCOVER_ACTIVITY",
+  });
 }
 
 // =========================================
@@ -733,114 +720,114 @@ function renderIncident() {
 
     return;
   }
+function findFieldByAliases(aliases) {
 
-  
+    const normalize = text =>
+        (text || "")
+            .toLowerCase()
+            .replace(/\s+/g, " ")
+            .replace(/[()/_-]/g, "")
+            .trim();
+
+    return currentIncident.fields.find(field => {
+
+        const fieldName = normalize(field.name);
+
+        return aliases.some(alias => fieldName === normalize(alias));
+
+    });
+
+}
   const groups = [
-    {
-      title: "📋 General Information",
-      fields: ["number", "caller", "company", "location", "department", "country", "timeZone"],
-    },
-
-    {
-      title: "👨‍💻 Assignment",
-      fields: ["opened", "openedBy", "assignmentGroup", "assignedTo", "state", "substate"],
-    },
-
-    {
-      title: "⚡ Priority & Classification",
-      fields: [
-        "priority",
-        "impact",
-        "urgency",
-        "businessService",
-        "configurationItem",
-        "category",
-        "subcategory",
-      ],
-    },
-
-    {
-      title: "📝 Description",
-      fields: ["shortDescription", "description"],
-    },
-
-    {
-      title: "📒 Notes",
-      fields: ["workNotes", "additionalComments"],
-    },
-
-    {
-      title: "✅ Closure",
-      fields: ["closeCode", "closeNotes"],
-    },
-  ];
+{
+    title: "📋 General Information",
+    fields: [
+        { title: "Number", aliases: ["number"] },
+        { title: "Caller", aliases: ["caller","caller id","requested by","requested for"] },
+        { title: "Company", aliases: ["company"] },
+        { title: "Location", aliases: ["location","site"] },
+        { title: "Department", aliases: ["department"] },
+        { title: "Country", aliases: ["country"] },
+        { title: "Time Zone", aliases: ["time zone","timezone"] }
+    ]
+},
+{
+    title: "👨‍💻 Assignment",
+    fields: [
+        { title: "Opened", aliases: ["opened","opened at","requested by date"] },
+        { title: "Opened By", aliases: ["opened by"] },
+        { title: "Assignment Group", aliases: ["assignment group"] },
+        { title: "Assigned To", aliases: ["assigned to"] },
+        { title: "State", aliases: ["state"] },
+        { title: "Substate", aliases: ["substate"] }
+    ]
+},
+{
+    title: "⚡ Priority & Classification",
+    fields: [
+        { title: "Priority", aliases: ["priority"] },
+        { title: "Impact", aliases: ["impact","risk"] },
+        { title: "Urgency", aliases: ["urgency"] },
+        { title: "Business Service", aliases: ["business service"] },
+        { title: "Configuration Item", aliases: ["configuration item"] },
+        { title: "Category", aliases: ["category","change type","catalog item"] },
+        { title: "Subcategory", aliases: ["subcategory","sub category","category type"] }
+    ]
+},
+{
+    title: "📝 Description",
+    fields: [
+        { title: "Short Description", aliases: ["short description"] },
+        { title: "Description", aliases: ["description"] }
+    ]
+},
+{
+    title: "📒 Notes",
+    fields: [
+        { title: "Work Notes", aliases: ["work notes"] },
+        { title: "Additional Comments", aliases: ["additional comments"] }
+    ]
+},
+{
+    title: "✅ Closure",
+    fields: [
+        { title: "Close Code", aliases: ["close code","completion code"] },
+        { title: "Close Notes", aliases: ["close notes"] }
+    ]
+}
+];
 
   const normalize = (text) =>
     text
       .replace(/\s+/g, "")
       .replace(/[()/-]/g, "")
       .toLowerCase();
-      const aliases = {
-    caller: [
-        "caller",
-        "caller id",
-        "requested for",
-        "requestedfor",
-        "customer"
-    ],
+  const aliases = {
+    caller: ["caller", "caller id", "requested for", "requestedfor", "customer"],
 
-    opened: [
-        "opened",
-        "opened date",
-        "opened at"
-    ],
+    opened: ["opened", "opened date", "opened at"],
 
-    businessService: [
-        "business service",
-        "businessservice",
-        "service"
-    ],
+    businessService: ["business service", "businessservice", "service"],
 
-    subcategory: [
-        "subcategory",
-        "sub category",
-        "category type"
-    ],
+    subcategory: ["subcategory", "sub category", "category type"],
 
-    closeCode: [
-        "close code",
-        "closure code",
-        "resolution code"
-    ],
+    closeCode: ["close code", "closure code", "resolution code"],
 
-    country: [
-        "country",
-        "country region",
-        "region"
-    ],
+    country: ["country", "country region", "region"],
 
-    location: [
-        "location",
-        "site"
-    ],
+    location: ["location", "site"],
 
-    department: [
-        "department",
-        "cost center"
-    ],
+    department: ["department", "cost center"],
 
-    timeZone: [
-        "time zone",
-        "timezone"
-    ]
-};
-      console.log("========== ALL FIELD NAMES ==========");
+    timeZone: ["time zone", "timezone"],
+  };
+  console.log("========== ALL FIELD NAMES ==========");
 
-currentIncident.fields.forEach(f => {
+  currentIncident.fields.forEach((f) => {
     console.log(f.name, "=>", f.value);
-});
+  });
 
-console.log("=====================================");
+  console.log("=====================================");
 
   groups.forEach((group) => {
     const card = document.createElement("div");
@@ -858,17 +845,14 @@ console.log("=====================================");
 
     let hasFields = false;
 
-    group.fields.forEach((key) => {
+    group.fields.forEach(item => {
       console.log("Looking for field:", key);
 
-  
-const names = aliases[key] || [key];
+      const names = aliases[key] || [key];
 
-const field = currentIncident.fields.find(f =>
-    names.some(n => normalize(f.name) === normalize(n))
-);
+      const field = findFieldByAliases(item.aliases);
 
-      console.log("Matched field:", field);
+console.log(item.title, field);
 
       if (!field) return;
 
@@ -888,7 +872,7 @@ const field = currentIncident.fields.find(f =>
 
         <div class="fieldTitle">
 
-            ${beautifyField(field.name)}
+            ${item.title}
 
         </div>
 
@@ -2126,77 +2110,69 @@ function extractSection(text, title) {
 // =========================================
 
 async function discoverFields() {
+  const [tab] = await chrome.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
 
-    const [tab] = await chrome.tabs.query({
-        active: true,
-        currentWindow: true,
+  if (!tab) {
+    showToast("No active tab.");
+    return;
+  }
+
+  // Ensure content script is injected
+  const ensure = await chrome.runtime.sendMessage({
+    type: "ENSURE_CONTENT_SCRIPT",
+    tabId: tab.id,
+  });
+
+  if (!ensure || !ensure.success) {
+    showToast("Unable to inject content script.");
+    return;
+  }
+
+  // Small delay after injection
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  try {
+    const response = await chrome.tabs.sendMessage(tab.id, {
+      type: "DISCOVER_FIELDS",
     });
+    console.log("DISCOVER RESPONSE:");
+    console.log(response);
+    console.log("FIELDS:");
+    console.log(response.fields);
+    console.log("COUNT:");
+    console.log(response.fields?.length);
 
-    if (!tab) {
-        showToast("No active tab.");
-        return;
-    }
+    renderDiscoveredFields(response.fields);
 
-    // Ensure content script is injected
-    const ensure = await chrome.runtime.sendMessage({
-        type: "ENSURE_CONTENT_SCRIPT",
-        tabId: tab.id,
-    });
+    showToast(`Found ${response.fields.length} fields`);
+  } catch (error) {
+    console.error(error);
 
-    if (!ensure || !ensure.success) {
-        showToast("Unable to inject content script.");
-        return;
-    }
-
-    // Small delay after injection
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    try {
-
-        const response = await chrome.tabs.sendMessage(tab.id, {
-            type: "DISCOVER_FIELDS",
-            
-        });
-        console.log("DISCOVER RESPONSE:");
-console.log(response);
-console.log("FIELDS:");
-console.log(response.fields);
-console.log("COUNT:");
-console.log(response.fields?.length);
-
-        renderDiscoveredFields(response.fields);
-
-showToast(`Found ${response.fields.length} fields`);
-
-    } catch (error) {
-
-        console.error(error);
-
-        showToast(error.message);
-
-    }
+    showToast(error.message);
+  }
 }
 // =========================================
 // RENDER DISCOVERED FIELDS
 // =========================================
 
-
 function renderDiscoveredFields(fields) {
-console.log("RENDER RECEIVED:");
-console.log(fields);
+  console.log("RENDER RECEIVED:");
+  console.log(fields);
 
-console.log("RENDER COUNT:");
-console.log(fields?.length);
+  console.log("RENDER COUNT:");
+  console.log(fields?.length);
 
-    discoverStats.innerHTML = `
+  discoverStats.innerHTML = `
         <b>Total Fields:</b> ${fields.length}
     `;
 
-    discoverTable.innerHTML = "";
+  discoverTable.innerHTML = "";
 
-    fields.forEach(field => {
-
-        discoverTable.innerHTML += `
+  fields.forEach((field) => {
+    discoverTable.innerHTML += `
 
             <div class="discoverRow">
 
@@ -2211,7 +2187,5 @@ console.log(fields?.length);
             </div>
 
         `;
-
-    });
-
+  });
 }

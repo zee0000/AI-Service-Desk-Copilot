@@ -62,27 +62,26 @@ const FIELD_MAP = {
   closeNotes: ["Close Notes"],
 };
 function detectPageType() {
+  const path = window.location.pathname;
 
-    const path = window.location.pathname;
-
-    if (path.startsWith("/incident.do")) {
-        return {
-            type: "classic-incident",
-            supported: true
-        };
-    }
-
-    if (path.startsWith("/now/nav")) {
-        return {
-            type: "navigator",
-            supported: false
-        };
-    }
-
+  if (path.startsWith("/incident.do")) {
     return {
-        type: "unknown",
-        supported: false
+      type: "classic-incident",
+      supported: true,
     };
+  }
+
+  if (path.startsWith("/now/nav")) {
+    return {
+      type: "navigator",
+      supported: false,
+    };
+  }
+
+  return {
+    type: "unknown",
+    supported: false,
+  };
 }
 // =========================================
 // NORMALIZE FIELD NAME
@@ -560,34 +559,27 @@ function extractClosureFields() {
 // =========================================
 
 function buildIncident() {
+  const fields = [...extractImportantFields(), ...extractNotesFields(), ...extractClosureFields()];
 
-    const fields = [
-        ...extractImportantFields(),
-        ...extractNotesFields(),
-        ...extractClosureFields()
-    ];
+  const unique = [];
+  const seen = new Set();
 
-    const unique = [];
-    const seen = new Set();
+  fields.forEach((field) => {
+    const key = (field.name || "").toLowerCase();
 
-    fields.forEach(field => {
+    if (seen.has(key)) return;
 
-        const key = (field.name || "").toLowerCase();
+    seen.add(key);
+    unique.push(field);
+  });
 
-        if (seen.has(key)) return;
-
-        seen.add(key);
-        unique.push(field);
-
-    });
-
-    return {
-        type: "ServiceNow Incident",
-        page: getCurrentPageData(),
-        fields: unique,
-        fieldCount: unique.length,
-        text: getPageText()
-    };
+  return {
+    type: "ServiceNow Incident",
+    page: getCurrentPageData(),
+    fields: unique,
+    fieldCount: unique.length,
+    text: getPageText(),
+  };
 }
 // =========================================
 // DETECT SERVICENOW INCIDENT
@@ -691,56 +683,51 @@ function triggerFieldEvents(field) {
 // =========================================
 
 function discoverFields() {
+  console.log("===== DISCOVER FIELDS =====");
+  console.log("URL:", window.location.href);
+  console.log("TITLE:", document.title);
 
-    console.log("===== DISCOVER FIELDS =====");
-    console.log("URL:", window.location.href);
-    console.log("TITLE:", document.title);
+  const inputs = document.querySelectorAll("input");
+  const textareas = document.querySelectorAll("textarea");
+  const selects = document.querySelectorAll("select");
 
-    const inputs = document.querySelectorAll("input");
-    const textareas = document.querySelectorAll("textarea");
-    const selects = document.querySelectorAll("select");
+  console.log("Inputs:", inputs.length);
+  console.log("Textareas:", textareas.length);
+  console.log("Selects:", selects.length);
 
-    console.log("Inputs:", inputs.length);
-    console.log("Textareas:", textareas.length);
-    console.log("Selects:", selects.length);
+  const results = [];
 
-    const results = [];
-
-    inputs.forEach(field => {
-        results.push({
-            id: field.id,
-            name: field.name,
-            value: field.value
-        });
+  inputs.forEach((field) => {
+    results.push({
+      id: field.id,
+      name: field.name,
+      value: field.value,
     });
+  });
 
-    console.log("Returning:", results.length);
+  console.log("Returning:", results.length);
 
-    return results;
+  return results;
 }
 // =========================================
 // GET ACTIVITY STREAM
 // =========================================
 
 function getActivityText() {
+  const stream = document.querySelector("td[sn-stream-container]");
 
-    const stream = document.querySelector(
-        "td[sn-stream-container]"
-    );
+  if (!stream) {
+    console.log("Activity stream not found.");
+    return "";
+  }
 
-    if (!stream) {
-        console.log("Activity stream not found.");
-        return "";
-    }
+  console.log("========== STREAM FOUND ==========");
+  console.log(stream);
 
-    console.log("========== STREAM FOUND ==========");
-    console.log(stream);
+  console.log("========== TEXT LENGTH ==========");
+  console.log(stream.innerText.length);
 
-    console.log("========== TEXT LENGTH ==========");
-    console.log(stream.innerText.length);
-
-    return stream.innerText;
-
+  return stream.innerText;
 }
 // =========================================
 // TIMELINE PARSER
@@ -751,191 +738,146 @@ function getActivityText() {
 // =========================================
 
 function parseActivities() {
+  const timeline = [];
 
-    const timeline = [];
+  document.querySelectorAll("#sn_form_inline_stream_entries li.h-card").forEach((card) => {
+    const author = card.querySelector(".sn-card-component-createdby")?.innerText?.trim() || "";
 
-    document.querySelectorAll(
-        "#sn_form_inline_stream_entries li.h-card"
-    ).forEach(card => {
+    const type = card.querySelector(".sn-card-component-time span")?.innerText?.trim() || "";
 
-        const author =
-            card.querySelector(".sn-card-component-createdby")
-                ?.innerText
-                ?.trim() || "";
+    const date = card.querySelector(".date-calendar")?.innerText?.trim() || "";
 
-        const type =
-            card.querySelector(".sn-card-component-time span")
-                ?.innerText
-                ?.trim() || "";
+    let content = "";
 
-        const date =
-            card.querySelector(".date-calendar")
-                ?.innerText
-                ?.trim() || "";
+    const summary = card.querySelector(".sn-card-component_summary");
 
-        let content = "";
+    if (summary) content = summary.innerText.trim();
 
-const summary = card.querySelector(
-    ".sn-card-component_summary"
-);
+    if (!content) {
+      const records = card.querySelector(".sn-card-component_records");
 
-if (summary)
-    content = summary.innerText.trim();
-
-if (!content) {
-
-    const records = card.querySelector(
-        ".sn-card-component_records"
-    );
-
-    if (records)
-        content = records.innerText.trim();
-
-}
-
-        timeline.push({
-
-            author,
-
-            type,
-
-            date,
-
-            content
-
-        });
-
-    });
-
-    console.log("========== TIMELINE ==========");
-    console.table(timeline);
-
-    return timeline;
-
-}
-function getTags() {
-
-    console.log("getTags() called");
-
-    const tags = [];
-
-    document.querySelectorAll("#document_tags .tagit-label").forEach(tag => {
-        tags.push({
-            name: tag.innerText.trim()
-        });
-    });
-
-    console.log("========== TAGS ==========");
-    console.table(tags);
-
-    return tags;
-}
-function getKnowledge() {
-
-    const knowledge = [];
-
-    document.querySelectorAll("#incident\\.m2m_kb_task\\.task_table tbody tr").forEach(row => {
-
-        const cells = row.querySelectorAll("td");
-
-        if (cells.length < 4) return;
-
-        const numberLink = cells[2].querySelector("a");
-        const titleLink = cells[3].querySelector("a");
-
-        knowledge.push({
-            number: numberLink ? numberLink.innerText.trim() : "",
-            title: titleLink ? titleLink.innerText.trim() : "",
-            href: numberLink ? numberLink.href : ""
-        });
-
-    });
-
-    console.log("========== KNOWLEDGE ==========");
-    console.table(knowledge);
-
-    return knowledge;
-}
-function getAttachments() {
-
-    const attachments = [];
-    const seen = new Set();
-
-    document.querySelectorAll("a[href*='sys_attachment']").forEach(link => {
-
-        const name = link.innerText.trim();
-
-        if (!name)
-            return;
-
-        if (seen.has(name))
-            return;
-
-        seen.add(name);
-
-        attachments.push({
-            name,
-            href: link.href
-        });
-
-    });
-
-    console.log("========== ATTACHMENTS ==========");
-    console.table(attachments);
-
-    return attachments;
-}
-function buildTimeline(lines) {
-
-    const timeline = [];
-
-    for (let i = 0; i < lines.length; i++) {
-
-        const line = lines[i];
-
-        // Match:
-        // Work notes•2026-07-29 18:08:28
-
-        const match = line.match(
-            /(.*)•(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/
-        );
-
-        if (!match)
-            continue;
-
-        const type = match[1].trim();
-
-        const date = match[2];
-
-        const author = lines[i - 1] || "";
-
-        timeline.push({
-
-            author,
-
-            type,
-
-            date,
-
-            content: ""
-
-        });
-
+      if (records) content = records.innerText.trim();
     }
 
-    console.table(timeline);
+    timeline.push({
+      author,
 
-    return timeline;
+      type,
 
+      date,
+
+      content,
+    });
+  });
+
+  console.log("========== TIMELINE ==========");
+  console.table(timeline);
+
+  return timeline;
+}
+function getTags() {
+  console.log("getTags() called");
+
+  const tags = [];
+
+  document.querySelectorAll("#document_tags .tagit-label").forEach((tag) => {
+    tags.push({
+      name: tag.innerText.trim(),
+    });
+  });
+
+  console.log("========== TAGS ==========");
+  console.table(tags);
+
+  return tags;
+}
+function getKnowledge() {
+  const knowledge = [];
+
+  document.querySelectorAll("#incident\\.m2m_kb_task\\.task_table tbody tr").forEach((row) => {
+    const cells = row.querySelectorAll("td");
+
+    if (cells.length < 4) return;
+
+    const numberLink = cells[2].querySelector("a");
+    const titleLink = cells[3].querySelector("a");
+
+    knowledge.push({
+      number: numberLink ? numberLink.innerText.trim() : "",
+      title: titleLink ? titleLink.innerText.trim() : "",
+      href: numberLink ? numberLink.href : "",
+    });
+  });
+
+  console.log("========== KNOWLEDGE ==========");
+  console.table(knowledge);
+
+  return knowledge;
+}
+function getAttachments() {
+  const attachments = [];
+  const seen = new Set();
+
+  document.querySelectorAll("a[href*='sys_attachment']").forEach((link) => {
+    const name = link.innerText.trim();
+
+    if (!name) return;
+
+    if (seen.has(name)) return;
+
+    seen.add(name);
+
+    attachments.push({
+      name,
+      href: link.href,
+    });
+  });
+
+  console.log("========== ATTACHMENTS ==========");
+  console.table(attachments);
+
+  return attachments;
+}
+function buildTimeline(lines) {
+  const timeline = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Match:
+    // Work notes•2026-07-29 18:08:28
+
+    const match = line.match(/(.*)•(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/);
+
+    if (!match) continue;
+
+    const type = match[1].trim();
+
+    const date = match[2];
+
+    const author = lines[i - 1] || "";
+
+    timeline.push({
+      author,
+
+      type,
+
+      date,
+
+      content: "",
+    });
+  }
+
+  console.table(timeline);
+
+  return timeline;
 }
 // =========================================
 // UNIVERSAL CONTEXT BUILDER
 // =========================================
 
 function buildContext(parsedRecord) {
-
-    return {
-
+  return {
     record: parsedRecord.record,
 
     page: parsedRecord.page,
@@ -960,518 +902,366 @@ function buildContext(parsedRecord) {
     tags: getTags(),
 
     environment: {
+      url: window.location.href,
 
-        url: window.location.href,
+      hostname: window.location.hostname,
 
-        hostname: window.location.hostname,
-
-        title: document.title
-
-    }
-
-};
-
+      title: document.title,
+    },
+  };
 }
 function testEmailIframe() {
+  const iframe = document.querySelector(".activity-stream-email-iframe");
 
-    const iframe = document.querySelector(".activity-stream-email-iframe");
+  if (!iframe) {
+    console.log("No email iframe found.");
+    return;
+  }
 
-    if (!iframe) {
-        console.log("No email iframe found.");
-        return;
-    }
+  try {
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
 
-    try {
+    console.log("Iframe document:", doc);
 
-        const doc = iframe.contentDocument || iframe.contentWindow.document;
-
-        console.log("Iframe document:", doc);
-
-        console.log("Body:");
-        console.log(doc.body.innerText);
-
-    } catch (e) {
-
-        console.error("Cannot access iframe:", e);
-
-    }
-
+    console.log("Body:");
+    console.log(doc.body.innerText);
+  } catch (e) {
+    console.error("Cannot access iframe:", e);
+  }
 }
 function getEmails() {
+  const emails = [];
 
-    const emails = [];
+  document.querySelectorAll(".h-card").forEach((card) => {
+    const type = card.querySelector(".sn-card-component-time span");
 
-    document.querySelectorAll(".h-card").forEach(card => {
+    if (!type) return;
 
-        const type = card.querySelector(".sn-card-component-time span");
+    const eventType = type.innerText.trim();
 
-        if (!type)
-            return;
+    if (eventType !== "Email sent" && eventType !== "Email received") return;
 
-        const eventType = type.innerText.trim();
-
-        if (eventType !== "Email sent" && eventType !== "Email received")
-            return;
-
-        const email = {
-            type: eventType,
-            subject: "",
-            from: "",
-            to: "",
-            cc: "",
-            createdBy: "",
-            date: "",
-            body: ""
-        };
-
-        const creator = card.querySelector(".sn-card-component-createdby");
-        if (creator)
-            email.createdBy = creator.innerText.trim();
-
-        const date = card.querySelector(".date-calendar");
-        if (date)
-            email.date = date.innerText.trim();
-
-        card.querySelectorAll(".sn-widget-list-table li").forEach(row => {
-
-            const cells = row.querySelectorAll(".sn-widget-list-table-cell");
-
-            if (cells.length < 2)
-                return;
-
-            const key = cells[0].innerText.trim().replace(":", "");
-            const value = cells[1].innerText.trim();
-
-            switch (key) {
-
-                case "Subject":
-                    email.subject = value;
-                    break;
-
-                case "From":
-                    email.from = value;
-                    break;
-
-                case "To":
-                    email.to = value;
-                    break;
-
-                case "Cc":
-                    email.cc = value;
-                    break;
-            }
-
-        });
-
-        // Read email body from iframe
-        console.log(card);
-        const iframe = card.querySelector(".activity-stream-email-iframe");
-        console.log("Iframe:", iframe);
-
-        if (iframe) {
-            try {
-
-                const doc = iframe.contentDocument || iframe.contentWindow.document;
-
-                if (doc && doc.body)
-                    email.body = doc.body.innerText.trim();
-
-            } catch (e) {
-                console.warn("Unable to read email body.", e);
-            }
-        }
-
-        emails.push(email);
-
-    });
-
-    console.log("========== EMAILS ==========");
-console.log(emails);
-
-    return emails;
-
-}
-function getWorkNotes() {
-
-    const notes = [];
-
-    document.querySelectorAll(".h-card").forEach(card => {
-
-        const type =
-            card.querySelector(".sn-card-component-time span")
-                ?.innerText
-                .trim();
-
-        if (type !== "Work notes")
-            return;
-
-        notes.push({
-
-    author:
-        card.querySelector(".sn-card-component-createdby")
-            ?.innerText
-            ?.trim() || "",
-
-    date:
-        card.querySelector(".sn-card-component-time")
-            ?.innerText
-            ?.replace("Work notes", "")
-            ?.replace("•", "")
-            ?.trim() || "",
-
-    body:
-        card.querySelector(".sn-card-component_summary")
-            ?.innerText
-            ?.trim() || ""
-
-});
-
-    });
-
-    return notes;
-
-}
-function normalizeValue(value) {
-
-    if (!value)
-        return null;
-
-    value = value.trim();
-
-    if (
-        value === "-- None --" ||
-        value === "(empty)" ||
-        value === "None"
-    ) {
-        return null;
-    }
-
-    return value;
-
-}
-function getFieldChanges() {
-
-    const changes = [];
-
-    document.querySelectorAll(".h-card").forEach(card => {
-
-        const type =
-            card.querySelector(".sn-card-component-time span")
-                ?.innerText
-                ?.trim();
-
-        if (type !== "Field changes")
-            return;
-
-        const change = {
-
-            author:
-                card.querySelector(".sn-card-component-createdby")
-                    ?.innerText
-                    ?.trim() || "",
-
-            date:
-                card.querySelector(".date-calendar")
-                    ?.innerText
-                    ?.trim() || "",
-
-            fields: []
-
-        };
-
-        card.querySelectorAll(".sn-widget-list li").forEach(row => {
-
-            const cells = row.querySelectorAll(".sn-widget-list-table-cell");
-
-            if (cells.length < 2)
-                return;
-
-            const field = cells[0].innerText.trim();
-
-           const values = [...cells[1].querySelectorAll("span")]
-    .map(span => span.innerText.trim())
-    .filter(Boolean);
-
-let fieldChange = {
-    field
-};
-
-if (values.length === 3 && values[1].toLowerCase() === "was") {
-
-   fieldChange.oldValue = normalizeValue(values[2]);
-fieldChange.newValue = normalizeValue(values[0]);
-
-} else {
-
-    fieldChange.value = normalizeValue(values.join(" "));
-
-}
-
-change.fields.push(fieldChange);
-
-        });
-
-        changes.push(change);
-
-    });
-
-    return changes;
-
-}
-function detectRecord() {
-
-    const url = new URL(window.location.href);
-
-    let path = url.pathname.toLowerCase();
-
-    // Handle ServiceNow Classic Navigation
-    if (path.includes("/now/nav/ui/classic/params/target/")) {
-
-        const target = decodeURIComponent(
-            path.substring(path.indexOf("target/") + 7)
-        );
-
-        path = "/" + target.split("?")[0];
-
-    }
-
-    const table = path.replace("/", "").replace(".do", "");
-
-    const sysId =
-        url.searchParams.get("sys_id") ||
-        new URLSearchParams(
-            decodeURIComponent(window.location.href)
-                .split("?")[1] || ""
-        ).get("sys_id");
-
-    return {
-
-        table,
-
-        sysId,
-
-        url: window.location.href
-
+    const email = {
+      type: eventType,
+      subject: "",
+      from: "",
+      to: "",
+      cc: "",
+      createdBy: "",
+      date: "",
+      body: "",
     };
 
+    const creator = card.querySelector(".sn-card-component-createdby");
+    if (creator) email.createdBy = creator.innerText.trim();
+
+    const date = card.querySelector(".date-calendar");
+    if (date) email.date = date.innerText.trim();
+
+    card.querySelectorAll(".sn-widget-list-table li").forEach((row) => {
+      const cells = row.querySelectorAll(".sn-widget-list-table-cell");
+
+      if (cells.length < 2) return;
+
+      const key = cells[0].innerText.trim().replace(":", "");
+      const value = cells[1].innerText.trim();
+
+      switch (key) {
+        case "Subject":
+          email.subject = value;
+          break;
+
+        case "From":
+          email.from = value;
+          break;
+
+        case "To":
+          email.to = value;
+          break;
+
+        case "Cc":
+          email.cc = value;
+          break;
+      }
+    });
+
+    // Read email body from iframe
+    console.log(card);
+    const iframe = card.querySelector(".activity-stream-email-iframe");
+    console.log("Iframe:", iframe);
+
+    if (iframe) {
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+
+        if (doc && doc.body) email.body = doc.body.innerText.trim();
+      } catch (e) {
+        console.warn("Unable to read email body.", e);
+      }
+    }
+
+    emails.push(email);
+  });
+
+  console.log("========== EMAILS ==========");
+  console.log(emails);
+
+  return emails;
+}
+function getWorkNotes() {
+  const notes = [];
+
+  document.querySelectorAll(".h-card").forEach((card) => {
+    const type = card.querySelector(".sn-card-component-time span")?.innerText.trim();
+
+    if (type !== "Work notes") return;
+
+    notes.push({
+      author: card.querySelector(".sn-card-component-createdby")?.innerText?.trim() || "",
+
+      date:
+        card
+          .querySelector(".sn-card-component-time")
+          ?.innerText?.replace("Work notes", "")
+          ?.replace("•", "")
+          ?.trim() || "",
+
+      body: card.querySelector(".sn-card-component_summary")?.innerText?.trim() || "",
+    });
+  });
+
+  return notes;
+}
+function normalizeValue(value) {
+  if (!value) return null;
+
+  value = value.trim();
+
+  if (value === "-- None --" || value === "(empty)" || value === "None") {
+    return null;
+  }
+
+  return value;
+}
+function getFieldChanges() {
+  const changes = [];
+
+  document.querySelectorAll(".h-card").forEach((card) => {
+    const type = card.querySelector(".sn-card-component-time span")?.innerText?.trim();
+
+    if (type !== "Field changes") return;
+
+    const change = {
+      author: card.querySelector(".sn-card-component-createdby")?.innerText?.trim() || "",
+
+      date: card.querySelector(".date-calendar")?.innerText?.trim() || "",
+
+      fields: [],
+    };
+
+    card.querySelectorAll(".sn-widget-list li").forEach((row) => {
+      const cells = row.querySelectorAll(".sn-widget-list-table-cell");
+
+      if (cells.length < 2) return;
+
+      const field = cells[0].innerText.trim();
+
+      const values = [...cells[1].querySelectorAll("span")]
+        .map((span) => span.innerText.trim())
+        .filter(Boolean);
+
+      let fieldChange = {
+        field,
+      };
+
+      if (values.length === 3 && values[1].toLowerCase() === "was") {
+        fieldChange.oldValue = normalizeValue(values[2]);
+        fieldChange.newValue = normalizeValue(values[0]);
+      } else {
+        fieldChange.value = normalizeValue(values.join(" "));
+      }
+
+      change.fields.push(fieldChange);
+    });
+
+    changes.push(change);
+  });
+
+  return changes;
+}
+function detectRecord() {
+  const url = new URL(window.location.href);
+
+  let path = url.pathname.toLowerCase();
+
+  // Handle ServiceNow Classic Navigation
+  if (path.includes("/now/nav/ui/classic/params/target/")) {
+    const target = decodeURIComponent(path.substring(path.indexOf("target/") + 7));
+
+    path = "/" + target.split("?")[0];
+  }
+
+  const table = path.replace("/", "").replace(".do", "");
+
+  const sysId =
+    url.searchParams.get("sys_id") ||
+    new URLSearchParams(decodeURIComponent(window.location.href).split("?")[1] || "").get("sys_id");
+
+  return {
+    table,
+
+    sysId,
+
+    url: window.location.href,
+  };
 }
 // =========================================
 // MESSAGE LISTENER
 // =========================================
-    // =========================================
+// =========================================
 
 // UNIVERSAL RECORD DETECTOR
 
 // =========================================
 
-
-
 function detectRecord() {
+  const path = window.location.pathname.toLowerCase();
 
-
-
-    const path = window.location.pathname.toLowerCase();
-
-
-
-    if (path.includes("incident.do")) {
-
-        return {
-
-            recordType: "incident",
-
-            table: "incident"
-
-        };
-
-    }
-
-
-
-    if (path.includes("sc_req_item.do")) {
-
-        return {
-
-            recordType: "ritm",
-
-            table: "sc_req_item"
-
-        };
-
-    }
-
-
-
-    if (path.includes("sc_task.do")) {
-
-        return {
-
-            recordType: "sctask",
-
-            table: "sc_task"
-
-        };
-
-    }
-
-
-
-    if (path.includes("task.do")) {
-
-        return {
-
-            recordType: "task",
-
-            table: "task"
-
-        };
-
-    }
-
-
-
-    if (path.includes("change_request.do")) {
-
-        return {
-
-            recordType: "change",
-
-            table: "change_request"
-
-        };
-
-    }
-
-
-
-    if (path.includes("problem.do")) {
-
-        return {
-
-            recordType: "problem",
-
-            table: "problem"
-
-        };
-
-    }
-
-
-
-    if (path.includes("kb_knowledge.do")) {
-
-        return {
-
-            recordType: "knowledge",
-
-            table: "kb_knowledge"
-
-        };
-
-    }
-
-
-
+  if (path.includes("incident.do")) {
     return {
+      recordType: "incident",
 
-        recordType: "unknown",
-
-        table: "unknown"
-
+      table: "incident",
     };
+  }
 
+  if (path.includes("sc_req_item.do")) {
+    return {
+      recordType: "ritm",
+
+      table: "sc_req_item",
+    };
+  }
+
+  if (path.includes("sc_task.do")) {
+    return {
+      recordType: "sctask",
+
+      table: "sc_task",
+    };
+  }
+
+  if (path.includes("task.do")) {
+    return {
+      recordType: "task",
+
+      table: "task",
+    };
+  }
+
+  if (path.includes("change_request.do")) {
+    return {
+      recordType: "change",
+
+      table: "change_request",
+    };
+  }
+
+  if (path.includes("problem.do")) {
+    return {
+      recordType: "problem",
+
+      table: "problem",
+    };
+  }
+
+  if (path.includes("kb_knowledge.do")) {
+    return {
+      recordType: "knowledge",
+
+      table: "kb_knowledge",
+    };
+  }
+
+  return {
+    recordType: "unknown",
+
+    table: "unknown",
+  };
 }
 // =========================================
 // DISCOVER ACTIVITY STREAM
 // =========================================
 
 function discoverActivityStream() {
+  const stream = document.querySelector(".sn-form-stream-init");
 
-    const stream = document.querySelector(".sn-form-stream-init");
+  if (!stream) {
+    console.log("No Activity Stream");
+    return [];
+  }
 
-    if (!stream) {
-        console.log("No Activity Stream");
-        return [];
-    }
+  console.log("========== STREAM FOUND ==========");
+  console.log(stream);
 
-    console.log("========== STREAM FOUND ==========");
-    console.log(stream);
+  const text = stream.innerText;
 
-    const text = stream.innerText;
+  console.log("========== STREAM TEXT ==========");
+  console.log(text);
 
-    console.log("========== STREAM TEXT ==========");
-    console.log(text);
-
-    return text;
+  return text;
 }
 function extractFormFields() {
-    const fields = [];
-    console.log("Inputs:", document.querySelectorAll("input").length);
-console.log("Textareas:", document.querySelectorAll("textarea").length);
-console.log("Selects:", document.querySelectorAll("select").length);
-console.log("Display Inputs:", document.querySelectorAll("input[id^='sys_display']").length);
-console.log("Labels:", document.querySelectorAll("label").length);
-console.log("Elements with ID:", document.querySelectorAll("[id]").length);
+  const fields = [];
+  console.log("Inputs:", document.querySelectorAll("input").length);
+  console.log("Textareas:", document.querySelectorAll("textarea").length);
+  console.log("Selects:", document.querySelectorAll("select").length);
+  console.log("Display Inputs:", document.querySelectorAll("input[id^='sys_display']").length);
+  console.log("Labels:", document.querySelectorAll("label").length);
+  console.log("Elements with ID:", document.querySelectorAll("[id]").length);
 
-    // =========================================
-// INPUTS (Supports ServiceNow display values)
-// =========================================
+  // =========================================
+  // INPUTS (Supports ServiceNow display values)
+  // =========================================
 
-document.querySelectorAll("input").forEach(el => {
-
+  document.querySelectorAll("input").forEach((el) => {
     if (!el.id) return;
 
     let value = "";
 
     if (el.id.startsWith("sys_display.")) {
-
-        value = el.value.trim();
-
+      value = el.value.trim();
     } else {
+      const display = document.getElementById("sys_display." + el.id);
 
-        const display = document.getElementById("sys_display." + el.id);
-
-        if (display && display.value.trim()) {
-
-            value = display.value.trim();
-
-        } else {
-
-            value = el.value.trim();
-
-        }
-
+      if (display && display.value.trim()) {
+        value = display.value.trim();
+      } else {
+        value = el.value.trim();
+      }
     }
 
     if (!value) return;
 
     let name = normalizeFieldName(getFieldLabel(el));
 
-    if (
-        !name ||
-        name === el.id ||
-        name.toLowerCase() === "undefined"
-    ) {
-
-        name = el.id
-            .replace(/^sys_display\./, "")
-            .replace(/^[^.]+\./, "")
-            .replace(/_/g, " ");
-
+    if (!name || name === el.id || name.toLowerCase() === "undefined") {
+      name = el.id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
     }
 
     fields.push({
-        name,
-        id: el.id,
-        type: "input",
-        value
+      name,
+      id: el.id,
+      type: "input",
+      value,
     });
+  });
 
-});
-
-    // Textareas
-    document.querySelectorAll("textarea").forEach(el => {
-
+  // Textareas
+  document.querySelectorAll("textarea").forEach((el) => {
     if (!el.id) return;
 
     const value = el.value.trim();
@@ -1481,24 +1271,22 @@ document.querySelectorAll("input").forEach(el => {
     let name = normalizeFieldName(getFieldLabel(el));
 
     if (!name || name === el.id) {
-        name = el.id
-            .replace(/^sys_display\./, "")
-            .replace(/^[^.]+\./, "")
-            .replace(/_/g, " ");
+      name = el.id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
     }
 
     fields.push({
-        name,
-        id: el.id,
-        type: "textarea",
-        value
+      name,
+      id: el.id,
+      type: "textarea",
+      value,
     });
+  });
 
-});
-
-    // Selects
-   document.querySelectorAll("select").forEach(el => {
-
+  // Selects
+  document.querySelectorAll("select").forEach((el) => {
     const value = el.options[el.selectedIndex]?.text?.trim() || "";
 
     if (!value) return;
@@ -1506,367 +1294,308 @@ document.querySelectorAll("input").forEach(el => {
     let name = normalizeFieldName(getFieldLabel(el));
 
     if (!name || name === el.id) {
-        name = el.id
-            .replace(/^sys_display\./, "")
-            .replace(/^[^.]+\./, "")
-            .replace(/_/g, " ");
+      name = el.id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
     }
 
     fields.push({
-        name,
-        id: el.id,
-        type: "select",
-        value
+      name,
+      id: el.id,
+      type: "select",
+      value,
     });
+  });
+  console.log("========== GENERIC FIELDS ==========");
+  console.table(fields);
 
-});
-    console.log("========== GENERIC FIELDS ==========");
-console.table(fields);
+  const uniqueMap = new Map();
 
-    const uniqueMap = new Map();
-
-fields.forEach(field => {
-
+  fields.forEach((field) => {
     const key = field.id.replace(/^sys_display\./, "");
 
     const existing = uniqueMap.get(key);
 
     // Prefer display field
     if (field.id.startsWith("sys_display.")) {
-        uniqueMap.set(key, field);
-        return;
+      uniqueMap.set(key, field);
+      return;
     }
 
     // Keep normal field only if display field doesn't exist
     if (!existing) {
-        uniqueMap.set(key, field);
+      uniqueMap.set(key, field);
     }
+  });
 
-});
+  const unique = [...uniqueMap.values()];
 
-const unique = [...uniqueMap.values()];
+  console.log("Unique Fields:", unique.length);
+  console.table(unique);
+  console.log("========== CALLER FIELDS ==========");
 
-console.log("Unique Fields:", unique.length);
-console.table(unique);
-console.log("========== CALLER FIELDS ==========");
-
-console.table(
-    unique.filter(f =>
+  console.table(
+    unique.filter(
+      (f) =>
         (f.id || "").toLowerCase().includes("caller") ||
         (f.name || "").toLowerCase().includes("caller")
     )
-);
-return unique;
-
+  );
+  return unique;
 }
 // =========================================
 // UNIVERSAL FIELD NORMALIZER
 // =========================================
 
 function normalizeServiceNowFields(fields) {
+  const aliases = {
+    "requested for": "caller",
+    "caller id": "caller",
+    caller: "caller",
 
-    const aliases = {
+    "opened (yyyy-mm-dd hh:mm:ss)": "opened",
+    opened: "opened",
 
-        "requested for": "caller",
-        "caller id": "caller",
-        "caller": "caller",
+    "opened by": "openedBy",
 
-        "opened (yyyy-mm-dd hh:mm:ss)": "opened",
-        "opened": "opened",
+    "assignment group": "assignmentGroup",
 
-        "opened by": "openedBy",
+    "assigned to": "assignedTo",
 
-        "assignment group": "assignmentGroup",
+    "business service": "businessService",
 
-        "assigned to": "assignedTo",
+    "configuration item": "configurationItem",
 
-        "business service": "businessService",
+    "category type": "subcategory",
 
-        "configuration item": "configurationItem",
+    "sub category": "subcategory",
 
-        "category type": "subcategory",
+    subcategory: "subcategory",
 
-        "sub category": "subcategory",
+    "close code": "closeCode",
 
-        "subcategory": "subcategory",
+    "close notes": "closeNotes",
 
-        "close code": "closeCode",
+    "work notes": "workNotes",
 
-        "close notes": "closeNotes",
+    "additional comments": "additionalComments",
 
-        "work notes": "workNotes",
+    "time zone": "timeZone",
 
-        "additional comments": "additionalComments",
+    country: "country",
 
-        "time zone": "timeZone",
+    location: "location",
 
-        "country": "country",
+    department: "department",
 
-        "location": "location",
+    company: "company",
 
-        "department": "department",
+    priority: "priority",
 
-        "company": "company",
+    impact: "impact",
 
-        "priority": "priority",
+    urgency: "urgency",
 
-        "impact": "impact",
+    state: "state",
 
-        "urgency": "urgency",
+    number: "number",
 
-        "state": "state",
+    description: "description",
 
-        "number": "number",
+    "short description": "shortDescription",
+  };
 
-        "description": "description",
+  return fields.map((field) => {
+    const key = field.name.toLowerCase().replace(/\s+/g, " ").trim();
 
-        "short description": "shortDescription"
+    return {
+      ...field,
 
+      originalName: field.name,
+
+      name: aliases[key] || field.name,
     };
-
-    return fields.map(field => {
-
-        const key = field.name
-            .toLowerCase()
-            .replace(/\s+/g, " ")
-            .trim();
-
-        return {
-
-            ...field,
-
-            originalName: field.name,
-
-            name: aliases[key] || field.name
-
-        };
-
-    });
-
+  });
 }
 // =========================================
 // BUILD UNIVERSAL RECORD MODEL
 // =========================================
 
 function buildRecordModel(parsedRecord) {
+  const fields = parsedRecord.extractedFields || [];
 
-    const fields = parsedRecord.extractedFields || [];
+  const get = (name) => {
+    const field = fields.find((f) => f.name === name);
 
-    const get = (name) => {
+    return field ? field.value : "";
+  };
 
-        const field = fields.find(f => f.name === name);
+  return {
+    meta: {
+      type: parsedRecord.record?.type || "",
+      number: get("number"),
+      table: parsedRecord.record?.table || "",
+      sysId: parsedRecord.record?.sysId || "",
+      url: window.location.href,
+    },
 
-        return field ? field.value : "";
+    people: {
+      caller: get("caller"),
+      requestedFor: get("requestedFor"),
+      openedBy: get("openedBy"),
+      assignedTo: get("assignedTo"),
+      manager: get("manager"),
+    },
 
-    };
+    assignment: {
+      assignmentGroup: get("assignmentGroup"),
+      state: get("state"),
+      substate: get("substate"),
+    },
 
-    return {
+    priority: {
+      priority: get("priority"),
+      impact: get("impact"),
+      urgency: get("urgency"),
+    },
 
-        meta: {
+    business: {
+      category: get("category"),
+      subcategory: get("subcategory"),
+      businessService: get("businessService"),
+      configurationItem: get("configurationItem"),
+    },
 
-            type: parsedRecord.record?.type || "",
-            number: get("number"),
-            table: parsedRecord.record?.table || "",
-            sysId: parsedRecord.record?.sysId || "",
-            url: window.location.href
+    employee: {
+      employeeId: get("employeeId"),
+      employeeEmail: get("employeeEmail"),
+      employeeType: get("employeeType"),
+      department: get("department"),
+      location: get("location"),
+      country: get("country"),
+      timeZone: get("timeZone"),
+      address: get("address"),
+      cityState: get("cityState"),
+      jobTitle: get("jobTitle"),
+    },
 
-        },
+    content: {
+      shortDescription: get("shortDescription"),
+      description: get("description"),
+      workNotes: get("workNotes"),
+      closeNotes: get("closeNotes"),
+      additionalComments: get("additionalComments"),
+    },
 
-        people: {
+    activity: {
+      timeline: [],
+      emails: [],
+      fieldChanges: [],
+    },
 
-            caller: get("caller"),
-            requestedFor: get("requestedFor"),
-            openedBy: get("openedBy"),
-            assignedTo: get("assignedTo"),
-            manager: get("manager")
+    attachments: [],
 
-        },
-
-        assignment: {
-
-            assignmentGroup: get("assignmentGroup"),
-            state: get("state"),
-            substate: get("substate")
-
-        },
-
-        priority: {
-
-            priority: get("priority"),
-            impact: get("impact"),
-            urgency: get("urgency")
-
-        },
-
-        business: {
-
-            category: get("category"),
-            subcategory: get("subcategory"),
-            businessService: get("businessService"),
-            configurationItem: get("configurationItem")
-
-        },
-
-        employee: {
-
-            employeeId: get("employeeId"),
-            employeeEmail: get("employeeEmail"),
-            employeeType: get("employeeType"),
-            department: get("department"),
-            location: get("location"),
-            country: get("country"),
-            timeZone: get("timeZone"),
-            address: get("address"),
-            cityState: get("cityState"),
-            jobTitle: get("jobTitle")
-
-        },
-
-        content: {
-
-            shortDescription: get("shortDescription"),
-            description: get("description"),
-            workNotes: get("workNotes"),
-            closeNotes: get("closeNotes"),
-            additionalComments: get("additionalComments")
-
-        },
-
-        activity: {
-
-            timeline: [],
-            emails: [],
-            fieldChanges: []
-
-        },
-
-        attachments: [],
-
-        rawFields: fields
-
-    };
-
+    rawFields: fields,
+  };
 }
 // =========================================
 // PARSE DESCRIPTION FOR HIDDEN FIELDS
 // =========================================
 
 function enrichFieldsFromDescription(fields) {
+  const description = fields.find((f) => f.name === "description");
 
-    const description = fields.find(f => f.name === "description");
+  if (!description || !description.value) {
+    return fields;
+  }
 
-    if (!description || !description.value) {
-        return fields;
+  const text = description.value;
+
+  const patterns = {
+    department: /Department\s*:\s*(.+)/i,
+    location: /Location\s*:\s*(.+)/i,
+    country: /Country\s*:\s*(.+)/i,
+    timeZone: /Time\s*Zone\s*:\s*(.+)/i,
+    manager: /Manager\s*:\s*(.+)/i,
+    employeeEmail: /Employee Email\s*:\s*(.+)/i,
+    employeeId: /Employee ID(?: Number)?\s*:\s*(.+)/i,
+    employeeType: /Employee Type\s*:\s*(.+)/i,
+    jobTitle: /Job Title\s*:\s*(.+)/i,
+    address: /Address\s*:\s*(.+)/i,
+    cityState: /City,\s*State\s*:\s*(.+)/i,
+  };
+
+  Object.entries(patterns).forEach(([name, regex]) => {
+    if (fields.some((f) => f.name === name)) {
+      return;
     }
 
-    const text = description.value;
+    const match = text.match(regex);
 
-    const patterns = {
-        department: /Department\s*:\s*(.+)/i,
-        location: /Location\s*:\s*(.+)/i,
-        country: /Country\s*:\s*(.+)/i,
-        timeZone: /Time\s*Zone\s*:\s*(.+)/i,
-        manager: /Manager\s*:\s*(.+)/i,
-        employeeEmail: /Employee Email\s*:\s*(.+)/i,
-        employeeId: /Employee ID(?: Number)?\s*:\s*(.+)/i,
-        employeeType: /Employee Type\s*:\s*(.+)/i,
-        jobTitle: /Job Title\s*:\s*(.+)/i,
-        address: /Address\s*:\s*(.+)/i,
-        cityState: /City,\s*State\s*:\s*(.+)/i
-    };
+    if (!match) {
+      return;
+    }
 
-    Object.entries(patterns).forEach(([name, regex]) => {
-
-        if (fields.some(f => f.name === name)) {
-            return;
-        }
-
-        const match = text.match(regex);
-
-        if (!match) {
-            return;
-        }
-
-        fields.push({
-            name,
-            value: match[1].trim(),
-            source: "description"
-        });
-
+    fields.push({
+      name,
+      value: match[1].trim(),
+      source: "description",
     });
+  });
 
-    return fields;
-
+  return fields;
 }
 
 function getFieldLabel(element) {
+  if (!element) return "";
 
-    if (!element) return "";
+  // 1. Normal label
+  let label = document.querySelector(`label[for="${element.id}"]`);
 
-    // 1. Normal label
-    let label = document.querySelector(`label[for="${element.id}"]`);
+  // 2. ServiceNow field container
+  if (!label) {
+    label = element.closest(".form-field, .sn-form-field, td, tr")?.querySelector("label");
+  }
 
-    // 2. ServiceNow field container
-    if (!label) {
-        label = element.closest(".form-field, .sn-form-field, td, tr")
-            ?.querySelector("label");
-    }
+  // 3. aria-labelledby
+  if (!label && element.getAttribute("aria-labelledby")) {
+    const id = element.getAttribute("aria-labelledby");
 
-    // 3. aria-labelledby
-    if (!label && element.getAttribute("aria-labelledby")) {
+    label = document.getElementById(id);
+  }
 
-        const id = element.getAttribute("aria-labelledby");
+  // 4. aria-label
 
-        label = document.getElementById(id);
+  if (!label && element.getAttribute("aria-label")) {
+    return normalizeFieldName(element.getAttribute("aria-label"));
+  }
 
-    }
+  // 5. Placeholder
 
-    // 4. aria-label
+  if (!label && element.placeholder) {
+    return normalizeFieldName(element.placeholder);
+  }
 
-    if (!label && element.getAttribute("aria-label")) {
+  // 6. ServiceNow sys_display.*
 
-        return normalizeFieldName(
-            element.getAttribute("aria-label")
-        );
+  let id = element.id || "";
 
-    }
+  id = id
+    .replace(/^sys_display\./, "")
+    .replace(/^[^.]+\./, "")
+    .replace(/_/g, " ");
 
-    // 5. Placeholder
+  if (label) {
+    return normalizeFieldName(label.innerText.replace("*", "").trim());
+  }
 
-    if (!label && element.placeholder) {
-
-        return normalizeFieldName(
-            element.placeholder
-        );
-
-    }
-
-    // 6. ServiceNow sys_display.*
-
-    let id = element.id || "";
-
-    id = id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
-
-    if (label) {
-
-        return normalizeFieldName(
-            label.innerText
-                .replace("*", "")
-                .trim()
-        );
-
-    }
-
-    return normalizeFieldName(id);
-
+  return normalizeFieldName(id);
 }
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
-   console.log("========== RECORD DETECTION ==========");
-    console.log(detectRecord());
+  console.log("========== RECORD DETECTION ==========");
+  console.log(detectRecord());
 
   switch (message.type) {
     case "PING":
@@ -1877,22 +1606,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
 
       return true;
-   case "DISCOVER_FIELDS": {
+    case "DISCOVER_FIELDS": {
+      const fields = discoverFields();
 
-    const fields = discoverFields();
+      console.log("RETURNING:", fields.length);
 
-    console.log("RETURNING:", fields.length);
-
-    sendResponse({
-
+      sendResponse({
         success: true,
 
-        fields
+        fields,
+      });
 
-    });
-
-    return true;
-}
+      return true;
+    }
 
     case "GET_PAGE_TEXT":
       sendResponse({
@@ -1904,104 +1630,95 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return true;
 
     case "GET_INCIDENT_DATA":
-      case "DISCOVER_ACTIVITY": {
+    case "DISCOVER_ACTIVITY": {
+      discoverActivityStream();
 
-    discoverActivityStream();
+      sendResponse({
+        success: true,
+      });
 
-    sendResponse({
-        success: true
-    });
-
-    return true;
-
-}
+      return true;
+    }
 
     case "ANALYZE_PAGE": {
+      const record = detectRecord();
 
-    const record = detectRecord();
+      console.log("========== RECORD ==========");
+      console.log(record);
 
-    console.log("========== RECORD ==========");
-    console.log(record);
+      const pageType = detectPageType();
 
-    const pageType = detectPageType();
+      console.log("========== PAGE TYPE ==========");
+      console.log(pageType);
+      const genericFields = extractFormFields();
+      let normalizedFields = normalizeServiceNowFields(genericFields);
 
-    console.log("========== PAGE TYPE ==========");
-    console.log(pageType);
-const genericFields = extractFormFields();
-let normalizedFields =
-    normalizeServiceNowFields(genericFields);
+      normalizedFields = enrichFieldsFromDescription(normalizedFields);
 
-normalizedFields =
-    enrichFieldsFromDescription(normalizedFields);
-
-console.log("========== GENERIC FIELDS ==========");
-console.table(genericFields);
-    const incident = detectServiceNowIncident();
+      console.log("========== GENERIC FIELDS ==========");
+      console.table(genericFields);
+      const incident = detectServiceNowIncident();
 
       const parsedRecord = {
+        record,
 
-    record,
+        incident,
 
-    incident,
+        page: getCurrentPageData(),
 
-    page: getCurrentPageData(),
+        text: getPageText(),
 
-    text: getPageText(),
+        extractedFields:
+          normalizedFields.length > 0 ? normalizedFields : incident ? incident.fields : [],
 
-  extractedFields:
-    normalizedFields.length > 0
-        ? normalizedFields
-        : (incident ? incident.fields : []),
+        fieldCount:
+          normalizedFields.length > 0
+            ? normalizedFields.length
+            : incident
+              ? incident.fieldCount
+              : 0,
+      };
+      const recordModel = buildRecordModel(parsedRecord);
+      const relatedLists = discoverRelatedLists();
 
-fieldCount:
-    normalizedFields.length > 0
-        ? normalizedFields.length
-        : (incident ? incident.fieldCount : 0)
+      recordModel.relatedLists = relatedLists;
+      console.log("========== RELATED LISTS ==========");
+      console.table(
+        relatedLists.map((x) => ({
+          title: x.title,
+          id: x.id,
+        }))
+      );
 
-};
-const recordModel = buildRecordModel(parsedRecord);
-const relatedLists = discoverRelatedLists();
+      console.log("========== RECORD MODEL ==========");
+      console.log(recordModel);
+      const context = buildContext(parsedRecord);
 
-recordModel.relatedLists = relatedLists;
-console.log("========== RELATED LISTS ==========");
-console.table(
-    relatedLists.map(x => ({
-        title: x.title,
-        id: x.id
-    }))
-);
+      console.log("========== AI CONTEXT ==========");
+      console.log(context);
+      console.log("========== TIMELINE ==========");
+      console.log(context.timeline);
+      console.log("========== WORK NOTES ==========");
+      console.log(context.workNotes);
+      console.log("========== FIELD CHANGES ==========");
+      console.log(context.fieldChanges);
 
-console.log("========== RECORD MODEL ==========");
-console.log(recordModel);
-const context = buildContext(parsedRecord);
+      sendResponse({
+        success: true,
 
-console.log("========== AI CONTEXT ==========");
-console.log(context);
-console.log("========== TIMELINE ==========");
-console.log(context.timeline);
-console.log("========== WORK NOTES ==========");
-console.log(context.workNotes);
-console.log("========== FIELD CHANGES ==========");
-console.log(context.fieldChanges);
+        context,
+        recordModel,
 
-sendResponse({
+        parsedRecord,
 
-    success: true,
+        incident,
 
-    context,
-    recordModel,
+        record,
 
-    parsedRecord,
+        page: getCurrentPageData(),
 
-    incident,
-
-    record,
-
-    page: getCurrentPageData(),
-
-    text: getPageText()
-
-});
+        text: getPageText(),
+      });
 
       return true;
     }
@@ -2099,44 +1816,38 @@ console.log("AI Service Desk Copilot V2 Ready");
 // =========================================
 
 function discoverRelatedLists() {
+  const relatedLists = [];
 
-    const relatedLists = [];
+  document.querySelectorAll("[id*='REL'], .related_list, .tabs2_section").forEach((el) => {
+    let title = "";
 
-    document.querySelectorAll("[id*='REL'], .related_list, .tabs2_section").forEach(el => {
+    title =
+      el.querySelector(".tabs2_tab")?.innerText ||
+      el.querySelector(".list_title")?.innerText ||
+      el.querySelector("h2")?.innerText ||
+      el.getAttribute("aria-label") ||
+      "";
 
-        let title = "";
+    title = title.trim();
 
-        title =
-            el.querySelector(".tabs2_tab")?.innerText ||
-            el.querySelector(".list_title")?.innerText ||
-            el.querySelector("h2")?.innerText ||
-            el.getAttribute("aria-label") ||
-            "";
+    if (!title) return;
 
-        title = title.trim();
+    relatedLists.push({
+      title,
 
-        if (!title) return;
+      id: el.id,
 
-        relatedLists.push({
-
-            title,
-
-            id: el.id,
-
-            element: el
-
-        });
-
+      element: el,
     });
+  });
 
-    console.log("========== RELATED LISTS ==========");
-    console.table(
-        relatedLists.map(x => ({
-            title: x.title,
-            id: x.id
-        }))
-    );
+  console.log("========== RELATED LISTS ==========");
+  console.table(
+    relatedLists.map((x) => ({
+      title: x.title,
+      id: x.id,
+    }))
+  );
 
-    return relatedLists;
-
+  return relatedLists;
 }
