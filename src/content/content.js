@@ -1523,7 +1523,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     console.log("========== PAGE TYPE ==========");
     console.log(pageType);
+const genericFields = extractFormFields();
 
+console.log("========== GENERIC FIELDS ==========");
+console.table(genericFields);
     const incident = detectServiceNowIncident();
 
       const parsedRecord = {
@@ -1536,8 +1539,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     text: getPageText(),
 
-    extractedFields: incident ? incident.fields : [],
-fieldCount: incident ? incident.fieldCount : 0
+  extractedFields:
+    genericFields.length > 0
+        ? genericFields
+        : (incident ? incident.fields : []),
+
+fieldCount:
+    genericFields.length > 0
+        ? genericFields.length
+        : (incident ? incident.fieldCount : 0)
 
 };
 const context = buildContext(parsedRecord);
