@@ -1644,6 +1644,57 @@ function normalizeServiceNowFields(fields) {
     });
 
 }
+// =========================================
+// PARSE DESCRIPTION FOR HIDDEN FIELDS
+// =========================================
+
+function enrichFieldsFromDescription(fields) {
+
+    const description = fields.find(f => f.name === "description");
+
+    if (!description || !description.value) {
+        return fields;
+    }
+
+    const text = description.value;
+
+    const patterns = {
+        department: /Department\s*:\s*(.+)/i,
+        location: /Location\s*:\s*(.+)/i,
+        country: /Country\s*:\s*(.+)/i,
+        timeZone: /Time\s*Zone\s*:\s*(.+)/i,
+        manager: /Manager\s*:\s*(.+)/i,
+        employeeEmail: /Employee Email\s*:\s*(.+)/i,
+        employeeId: /Employee ID(?: Number)?\s*:\s*(.+)/i,
+        employeeType: /Employee Type\s*:\s*(.+)/i,
+        jobTitle: /Job Title\s*:\s*(.+)/i,
+        address: /Address\s*:\s*(.+)/i,
+        cityState: /City,\s*State\s*:\s*(.+)/i
+    };
+
+    Object.entries(patterns).forEach(([name, regex]) => {
+
+        if (fields.some(f => f.name === name)) {
+            return;
+        }
+
+        const match = text.match(regex);
+
+        if (!match) {
+            return;
+        }
+
+        fields.push({
+            name,
+            value: match[1].trim(),
+            source: "description"
+        });
+
+    });
+
+    return fields;
+
+}
 
 function getFieldLabel(element) {
 
@@ -1774,8 +1825,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log("========== PAGE TYPE ==========");
     console.log(pageType);
 const genericFields = extractFormFields();
-const normalizedFields =
+let normalizedFields =
     normalizeServiceNowFields(genericFields);
+
+normalizedFields =
+    enrichFieldsFromDescription(normalizedFields);
 
 console.log("========== GENERIC FIELDS ==========");
 console.table(genericFields);
