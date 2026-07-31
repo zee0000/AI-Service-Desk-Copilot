@@ -4,7 +4,7 @@
 // =========================================
 
 "use strict";
-
+import { RECORD_PROFILES } from "../shared/profiles.js";
 import {
   saveEmailTemplate,
   getEmailTemplates,
