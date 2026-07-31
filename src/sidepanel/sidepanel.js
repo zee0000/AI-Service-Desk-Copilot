@@ -710,24 +710,22 @@ function findFieldByAliases(aliases) {
     const normalize = text =>
         (text || "")
             .toLowerCase()
-            .replace(/\s+/g, " ")
-            .replace(/[()/_-]/g, "")
+            .replace(/\s+/g, "")
+            .replace(/[()/_.-]/g, "")
             .trim();
 
     return currentIncident.fields.find(field => {
 
-        const fieldNames = [
-    normalize(field.name),
-    normalize(field.id),
-    normalize(field.originalName || "")
-];
-
-return aliases.some(alias =>
-    fieldNames.includes(normalize(alias))
-);
+        const candidates = [
+            field.name,
+            field.id,
+            field.originalName
+        ]
+        .filter(Boolean)
+        .map(normalize);
 
         return aliases.some(alias =>
-            fieldName === normalize(alias)
+            candidates.includes(normalize(alias))
         );
 
     });
@@ -760,69 +758,229 @@ function renderIncident() {
 
     const groups = [
 
-        {
-            title: "📋 General Information",
-            fields: [
-                { title: "Number", aliases: ["number"] },
-                { title: "Caller", aliases: ["caller","caller id","requested by","requested for"] },
-                { title: "Company", aliases: ["company"] },
-                { title: "Location", aliases: ["location","site"] },
-                { title: "Department", aliases: ["department"] },
-                { title: "Country", aliases: ["country"] },
-                { title: "Time Zone", aliases: ["time zone","timezone"] }
-            ]
-        },
+    {
+        title: "📋 General Information",
+        fields: [
+            {
+                title: "Number",
+                aliases: ["number"]
+            },
+            {
+                title: "Caller",
+                aliases: [
+                    "caller",
+                    "caller id",
+                    "requested by",
+                    "requested for",
+                    "requestedFor"
+                ]
+            },
+            {
+                title: "Company",
+                aliases: [
+                    "company"
+                ]
+            },
+            {
+                title: "Location",
+                aliases: [
+                    "location",
+                    "site"
+                ]
+            },
+            {
+                title: "Department",
+                aliases: [
+                    "department"
+                ]
+            },
+            {
+                title: "Country",
+                aliases: [
+                    "country"
+                ]
+            },
+            {
+                title: "Time Zone",
+                aliases: [
+                    "time zone",
+                    "timezone",
+                    "timeZone"
+                ]
+            }
+        ]
+    },
 
-        {
-            title: "👨‍💻 Assignment",
-            fields: [
-                { title: "Opened", aliases: ["opened","opened at","requested by date"] },
-                { title: "Opened By", aliases: ["opened by"] },
-                { title: "Assignment Group", aliases: ["assignment group"] },
-                { title: "Assigned To", aliases: ["assigned to"] },
-                { title: "State", aliases: ["state"] },
-                { title: "Substate", aliases: ["substate"] }
-            ]
-        },
+    {
+        title: "👨‍💻 Assignment",
+        fields: [
+            {
+                title: "Opened",
+                aliases: [
+                    "opened",
+                    "opened at",
+                    "requested by date",
+                    "openedAt"
+                ]
+            },
+            {
+                title: "Opened By",
+                aliases: [
+                    "opened by",
+                    "openedBy"
+                ]
+            },
+            {
+                title: "Assignment Group",
+                aliases: [
+                    "assignment group",
+                    "assignmentGroup"
+                ]
+            },
+            {
+                title: "Assigned To",
+                aliases: [
+                    "assigned to",
+                    "assignedTo"
+                ]
+            },
+            {
+                title: "State",
+                aliases: [
+                    "state"
+                ]
+            },
+            {
+                title: "Substate",
+                aliases: [
+                    "substate",
+                    "subState"
+                ]
+            }
+        ]
+    },
 
-        {
-            title: "⚡ Priority & Classification",
-            fields: [
-                { title: "Priority", aliases: ["priority"] },
-                { title: "Impact", aliases: ["impact","risk"] },
-                { title: "Urgency", aliases: ["urgency"] },
-                { title: "Business Service", aliases: ["business service"] },
-                { title: "Configuration Item", aliases: ["configuration item"] },
-                { title: "Category", aliases: ["category","change type","catalog item"] },
-                { title: "Subcategory", aliases: ["subcategory","sub category","category type"] }
-            ]
-        },
+    {
+        title: "⚡ Priority & Classification",
+        fields: [
+            {
+                title: "Priority",
+                aliases: [
+                    "priority"
+                ]
+            },
+            {
+                title: "Impact",
+                aliases: [
+                    "impact",
+                    "risk"
+                ]
+            },
+            {
+                title: "Urgency",
+                aliases: [
+                    "urgency"
+                ]
+            },
+            {
+                title: "Business Service",
+                aliases: [
+                    "business service",
+                    "businessService"
+                ]
+            },
+            {
+                title: "Configuration Item",
+                aliases: [
+                    "configuration item",
+                    "configurationItem",
+                    "cmdb ci"
+                ]
+            },
+            {
+                title: "Category",
+                aliases: [
+                    "category",
+                    "change type",
+                    "catalog item",
+                    "catalogItem"
+                ]
+            },
+            {
+                title: "Subcategory",
+                aliases: [
+                    "subcategory",
+                    "sub category",
+                    "category type",
+                    "subCategory"
+                ]
+            }
+        ]
+    },
 
-        {
-            title: "📝 Description",
-            fields: [
-                { title: "Short Description", aliases: ["short description"] },
-                { title: "Description", aliases: ["description"] }
-            ]
-        },
+    {
+        title: "📝 Description",
+        fields: [
+            {
+                title: "Short Description",
+                aliases: [
+                    "short description",
+                    "shortDescription"
+                ]
+            },
+            {
+                title: "Description",
+                aliases: [
+                    "description"
+                ]
+            }
+        ]
+    },
 
-        {
-            title: "📒 Notes",
-            fields: [
-                { title: "Work Notes", aliases: ["work notes"] },
-                { title: "Additional Comments", aliases: ["additional comments"] }
-            ]
-        },
+    {
+        title: "📒 Notes",
+        fields: [
+            {
+                title: "Work Notes",
+                aliases: [
+                    "work notes",
+                    "workNotes"
+                ]
+            },
+            {
+                title: "Additional Comments",
+                aliases: [
+                    "additional comments",
+                    "additionalComments",
+                    "comments"
+                ]
+            }
+        ]
+    },
 
-        {
-            title: "✅ Closure",
-            fields: [
-                { title: "Close Code", aliases: ["close code","completion code"] },
-                { title: "Close Notes", aliases: ["close notes"] }
-            ]
-        }
+    {
+        title: "✅ Closure",
+        fields: [
+            {
+                title: "Close Code",
+                aliases: [
+                    "close code",
+                    "completion code",
+                    "closure code",
+                    "closeCode"
+                ]
+            },
+            {
+                title: "Close Notes",
+                aliases: [
+                    "close notes",
+                    "closeNotes"
+                ]
+            }
+        ]
+    }
 
-    ];
+];
 
     console.log("========== ALL FIELD NAMES ==========");
 
