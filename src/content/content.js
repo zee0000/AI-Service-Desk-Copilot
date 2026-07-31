@@ -1501,7 +1501,27 @@ document.querySelectorAll("input").forEach(el => {
     console.log("========== GENERIC FIELDS ==========");
 console.table(fields);
 
-    return fields;
+    const unique = [];
+const seen = new Set();
+
+fields.forEach(field => {
+
+    // Remove sys_display prefix so both IDs map together
+    const key = field.id.replace(/^sys_display\./, "");
+
+    if (seen.has(key)) {
+        return;
+    }
+
+    seen.add(key);
+    unique.push(field);
+
+});
+
+console.log("Unique Fields:", unique.length);
+console.table(unique);
+
+return unique;
 }
 
 function getFieldLabel(element) {
