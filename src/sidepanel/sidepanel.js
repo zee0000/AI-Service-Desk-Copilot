@@ -591,12 +591,22 @@ async function analyzeIncident() {
     );
 
     console.log("Incident Response:", response);
+    console.log("========== RESPONSE ==========");
+console.log(response);
+console.log("response.record =", response.record);
+console.log("response.parsedRecord =", response.parsedRecord);
+console.log("response.incident =", response.incident);
+console.log("==============================");
 
-    if (!response || !response.success || !response.incident) {
-      alert("Unable to read ServiceNow incident.");
+    if (!response || !response.success) {
+    alert("Unable to read ServiceNow record.");
+    return;
+}
 
-      return;
-    }
+if (!response.parsedRecord && !response.record) {
+    alert("No supported ServiceNow record found.");
+    return;
+}
     console.log("========== FULL RESPONSE ==========");
 console.log(response);
 console.log("==================================");
@@ -604,11 +614,12 @@ console.log("==================================");
 // Use the new architecture if available,
 // otherwise fall back to the existing one.
 const parsedRecord = response.parsedRecord || {
-  incident: response.incident,
   record: response.record,
+  incident: response.incident,
   page: response.page,
   text: response.text,
-  extractedFields: response.incident?.fields || [],
+  extractedFields: response.extractedFields || [],
+  fieldCount: response.fieldCount || 0
 };
 
 currentIncident = parsedRecord.incident;
