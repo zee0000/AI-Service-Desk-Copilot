@@ -1462,7 +1462,7 @@ document.querySelectorAll("input").forEach(el => {
 
     fields.push({
 
-        name: getFieldLabel(el),
+        name: normalizeFieldName(getFieldLabel(el)),
 
         id: el.id,
 
@@ -1479,7 +1479,7 @@ document.querySelectorAll("input").forEach(el => {
         if (!el.id || !el.value) return;
 
         fields.push({
-            name: getFieldLabel(el),
+            name: normalizeFieldName(getFieldLabel(el)),
             id: el.id,
             type: "textarea",
             value: el.value.trim()
@@ -1493,7 +1493,7 @@ document.querySelectorAll("input").forEach(el => {
         if (!value) return;
 
         fields.push({
-            name: getFieldLabel(el),
+            name: normalizeFieldName(getFieldLabel(el)),
             id: el.id,
             type: "select",
             value
@@ -1541,13 +1541,67 @@ return unique;
 
 function getFieldLabel(element) {
 
-    const label =
-        document.querySelector(`label[for="${element.id}"]`) ||
-        element.closest(".form-group")?.querySelector("label");
+    if (!element) return "";
 
-    return label
-        ? label.textContent.replace("*", "").trim()
-        : element.name || element.id;
+    // 1. Normal label
+    let label = document.querySelector(`label[for="${element.id}"]`);
+
+    // 2. ServiceNow field container
+    if (!label) {
+        label = element.closest(".form-field, .sn-form-field, td, tr")
+            ?.querySelector("label");
+    }
+
+    // 3. aria-labelledby
+    if (!label && element.getAttribute("aria-labelledby")) {
+
+        const id = element.getAttribute("aria-labelledby");
+
+        label = document.getElementById(id);
+
+    }
+
+    // 4. aria-label
+
+    if (!label && element.getAttribute("aria-label")) {
+
+        return normalizeFieldName(
+            element.getAttribute("aria-label")
+        );
+
+    }
+
+    // 5. Placeholder
+
+    if (!label && element.placeholder) {
+
+        return normalizeFieldName(
+            element.placeholder
+        );
+
+    }
+
+    // 6. ServiceNow sys_display.*
+
+    let id = element.id || "";
+
+    id = id
+        .replace(/^sys_display\./, "")
+        .replace(/^[^.]+\./, "")
+        .replace(/_/g, " ");
+
+    if (label) {
+
+        return normalizeFieldName(
+            label.innerText
+                .replace("*", "")
+                .trim()
+        );
+
+    }
+
+    return normalizeFieldName(id);
+
 }
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
