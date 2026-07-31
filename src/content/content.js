@@ -948,6 +948,7 @@ function buildContext(parsedRecord) {
     timeline: parseActivities(),
 
     communications: getEmails(),
+    workNotes: getWorkNotes(),
 
     attachments: getAttachments(),
 
@@ -1086,6 +1087,46 @@ function getEmails() {
 console.log(emails);
 
     return emails;
+
+}
+function getWorkNotes() {
+
+    const notes = [];
+
+    document.querySelectorAll(".h-card").forEach(card => {
+
+        const type =
+            card.querySelector(".sn-card-component-time span")
+                ?.innerText
+                .trim();
+
+        if (type !== "Work notes")
+            return;
+
+        notes.push({
+
+            author:
+                card.querySelector(".sn-card-component_meta strong")
+                    ?.innerText
+                    ?.trim() || "",
+
+            date:
+                card.querySelector(".sn-card-component-time")
+                    ?.innerText
+                    ?.replace("Work notes", "")
+                    ?.replace("•", "")
+                    ?.trim() || "",
+
+            body:
+                card.querySelector(".sn-card-component_summary")
+                    ?.innerText
+                    ?.trim() || ""
+
+        });
+
+    });
+
+    return notes;
 
 }
 // =========================================
