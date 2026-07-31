@@ -1217,6 +1217,43 @@ change.fields.push(fieldChange);
     return changes;
 
 }
+function detectRecord() {
+
+    const url = new URL(window.location.href);
+
+    let path = url.pathname.toLowerCase();
+
+    // Handle ServiceNow Classic Navigation
+    if (path.includes("/now/nav/ui/classic/params/target/")) {
+
+        const target = decodeURIComponent(
+            path.substring(path.indexOf("target/") + 7)
+        );
+
+        path = "/" + target.split("?")[0];
+
+    }
+
+    const table = path.replace("/", "").replace(".do", "");
+
+    const sysId =
+        url.searchParams.get("sys_id") ||
+        new URLSearchParams(
+            decodeURIComponent(window.location.href)
+                .split("?")[1] || ""
+        ).get("sys_id");
+
+    return {
+
+        table,
+
+        sysId,
+
+        url: window.location.href
+
+    };
+
+}
 // =========================================
 // MESSAGE LISTENER
 // =========================================
