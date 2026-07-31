@@ -1423,26 +1423,11 @@ document.querySelectorAll("input").forEach(el => {
 
     let value = "";
 
-    // --------------------------------------------------
-    // ServiceNow Display Field
-    // Example:
-    // sys_display.incident.caller_id
-    // --------------------------------------------------
-
     if (el.id.startsWith("sys_display.")) {
 
         value = el.value.trim();
 
-    }
-
-    // --------------------------------------------------
-    // Hidden reference field
-    // Example:
-    // incident.caller_id
-    // Use matching display field if it exists.
-    // --------------------------------------------------
-
-    else {
+    } else {
 
         const display = document.getElementById("sys_display." + el.id);
 
@@ -1462,86 +1447,79 @@ document.querySelectorAll("input").forEach(el => {
 
     let name = normalizeFieldName(getFieldLabel(el));
 
-if (!name || name === el.id) {
+    if (
+        !name ||
+        name === el.id ||
+        name.toLowerCase() === "undefined"
+    ) {
 
-    name = el.id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
+        name = el.id
+            .replace(/^sys_display\./, "")
+            .replace(/^[^.]+\./, "")
+            .replace(/_/g, " ");
 
-}
+    }
 
-fields.push({
-
-    name,
-
-    id: el.id,
-
-    type: "input",
-
-    value
-
-});
+    fields.push({
+        name,
+        id: el.id,
+        type: "input",
+        value
+    });
 
 });
 
     // Textareas
     document.querySelectorAll("textarea").forEach(el => {
-        if (!el.id || !el.value) return;
 
-        let name = normalizeFieldName(getFieldLabel(el));
+    if (!el.id) return;
 
-if (!name || name === el.id) {
+    const value = el.value.trim();
 
-    name = el.id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
+    if (!value) return;
 
-}
+    let name = normalizeFieldName(getFieldLabel(el));
 
-fields.push({
+    if (!name || name === el.id) {
+        name = el.id
+            .replace(/^sys_display\./, "")
+            .replace(/^[^.]+\./, "")
+            .replace(/_/g, " ");
+    }
 
-    name,
-
-    id: el.id,
-
-    type: "input",
-
-    value
+    fields.push({
+        name,
+        id: el.id,
+        type: "textarea",
+        value
+    });
 
 });
-    });
 
     // Selects
-    document.querySelectorAll("select").forEach(el => {
-        const value = el.options[el.selectedIndex]?.text || "";
+   document.querySelectorAll("select").forEach(el => {
 
-        if (!value) return;
+    const value = el.options[el.selectedIndex]?.text?.trim() || "";
 
-        let name = normalizeFieldName(getFieldLabel(el));
+    if (!value) return;
 
-if (!name || name === el.id) {
+    let name = normalizeFieldName(getFieldLabel(el));
 
-    name = el.id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
+    if (!name || name === el.id) {
+        name = el.id
+            .replace(/^sys_display\./, "")
+            .replace(/^[^.]+\./, "")
+            .replace(/_/g, " ");
+    }
 
-}
-
-fields.push({
-
-    name,
-
-    id: el.id,
-
-    type: "input",
-
-    value
+    fields.push({
+        name,
+        id: el.id,
+        type: "select",
+        value
+    });
 
 });
-    });
     console.log("========== GENERIC FIELDS ==========");
 console.table(fields);
 
