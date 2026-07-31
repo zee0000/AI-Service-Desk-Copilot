@@ -1559,6 +1559,91 @@ console.table(
 return unique;
 
 }
+// =========================================
+// UNIVERSAL FIELD NORMALIZER
+// =========================================
+
+function normalizeServiceNowFields(fields) {
+
+    const aliases = {
+
+        "requested for": "caller",
+        "caller id": "caller",
+        "caller": "caller",
+
+        "opened (yyyy-mm-dd hh:mm:ss)": "opened",
+        "opened": "opened",
+
+        "opened by": "openedBy",
+
+        "assignment group": "assignmentGroup",
+
+        "assigned to": "assignedTo",
+
+        "business service": "businessService",
+
+        "configuration item": "configurationItem",
+
+        "category type": "subcategory",
+
+        "sub category": "subcategory",
+
+        "subcategory": "subcategory",
+
+        "close code": "closeCode",
+
+        "close notes": "closeNotes",
+
+        "work notes": "workNotes",
+
+        "additional comments": "additionalComments",
+
+        "time zone": "timeZone",
+
+        "country": "country",
+
+        "location": "location",
+
+        "department": "department",
+
+        "company": "company",
+
+        "priority": "priority",
+
+        "impact": "impact",
+
+        "urgency": "urgency",
+
+        "state": "state",
+
+        "number": "number",
+
+        "description": "description",
+
+        "short description": "shortDescription"
+
+    };
+
+    return fields.map(field => {
+
+        const key = field.name
+            .toLowerCase()
+            .replace(/\s+/g, " ")
+            .trim();
+
+        return {
+
+            ...field,
+
+            originalName: field.name,
+
+            name: aliases[key] || field.name
+
+        };
+
+    });
+
+}
 
 function getFieldLabel(element) {
 
@@ -1689,6 +1774,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log("========== PAGE TYPE ==========");
     console.log(pageType);
 const genericFields = extractFormFields();
+const normalizedFields =
+    normalizeServiceNowFields(genericFields);
 
 console.log("========== GENERIC FIELDS ==========");
 console.table(genericFields);
@@ -1705,13 +1792,12 @@ console.table(genericFields);
     text: getPageText(),
 
   extractedFields:
-    genericFields.length > 0
-        ? genericFields
+    normalizedFields.length > 0
+        ? normalizedFields
         : (incident ? incident.fields : []),
 
 fieldCount:
-    genericFields.length > 0
-        ? genericFields.length
+    normalizedFields.length
         : (incident ? incident.fieldCount : 0)
 
 };

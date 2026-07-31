@@ -762,33 +762,6 @@ function renderIncident() {
       .replace(/\s+/g, "")
       .replace(/[()/-]/g, "")
       .toLowerCase();
-      console.log("========== ALL FIELD NAMES ==========");
-
-currentIncident.fields.forEach(f => {
-    console.log(f.name, "=>", f.value);
-});
-
-console.log("=====================================");
-
-  groups.forEach((group) => {
-    const card = document.createElement("div");
-    console.log("Rendering group:", group.title);
-
-    card.className = "incident-card";
-
-    card.innerHTML = `
-            <div class="incident-card-title">
-
-                ${group.title}
-
-            </div>
-        `;
-
-    let hasFields = false;
-
-    group.fields.forEach((key) => {
-      console.log("Looking for field:", key);
-
       const aliases = {
     caller: [
         "caller",
@@ -836,7 +809,6 @@ console.log("=====================================");
     department: [
         "department",
         "cost center"
-
     ],
 
     timeZone: [
@@ -844,7 +816,34 @@ console.log("=====================================");
         "timezone"
     ]
 };
+      console.log("========== ALL FIELD NAMES ==========");
 
+currentIncident.fields.forEach(f => {
+    console.log(f.name, "=>", f.value);
+});
+
+console.log("=====================================");
+
+  groups.forEach((group) => {
+    const card = document.createElement("div");
+    console.log("Rendering group:", group.title);
+
+    card.className = "incident-card";
+
+    card.innerHTML = `
+            <div class="incident-card-title">
+
+                ${group.title}
+
+            </div>
+        `;
+
+    let hasFields = false;
+
+    group.fields.forEach((key) => {
+      console.log("Looking for field:", key);
+
+  
 const names = aliases[key] || [key];
 
 const field = currentIncident.fields.find(f =>
