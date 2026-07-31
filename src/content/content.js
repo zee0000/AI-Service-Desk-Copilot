@@ -562,19 +562,37 @@ function extractClosureFields() {
 function buildIncident() {
   const fields = [...extractImportantFields(), ...extractNotesFields(), ...extractClosureFields()];
 
-  const unique = [];
+  const uniqueMap = new Map();
 
-  const seen = new Set();
+fields.forEach(field => {
 
-  fields.forEach((field) => {
-    if (seen.has(field.name)) {
-      return;
+    const key = field.id.replace(/^sys_display\./, "");
+
+    const existing = uniqueMap.get(key);
+
+    // Always prefer the ServiceNow display field
+    if (field.id.startsWith("sys_display.")) {
+
+        uniqueMap.set(key, field);
+        return;
+
     }
 
-    seen.add(field.name);
+    // Keep normal field only if display field doesn't exist
+    if (!existing) {
 
-    unique.push(field);
-  });
+        uniqueMap.set(key, field);
+
+    }
+
+});
+
+const unique = [...uniqueMap.values()];
+
+console.log("Unique Fields:", unique.length);
+console.table(unique);
+
+return unique;
 
   return {
     type: "ServiceNow Incident",
