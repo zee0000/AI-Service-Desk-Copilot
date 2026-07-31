@@ -1797,7 +1797,8 @@ console.table(genericFields);
         : (incident ? incident.fields : []),
 
 fieldCount:
-    normalizedFields.length
+    normalizedFields.length > 0
+        ? normalizedFields.length
         : (incident ? incident.fieldCount : 0)
 
 };
