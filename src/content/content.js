@@ -1412,17 +1412,66 @@ console.log("Display Inputs:", document.querySelectorAll("input[id^='sys_display
 console.log("Labels:", document.querySelectorAll("label").length);
 console.log("Elements with ID:", document.querySelectorAll("[id]").length);
 
-    // Text inputs
-    document.querySelectorAll("input").forEach(el => {
-        if (!el.id || !el.value) return;
+    // =========================================
+// INPUTS (Supports ServiceNow display values)
+// =========================================
 
-        fields.push({
-            name: getFieldLabel(el),
-            id: el.id,
-            type: "input",
-            value: el.value.trim()
-        });
+document.querySelectorAll("input").forEach(el => {
+
+    if (!el.id) return;
+
+    let value = "";
+
+    // --------------------------------------------------
+    // ServiceNow Display Field
+    // Example:
+    // sys_display.incident.caller_id
+    // --------------------------------------------------
+
+    if (el.id.startsWith("sys_display.")) {
+
+        value = el.value.trim();
+
+    }
+
+    // --------------------------------------------------
+    // Hidden reference field
+    // Example:
+    // incident.caller_id
+    // Use matching display field if it exists.
+    // --------------------------------------------------
+
+    else {
+
+        const display = document.getElementById("sys_display." + el.id);
+
+        if (display && display.value.trim()) {
+
+            value = display.value.trim();
+
+        } else {
+
+            value = el.value.trim();
+
+        }
+
+    }
+
+    if (!value) return;
+
+    fields.push({
+
+        name: getFieldLabel(el),
+
+        id: el.id,
+
+        type: "input",
+
+        value
+
     });
+
+});
 
     // Textareas
     document.querySelectorAll("textarea").forEach(el => {
