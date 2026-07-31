@@ -4,7 +4,7 @@
 // =========================================
 
 "use strict";
-import { RECORD_PROFILES } from "../shared/profiles.js";
+
 import {
   saveEmailTemplate,
   getEmailTemplates,
@@ -716,12 +716,7 @@ async function discoverActivity() {
     });
 
 }
-function getProfile(table){
 
-    return RECORD_PROFILES[table] ||
-           RECORD_PROFILES.incident;
-
-}
 // =========================================
 // RENDER INCIDENT
 // =========================================
@@ -739,10 +734,7 @@ function renderIncident() {
     return;
   }
 
-  const profile = getProfile(currentRecordModel.meta.table);
-
-console.log("Current Table:", currentRecordModel.meta.table);
-console.log("Current Profile:", profile);
+  
   const groups = [
     {
       title: "📋 General Information",
