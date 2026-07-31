@@ -949,6 +949,7 @@ function buildContext(parsedRecord) {
 
     communications: getEmails(),
     workNotes: getWorkNotes(),
+    fieldChanges: getFieldChanges(),
 
     attachments: getAttachments(),
 
@@ -1127,6 +1128,66 @@ function getWorkNotes() {
     });
 
     return notes;
+
+}
+function getFieldChanges() {
+
+    const changes = [];
+
+    document.querySelectorAll(".h-card").forEach(card => {
+
+        const type =
+            card.querySelector(".sn-card-component-time span")
+                ?.innerText
+                ?.trim();
+
+        if (type !== "Field changes")
+            return;
+
+        const change = {
+
+            author:
+                card.querySelector(".sn-card-component-createdby")
+                    ?.innerText
+                    ?.trim() || "",
+
+            date:
+                card.querySelector(".date-calendar")
+                    ?.innerText
+                    ?.trim() || "",
+
+            fields: []
+
+        };
+
+        card.querySelectorAll(".sn-widget-list li").forEach(row => {
+
+            const cells = row.querySelectorAll(".sn-widget-list-table-cell");
+
+            if (cells.length < 2)
+                return;
+
+            const field = cells[0].innerText.trim();
+
+            const values = [...cells[1].querySelectorAll("span")]
+                .map(span => span.innerText.trim())
+                .filter(Boolean);
+
+            change.fields.push({
+
+                field,
+
+                values
+
+            });
+
+        });
+
+        changes.push(change);
+
+    });
+
+    return changes;
 
 }
 // =========================================
@@ -1367,6 +1428,8 @@ console.log("========== TIMELINE ==========");
 console.log(context.timeline);
 console.log("========== WORK NOTES ==========");
 console.log(context.workNotes);
+console.log("========== FIELD CHANGES ==========");
+console.log(context.fieldChanges);
 
 sendResponse({
 
