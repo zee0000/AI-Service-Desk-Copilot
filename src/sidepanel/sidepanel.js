@@ -591,6 +591,14 @@ async function analyzeIncident() {
     );
 
     console.log("Incident Response:", response);
+    console.log("========== SIDE PANEL RESPONSE ==========");
+console.log(response);
+console.log("success:", response?.success);
+console.log("parsedRecord:", response?.parsedRecord);
+console.log("record:", response?.record);
+console.log("incident:", response?.incident);
+console.log("context:", response?.context);
+console.log("========================================");
     console.log("========== RESPONSE ==========");
 console.log(response);
 console.log("response.record =", response.record);
