@@ -1960,6 +1960,16 @@ fieldCount:
 
 };
 const recordModel = buildRecordModel(parsedRecord);
+const relatedLists = discoverRelatedLists();
+
+recordModel.relatedLists = relatedLists;
+console.log("========== RELATED LISTS ==========");
+console.table(
+    relatedLists.map(x => ({
+        title: x.title,
+        id: x.id
+    }))
+);
 
 console.log("========== RECORD MODEL ==========");
 console.log(recordModel);
@@ -2084,3 +2094,49 @@ sendResponse({
 });
 
 console.log("AI Service Desk Copilot V2 Ready");
+// =========================================
+// DISCOVER RELATED LISTS
+// =========================================
+
+function discoverRelatedLists() {
+
+    const relatedLists = [];
+
+    document.querySelectorAll("[id*='REL'], .related_list, .tabs2_section").forEach(el => {
+
+        let title = "";
+
+        title =
+            el.querySelector(".tabs2_tab")?.innerText ||
+            el.querySelector(".list_title")?.innerText ||
+            el.querySelector("h2")?.innerText ||
+            el.getAttribute("aria-label") ||
+            "";
+
+        title = title.trim();
+
+        if (!title) return;
+
+        relatedLists.push({
+
+            title,
+
+            id: el.id,
+
+            element: el
+
+        });
+
+    });
+
+    console.log("========== RELATED LISTS ==========");
+    console.table(
+        relatedLists.map(x => ({
+            title: x.title,
+            id: x.id
+        }))
+    );
+
+    return relatedLists;
+
+}
