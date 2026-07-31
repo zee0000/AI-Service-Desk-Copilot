@@ -1405,6 +1405,12 @@ function discoverActivityStream() {
 }
 function extractFormFields() {
     const fields = [];
+    console.log("Inputs:", document.querySelectorAll("input").length);
+console.log("Textareas:", document.querySelectorAll("textarea").length);
+console.log("Selects:", document.querySelectorAll("select").length);
+console.log("Display Inputs:", document.querySelectorAll("input[id^='sys_display']").length);
+console.log("Labels:", document.querySelectorAll("label").length);
+console.log("Elements with ID:", document.querySelectorAll("[id]").length);
 
     // Text inputs
     document.querySelectorAll("input").forEach(el => {
