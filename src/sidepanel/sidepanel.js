@@ -630,7 +630,9 @@ const parsedRecord = response.parsedRecord || {
   fieldCount: response.fieldCount || 0
 };
 
-currentIncident = parsedRecord.incident;
+currentIncident = parsedRecord.incident || {
+    fields: parsedRecord.extractedFields || []
+};
 
 console.log("========== PARSED RECORD ==========");
 console.log(parsedRecord);
@@ -651,7 +653,12 @@ console.table(
     console.log("====================================");
 
     console.log("Current Incident:", currentIncident);
+
+if (currentIncident) {
     console.log("Incident Fields:", currentIncident.fields);
+} else {
+    console.log("No incident object returned.");
+}
 
     renderIncident();
 
