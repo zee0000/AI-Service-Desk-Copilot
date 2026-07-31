@@ -560,51 +560,34 @@ function extractClosureFields() {
 // =========================================
 
 function buildIncident() {
-  const fields = [...extractImportantFields(), ...extractNotesFields(), ...extractClosureFields()];
 
-  const uniqueMap = new Map();
+    const fields = [
+        ...extractImportantFields(),
+        ...extractNotesFields(),
+        ...extractClosureFields()
+    ];
 
-fields.forEach(field => {
+    const unique = [];
+    const seen = new Set();
 
-    const key = field.id.replace(/^sys_display\./, "");
+    fields.forEach(field => {
 
-    const existing = uniqueMap.get(key);
+        const key = (field.name || "").toLowerCase();
 
-    // Always prefer the ServiceNow display field
-    if (field.id.startsWith("sys_display.")) {
+        if (seen.has(key)) return;
 
-        uniqueMap.set(key, field);
-        return;
+        seen.add(key);
+        unique.push(field);
 
-    }
+    });
 
-    // Keep normal field only if display field doesn't exist
-    if (!existing) {
-
-        uniqueMap.set(key, field);
-
-    }
-
-});
-
-const unique = [...uniqueMap.values()];
-
-console.log("Unique Fields:", unique.length);
-console.table(unique);
-
-return unique;
-
-  return {
-    type: "ServiceNow Incident",
-
-    page: getCurrentPageData(),
-
-    fields: unique,
-
-    fieldCount: unique.length,
-
-    text: getPageText(),
-  };
+    return {
+        type: "ServiceNow Incident",
+        page: getCurrentPageData(),
+        fields: unique,
+        fieldCount: unique.length,
+        text: getPageText()
+    };
 }
 // =========================================
 // DETECT SERVICENOW INCIDENT
@@ -1519,27 +1502,34 @@ document.querySelectorAll("input").forEach(el => {
     console.log("========== GENERIC FIELDS ==========");
 console.table(fields);
 
-    const unique = [];
-const seen = new Set();
+    const uniqueMap = new Map();
 
 fields.forEach(field => {
 
-    // Remove sys_display prefix so both IDs map together
     const key = field.id.replace(/^sys_display\./, "");
 
-    if (seen.has(key)) {
+    const existing = uniqueMap.get(key);
+
+    // Prefer display field
+    if (field.id.startsWith("sys_display.")) {
+        uniqueMap.set(key, field);
         return;
     }
 
-    seen.add(key);
-    unique.push(field);
+    // Keep normal field only if display field doesn't exist
+    if (!existing) {
+        uniqueMap.set(key, field);
+    }
 
 });
+
+const unique = [...uniqueMap.values()];
 
 console.log("Unique Fields:", unique.length);
 console.table(unique);
 
 return unique;
+
 }
 
 function getFieldLabel(element) {
