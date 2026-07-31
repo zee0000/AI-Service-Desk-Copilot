@@ -1070,7 +1070,7 @@ function getFieldChanges() {
         .map((span) => span.innerText.trim())
         .filter(Boolean);
 
-      let fieldChange = {
+      const fieldChange = {
         field,
       };
 
@@ -1163,21 +1163,12 @@ function extractFormFields() {
   document.querySelectorAll("input").forEach((el) => {
     if (!el.id) return;
 
-    let value = "";
+    const value = el.id.startsWith("sys_display.")
+    ? el.value.trim()
+    : (document.getElementById("sys_display." + el.id)?.value.trim() ||
+       el.value.trim());
 
-    if (el.id.startsWith("sys_display.")) {
-      value = el.value.trim();
-    } else {
-      const display = document.getElementById("sys_display." + el.id);
-
-      if (display && display.value.trim()) {
-        value = display.value.trim();
-      } else {
-        value = el.value.trim();
-      }
-    }
-
-    if (!value) return;
+if (!value) return;
 
     let name = normalizeFieldName(getFieldLabel(el));
 
@@ -1755,16 +1746,14 @@ function discoverRelatedLists() {
   const relatedLists = [];
 
   document.querySelectorAll("[id*='REL'], .related_list, .tabs2_section").forEach((el) => {
-    let title = "";
-
-    title =
-      el.querySelector(".tabs2_tab")?.innerText ||
-      el.querySelector(".list_title")?.innerText ||
-      el.querySelector("h2")?.innerText ||
-      el.getAttribute("aria-label") ||
-      "";
-
-    title = title.trim();
+   const title =
+    (
+        el.querySelector(".tabs2_tab")?.innerText ||
+        el.querySelector(".list_title")?.innerText ||
+        el.querySelector("h2")?.innerText ||
+        el.getAttribute("aria-label") ||
+        ""
+    ).trim();
 
     if (!title) return;
 
