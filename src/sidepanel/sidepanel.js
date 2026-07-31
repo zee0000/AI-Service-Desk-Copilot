@@ -648,10 +648,7 @@ async function analyzeIncident() {
 
     window.recordModel = currentRecordModel;
 
-    console.log("========== RECORD MODEL ==========");
-    console.log(recordModel);
-
-    window.recordModel = recordModel;
+    
 
     console.log("========== PARSED RECORD ==========");
     console.log(parsedRecord);
@@ -1538,7 +1535,7 @@ async function showMemory(memoryList = null) {
   showSection("memory");
 
   const history = memoryList || (await getIncidentHistory());
-  let filteredHistory = history;
+  const filteredHistory = history;
 
   memoryContainer.innerHTML = "";
 

@@ -1124,71 +1124,7 @@ function detectRecord() {
 
 // =========================================
 
-function detectRecord() {
-  const path = window.location.pathname.toLowerCase();
 
-  if (path.includes("incident.do")) {
-    return {
-      recordType: "incident",
-
-      table: "incident",
-    };
-  }
-
-  if (path.includes("sc_req_item.do")) {
-    return {
-      recordType: "ritm",
-
-      table: "sc_req_item",
-    };
-  }
-
-  if (path.includes("sc_task.do")) {
-    return {
-      recordType: "sctask",
-
-      table: "sc_task",
-    };
-  }
-
-  if (path.includes("task.do")) {
-    return {
-      recordType: "task",
-
-      table: "task",
-    };
-  }
-
-  if (path.includes("change_request.do")) {
-    return {
-      recordType: "change",
-
-      table: "change_request",
-    };
-  }
-
-  if (path.includes("problem.do")) {
-    return {
-      recordType: "problem",
-
-      table: "problem",
-    };
-  }
-
-  if (path.includes("kb_knowledge.do")) {
-    return {
-      recordType: "knowledge",
-
-      table: "kb_knowledge",
-    };
-  }
-
-  return {
-    recordType: "unknown",
-
-    table: "unknown",
-  };
-}
 // =========================================
 // DISCOVER ACTIVITY STREAM
 // =========================================
