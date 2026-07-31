@@ -1403,7 +1403,62 @@ function discoverActivityStream() {
 
     return text;
 }
+function extractFormFields() {
+    const fields = [];
 
+    // Text inputs
+    document.querySelectorAll("input").forEach(el => {
+        if (!el.id || !el.value) return;
+
+        fields.push({
+            name: getFieldLabel(el),
+            id: el.id,
+            type: "input",
+            value: el.value.trim()
+        });
+    });
+
+    // Textareas
+    document.querySelectorAll("textarea").forEach(el => {
+        if (!el.id || !el.value) return;
+
+        fields.push({
+            name: getFieldLabel(el),
+            id: el.id,
+            type: "textarea",
+            value: el.value.trim()
+        });
+    });
+
+    // Selects
+    document.querySelectorAll("select").forEach(el => {
+        const value = el.options[el.selectedIndex]?.text || "";
+
+        if (!value) return;
+
+        fields.push({
+            name: getFieldLabel(el),
+            id: el.id,
+            type: "select",
+            value
+        });
+    });
+    console.log("========== GENERIC FIELDS ==========");
+console.table(fields);
+
+    return fields;
+}
+
+function getFieldLabel(element) {
+
+    const label =
+        document.querySelector(`label[for="${element.id}"]`) ||
+        element.closest(".form-group")?.querySelector("label");
+
+    return label
+        ? label.textContent.replace("*", "").trim()
+        : element.name || element.id;
+}
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
    console.log("========== RECORD DETECTION ==========");
