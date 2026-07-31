@@ -1169,17 +1169,26 @@ function getFieldChanges() {
 
             const field = cells[0].innerText.trim();
 
-            const values = [...cells[1].querySelectorAll("span")]
-                .map(span => span.innerText.trim())
-                .filter(Boolean);
+           const values = [...cells[1].querySelectorAll("span")]
+    .map(span => span.innerText.trim())
+    .filter(Boolean);
 
-            change.fields.push({
+let fieldChange = {
+    field
+};
 
-                field,
+if (values.length === 3 && values[1].toLowerCase() === "was") {
 
-                values
+    fieldChange.oldValue = values[2];
+    fieldChange.newValue = values[0];
 
-            });
+} else {
+
+    fieldChange.value = values.join(" ");
+
+}
+
+change.fields.push(fieldChange);
 
         });
 
