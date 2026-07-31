@@ -1130,6 +1130,24 @@ function getWorkNotes() {
     return notes;
 
 }
+function normalizeValue(value) {
+
+    if (!value)
+        return null;
+
+    value = value.trim();
+
+    if (
+        value === "-- None --" ||
+        value === "(empty)" ||
+        value === "None"
+    ) {
+        return null;
+    }
+
+    return value;
+
+}
 function getFieldChanges() {
 
     const changes = [];
@@ -1179,12 +1197,12 @@ let fieldChange = {
 
 if (values.length === 3 && values[1].toLowerCase() === "was") {
 
-    fieldChange.oldValue = values[2];
-    fieldChange.newValue = values[0];
+   fieldChange.oldValue = normalizeValue(values[2]);
+fieldChange.newValue = normalizeValue(values[0]);
 
 } else {
 
-    fieldChange.value = values.join(" ");
+    fieldChange.value = normalizeValue(values.join(" "));
 
 }
 
