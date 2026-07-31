@@ -705,21 +705,9 @@ async function discoverActivity() {
 }
 
 // =========================================
-// RENDER INCIDENT
+// FIND FIELD BY ALIASES
 // =========================================
 
-function renderIncident() {
-  incidentContainer.innerHTML = "";
-
-  if (!currentIncident || !currentIncident.fields || currentIncident.fields.length === 0) {
-    incidentContainer.innerHTML = `
-            <div class="empty-state">
-                No incident information found.
-            </div>
-        `;
-
-    return;
-  }
 function findFieldByAliases(aliases) {
 
     const normalize = text =>
@@ -733,142 +721,149 @@ function findFieldByAliases(aliases) {
 
         const fieldName = normalize(field.name);
 
-        return aliases.some(alias => fieldName === normalize(alias));
+        return aliases.some(alias =>
+            fieldName === normalize(alias)
+        );
 
     });
 
 }
-  const groups = [
-{
-    title: "📋 General Information",
-    fields: [
-        { title: "Number", aliases: ["number"] },
-        { title: "Caller", aliases: ["caller","caller id","requested by","requested for"] },
-        { title: "Company", aliases: ["company"] },
-        { title: "Location", aliases: ["location","site"] },
-        { title: "Department", aliases: ["department"] },
-        { title: "Country", aliases: ["country"] },
-        { title: "Time Zone", aliases: ["time zone","timezone"] }
-    ]
-},
-{
-    title: "👨‍💻 Assignment",
-    fields: [
-        { title: "Opened", aliases: ["opened","opened at","requested by date"] },
-        { title: "Opened By", aliases: ["opened by"] },
-        { title: "Assignment Group", aliases: ["assignment group"] },
-        { title: "Assigned To", aliases: ["assigned to"] },
-        { title: "State", aliases: ["state"] },
-        { title: "Substate", aliases: ["substate"] }
-    ]
-},
-{
-    title: "⚡ Priority & Classification",
-    fields: [
-        { title: "Priority", aliases: ["priority"] },
-        { title: "Impact", aliases: ["impact","risk"] },
-        { title: "Urgency", aliases: ["urgency"] },
-        { title: "Business Service", aliases: ["business service"] },
-        { title: "Configuration Item", aliases: ["configuration item"] },
-        { title: "Category", aliases: ["category","change type","catalog item"] },
-        { title: "Subcategory", aliases: ["subcategory","sub category","category type"] }
-    ]
-},
-{
-    title: "📝 Description",
-    fields: [
-        { title: "Short Description", aliases: ["short description"] },
-        { title: "Description", aliases: ["description"] }
-    ]
-},
-{
-    title: "📒 Notes",
-    fields: [
-        { title: "Work Notes", aliases: ["work notes"] },
-        { title: "Additional Comments", aliases: ["additional comments"] }
-    ]
-},
-{
-    title: "✅ Closure",
-    fields: [
-        { title: "Close Code", aliases: ["close code","completion code"] },
-        { title: "Close Notes", aliases: ["close notes"] }
-    ]
-}
-];
 
-  const normalize = (text) =>
-    text
-      .replace(/\s+/g, "")
-      .replace(/[()/-]/g, "")
-      .toLowerCase();
-  const aliases = {
-    caller: ["caller", "caller id", "requested for", "requestedfor", "customer"],
+// =========================================
+// RENDER INCIDENT
+// =========================================
 
-    opened: ["opened", "opened date", "opened at"],
+function renderIncident() {
 
-    businessService: ["business service", "businessservice", "service"],
+    incidentContainer.innerHTML = "";
 
-    subcategory: ["subcategory", "sub category", "category type"],
+    if (
+        !currentIncident ||
+        !currentIncident.fields ||
+        currentIncident.fields.length === 0
+    ) {
 
-    closeCode: ["close code", "closure code", "resolution code"],
-
-    country: ["country", "country region", "region"],
-
-    location: ["location", "site"],
-
-    department: ["department", "cost center"],
-
-    timeZone: ["time zone", "timezone"],
-  };
-  console.log("========== ALL FIELD NAMES ==========");
-
-  currentIncident.fields.forEach((f) => {
-    console.log(f.name, "=>", f.value);
-  });
-
-  console.log("=====================================");
-
-  groups.forEach((group) => {
-    const card = document.createElement("div");
-    console.log("Rendering group:", group.title);
-
-    card.className = "incident-card";
-
-    card.innerHTML = `
-            <div class="incident-card-title">
-
-                ${group.title}
-
+        incidentContainer.innerHTML = `
+            <div class="empty-state">
+                No incident information found.
             </div>
         `;
 
-    let hasFields = false;
+        return;
 
-    group.fields.forEach(item => {
-      console.log("Looking for field:", key);
+    }
 
-      const names = aliases[key] || [key];
+    const groups = [
 
-      const field = findFieldByAliases(item.aliases);
+        {
+            title: "📋 General Information",
+            fields: [
+                { title: "Number", aliases: ["number"] },
+                { title: "Caller", aliases: ["caller","caller id","requested by","requested for"] },
+                { title: "Company", aliases: ["company"] },
+                { title: "Location", aliases: ["location","site"] },
+                { title: "Department", aliases: ["department"] },
+                { title: "Country", aliases: ["country"] },
+                { title: "Time Zone", aliases: ["time zone","timezone"] }
+            ]
+        },
 
-console.log(item.title, field);
+        {
+            title: "👨‍💻 Assignment",
+            fields: [
+                { title: "Opened", aliases: ["opened","opened at","requested by date"] },
+                { title: "Opened By", aliases: ["opened by"] },
+                { title: "Assignment Group", aliases: ["assignment group"] },
+                { title: "Assigned To", aliases: ["assigned to"] },
+                { title: "State", aliases: ["state"] },
+                { title: "Substate", aliases: ["substate"] }
+            ]
+        },
 
-      if (!field) return;
+        {
+            title: "⚡ Priority & Classification",
+            fields: [
+                { title: "Priority", aliases: ["priority"] },
+                { title: "Impact", aliases: ["impact","risk"] },
+                { title: "Urgency", aliases: ["urgency"] },
+                { title: "Business Service", aliases: ["business service"] },
+                { title: "Configuration Item", aliases: ["configuration item"] },
+                { title: "Category", aliases: ["category","change type","catalog item"] },
+                { title: "Subcategory", aliases: ["subcategory","sub category","category type"] }
+            ]
+        },
 
-      hasFields = true;
+        {
+            title: "📝 Description",
+            fields: [
+                { title: "Short Description", aliases: ["short description"] },
+                { title: "Description", aliases: ["description"] }
+            ]
+        },
 
-      card.innerHTML += `
+        {
+            title: "📒 Notes",
+            fields: [
+                { title: "Work Notes", aliases: ["work notes"] },
+                { title: "Additional Comments", aliases: ["additional comments"] }
+            ]
+        },
+
+        {
+            title: "✅ Closure",
+            fields: [
+                { title: "Close Code", aliases: ["close code","completion code"] },
+                { title: "Close Notes", aliases: ["close notes"] }
+            ]
+        }
+
+    ];
+
+    console.log("========== ALL FIELD NAMES ==========");
+
+    currentIncident.fields.forEach(field => {
+
+        console.log(field.name, "=>", field.value);
+
+    });
+
+    console.log("=====================================");
+
+    groups.forEach(group => {
+
+        console.log("Rendering group:", group.title);
+
+        const card = document.createElement("div");
+
+        card.className = "incident-card";
+
+        card.innerHTML = `
+            <div class="incident-card-title">
+                ${group.title}
+            </div>
+        `;
+
+        let hasFields = false;
+
+        group.fields.forEach(item => {
+
+            console.log("Looking for:", item.title);
+
+            const field = findFieldByAliases(item.aliases);
+
+            console.log("Matched:", field);
+
+            if (!field) return;
+
+            hasFields = true;
+
+            card.innerHTML += `
 
 <div class="incidentField">
 
     <div class="fieldHeader">
 
-        <div class="fieldIcon">
-
-            📌
-
-        </div>
+        <div class="fieldIcon">📌</div>
 
         <div class="fieldTitle">
 
@@ -887,14 +882,18 @@ console.log(item.title, field);
 </div>
 
 `;
+
+        });
+
+        if (hasFields) {
+
+            incidentContainer.appendChild(card);
+
+        }
+
     });
 
-    if (hasFields) {
-      incidentContainer.appendChild(card);
-    }
-  });
 }
-
 // =========================================
 // BUILD INCIDENT HISTORY RECORD
 // =========================================
