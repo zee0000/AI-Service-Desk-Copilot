@@ -762,6 +762,13 @@ function renderIncident() {
       .replace(/\s+/g, "")
       .replace(/[()/-]/g, "")
       .toLowerCase();
+      console.log("========== ALL FIELD NAMES ==========");
+
+currentIncident.fields.forEach(f => {
+    console.log(f.name, "=>", f.value);
+});
+
+console.log("=====================================");
 
   groups.forEach((group) => {
     const card = document.createElement("div");
@@ -829,6 +836,7 @@ function renderIncident() {
     department: [
         "department",
         "cost center"
+
     ],
 
     timeZone: [
