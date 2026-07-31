@@ -1481,9 +1481,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     text: getPageText(),
 
-    extractedFields: incident.fields,
-
-    fieldCount: incident.fieldCount
+    extractedFields: incident ? incident.fields : [],
+fieldCount: incident ? incident.fieldCount : 0
 
 };
 const context = buildContext(parsedRecord);
