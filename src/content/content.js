@@ -1105,24 +1105,24 @@ function getWorkNotes() {
 
         notes.push({
 
-            author:
-                card.querySelector(".sn-card-component_meta strong")
-                    ?.innerText
-                    ?.trim() || "",
+    author:
+        card.querySelector(".sn-card-component-createdby")
+            ?.innerText
+            ?.trim() || "",
 
-            date:
-                card.querySelector(".sn-card-component-time")
-                    ?.innerText
-                    ?.replace("Work notes", "")
-                    ?.replace("•", "")
-                    ?.trim() || "",
+    date:
+        card.querySelector(".sn-card-component-time")
+            ?.innerText
+            ?.replace("Work notes", "")
+            ?.replace("•", "")
+            ?.trim() || "",
 
-            body:
-                card.querySelector(".sn-card-component_summary")
-                    ?.innerText
-                    ?.trim() || ""
+    body:
+        card.querySelector(".sn-card-component_summary")
+            ?.innerText
+            ?.trim() || ""
 
-        });
+});
 
     });
 
