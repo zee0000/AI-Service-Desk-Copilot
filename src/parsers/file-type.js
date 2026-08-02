@@ -15,13 +15,17 @@ export function detectFileType(file) {
   const officeExtensions = ["docx", "xlsx"];
   const pdfExtensions = ["pdf"];
 
-  if (imageExtensions.includes(extension)) {
-    return {
-      category: "image",
-      extension,
-      mime,
-    };
-  }
+// Image detection by extension OR MIME type
+if (
+  imageExtensions.includes(extension) ||
+  mime.startsWith("image/")
+) {
+  return {
+    category: "image",
+    extension: extension || mime.split("/")[1],
+    mime,
+  };
+}
 
   if (pdfExtensions.includes(extension)) {
     return {

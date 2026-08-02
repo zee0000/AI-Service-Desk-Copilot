@@ -8,27 +8,35 @@ import { detectFileType } from "./file-type.js";
 export async function parseFile(file) {
   const fileInfo = detectFileType(file);
 
-console.log("========== FILE TYPE ==========");
-console.log(fileInfo);
-  const name = file.name.toLowerCase();
+  console.log("========== FILE TYPE ==========");
+  console.log(fileInfo);
 
-  if (
-    name.endsWith(".txt") ||
-    name.endsWith(".log") ||
-    name.endsWith(".csv") ||
-    name.endsWith(".json") ||
-    name.endsWith(".xml")
-  ) {
-    return {
-      success: true,
-      type: "text",
-      content: await parseTextFile(file),
-    };
+  switch (fileInfo.category) {
+    case "text":
+      return {
+        success: true,
+        type: "text",
+        content: await parseTextFile(file),
+      };
+
+    case "image":
+      return {
+        success: true,
+        type: "image",
+        content: "",
+        metadata: {
+          fileName: file.name,
+          mime: file.type,
+          size: file.size,
+          extension: fileInfo.extension,
+        },
+      };
+
+    default:
+      return {
+        success: false,
+        type: "unknown",
+        content: "",
+      };
   }
-
-  return {
-    success: false,
-    type: "unknown",
-    content: "",
-  };
 }
