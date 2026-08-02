@@ -468,75 +468,60 @@ async function loadCurrentTab() {
 
   currentPage.textContent = tab.url;
 
-  console.log("Sending GET_ATTACHMENTS to tab:", tab.id);
-
-  chrome.tabs.sendMessage(
-    tab.id,
+  chrome.runtime.sendMessage(
     {
-      type: "GET_ATTACHMENTS",
+      type: "ENSURE_CONTENT_SCRIPT",
+      tabId: tab.id,
     },
-    (response) => {
-      console.log("GET_ATTACHMENTS RESPONSE:", response);
-      console.log("LAST ERROR:", chrome.runtime.lastError);
-
-      const container = document.getElementById("attachmentDashboard");
-
-      if (!container) return;
-
-      if (chrome.runtime.lastError) {
-        console.error(chrome.runtime.lastError);
-
-        container.innerHTML = `
-          <div class="dashboard-empty">
-            Failed to communicate with ServiceNow page.
-          </div>
-        `;
-
+    (result) => {
+      if (!result?.success) {
+        console.error("Unable to initialize content script.");
         return;
       }
 
-      if (!response?.success) {
-        container.innerHTML = `
-          <div class="dashboard-empty">
-            No attachments found.
-          </div>
-        `;
+      chrome.tabs.sendMessage(
+        tab.id,
+        {
+          type: "GET_ATTACHMENTS",
+        },
+        (response) => {
+          console.log("GET_ATTACHMENTS RESPONSE:", response);
 
-        return;
-      }
+          if (chrome.runtime.lastError) {
+            console.error(chrome.runtime.lastError);
+            return;
+          }
 
-      const attachments = response.attachments || [];
+          const container = document.getElementById("attachmentDashboard");
 
-      console.log("ATTACHMENTS:", attachments);
+          if (!container) return;
 
-      if (!attachments.length) {
-        container.innerHTML = `
-          <div class="dashboard-empty">
-            No attachments found.
-          </div>
-        `;
+          const attachments = response?.attachments || [];
 
-        return;
-      }
+          if (!attachments.length) {
+            container.innerHTML =
+              '<div class="dashboard-empty">No attachments found.</div>';
+            return;
+          }
 
-      container.innerHTML = attachments
-        .map(
-          (a, index) => `
-            <label class="attachmentRow">
-              <input
-                type="checkbox"
-                class="attachmentCheckbox"
-                data-index="${index}"
-              />
-              <span>${a.name}</span>
-            </label>
-          `
-        )
-        .join("");
+          container.innerHTML = attachments
+            .map(
+              (a, index) => `
+                <label class="attachmentRow">
+                  <input
+                    type="checkbox"
+                    class="attachmentCheckbox"
+                    data-index="${index}">
+                  <span>${a.name}</span>
+                </label>
+              `
+            )
+            .join("");
+        }
+      );
     }
   );
 }
-
 // =========================================
 // SHOW SECTION
 // =========================================
