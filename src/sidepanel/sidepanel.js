@@ -24,6 +24,7 @@ import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/his
 import { parseAIResponse } from "../ai/parser.js";
 import { AttachmentService } from "../attachments/attachment-service.js";
 import { AttachmentDownloader } from "../attachments/attachment-downloader.js";
+import { parseFile } from "../parsers/parser-engine.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -2369,10 +2370,17 @@ async function compareSelectedAttachments() {
 
     const result = await attachmentDownloader.download(attachment);
 
-    downloadedAttachments.push({
-      attachment,
-      result,
-    });
+   let parsed = null;
+
+if (result.success) {
+  parsed = await parseFile(result.file);
+}
+
+downloadedAttachments.push({
+  attachment,
+  result,
+  parsed,
+});
 
     console.log(result);
   }
@@ -2380,6 +2388,10 @@ async function compareSelectedAttachments() {
   console.log("=================================");
   console.log("DOWNLOADED ATTACHMENTS");
   console.table(downloadedAttachments);
+  downloadedAttachments.forEach((item) => {
+  console.log("========== PARSED ==========");
+  console.log(item.parsed);
+});
   console.log("=================================");
 
   showToast(`Downloaded ${downloadedAttachments.length} attachment(s).`);
