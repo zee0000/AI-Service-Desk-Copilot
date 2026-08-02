@@ -16,6 +16,10 @@
      ENTERPRISE HEADER
      ========================================================== -->
 
+<!-- ==========================================================
+     ENTERPRISE HEADER
+========================================================== -->
+
 <header class="header enterpriseHeader">
 
     <div class="headerLeft">
@@ -37,181 +41,515 @@
     <div class="headerRight">
 
         <div class="statusBadge success">
-
             🟢 Connected
-
         </div>
 
         <div class="statusBadge">
-
-            🤖 <span id="currentModel">OpenRouter</span>
-
+            📄 <span id="currentPageHeader">No Record</span>
         </div>
 
         <div class="statusBadge">
+            🤖 <span id="currentModelHeader">OpenRouter</span>
+        </div>
 
-            🎨 <span id="currentTheme">Microsoft</span>
-
+        <div class="statusBadge">
+            🎨 <span id="currentThemeHeader">Microsoft</span>
         </div>
 
     </div>
 
 </header>
 
-      <!-- Navigation -->
+    <!-- ==========================================================
+     ENTERPRISE NAVIGATION
+========================================================== -->
 
-      <nav class="tabs">
-        <button id="btnDashboard" class="tab active">Dashboard</button>
+<nav class="tabs dashboardTabs">
 
-        <button id="btnIncident" class="tab">Incident</button>
+    <button id="btnDashboard" class="tab active">
+        📊 Dashboard
+    </button>
 
-        <button id="btnAI" class="tab">AI Copilot</button>
-        <button id="btnMemory" class="tab">🧠 Memory</button>
-        <button id="btnEmailTemplates" class="tab">📧 Email Templates</button>
+    <button id="btnIncident" class="tab">
+        📄 Incident
+    </button>
 
-        <button id="btnSettings" class="tab">Settings</button>
-      </nav>
+    <button id="btnAI" class="tab">
+        🤖 AI
+    </button>
+
+    <button id="btnMemory" class="tab">
+        🧠 Memory
+    </button>
+
+    <button id="btnEmailTemplates" class="tab">
+        📧 Templates
+    </button>
+
+    <button id="btnSettings" class="tab">
+        ⚙ Settings
+    </button>
+
+</nav>
 
       <!-- Dashboard -->
 
       <section id="dashboardSection" class="page active">
         <div class="topGrid">
-          <div class="card currentCard">
-            <div class="cardHeader">🔗 Current Incident</div>
+          <div class="dashboard-card currentCard">
 
-            <div id="currentPage" class="urlBox"></div>
-          </div>
+    <div class="dashboard-card-header">
 
-          <div class="card quickCard">
-            <div class="cardHeader">⚡ Quick Actions</div>
+        <div class="dashboard-card-title">
 
-            <button id="btnAnalyze" class="primaryButton">🔍 Analyze Incident</button>
-          </div>
+            🔗 Current Record
 
-          <div class="card">
-            <div class="card">
-              <div class="cardHeader">📊 Productivity</div>
-
-              <div class="statsGrid">
-                <div class="statCard" id="memoryStat">
-                  <div class="statValue" id="memoryCount">0</div>
-
-                  <div class="statLabel">🧠 AI Memory</div>
-                </div>
-
-                <div class="statCard" id="templateStat">
-                  <div class="statValue" id="templateCount">0</div>
-
-                  <div class="statLabel">📧 Templates</div>
-                </div>
-
-                <div class="statCard" id="favoriteStat">
-                  <div class="statValue" id="favoriteCount">0</div>
-
-                  <div class="statLabel">⭐ Favorites</div>
-                </div>
-              </div>
-            </div>
-            <div class="card">
-              <div class="cardHeader between">
-                <span>🔥 Recent Templates</span>
-
-                <button id="btnViewAllTemplates" class="linkButton">View All →</button>
-              </div>
-              <div id="recentTemplatesContainer"></div>
-            </div>
-            <div class="card">
-              <div class="cardHeader">✉️ Email Generator</div>
-
-              <textarea
-                id="emailPrompt"
-                rows="5"
-                placeholder="Describe the email you want to generate..."
-              ></textarea>
-
-              <button id="btnGenerateEmail" class="primaryButton">✨ Generate Email</button>
-            </div>
-          </div>
-        </div>
-        <div class="mainGrid">
-          <div class="leftColumn">
-            <div class="card">
-              <div id="dashboardIncidentContainer"></div>
-            </div>
-          </div>
-
-          <div class="rightColumn">
-            <div class="card">
-              <div class="cardHeader">✨ AI Analysis Output</div>
-
-              <div id="dashboardAIResponse"></div>
-
-              <div class="buttonGrid">
-                <button id="dashboardCopyAI" class="actionButton">📋 Copy</button>
-
-                <button id="dashboardRegenerateAI" class="actionButton">🔄 Regenerate</button>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <div class="bottomGrid">
-          <div class="card">
-            <div class="statsGrid">
-              <div class="statBox">
-                <div class="statNumber">0</div>
+    </div>
 
-                <div class="statText">Incidents Analyzed</div>
-              </div>
+    <div id="currentPage" class="urlBox"></div>
 
-              <div class="statBox">
-                <div class="statNumber">GPT</div>
+</div>
 
-                <div class="statText">AI Model</div>
-              </div>
+          <div class="dashboard-card quickCard">
 
-              <div class="statBox">
-                <div class="statNumber">Ready</div>
+    <div class="dashboard-card-header">
 
-                <div class="statText">Status</div>
-              </div>
+        <div class="dashboard-card-title">
 
-              <div class="statBox">
-                <div class="statNumber">0</div>
+            ⚡ AI Actions
 
-                <div class="statText">AI Requests</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="cardHeader">🤖 AI Information</div>
-
-            <div class="infoRow">
-              <span>Current Model</span>
-
-              <strong id="currentModel"> OpenRouter </strong>
-            </div>
-
-            <div class="infoRow">
-              <span>Theme</span>
-
-              <strong id="currentTheme"> Microsoft </strong>
-            </div>
-
-            <div class="infoRow">
-              <span>Extension</span>
-
-              <strong> Connected </strong>
-            </div>
-
-            <div class="infoRow">
-              <span>Version</span>
-
-              <strong> V2 Enterprise </strong>
-            </div>
-          </div>
         </div>
+
+    </div>
+
+    <div class="buttonGrid">
+
+        <button id="btnAnalyze" class="dashboard-btn">
+
+            🔍 Analyze Incident
+
+        </button>
+
+        <button class="dashboard-btn" disabled>
+
+            📎 Analyze Attachments
+
+        </button>
+
+        <button class="dashboard-btn" disabled>
+
+            ⚖ Compare Documents
+
+        </button>
+
+        <button class="dashboard-btn" disabled>
+
+            📊 Generate Report
+
+        </button>
+
+    </div>
+
+</div>
+
+          <div class="dashboard-grid">
+
+    <!-- Productivity -->
+
+    <div class="dashboard-card dashboard-half">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                📊 Productivity
+
+            </div>
+
+        </div>
+
+        <div class="statsGrid">
+
+            <div class="statCard" id="memoryStat">
+
+                <div class="statValue" id="memoryCount">0</div>
+
+                <div class="statLabel">🧠 AI Memory</div>
+
+            </div>
+
+            <div class="statCard" id="templateStat">
+
+                <div class="statValue" id="templateCount">0</div>
+
+                <div class="statLabel">📧 Templates</div>
+
+            </div>
+
+            <div class="statCard" id="favoriteStat">
+
+                <div class="statValue" id="favoriteCount">0</div>
+
+                <div class="statLabel">⭐ Favorites</div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Recent Templates -->
+
+    <div class="dashboard-card dashboard-half">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                🔥 Recent Templates
+
+            </div>
+
+            <button id="btnViewAllTemplates" class="linkButton">
+
+                View All →
+
+            </button>
+
+        </div>
+
+        <div id="recentTemplatesContainer"></div>
+
+    </div>
+
+    <!-- Email Generator -->
+
+    <div class="dashboard-card dashboard-full">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                ✉️ AI Email Generator
+
+            </div>
+
+        </div>
+
+        <textarea
+            id="emailPrompt"
+            rows="5"
+            placeholder="Describe the email you want to generate..."
+        ></textarea>
+
+        <br><br>
+
+        <button
+            id="btnGenerateEmail"
+            class="dashboard-btn"
+        >
+            ✨ Generate Email
+        </button>
+
+    </div>
+
+</div>
+        </div>
+      <!-- ==========================================================
+     EXECUTIVE DASHBOARD
+========================================================== -->
+
+<div class="dashboard-grid">
+
+    <!-- Incident -->
+
+    <div class="dashboard-card dashboard-half">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                📄 Incident Information
+
+            </div>
+
+        </div>
+
+        <div id="dashboardIncidentContainer"></div>
+
+    </div>
+
+    <!-- AI -->
+
+    <div class="dashboard-card dashboard-half">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                🤖 AI Executive Summary
+
+            </div>
+
+        </div>
+
+        <div id="dashboardAIResponse"></div>
+
+        <div class="buttonGrid">
+
+            <button id="dashboardCopyAI" class="actionButton">
+
+                📋 Copy
+
+            </button>
+
+            <button id="dashboardRegenerateAI" class="actionButton">
+
+                🔄 Regenerate
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- Attachments -->
+
+    <div class="dashboard-card dashboard-full">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                📎 Attachment Intelligence
+
+            </div>
+
+        </div>
+
+        <div id="attachmentDashboard" class="dashboard-empty">
+
+            No attachments loaded.
+
+        </div>
+
+    </div>
+
+    <!-- Comparison -->
+
+    <div class="dashboard-card dashboard-full">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                ⚖ AI Comparison Workspace
+
+            </div>
+
+        </div>
+
+        <div class="dashboard-tabs">
+
+            <div class="dashboard-tab active">
+
+                Similarities
+
+            </div>
+
+            <div class="dashboard-tab">
+
+                Differences
+
+            </div>
+
+            <div class="dashboard-tab">
+
+                Conflicts
+
+            </div>
+
+            <div class="dashboard-tab">
+
+                Missing
+
+            </div>
+
+            <div class="dashboard-tab">
+
+                Evidence
+
+            </div>
+
+        </div>
+
+        <div id="comparisonDashboard" class="dashboard-empty">
+
+            Compare two or more attachments to begin analysis.
+
+        </div>
+
+    </div>
+
+    <!-- Evidence -->
+
+    <div class="dashboard-card dashboard-half">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                🔍 Evidence Center
+
+            </div>
+
+        </div>
+
+        <div id="evidenceDashboard" class="dashboard-empty">
+
+            No evidence collected.
+
+        </div>
+
+    </div>
+
+    <!-- Timeline -->
+
+    <div class="dashboard-card dashboard-half">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                🕒 Timeline
+
+            </div>
+
+        </div>
+
+        <div id="timelineDashboard" class="dashboard-empty">
+
+            Timeline will appear here.
+
+        </div>
+
+    </div>
+
+    <!-- Reports -->
+
+    <div class="dashboard-card dashboard-full">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                📊 Reports & Export
+
+            </div>
+
+        </div>
+
+        <div id="reportsDashboard" class="dashboard-empty">
+
+            Reports will be generated here.
+
+        </div>
+
+    </div>
+
+</div>
+
+        <!-- ==========================================================
+     DASHBOARD STATUS
+========================================================== -->
+
+<div class="dashboard-grid">
+
+    <div class="dashboard-card dashboard-full">
+
+        <div class="dashboard-card-header">
+
+            <div class="dashboard-card-title">
+
+                📊 Dashboard Overview
+
+            </div>
+
+        </div>
+
+        <div class="statsGrid">
+
+            <div class="statCard">
+
+                <div class="statValue">
+
+                    0
+
+                </div>
+
+                <div class="statLabel">
+
+                    Incidents
+
+                </div>
+
+            </div>
+
+            <div class="statCard">
+
+                <div class="statValue">
+
+                    OpenRouter
+
+                </div>
+
+                <div class="statLabel">
+
+                    AI Model
+
+                </div>
+
+            </div>
+
+            <div class="statCard">
+
+                <div class="statValue">
+
+                    Ready
+
+                </div>
+
+                <div class="statLabel">
+
+                    Status
+
+                </div>
+
+            </div>
+
+            <div class="statCard">
+
+                <div class="statValue">
+
+                    Enterprise
+
+                </div>
+
+                <div class="statLabel">
+
+                    Version
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
       </section>
 
       <!-- Incident -->
