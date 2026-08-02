@@ -2,57 +2,36 @@
 // IMAGE PARSER
 // =========================================
 
-import { createWorker } from "tesseract.js";
-
-let worker = null;
-
-async function getWorker() {
-  if (!worker) {
-    worker = await createWorker("eng");
-  }
-
-  return worker;
-}
+// OCR integration will be added later using
+// a proper build system (Vite/Webpack).
 
 export async function parseImageFile(file) {
-  try {
-    const ocr = await getWorker();
+  console.log("=================================");
+  console.log("IMAGE PARSER");
+  console.log(file.name);
+  console.log("=================================");
 
-    console.log("=================================");
-    console.log("RUNNING OCR");
-    console.log(file.name);
-    console.log("=================================");
+  return {
+    success: true,
 
-    const {
-      data: { text },
-    } = await ocr.recognize(file);
+    type: "image",
 
-    return {
-      success: true,
+    content: "",
 
-      type: "image",
+    metadata: {
+      fileName: file.name,
 
-      content: text.trim(),
+      mime: file.type,
 
-      metadata: {
-        fileName: file.name,
+      size: file.size,
+    },
 
-        mime: file.type,
+    ocr: {
+      status: "pending",
 
-        size: file.size,
-      },
-    };
-  } catch (error) {
-    console.error(error);
+      engine: "tesseract",
 
-    return {
-      success: false,
-
-      type: "image",
-
-      content: "",
-
-      error: error.message,
-    };
-  }
+      message: "OCR not integrated yet.",
+    },
+  };
 }
