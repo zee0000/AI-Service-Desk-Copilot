@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>AI Service Desk Copilot</title>
+
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+
+  <body>
+    <div class="app">
+      <!-- Header -->
+
+      <header class="header">
+        <div class="logo">🤖</div>
+
+        <div>
+          <h1>AI Service Desk Copilot</h1>
+
+          <p>ServiceNow & Webex Assistant</p>
+        </div>
+      </header>
+
+      <!-- Navigation -->
+
+      <nav class="tabs">
+        <button id="btnDashboard" class="tab active">Dashboard</button>
+
+        <button id="btnIncident" class="tab">Incident</button>
+
+        <button id="btnAI" class="tab">AI Copilot</button>
+        <button id="btnMemory" class="tab">🧠 Memory</button>
+        <button id="btnEmailTemplates" class="tab">📧 Email Templates</button>
+
+        <button id="btnSettings" class="tab">Settings</button>
+      </nav>
+
+      <!-- Dashboard -->
+
+      <section id="dashboardSection" class="page active">
+        <div class="topGrid">
+          <div class="card currentCard">
+            <div class="cardHeader">🔗 Current Incident</div>
+
+            <div id="currentPage" class="urlBox"></div>
+          </div>
+
+          <div class="card quickCard">
+            <div class="cardHeader">⚡ Quick Actions</div>
+
+            <button id="btnAnalyze" class="primaryButton">🔍 Analyze Incident</button>
+          </div>
+
+          <div class="card">
+            <div class="card">
+              <div class="cardHeader">📊 Productivity</div>
+
+              <div class="statsGrid">
+                <div class="statCard" id="memoryStat">
+                  <div class="statValue" id="memoryCount">0</div>
+
+                  <div class="statLabel">🧠 AI Memory</div>
+                </div>
+
+                <div class="statCard" id="templateStat">
+                  <div class="statValue" id="templateCount">0</div>
+
+                  <div class="statLabel">📧 Templates</div>
+                </div>
+
+                <div class="statCard" id="favoriteStat">
+                  <div class="statValue" id="favoriteCount">0</div>
+
+                  <div class="statLabel">⭐ Favorites</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="cardHeader between">
+                <span>🔥 Recent Templates</span>
+
+                <button id="btnViewAllTemplates" class="linkButton">View All →</button>
+              </div>
+              <div id="recentTemplatesContainer"></div>
+            </div>
+            <div class="card">
+              <div class="cardHeader">✉️ Email Generator</div>
+
+              <textarea
+                id="emailPrompt"
+                rows="5"
+                placeholder="Describe the email you want to generate..."
+              ></textarea>
+
+              <button id="btnGenerateEmail" class="primaryButton">✨ Generate Email</button>
+            </div>
+          </div>
+        </div>
+        <div class="mainGrid">
+          <div class="leftColumn">
+            <div class="card">
+              <div id="dashboardIncidentContainer"></div>
+            </div>
+          </div>
+
+          <div class="rightColumn">
+            <div class="card">
+              <div class="cardHeader">✨ AI Analysis Output</div>
+
+              <div id="dashboardAIResponse"></div>
+
+              <div class="buttonGrid">
+                <button id="dashboardCopyAI" class="actionButton">📋 Copy</button>
+
+                <button id="dashboardRegenerateAI" class="actionButton">🔄 Regenerate</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottomGrid">
+          <div class="card">
+            <div class="statsGrid">
+              <div class="statBox">
+                <div class="statNumber">0</div>
+
+                <div class="statText">Incidents Analyzed</div>
+              </div>
+
+              <div class="statBox">
+                <div class="statNumber">GPT</div>
+
+                <div class="statText">AI Model</div>
+              </div>
+
+              <div class="statBox">
+                <div class="statNumber">Ready</div>
+
+                <div class="statText">Status</div>
+              </div>
+
+              <div class="statBox">
+                <div class="statNumber">0</div>
+
+                <div class="statText">AI Requests</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="cardHeader">🤖 AI Information</div>
+
+            <div class="infoRow">
+              <span>Current Model</span>
+
+              <strong id="currentModel"> OpenRouter </strong>
+            </div>
+
+            <div class="infoRow">
+              <span>Theme</span>
+
+              <strong id="currentTheme"> Microsoft </strong>
+            </div>
+
+            <div class="infoRow">
+              <span>Extension</span>
+
+              <strong> Connected </strong>
+            </div>
+
+            <div class="infoRow">
+              <span>Version</span>
+
+              <strong> V2 Enterprise </strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Incident -->
+
+      <section id="incidentSection" class="page hidden">
+        <div class="card">
+          <div id="incidentContainer"></div>
+        </div>
+      </section>
+
+      <!-- AI -->
+
+      <section id="aiSection" class="page hidden">
+        <div class="card">
+          <div class="cardHeader">🤖 AI Actions</div>
+
+          <button id="btnSummary" class="actionButton">📝 AI Summary</button>
+
+          <button id="btnRootCause" class="actionButton">🔍 Root Cause</button>
+
+          <button id="btnWorkNotes" class="actionButton">📋 Work Notes</button>
+
+          <button id="btnCloseNotes" class="actionButton">📝 Close Notes</button>
+        </div>
+
+        <div class="card">
+          <div class="aiViewTabs">
+            <button id="viewSummary" class="secondaryButton">Summary</button>
+
+            <button id="viewRootCause" class="secondaryButton">Root Cause</button>
+
+            <button id="viewWorkNotes" class="secondaryButton">Work Notes</button>
+
+            <button id="viewCloseNotes" class="secondaryButton">Close Notes</button>
+          </div>
+          <div id="aiResponse"></div>
+
+          <div id="aiActionBar" class="buttonGrid">
+            <button id="btnCopyAI" class="actionButton">📋 Copy</button>
+
+            <button id="btnSaveEmailTemplate" class="actionButton hidden">💾 Save Template</button>
+
+            <button id="btnRegenerateAI" class="actionButton">🔄 Regenerate</button>
+
+            <button id="btnInsertWorkNotes" class="actionButton">📥 Insert Work Notes</button>
+
+            <button id="btnInsertCloseNotes" class="actionButton">💬 Insert Close Notes</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+
+      <section id="settingsSection" class="page">
+        <div class="card">
+          <h2>OpenRouter Settings</h2>
+
+          <input id="apiKey" type="password" placeholder="OpenRouter API Key" />
+
+          <br /><br />
+
+          <input id="modelName" type="text" placeholder="google/gemma-4-26b-a4b-it:free" />
+
+          <br /><br />
+          <hr />
+
+          <h3>Appearance</h3>
+
+          <div class="themeSelector">
+            <label> Theme </label>
+
+            <select id="themeSelect">
+              <option value="microsoft">🟦 Microsoft 365</option>
+
+              <option value="dark">🌙 Dark Pro</option>
+
+              <option value="servicenow">🔵 ServiceNow</option>
+
+              <option value="light">☀️ Light Modern</option>
+
+              <option value="azure">🟣 Azure</option>
+
+              <option value="matrix">🟢 Matrix</option>
+
+              <option value="cyber">🔷 Cyber Blue</option>
+
+              <option value="sunset">🟠 Sunset</option>
+
+              <option value="crimson">🔴 Crimson</option>
+
+              <option value="midnight">🌌 Midnight Neon</option>
+            </select>
+          </div>
+          <button id="btnSave" class="primaryButton">Save Settings</button>
+        </div>
+        <div class="card" id="developerTools">
+          <div class="cardHeader">🛠 Developer Tools</div>
+
+          <button id="btnDiscoverFields" class="primaryButton">🔍 Discover Fields</button>
+
+          <div id="fieldDiscoveryResults">
+            <div class="inspectorSummary">
+              <div id="discoverStats"></div>
+            </div>
+
+            <input id="discoverSearch" class="textInput" placeholder="🔍 Search fields..." />
+
+            <div id="discoverTable"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="memorySection" class="page hidden">
+      <div class="card">
+        <h2>🧠 AI Memory</h2>
+
+        <p>Previously analyzed incidents.</p>
+        <div class="memorySearch">
+          <input
+            id="memorySearch"
+            type="text"
+            placeholder="🔍 Search by Incident, User, Assignment Group..."
+          />
+        </div>
+
+        <div id="memoryContainer"></div>
+      </div>
+    </section>
+    <!-- =========================================
+     EMAIL TEMPLATES
+========================================= -->
+
+    <section id="emailTemplatesSection" class="page hidden">
+      <div class="card">
+        <h2>📧 Email Templates</h2>
+
+        <p>Saved reusable email templates.</p>
+
+        <div class="memorySearch">
+          <input id="emailSearch" type="text" placeholder="🔍 Search templates..." />
+        </div>
+
+        <div id="emailTemplatesContainer"></div>
+      </div>
+    </section>
+    <div id="toast"></div>
+  </body>
+  <script src="sidepanel.js" type="module"></script>
+</html>
