@@ -36,23 +36,3 @@ export class ComparisonEngine {
     return result;
   }
 }
-// =========================================
-// AI COMPARISON ENGINE
-// =========================================
-
-export class ComparisonEngine {
-  async compare(documents) {
-    console.log("=================================");
-    console.log("AI COMPARISON ENGINE");
-    console.table(documents);
-    console.log("=================================");
-
-    return {
-      similarities: [],
-      differences: [],
-      conflicts: [],
-      missing: [],
-      evidence: [],
-    };
-  }
-}
