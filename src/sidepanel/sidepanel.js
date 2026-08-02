@@ -508,12 +508,12 @@ async function loadCurrentTab() {
             .map(
               (a, index) => `
                 <label class="attachmentRow">
-                  <input
-                    type="checkbox"
-                    class="attachmentCheckbox"
-                    data-index="${index}">
-                  <span>${a.name}</span>
-                </label>
+    <input
+        type="checkbox"
+        class="attachmentCheckbox"
+        data-index="${index}">
+    <span>📎 ${a.name}</span>
+</label>
               `
             )
             .join("");
