@@ -815,6 +815,7 @@ function getKnowledge() {
   return knowledge;
 }
 function getAttachments() {
+  console.log("===== USING content.js getAttachments() =====");
   console.log("getAttachments() called at:", new Date().toLocaleTimeString());
   const attachments = [];
   const seen = new Set();

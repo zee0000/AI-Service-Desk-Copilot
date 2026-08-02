@@ -3,6 +3,7 @@
 // =========================================
 
 export function discoverAttachments() {
+    console.log("===== USING attachment-discovery.js =====");
   const attachments = [];
   const seen = new Set();
 
