@@ -3,8 +3,13 @@
 // =========================================
 
 import { parseTextFile } from "./text-parser.js";
+import { detectFileType } from "./file-type.js";
 
 export async function parseFile(file) {
+  const fileInfo = detectFileType(file);
+
+console.log("========== FILE TYPE ==========");
+console.log(fileInfo);
   const name = file.name.toLowerCase();
 
   if (
