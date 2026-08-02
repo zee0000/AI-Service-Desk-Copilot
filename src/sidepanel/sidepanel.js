@@ -2367,7 +2367,9 @@ async function compareSelectedAttachments() {
 
   for (const attachment of selected) {
     console.log("Downloading:", attachment.name);
-
+console.log("ATTACHMENT OBJECT");
+console.log(attachment);
+console.log("ATTACHMENT URL:", attachment.url);
     const result = await attachmentDownloader.download(attachment);
 
    let parsed = null;
