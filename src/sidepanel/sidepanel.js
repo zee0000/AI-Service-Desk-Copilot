@@ -22,12 +22,14 @@ import {
 import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/history.js";
 
 import { parseAIResponse } from "../ai/parser.js";
+import { AttachmentService } from "../attachments/attachment-service.js";
 // =========================================
 // GLOBALS
 // =========================================
 
 let currentIncident = null;
 let currentRecordModel = null;
+const attachmentService = new AttachmentService();
 
 const aiResponses = {
   summary: "",
@@ -149,6 +151,7 @@ async function initialize() {
     await loadCurrentTab();
     await loadDashboardStats();
     await loadRecentTemplates();
+    await loadAttachmentDashboard();
 
     // Load saved theme
     await loadTheme();
@@ -156,6 +159,43 @@ async function initialize() {
     console.log("STEP 4");
   } catch (e) {
     console.error("INITIALIZE FAILED", e);
+  }
+}
+async function loadAttachmentDashboard() {
+  const container = document.getElementById("attachmentDashboard");
+
+  if (!container) return;
+
+  try {
+    const attachments = await attachmentService.load();
+
+    if (!attachments.length) {
+      container.innerHTML = `
+        <div class="dashboard-empty">
+          No attachments found.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = attachments
+      .map(
+        (a) => `
+          <label class="attachmentRow">
+            <input type="checkbox" data-attachment="${a.name}">
+            <span>${a.name}</span>
+          </label>
+        `
+      )
+      .join("");
+  } catch (err) {
+    console.error(err);
+
+    container.innerHTML = `
+      <div class="dashboard-empty">
+        Failed to load attachments.
+      </div>
+    `;
   }
 }
 // =========================================
