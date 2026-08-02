@@ -17,7 +17,7 @@ import {
   generateEmailAI,
   generateRootCauseAI,
   generateWorkNotesAI,
-}  from "../ai/providers/openrouter.js";
+} from "../ai/providers/openrouter.js";
 
 import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/history.js";
 
@@ -499,8 +499,7 @@ async function loadCurrentTab() {
           const attachments = response?.attachments || [];
 
           if (!attachments.length) {
-            container.innerHTML =
-              '<div class="dashboard-empty">No attachments found.</div>';
+            container.innerHTML = '<div class="dashboard-empty">No attachments found.</div>';
             return;
           }
 
