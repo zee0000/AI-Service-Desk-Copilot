@@ -24,7 +24,7 @@ import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/his
 import { parseAIResponse } from "../ai/parser.js";
 import { AttachmentService } from "../attachments/attachment-service.js";
 import { AttachmentDownloader } from "../attachments/attachment-downloader.js";
-import { parseFile } from "../parsers/parser-engine.js";
+import { parseFile } from "../parsers/dist/parser.bundle.js";
 import { ComparisonEngine } from "../ai/comparison/comparison-engine.js";
 // =========================================
 // GLOBALS

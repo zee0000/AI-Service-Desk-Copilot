@@ -10,24 +10,20 @@ export function detectFileType(file) {
     ? name.split(".").pop()
     : "";
 
-  const imageExtensions = ["png", "jpg", "jpeg", "gif", "bmp", "webp"];
-  const textExtensions = ["txt", "log", "csv", "json", "xml"];
-  const officeExtensions = ["docx", "xlsx"];
-  const pdfExtensions = ["pdf"];
+  // Images
+  if (
+    ["png", "jpg", "jpeg", "gif", "bmp", "webp"].includes(extension) ||
+    mime.startsWith("image/")
+  ) {
+    return {
+      category: "image",
+      extension: extension || mime.split("/")[1],
+      mime,
+    };
+  }
 
-// Image detection by extension OR MIME type
-if (
-  imageExtensions.includes(extension) ||
-  mime.startsWith("image/")
-) {
-  return {
-    category: "image",
-    extension: extension || mime.split("/")[1],
-    mime,
-  };
-}
-
-  if (pdfExtensions.includes(extension)) {
+  // PDF
+  if (extension === "pdf") {
     return {
       category: "pdf",
       extension,
@@ -35,15 +31,55 @@ if (
     };
   }
 
-  if (officeExtensions.includes(extension)) {
+  // Word
+  if (extension === "docx") {
     return {
-      category: extension,
+      category: "word",
       extension,
       mime,
     };
   }
 
-  if (textExtensions.includes(extension)) {
+  // Excel
+  if (extension === "xlsx" || extension === "xls") {
+    return {
+      category: "excel",
+      extension,
+      mime,
+    };
+  }
+
+  // Email
+  if (extension === "eml") {
+    return {
+      category: "email",
+      extension,
+      mime,
+    };
+  }
+
+  // Outlook
+  if (extension === "msg") {
+    return {
+      category: "msg",
+      extension,
+      mime,
+    };
+  }
+
+  // ZIP
+  if (extension === "zip") {
+    return {
+      category: "zip",
+      extension,
+      mime,
+    };
+  }
+
+  // Text
+  if (
+    ["txt", "log", "csv", "json", "xml", "html", "htm"].includes(extension)
+  ) {
     return {
       category: "text",
       extension,
