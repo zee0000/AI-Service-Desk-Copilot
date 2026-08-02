@@ -842,6 +842,14 @@ console.log("Links found:", links.length);
       link.getAttribute("download") ||
       link.getAttribute("aria-label") ||
       "Attachment";
+      // Ignore activity stream labels
+if (
+  name.startsWith("Attached by") ||
+  name.startsWith("Added by") ||
+  name.startsWith("Uploaded by")
+) {
+  return;
+}
 
     if (seen.has(name)) return;
 
