@@ -468,12 +468,17 @@ async function loadCurrentTab() {
 
   currentPage.textContent = tab.url;
 
+  console.log("Sending GET_ATTACHMENTS to tab:", tab.id);
+
   chrome.tabs.sendMessage(
     tab.id,
     {
       type: "GET_ATTACHMENTS",
     },
     (response) => {
+      console.log("GET_ATTACHMENTS RESPONSE:", response);
+      console.log("LAST ERROR:", chrome.runtime.lastError);
+
       const container = document.getElementById("attachmentDashboard");
 
       if (!container) return;
@@ -486,6 +491,7 @@ async function loadCurrentTab() {
             Failed to communicate with ServiceNow page.
           </div>
         `;
+
         return;
       }
 
@@ -495,10 +501,13 @@ async function loadCurrentTab() {
             No attachments found.
           </div>
         `;
+
         return;
       }
 
       const attachments = response.attachments || [];
+
+      console.log("ATTACHMENTS:", attachments);
 
       if (!attachments.length) {
         container.innerHTML = `
@@ -506,6 +515,7 @@ async function loadCurrentTab() {
             No attachments found.
           </div>
         `;
+
         return;
       }
 
