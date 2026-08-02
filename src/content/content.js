@@ -828,9 +828,34 @@ function getAttachments() {
     seen.add(name);
 
     attachments.push({
-      name,
-      href: link.href,
-    });
+
+    id: crypto.randomUUID(),
+
+    name,
+
+    href: link.href,
+
+    selected: true,
+
+    downloaded: false,
+
+    parsed: false,
+
+    aiReady: false,
+
+    status: "discovered",
+
+    progress: 0,
+
+    size: "",
+
+    mime: "",
+
+    hash: "",
+
+    document: null
+
+});
   });
 
   console.log("========== ATTACHMENTS ==========");
@@ -1606,6 +1631,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               : 0,
       };
       const recordModel = buildRecordModel(parsedRecord);
+
+;
       const relatedLists = discoverRelatedLists();
 
       recordModel.relatedLists = relatedLists;

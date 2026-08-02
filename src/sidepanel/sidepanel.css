@@ -1978,6 +1978,255 @@ pre {
 
   margin: 15px 0;
 }
+/* ==========================================================
+   AI SERVICE DESK INTELLIGENCE CENTER
+   ENTERPRISE DASHBOARD SYSTEM
+   ========================================================== */
+
+
+/* =========================
+   DASHBOARD SHELL
+   ========================= */
+
+.dashboard-shell {
+
+    width: 100%;
+
+    min-height: 100%;
+
+    background: var(--bg);
+
+}
+
+
+/* =========================
+   DASHBOARD GRID
+   ========================= */
+
+.dashboard-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(12, 1fr);
+
+    gap: 18px;
+
+}
+
+
+/* =========================
+   DASHBOARD CARDS
+   ========================= */
+
+.dashboard-card {
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    padding: 20px;
+
+    box-shadow: var(--shadow);
+
+    transition: all .25s ease;
+
+}
+
+
+.dashboard-card:hover {
+
+    transform: translateY(-2px);
+
+}
+
+
+/* =========================
+   CARD HEADER
+   ========================= */
+
+.dashboard-card-header {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    margin-bottom: 16px;
+
+}
+
+
+.dashboard-card-title {
+
+    font-size: 16px;
+
+    font-weight: 700;
+
+    color: var(--text);
+
+}
+
+
+/* =========================
+   STATUS BAR
+   ========================= */
+
+.dashboard-status {
+
+    display: flex;
+
+    gap: 12px;
+
+    flex-wrap: wrap;
+
+    margin-bottom: 20px;
+
+}
+
+
+.status-item {
+
+    background: var(--surface2);
+
+    border: 1px solid var(--border);
+
+    padding: 8px 14px;
+
+    border-radius: 999px;
+
+    font-size: 13px;
+
+}
+
+
+/* =========================
+   DASHBOARD BUTTONS
+   ========================= */
+
+.dashboard-btn {
+
+    border: none;
+
+    padding: 10px 16px;
+
+    border-radius: 10px;
+
+    cursor: pointer;
+
+    font-weight: 600;
+
+    background: var(--primary);
+
+    color: white;
+
+    transition: .2s ease;
+
+}
+
+
+.dashboard-btn:hover {
+
+    background: var(--primaryHover);
+
+}
+
+
+/* =========================
+   DASHBOARD TABS
+   ========================= */
+
+.dashboard-tabs {
+
+    display: flex;
+
+    gap: 8px;
+
+    overflow-x: auto;
+
+    margin-bottom: 20px;
+
+}
+
+
+.dashboard-tab {
+
+    padding: 10px 16px;
+
+    border-radius: 10px;
+
+    cursor: pointer;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+
+    color: var(--text2);
+
+}
+
+
+.dashboard-tab.active {
+
+    background: var(--primary);
+
+    color: white;
+
+}
+
+
+/* =========================
+   EMPTY STATE
+   ========================= */
+
+.dashboard-empty {
+
+    text-align: center;
+
+    padding: 40px;
+
+    color: var(--text2);
+
+}
+
+
+/* =========================
+   TWO COLUMN LAYOUT
+   ========================= */
+
+.dashboard-half {
+
+    grid-column: span 6;
+
+}
+
+
+/* =========================
+   FULL WIDTH
+   ========================= */
+
+.dashboard-full {
+
+    grid-column: span 12;
+
+}
+
+
+/* =========================
+   RESPONSIVE
+   ========================= */
+
+@media(max-width:900px){
+
+    .dashboard-half {
+
+        grid-column: span 12;
+
+    }
+
+}
 /* ==========================================
    END
 ========================================== */
