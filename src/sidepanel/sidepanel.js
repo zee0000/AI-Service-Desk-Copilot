@@ -29,6 +29,7 @@ import { AttachmentService } from "../attachments/attachment-service.js";
 
 let currentIncident = null;
 let currentRecordModel = null;
+let currentAttachments = [];
 const attachmentService = new AttachmentService();
 
 const aiResponses = {
@@ -227,6 +228,9 @@ function registerEvents() {
 
       () => showSection("incident")
     );
+    document
+  .getElementById("btnCompareAttachments")
+  ?.addEventListener("click", compareSelectedAttachments);
 
   document.getElementById("btnAI")?.addEventListener("click", showAISection);
 
@@ -497,6 +501,12 @@ async function loadCurrentTab() {
           if (!container) return;
 
           const attachments = response?.attachments || [];
+          currentAttachments = attachments;
+          const compareButton = document.getElementById("btnCompareAttachments");
+
+if (compareButton) {
+  compareButton.disabled = attachments.length < 2;
+}
 
           if (!attachments.length) {
             container.innerHTML = '<div class="dashboard-empty">No attachments found.</div>';
@@ -2326,4 +2336,25 @@ function renderDiscoveredFields(fields) {
 
         `;
   });
+}
+// =========================================
+// COMPARE SELECTED ATTACHMENTS
+// =========================================
+
+function compareSelectedAttachments() {
+  const checked = document.querySelectorAll(
+    ".attachmentCheckbox:checked"
+  );
+
+  const selected = [...checked].map((checkbox) => {
+    const index = Number(checkbox.dataset.index);
+    return currentAttachments[index];
+  });
+
+  console.log("=================================");
+  console.log("SELECTED ATTACHMENTS");
+  console.table(selected);
+  console.log("=================================");
+
+  showToast(`${selected.length} attachment(s) selected.`);
 }
