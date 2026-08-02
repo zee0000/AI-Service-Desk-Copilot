@@ -23,6 +23,7 @@ import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/his
 
 import { parseAIResponse } from "../ai/parser.js";
 import { AttachmentService } from "../attachments/attachment-service.js";
+import { AttachmentDownloader } from "../attachments/attachment-downloader.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -104,6 +105,9 @@ const discoverStats = document.getElementById("discoverStats");
 const discoverSearch = document.getElementById("discoverSearch");
 
 const discoverTable = document.getElementById("discoverTable");
+const attachmentDownloader = new AttachmentDownloader();
+
+let downloadedAttachments = [];
 // =========================================
 // TOAST
 // =========================================
@@ -2341,7 +2345,7 @@ function renderDiscoveredFields(fields) {
 // COMPARE SELECTED ATTACHMENTS
 // =========================================
 
-function compareSelectedAttachments() {
+async function compareSelectedAttachments() {
   const checked = document.querySelectorAll(
     ".attachmentCheckbox:checked"
   );
@@ -2351,10 +2355,32 @@ function compareSelectedAttachments() {
     return currentAttachments[index];
   });
 
+  if (selected.length < 2) {
+    showToast("Select at least two attachments.");
+    return;
+  }
+
+  downloadedAttachments = [];
+
+  showToast("Downloading attachments...");
+
+  for (const attachment of selected) {
+    console.log("Downloading:", attachment.name);
+
+    const result = await attachmentDownloader.download(attachment);
+
+    downloadedAttachments.push({
+      attachment,
+      result,
+    });
+
+    console.log(result);
+  }
+
   console.log("=================================");
-  console.log("SELECTED ATTACHMENTS");
-  console.table(selected);
+  console.log("DOWNLOADED ATTACHMENTS");
+  console.table(downloadedAttachments);
   console.log("=================================");
 
-  showToast(`${selected.length} attachment(s) selected.`);
+  showToast(`Downloaded ${downloadedAttachments.length} attachment(s).`);
 }
