@@ -16,18 +16,6 @@
     "https://*.webex.com/*"
   ],
 
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "src/assets/ocr/*",
-        "src/assets/ocr/lang/*"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    }
-  ],
-
   "background": {
     "service_worker": "src/background/service-worker.js",
     "type": "module"
@@ -55,6 +43,18 @@
         "src/content/content.css"
       ],
       "run_at": "document_idle"
+    }
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/assets/ocr/*",
+        "src/assets/ocr/lang/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
 
