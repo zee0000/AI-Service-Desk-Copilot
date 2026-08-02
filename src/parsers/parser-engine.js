@@ -4,6 +4,7 @@
 
 import { parseTextFile } from "./text-parser.js";
 import { detectFileType } from "./file-type.js";
+import { parseImageFile } from "./image-parser.js";
 
 export async function parseFile(file) {
   const fileInfo = detectFileType(file);
@@ -20,17 +21,7 @@ export async function parseFile(file) {
       };
 
     case "image":
-      return {
-        success: true,
-        type: "image",
-        content: "",
-        metadata: {
-          fileName: file.name,
-          mime: file.type,
-          size: file.size,
-          extension: fileInfo.extension,
-        },
-      };
+  return await parseImageFile(file);
 
     default:
       return {

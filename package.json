@@ -4,5 +4,8 @@
     "eslint": "^10.7.0",
     "globals": "^17.7.0",
     "prettier": "^3.9.6"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
   }
 }
