@@ -2399,8 +2399,13 @@ downloadedAttachments.push({
   console.log("DOWNLOAD RESULT");
   console.dir(item.result);
 
-  console.log("PARSED RESULT");
-  console.dir(item.parsed);
+ console.log("====================================");
+console.log("FILE:", item.attachment.name);
+
+console.log("PARSED JSON");
+console.log(JSON.stringify(item.parsed, null, 2));
+
+console.log("====================================");
 
   console.log("=================================");
 });
