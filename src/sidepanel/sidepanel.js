@@ -461,13 +461,70 @@ async function copyRecentTemplate(id) {
 async function loadCurrentTab() {
   const [tab] = await chrome.tabs.query({
     active: true,
-
     currentWindow: true,
   });
 
   if (!tab) return;
 
   currentPage.textContent = tab.url;
+
+  chrome.tabs.sendMessage(
+    tab.id,
+    {
+      type: "GET_ATTACHMENTS",
+    },
+    (response) => {
+      const container = document.getElementById("attachmentDashboard");
+
+      if (!container) return;
+
+      if (chrome.runtime.lastError) {
+        console.error(chrome.runtime.lastError);
+
+        container.innerHTML = `
+          <div class="dashboard-empty">
+            Failed to communicate with ServiceNow page.
+          </div>
+        `;
+        return;
+      }
+
+      if (!response?.success) {
+        container.innerHTML = `
+          <div class="dashboard-empty">
+            No attachments found.
+          </div>
+        `;
+        return;
+      }
+
+      const attachments = response.attachments || [];
+
+      if (!attachments.length) {
+        container.innerHTML = `
+          <div class="dashboard-empty">
+            No attachments found.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = attachments
+        .map(
+          (a, index) => `
+            <label class="attachmentRow">
+              <input
+                type="checkbox"
+                class="attachmentCheckbox"
+                data-index="${index}"
+              />
+              <span>${a.name}</span>
+            </label>
+          `
+        )
+        .join("");
+    }
+  );
 }
 
 // =========================================

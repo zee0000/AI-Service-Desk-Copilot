@@ -1747,6 +1747,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       return true;
     }
+    case "GET_ATTACHMENTS": {
+  const attachments = getAttachments();
+
+  console.log("========== ATTACHMENTS ==========");
+  console.table(attachments);
+
+  sendResponse({
+    success: true,
+    attachments,
+  });
+
+  return true;
+}
 
     default:
       sendResponse({
