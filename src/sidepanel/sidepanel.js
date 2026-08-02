@@ -25,6 +25,7 @@ import { parseAIResponse } from "../ai/parser.js";
 import { AttachmentService } from "../attachments/attachment-service.js";
 import { AttachmentDownloader } from "../attachments/attachment-downloader.js";
 import { parseFile } from "../parsers/parser-engine.js";
+import { ComparisonEngine } from "../ai/comparison-engine.js";
 // =========================================
 // GLOBALS
 // =========================================
@@ -107,6 +108,7 @@ const discoverSearch = document.getElementById("discoverSearch");
 
 const discoverTable = document.getElementById("discoverTable");
 const attachmentDownloader = new AttachmentDownloader();
+const comparisonEngine = new ComparisonEngine();
 
 let downloadedAttachments = [];
 // =========================================
@@ -2390,11 +2392,34 @@ downloadedAttachments.push({
   console.log("=================================");
   console.log("DOWNLOADED ATTACHMENTS");
   console.table(downloadedAttachments);
-  downloadedAttachments.forEach((item) => {
-  console.log("========== PARSED ==========");
-  console.log(item.parsed);
+ downloadedAttachments.forEach((item) => {
+  console.log("=================================");
+  console.log("FILE:", item.attachment.name);
+
+  console.log("DOWNLOAD RESULT");
+  console.dir(item.result);
+
+  console.log("PARSED RESULT");
+  console.dir(item.parsed);
+
+  console.log("=================================");
 });
   console.log("=================================");
 
-  showToast(`Downloaded ${downloadedAttachments.length} attachment(s).`);
+showToast("Preparing comparison...");
+
+const parsedDocuments = downloadedAttachments
+  .filter((x) => x.parsed?.success)
+  .map((x) => ({
+    name: x.attachment.name,
+    type: x.parsed.type,
+    content: x.parsed.content,
+  }));
+
+const comparison = await comparisonEngine.compare(parsedDocuments);
+
+console.log("COMPARISON RESULT");
+console.log(comparison);
+
+showToast("Comparison engine ready.");
 }
