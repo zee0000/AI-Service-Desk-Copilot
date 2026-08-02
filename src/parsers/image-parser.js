@@ -11,13 +11,21 @@ async function getWorker() {
     return worker;
   }
 
-  worker = await createWorker("eng", 1, {
-    workerPath: chrome.runtime.getURL("src/assets/ocr/worker.min.js"),
+  const workerPath = chrome.runtime.getURL("src/assets/ocr/worker.min.js");
+const corePath = chrome.runtime.getURL("src/assets/ocr/tesseract-core.js");
+const langPath = chrome.runtime.getURL("src/assets/ocr/lang");
 
-    corePath: chrome.runtime.getURL("src/assets/ocr/tesseract-core.js"),
+console.log("========== OCR PATHS ==========");
+console.log("Worker :", workerPath);
+console.log("Core   :", corePath);
+console.log("Lang   :", langPath);
+console.log("===============================");
 
-    langPath: chrome.runtime.getURL("src/assets/ocr/lang"),
-  });
+worker = await createWorker("eng", 1, {
+  workerPath,
+  corePath,
+  langPath,
+});
 
   return worker;
 }

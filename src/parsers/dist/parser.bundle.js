@@ -919,7 +919,13 @@ var f = /* @__PURE__ */ a(((e, t) => {
 	};
 })))(), $ = null;
 async function ne() {
-	return $ ||= await (0, te.createWorker)("eng"), $;
+	if ($) return $;
+	let e = chrome.runtime.getURL("src/assets/ocr/worker.min.js"), t = chrome.runtime.getURL("src/assets/ocr/tesseract-core.js"), n = chrome.runtime.getURL("src/assets/ocr/lang");
+	return console.log("========== OCR PATHS =========="), console.log("Worker :", e), console.log("Core   :", t), console.log("Lang   :", n), console.log("==============================="), $ = await (0, te.createWorker)("eng", 1, {
+		workerPath: e,
+		corePath: t,
+		langPath: n
+	}), $;
 }
 async function re(e) {
 	console.log("================================="), console.log("OCR STARTED"), console.log(e.name), console.log("=================================");
