@@ -818,10 +818,24 @@ function getAttachments() {
   const attachments = [];
   const seen = new Set();
 
-  document.querySelectorAll("a[href*='sys_attachment']").forEach((link) => {
-    const name = link.innerText.trim();
+  const links = document.querySelectorAll("a[href*='sys_attachment']");
 
-    if (!name) return;
+  console.log("FOUND LINKS:", links.length);
+
+  links.forEach((link) => {
+    console.log({
+      text: link.innerText,
+      title: link.title,
+      aria: link.getAttribute("aria-label"),
+      href: link.href,
+    });
+
+    const name =
+      (link.innerText || "").trim() ||
+      link.getAttribute("title") ||
+      link.getAttribute("download") ||
+      link.getAttribute("aria-label") ||
+      "Attachment";
 
     if (seen.has(name)) return;
 
@@ -832,7 +846,7 @@ function getAttachments() {
 
       name,
 
-      href: link.href,
+      url: link.href,
 
       selected: true,
 
