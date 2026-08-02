@@ -7,9 +7,17 @@ import { createWorker } from "tesseract.js";
 let worker = null;
 
 async function getWorker() {
-  if (!worker) {
-    worker = await createWorker("eng");
+  if (worker) {
+    return worker;
   }
+
+  worker = await createWorker("eng", 1, {
+    workerPath: chrome.runtime.getURL("src/assets/ocr/worker.min.js"),
+
+    corePath: chrome.runtime.getURL("src/assets/ocr/tesseract-core.js"),
+
+    langPath: chrome.runtime.getURL("src/assets/ocr/lang"),
+  });
 
   return worker;
 }

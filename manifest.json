@@ -4,9 +4,29 @@
   "version": "1.0.0",
   "description": "AI-powered assistant for ServiceNow and Webex Contact Center workflows.",
 
-  "permissions": ["storage", "activeTab", "scripting", "sidePanel"],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "sidePanel"
+  ],
 
-  "host_permissions": ["https://*.service-now.com/*", "https://*.webex.com/*"],
+  "host_permissions": [
+    "https://*.service-now.com/*",
+    "https://*.webex.com/*"
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/assets/ocr/*",
+        "src/assets/ocr/lang/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
 
   "background": {
     "service_worker": "src/background/service-worker.js",
@@ -24,9 +44,16 @@
 
   "content_scripts": [
     {
-      "matches": ["https://*.service-now.com/*", "https://*.webex.com/*"],
-      "js": ["src/content/content.js"],
-      "css": ["src/content/content.css"],
+      "matches": [
+        "https://*.service-now.com/*",
+        "https://*.webex.com/*"
+      ],
+      "js": [
+        "src/content/content.js"
+      ],
+      "css": [
+        "src/content/content.css"
+      ],
       "run_at": "document_idle"
     }
   ],
