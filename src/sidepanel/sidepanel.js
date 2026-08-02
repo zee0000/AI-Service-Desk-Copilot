@@ -25,7 +25,7 @@ import { parseAIResponse } from "../ai/parser.js";
 import { AttachmentService } from "../attachments/attachment-service.js";
 import { AttachmentDownloader } from "../attachments/attachment-downloader.js";
 import { parseFile } from "../parsers/parser-engine.js";
-import { ComparisonEngine } from "../ai/comparison-engine.js";
+import { ComparisonEngine } from "../ai/comparison/comparison-engine.js";
 // =========================================
 // GLOBALS
 // =========================================
