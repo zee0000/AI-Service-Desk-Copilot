@@ -3,35 +3,23 @@
 // =========================================
 
 export class AttachmentCache {
+  constructor() {
+    this.cache = new Map();
+  }
 
-    constructor() {
+  save(hash, document) {
+    this.cache.set(hash, document);
+  }
 
-        this.cache = new Map();
+  get(hash) {
+    return this.cache.get(hash);
+  }
 
-    }
+  has(hash) {
+    return this.cache.has(hash);
+  }
 
-    save(hash, document) {
-
-        this.cache.set(hash, document);
-
-    }
-
-    get(hash) {
-
-        return this.cache.get(hash);
-
-    }
-
-    has(hash) {
-
-        return this.cache.has(hash);
-
-    }
-
-    clear() {
-
-        this.cache.clear();
-
-    }
-
+  clear() {
+    this.cache.clear();
+  }
 }

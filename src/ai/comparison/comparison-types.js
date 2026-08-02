@@ -3,27 +3,23 @@
 // =========================================
 
 export const FindingType = {
+  SIMILARITY: "similarity",
 
-    SIMILARITY: "similarity",
+  DIFFERENCE: "difference",
 
-    DIFFERENCE: "difference",
+  CONFLICT: "conflict",
 
-    CONFLICT: "conflict",
+  MISSING: "missing",
 
-    MISSING: "missing",
-
-    RECOMMENDATION: "recommendation"
-
+  RECOMMENDATION: "recommendation",
 };
 
 export const Severity = {
+  LOW: "low",
 
-    LOW: "low",
+  MEDIUM: "medium",
 
-    MEDIUM: "medium",
+  HIGH: "high",
 
-    HIGH: "high",
-
-    CRITICAL: "critical"
-
+  CRITICAL: "critical",
 };

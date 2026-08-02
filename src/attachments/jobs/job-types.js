@@ -3,17 +3,15 @@
 // =========================================
 
 export const JobType = {
+  DOWNLOAD: "download",
 
-    DOWNLOAD: "download",
+  PARSE: "parse",
 
-    PARSE: "parse",
+  OCR: "ocr",
 
-    OCR: "ocr",
+  EXTRACT: "extract",
 
-    EXTRACT: "extract",
+  EMBEDDING: "embedding",
 
-    EMBEDDING: "embedding",
-
-    AI: "ai"
-
+  AI: "ai",
 };

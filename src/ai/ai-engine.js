@@ -5,27 +5,19 @@
 import { PromptBuilder } from "./prompt-builder.js";
 
 export class AIEngine {
+  constructor(openRouter) {
+    this.ai = openRouter;
+  }
 
-    constructor(openRouter){
+  async ask(question, evidence) {
+    const builder = new PromptBuilder();
 
-        this.ai=openRouter;
+    const context = builder.build(evidence);
 
-    }
+    return this.ai.chat(
+      context,
 
-    async ask(question,evidence){
-
-        const builder=new PromptBuilder();
-
-        const context=builder.build(evidence);
-
-        return this.ai.chat(
-
-            context,
-
-            question
-
-        );
-
-    }
-
+      question
+    );
+  }
 }

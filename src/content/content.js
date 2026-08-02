@@ -828,34 +828,32 @@ function getAttachments() {
     seen.add(name);
 
     attachments.push({
+      id: crypto.randomUUID(),
 
-    id: crypto.randomUUID(),
+      name,
 
-    name,
+      href: link.href,
 
-    href: link.href,
+      selected: true,
 
-    selected: true,
+      downloaded: false,
 
-    downloaded: false,
+      parsed: false,
 
-    parsed: false,
+      aiReady: false,
 
-    aiReady: false,
+      status: "discovered",
 
-    status: "discovered",
+      progress: 0,
 
-    progress: 0,
+      size: "",
 
-    size: "",
+      mime: "",
 
-    mime: "",
+      hash: "",
 
-    hash: "",
-
-    document: null
-
-});
+      document: null,
+    });
   });
 
   console.log("========== ATTACHMENTS ==========");
@@ -1149,7 +1147,6 @@ function detectRecord() {
 
 // =========================================
 
-
 // =========================================
 // DISCOVER ACTIVITY STREAM
 // =========================================
@@ -1189,11 +1186,10 @@ function extractFormFields() {
     if (!el.id) return;
 
     const value = el.id.startsWith("sys_display.")
-    ? el.value.trim()
-    : (document.getElementById("sys_display." + el.id)?.value.trim() ||
-       el.value.trim());
+      ? el.value.trim()
+      : document.getElementById("sys_display." + el.id)?.value.trim() || el.value.trim();
 
-if (!value) return;
+    if (!value) return;
 
     let name = normalizeFieldName(getFieldLabel(el));
 
@@ -1632,7 +1628,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       };
       const recordModel = buildRecordModel(parsedRecord);
 
-;
       const relatedLists = discoverRelatedLists();
 
       recordModel.relatedLists = relatedLists;
@@ -1773,13 +1768,12 @@ function discoverRelatedLists() {
   const relatedLists = [];
 
   document.querySelectorAll("[id*='REL'], .related_list, .tabs2_section").forEach((el) => {
-   const title =
-    (
-        el.querySelector(".tabs2_tab")?.innerText ||
-        el.querySelector(".list_title")?.innerText ||
-        el.querySelector("h2")?.innerText ||
-        el.getAttribute("aria-label") ||
-        ""
+    const title = (
+      el.querySelector(".tabs2_tab")?.innerText ||
+      el.querySelector(".list_title")?.innerText ||
+      el.querySelector("h2")?.innerText ||
+      el.getAttribute("aria-label") ||
+      ""
     ).trim();
 
     if (!title) return;

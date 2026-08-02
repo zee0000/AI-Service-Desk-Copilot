@@ -3,39 +3,33 @@
 // =========================================
 
 export function createEvidenceModel(recordModel = {}) {
+  return {
+    meta: recordModel.meta || {},
 
-    return {
+    fields: recordModel.fields || [],
 
-        meta: recordModel.meta || {},
+    timeline: recordModel.timeline || [],
 
-        fields: recordModel.fields || [],
+    emails: recordModel.emails || [],
 
-        timeline: recordModel.timeline || [],
+    workNotes: recordModel.workNotes || [],
 
-        emails: recordModel.emails || [],
+    attachments: recordModel.attachments || [],
 
-        workNotes: recordModel.workNotes || [],
+    relatedLists: recordModel.relatedLists || [],
 
-        attachments: recordModel.attachments || [],
+    knowledge: recordModel.knowledge || [],
 
-        relatedLists: recordModel.relatedLists || [],
+    findings: {
+      similarities: [],
 
-        knowledge: recordModel.knowledge || [],
+      differences: [],
 
-        findings: {
+      conflicts: [],
 
-            similarities: [],
+      missing: [],
 
-            differences: [],
-
-            conflicts: [],
-
-            missing: [],
-
-            recommendations: []
-
-        }
-
-    };
-
+      recommendations: [],
+    },
+  };
 }

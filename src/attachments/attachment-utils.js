@@ -5,56 +5,50 @@
 import { AttachmentCategory } from "./attachment-types.js";
 
 export function getExtension(filename = "") {
-
-    return filename.split(".").pop().toLowerCase();
-
+  return filename.split(".").pop().toLowerCase();
 }
 
 export function getCategory(filename = "") {
+  const ext = getExtension(filename);
 
-    const ext = getExtension(filename);
+  switch (ext) {
+    case "pdf":
+      return AttachmentCategory.PDF;
 
-    switch (ext) {
+    case "docx":
+      return AttachmentCategory.DOCX;
 
-        case "pdf":
-            return AttachmentCategory.PDF;
+    case "xlsx":
+      return AttachmentCategory.XLSX;
 
-        case "docx":
-            return AttachmentCategory.DOCX;
+    case "csv":
+      return AttachmentCategory.CSV;
 
-        case "xlsx":
-            return AttachmentCategory.XLSX;
+    case "txt":
+      return AttachmentCategory.TXT;
 
-        case "csv":
-            return AttachmentCategory.CSV;
+    case "log":
+      return AttachmentCategory.LOG;
 
-        case "txt":
-            return AttachmentCategory.TXT;
+    case "json":
+      return AttachmentCategory.JSON;
 
-        case "log":
-            return AttachmentCategory.LOG;
+    case "xml":
+      return AttachmentCategory.XML;
 
-        case "json":
-            return AttachmentCategory.JSON;
+    case "sql":
+      return AttachmentCategory.SQL;
 
-        case "xml":
-            return AttachmentCategory.XML;
+    case "png":
+      return AttachmentCategory.PNG;
 
-        case "sql":
-            return AttachmentCategory.SQL;
+    case "jpg":
+      return AttachmentCategory.JPG;
 
-        case "png":
-            return AttachmentCategory.PNG;
+    case "jpeg":
+      return AttachmentCategory.JPEG;
 
-        case "jpg":
-            return AttachmentCategory.JPG;
-
-        case "jpeg":
-            return AttachmentCategory.JPEG;
-
-        default:
-            return AttachmentCategory.UNKNOWN;
-
-    }
-
+    default:
+      return AttachmentCategory.UNKNOWN;
+  }
 }

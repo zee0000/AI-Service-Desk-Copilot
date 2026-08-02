@@ -3,51 +3,47 @@
 // =========================================
 
 export const AttachmentStatus = {
+  DISCOVERED: "discovered",
 
-    DISCOVERED: "discovered",
+  DOWNLOADING: "downloading",
 
-    DOWNLOADING: "downloading",
+  DOWNLOADED: "downloaded",
 
-    DOWNLOADED: "downloaded",
+  PARSING: "parsing",
 
-    PARSING: "parsing",
+  OCR: "ocr",
 
-    OCR: "ocr",
+  EXTRACTING: "extracting",
 
-    EXTRACTING: "extracting",
+  READY: "ready",
 
-    READY: "ready",
-
-    ERROR: "error"
-
+  ERROR: "error",
 };
 
 export const AttachmentCategory = {
+  PDF: "pdf",
 
-    PDF: "pdf",
+  DOCX: "docx",
 
-    DOCX: "docx",
+  XLSX: "xlsx",
 
-    XLSX: "xlsx",
+  CSV: "csv",
 
-    CSV: "csv",
+  TXT: "txt",
 
-    TXT: "txt",
+  LOG: "log",
 
-    LOG: "log",
+  JSON: "json",
 
-    JSON: "json",
+  XML: "xml",
 
-    XML: "xml",
+  SQL: "sql",
 
-    SQL: "sql",
+  PNG: "png",
 
-    PNG: "png",
+  JPG: "jpg",
 
-    JPG: "jpg",
+  JPEG: "jpeg",
 
-    JPEG: "jpeg",
-
-    UNKNOWN: "unknown"
-
+  UNKNOWN: "unknown",
 };

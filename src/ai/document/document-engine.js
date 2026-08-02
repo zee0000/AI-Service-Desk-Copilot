@@ -1,35 +1,29 @@
 import { detectDocumentType } from "./document-utils.js";
 
 export class DocumentEngine {
+  async analyze(file) {
+    const type = detectDocumentType(file.name);
 
-    async analyze(file){
+    return {
+      name: file.name,
 
-        const type = detectDocumentType(file.name);
+      size: file.size,
 
-        return {
+      type,
 
-            name:file.name,
+      aiReady: false,
 
-            size:file.size,
+      text: "",
 
-            type,
+      summary: "",
 
-            aiReady:false,
+      keywords: [],
 
-            text:"",
+      entities: [],
 
-            summary:"",
+      tables: [],
 
-            keywords:[],
-
-            entities:[],
-
-            tables:[],
-
-            images:[]
-
-        };
-
-    }
-
+      images: [],
+    };
+  }
 }

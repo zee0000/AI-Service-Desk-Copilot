@@ -2,52 +2,37 @@ import { ComparisonResult } from "./comparison-model.js";
 import { similarity } from "./comparison-utils.js";
 
 export class ComparisonEngine {
+  compare(evidence) {
+    const result = new ComparisonResult();
 
-    compare(evidence) {
+    for (let i = 0; i < evidence.length; i++) {
+      for (let j = i + 1; j < evidence.length; j++) {
+        const left = evidence[i];
 
-        const result = new ComparisonResult();
+        const right = evidence[j];
 
-        for (let i = 0; i < evidence.length; i++) {
+        const score = similarity(
+          JSON.stringify(left.data),
 
-            for (let j = i + 1; j < evidence.length; j++) {
+          JSON.stringify(right.data)
+        );
 
-                const left = evidence[i];
+        if (score > 80) {
+          result.similarities.push({
+            left,
 
-                const right = evidence[j];
+            right,
 
-                const score = similarity(
-
-                    JSON.stringify(left.data),
-
-                    JSON.stringify(right.data)
-
-                );
-
-                if (score > 80) {
-
-                    result.similarities.push({
-
-                        left,
-
-                        right,
-
-                        score
-
-                    });
-
-                }
-
-            }
-
+            score,
+          });
         }
-
-        result.score =
-            result.similarities.length;
-
-        result.confidence = 95;
-
-        return result;
-
+      }
     }
 
+    result.score = result.similarities.length;
+
+    result.confidence = 95;
+
+    return result;
+  }
 }

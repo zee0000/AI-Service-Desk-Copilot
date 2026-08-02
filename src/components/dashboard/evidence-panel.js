@@ -1,6 +1,5 @@
 export function renderEvidencePanel(model) {
-
-    return `
+  return `
 
 <div class="evidencePanel">
 
@@ -21,5 +20,4 @@ export function renderEvidencePanel(model) {
 </div>
 
 `;
-
 }

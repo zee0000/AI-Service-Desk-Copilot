@@ -7,39 +7,31 @@ import { AttachmentManager } from "./attachment-manager.js";
 import { AttachmentDownloader } from "./attachment-downloader.js";
 
 export class AttachmentService {
+  constructor() {
+    this.manager = new AttachmentManager();
 
-    constructor() {
+    this.downloader = new AttachmentDownloader();
+  }
 
-        this.manager = new AttachmentManager();
+  async load() {
+    this.manager.clear();
 
-        this.downloader = new AttachmentDownloader();
+    const files = discoverAttachments();
 
+    for (const file of files) {
+      const attachment = this.manager.add(file);
+
+      const result = await this.downloader.download(attachment);
+
+      console.log("=================================");
+      console.log("DOWNLOAD RESULT");
+      console.log(result);
+      console.log("=================================");
+
+      // Store download result for future parser
+      attachment.download = result;
     }
 
-    async load() {
-
-        this.manager.clear();
-
-        const files = discoverAttachments();
-
-        for (const file of files) {
-
-            const attachment = this.manager.add(file);
-
-            const result = await this.downloader.download(attachment);
-
-            console.log("=================================");
-            console.log("DOWNLOAD RESULT");
-            console.log(result);
-            console.log("=================================");
-
-            // Store download result for future parser
-            attachment.download = result;
-
-        }
-
-        return this.manager.getAll();
-
-    }
-
+    return this.manager.getAll();
+  }
 }

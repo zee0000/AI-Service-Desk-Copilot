@@ -5,45 +5,41 @@
 import { AttachmentStatus } from "./attachment-types.js";
 
 export function createAttachment(data = {}) {
+  return {
+    id: crypto.randomUUID(),
 
-    return {
+    sysId: data.sysId || "",
 
-        id: crypto.randomUUID(),
+    name: data.name || "",
 
-        sysId: data.sysId || "",
+    extension: data.extension || "",
 
-        name: data.name || "",
+    mime: data.mime || "",
 
-        extension: data.extension || "",
+    size: data.size || 0,
 
-        mime: data.mime || "",
+    url: data.url || "",
 
-        size: data.size || 0,
+    selected: true,
 
-        url: data.url || "",
+    status: AttachmentStatus.DISCOVERED,
 
-        selected: true,
+    progress: 0,
 
-        status: AttachmentStatus.DISCOVERED,
+    downloaded: false,
 
-        progress: 0,
+    parsed: false,
 
-        downloaded: false,
+    aiReady: false,
 
-        parsed: false,
+    hash: "",
 
-        aiReady: false,
+    summary: "",
 
-        hash: "",
+    keywords: [],
 
-        summary: "",
+    entities: [],
 
-        keywords: [],
-
-        entities: [],
-
-        document: null
-
-    };
-
+    document: null,
+  };
 }

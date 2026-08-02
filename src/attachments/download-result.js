@@ -3,23 +3,19 @@
 // =========================================
 
 export function createDownloadResult() {
+  return {
+    success: false,
 
-    return {
+    file: null,
 
-        success: false,
+    blob: null,
 
-        file: null,
+    hash: "",
 
-        blob: null,
+    error: null,
 
-        hash: "",
+    size: 0,
 
-        error: null,
-
-        size: 0,
-
-        mime: ""
-
-    };
-
+    mime: "",
+  };
 }

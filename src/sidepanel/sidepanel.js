@@ -648,8 +648,6 @@ async function analyzeIncident() {
 
     window.recordModel = currentRecordModel;
 
-    
-
     console.log("========== PARSED RECORD ==========");
     console.log(parsedRecord);
     console.log("parsedRecord keys:", Object.keys(parsedRecord));
@@ -681,7 +679,6 @@ async function analyzeIncident() {
 
     renderIncident();
 
-
     showSection("incident");
   } catch (error) {
     console.error(error);
@@ -706,30 +703,18 @@ async function discoverActivity() {
 // =========================================
 
 function findFieldByAliases(aliases) {
+  const normalize = (text) =>
+    (text || "")
+      .toLowerCase()
+      .replace(/\s+/g, "")
+      .replace(/[()/_.-]/g, "")
+      .trim();
 
-    const normalize = text =>
-        (text || "")
-            .toLowerCase()
-            .replace(/\s+/g, "")
-            .replace(/[()/_.-]/g, "")
-            .trim();
+  return currentIncident.fields.find((field) => {
+    const candidates = [field.name, field.id, field.originalName].filter(Boolean).map(normalize);
 
-    return currentIncident.fields.find(field => {
-
-        const candidates = [
-            field.name,
-            field.id,
-            field.originalName
-        ]
-        .filter(Boolean)
-        .map(normalize);
-
-        return aliases.some(alias =>
-            candidates.includes(normalize(alias))
-        );
-
-    });
-
+    return aliases.some((alias) => candidates.includes(normalize(alias)));
+  });
 }
 
 // =========================================
@@ -737,290 +722,195 @@ function findFieldByAliases(aliases) {
 // =========================================
 
 function renderIncident() {
+  incidentContainer.innerHTML = "";
 
-    incidentContainer.innerHTML = "";
-
-    if (
-        !currentIncident ||
-        !currentIncident.fields ||
-        currentIncident.fields.length === 0
-    ) {
-
-        incidentContainer.innerHTML = `
+  if (!currentIncident || !currentIncident.fields || currentIncident.fields.length === 0) {
+    incidentContainer.innerHTML = `
             <div class="empty-state">
                 No incident information found.
             </div>
         `;
 
-        return;
+    return;
+  }
 
-    }
-
-    const groups = [
-
+  const groups = [
     {
-        title: "📋 General Information",
-        fields: [
-            {
-                title: "Number",
-                aliases: ["number"]
-            },
-            {
-                title: "Caller",
-                aliases: [
-                    "caller",
-                    "caller id",
-                    "requested by",
-                    "requested for",
-                    "requestedFor"
-                ]
-            },
-            {
-                title: "Company",
-                aliases: [
-                    "company"
-                ]
-            },
-            {
-                title: "Location",
-                aliases: [
-                    "location",
-                    "site"
-                ]
-            },
-            {
-                title: "Department",
-                aliases: [
-                    "department"
-                ]
-            },
-            {
-                title: "Country",
-                aliases: [
-                    "country"
-                ]
-            },
-            {
-                title: "Time Zone",
-                aliases: [
-                    "time zone",
-                    "timezone",
-                    "timeZone"
-                ]
-            }
-        ]
+      title: "📋 General Information",
+      fields: [
+        {
+          title: "Number",
+          aliases: ["number"],
+        },
+        {
+          title: "Caller",
+          aliases: ["caller", "caller id", "requested by", "requested for", "requestedFor"],
+        },
+        {
+          title: "Company",
+          aliases: ["company"],
+        },
+        {
+          title: "Location",
+          aliases: ["location", "site"],
+        },
+        {
+          title: "Department",
+          aliases: ["department"],
+        },
+        {
+          title: "Country",
+          aliases: ["country"],
+        },
+        {
+          title: "Time Zone",
+          aliases: ["time zone", "timezone", "timeZone"],
+        },
+      ],
     },
 
     {
-        title: "👨‍💻 Assignment",
-        fields: [
-            {
-                title: "Opened",
-                aliases: [
-                    "opened",
-                    "opened at",
-                    "requested by date",
-                    "openedAt"
-                ]
-            },
-            {
-                title: "Opened By",
-                aliases: [
-                    "opened by",
-                    "openedBy"
-                ]
-            },
-            {
-                title: "Assignment Group",
-                aliases: [
-                    "assignment group",
-                    "assignmentGroup"
-                ]
-            },
-            {
-                title: "Assigned To",
-                aliases: [
-                    "assigned to",
-                    "assignedTo"
-                ]
-            },
-            {
-                title: "State",
-                aliases: [
-                    "state"
-                ]
-            },
-            {
-                title: "Substate",
-                aliases: [
-                    "substate",
-                    "subState"
-                ]
-            }
-        ]
+      title: "👨‍💻 Assignment",
+      fields: [
+        {
+          title: "Opened",
+          aliases: ["opened", "opened at", "requested by date", "openedAt"],
+        },
+        {
+          title: "Opened By",
+          aliases: ["opened by", "openedBy"],
+        },
+        {
+          title: "Assignment Group",
+          aliases: ["assignment group", "assignmentGroup"],
+        },
+        {
+          title: "Assigned To",
+          aliases: ["assigned to", "assignedTo"],
+        },
+        {
+          title: "State",
+          aliases: ["state"],
+        },
+        {
+          title: "Substate",
+          aliases: ["substate", "subState"],
+        },
+      ],
     },
 
     {
-        title: "⚡ Priority & Classification",
-        fields: [
-            {
-                title: "Priority",
-                aliases: [
-                    "priority"
-                ]
-            },
-            {
-                title: "Impact",
-                aliases: [
-                    "impact",
-                    "risk"
-                ]
-            },
-            {
-                title: "Urgency",
-                aliases: [
-                    "urgency"
-                ]
-            },
-            {
-                title: "Business Service",
-                aliases: [
-                    "business service",
-                    "businessService"
-                ]
-            },
-            {
-                title: "Configuration Item",
-                aliases: [
-                    "configuration item",
-                    "configurationItem",
-                    "cmdb ci"
-                ]
-            },
-            {
-                title: "Category",
-                aliases: [
-                    "category",
-                    "change type",
-                    "catalog item",
-                    "catalogItem"
-                ]
-            },
-            {
-                title: "Subcategory",
-                aliases: [
-                    "subcategory",
-                    "sub category",
-                    "category type",
-                    "subCategory"
-                ]
-            }
-        ]
+      title: "⚡ Priority & Classification",
+      fields: [
+        {
+          title: "Priority",
+          aliases: ["priority"],
+        },
+        {
+          title: "Impact",
+          aliases: ["impact", "risk"],
+        },
+        {
+          title: "Urgency",
+          aliases: ["urgency"],
+        },
+        {
+          title: "Business Service",
+          aliases: ["business service", "businessService"],
+        },
+        {
+          title: "Configuration Item",
+          aliases: ["configuration item", "configurationItem", "cmdb ci"],
+        },
+        {
+          title: "Category",
+          aliases: ["category", "change type", "catalog item", "catalogItem"],
+        },
+        {
+          title: "Subcategory",
+          aliases: ["subcategory", "sub category", "category type", "subCategory"],
+        },
+      ],
     },
 
     {
-        title: "📝 Description",
-        fields: [
-            {
-                title: "Short Description",
-                aliases: [
-                    "short description",
-                    "shortDescription"
-                ]
-            },
-            {
-                title: "Description",
-                aliases: [
-                    "description"
-                ]
-            }
-        ]
+      title: "📝 Description",
+      fields: [
+        {
+          title: "Short Description",
+          aliases: ["short description", "shortDescription"],
+        },
+        {
+          title: "Description",
+          aliases: ["description"],
+        },
+      ],
     },
 
     {
-        title: "📒 Notes",
-        fields: [
-            {
-                title: "Work Notes",
-                aliases: [
-                    "work notes",
-                    "workNotes"
-                ]
-            },
-            {
-                title: "Additional Comments",
-                aliases: [
-                    "additional comments",
-                    "additionalComments",
-                    "comments"
-                ]
-            }
-        ]
+      title: "📒 Notes",
+      fields: [
+        {
+          title: "Work Notes",
+          aliases: ["work notes", "workNotes"],
+        },
+        {
+          title: "Additional Comments",
+          aliases: ["additional comments", "additionalComments", "comments"],
+        },
+      ],
     },
 
     {
-        title: "✅ Closure",
-        fields: [
-            {
-                title: "Close Code",
-                aliases: [
-                    "close code",
-                    "completion code",
-                    "closure code",
-                    "closeCode"
-                ]
-            },
-            {
-                title: "Close Notes",
-                aliases: [
-                    "close notes",
-                    "closeNotes"
-                ]
-            }
-        ]
-    }
+      title: "✅ Closure",
+      fields: [
+        {
+          title: "Close Code",
+          aliases: ["close code", "completion code", "closure code", "closeCode"],
+        },
+        {
+          title: "Close Notes",
+          aliases: ["close notes", "closeNotes"],
+        },
+      ],
+    },
+  ];
 
-];
+  console.log("========== ALL FIELD NAMES ==========");
 
-    console.log("========== ALL FIELD NAMES ==========");
+  currentIncident.fields.forEach((field) => {
+    console.log(field.name, "=>", field.value);
+  });
 
-    currentIncident.fields.forEach(field => {
+  console.log("=====================================");
 
-        console.log(field.name, "=>", field.value);
+  groups.forEach((group) => {
+    console.log("Rendering group:", group.title);
 
-    });
+    const card = document.createElement("div");
 
-    console.log("=====================================");
+    card.className = "incident-card";
 
-    groups.forEach(group => {
-
-        console.log("Rendering group:", group.title);
-
-        const card = document.createElement("div");
-
-        card.className = "incident-card";
-
-        card.innerHTML = `
+    card.innerHTML = `
             <div class="incident-card-title">
                 ${group.title}
             </div>
         `;
 
-        let hasFields = false;
+    let hasFields = false;
 
-        group.fields.forEach(item => {
+    group.fields.forEach((item) => {
+      console.log("Looking for:", item.title);
 
-            console.log("Looking for:", item.title);
+      const field = findFieldByAliases(item.aliases);
 
-            const field = findFieldByAliases(item.aliases);
+      console.log("Matched:", field);
 
-            console.log("Matched:", field);
+      if (!field) return;
 
-            if (!field) return;
+      hasFields = true;
 
-            hasFields = true;
-
-            card.innerHTML += `
+      card.innerHTML += `
 
 <div class="incidentField">
 
@@ -1045,17 +935,12 @@ function renderIncident() {
 </div>
 
 `;
-
-        });
-
-        if (hasFields) {
-
-            incidentContainer.appendChild(card);
-
-        }
-
     });
 
+    if (hasFields) {
+      incidentContainer.appendChild(card);
+    }
+  });
 }
 // =========================================
 // BUILD INCIDENT HISTORY RECORD

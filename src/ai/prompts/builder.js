@@ -3,14 +3,11 @@
 // =========================================
 
 export class PromptBuilder {
-
-    build(evidence) {
-
-        return evidence
-            .filter(e => e.selected)
-            .map(e => {
-
-                return `
+  build(evidence) {
+    return evidence
+      .filter((e) => e.selected)
+      .map((e) => {
+        return `
 
 TYPE:
 
@@ -18,13 +15,10 @@ ${e.type}
 
 CONTENT:
 
-${JSON.stringify(e.data,null,2)}
+${JSON.stringify(e.data, null, 2)}
 
 `;
-
-            })
-            .join("\n\n");
-
-    }
-
+      })
+      .join("\n\n");
+  }
 }

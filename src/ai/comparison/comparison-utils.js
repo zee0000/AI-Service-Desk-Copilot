@@ -3,25 +3,17 @@
 // =========================================
 
 export function normalizeText(text = "") {
-
-    return text
-        .toLowerCase()
-        .replace(/\s+/g, " ")
-        .trim();
-
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 export function similarity(a, b) {
+  a = normalizeText(a);
 
-    a = normalizeText(a);
+  b = normalizeText(b);
 
-    b = normalizeText(b);
+  if (a === b) return 100;
 
-    if (a === b) return 100;
+  if (a.includes(b) || b.includes(a)) return 85;
 
-    if (a.includes(b) || b.includes(a))
-        return 85;
-
-    return 0;
-
+  return 0;
 }

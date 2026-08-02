@@ -1,27 +1,25 @@
 export const DocumentType = {
+  PDF: "pdf",
 
-    PDF: "pdf",
+  DOCX: "docx",
 
-    DOCX: "docx",
+  XLSX: "xlsx",
 
-    XLSX: "xlsx",
+  CSV: "csv",
 
-    CSV: "csv",
+  TXT: "txt",
 
-    TXT: "txt",
+  LOG: "log",
 
-    LOG: "log",
+  JSON: "json",
 
-    JSON: "json",
+  XML: "xml",
 
-    XML: "xml",
+  PNG: "png",
 
-    PNG: "png",
+  JPG: "jpg",
 
-    JPG: "jpg",
+  JPEG: "jpeg",
 
-    JPEG: "jpeg",
-
-    UNKNOWN: "unknown"
-
+  UNKNOWN: "unknown",
 };

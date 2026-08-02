@@ -6,59 +6,41 @@ import { createAttachment } from "./attachment-model.js";
 import { getCategory, getExtension } from "./attachment-utils.js";
 
 export class AttachmentManager {
+  constructor() {
+    this.attachments = [];
+  }
 
-    constructor() {
+  add(data) {
+    const attachment = createAttachment({
+      ...data,
 
-        this.attachments = [];
+      extension: getExtension(data.name),
 
-    }
+      category: getCategory(data.name),
+    });
 
-    add(data) {
+    this.attachments.push(attachment);
 
-        const attachment = createAttachment({
+    return attachment;
+  }
 
-            ...data,
+  getAll() {
+    return this.attachments;
+  }
 
-            extension: getExtension(data.name),
+  clear() {
+    this.attachments = [];
+  }
 
-            category: getCategory(data.name)
+  getSelected() {
+    return this.attachments.filter((a) => a.selected);
+  }
 
-        });
+  selectAll() {
+    this.attachments.forEach((a) => (a.selected = true));
+  }
 
-        this.attachments.push(attachment);
-
-        return attachment;
-
-    }
-
-    getAll() {
-
-        return this.attachments;
-
-    }
-
-    clear() {
-
-        this.attachments = [];
-
-    }
-
-    getSelected() {
-
-        return this.attachments.filter(a => a.selected);
-
-    }
-
-    selectAll() {
-
-        this.attachments.forEach(a => a.selected = true);
-
-    }
-
-    clearSelection() {
-
-        this.attachments.forEach(a => a.selected = false);
-
-    }
-
+  clearSelection() {
+    this.attachments.forEach((a) => (a.selected = false));
+  }
 }

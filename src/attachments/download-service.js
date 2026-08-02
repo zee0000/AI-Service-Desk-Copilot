@@ -5,61 +5,43 @@
 import { createDownloadResult } from "./download-result.js";
 
 export class DownloadService {
+  async download(attachment) {
+    const result = createDownloadResult();
 
-    async download(attachment) {
+    try {
+      const response = await fetch(attachment.url, {
+        credentials: "include",
+      });
 
-        const result = createDownloadResult();
+      if (!response.ok) {
+        throw new Error("Download failed");
+      }
 
-        try {
+      const blob = await response.blob();
 
-            const response = await fetch(attachment.url, {
+      result.success = true;
 
-                credentials: "include"
+      result.blob = blob;
 
-            });
+      result.size = blob.size;
 
-            if (!response.ok) {
+      result.mime = blob.type;
 
-                throw new Error("Download failed");
+      result.file = new File(
+        [blob],
 
-            }
+        attachment.name,
 
-            const blob = await response.blob();
-
-            result.success = true;
-
-            result.blob = blob;
-
-            result.size = blob.size;
-
-            result.mime = blob.type;
-
-            result.file = new File(
-
-                [blob],
-
-                attachment.name,
-
-                {
-
-                    type: blob.type
-
-                }
-
-            );
-
-            return result;
-
+        {
+          type: blob.type,
         }
+      );
 
-        catch (error) {
+      return result;
+    } catch (error) {
+      result.error = error.message;
 
-            result.error = error.message;
-
-            return result;
-
-        }
-
+      return result;
     }
-
+  }
 }

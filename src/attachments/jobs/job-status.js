@@ -3,13 +3,11 @@
 // =========================================
 
 export const JobStatus = {
+  WAITING: "waiting",
 
-    WAITING: "waiting",
+  RUNNING: "running",
 
-    RUNNING: "running",
+  COMPLETED: "completed",
 
-    COMPLETED: "completed",
-
-    FAILED: "failed"
-
+  FAILED: "failed",
 };

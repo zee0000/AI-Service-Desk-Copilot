@@ -1,20 +1,16 @@
 import { JobStatus } from "./job-status.js";
 import { JobType } from "./job-types.js";
 
-export function createDownloadJob(attachment){
+export function createDownloadJob(attachment) {
+  return {
+    id: crypto.randomUUID(),
 
-    return{
+    type: JobType.DOWNLOAD,
 
-        id:crypto.randomUUID(),
+    status: JobStatus.WAITING,
 
-        type:JobType.DOWNLOAD,
+    progress: 0,
 
-        status:JobStatus.WAITING,
-
-        progress:0,
-
-        attachment
-
-    };
-
+    attachment,
+  };
 }

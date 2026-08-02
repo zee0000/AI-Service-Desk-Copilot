@@ -1,43 +1,30 @@
-export class DocumentParser{
+export class DocumentParser {
+  async parse(document) {
+    switch (document.type) {
+      case "pdf":
+        return this.parsePDF(document);
 
-    async parse(document){
+      case "docx":
+        return this.parseDOCX(document);
 
-        switch(document.type){
+      case "xlsx":
+        return this.parseXLSX(document);
 
-            case "pdf":
+      case "csv":
+        return this.parseCSV(document);
 
-                return this.parsePDF(document);
+      case "txt":
+        return this.parseTXT(document);
 
-            case "docx":
+      case "png":
 
-                return this.parseDOCX(document);
+      case "jpg":
 
-            case "xlsx":
+      case "jpeg":
+        return this.parseImage(document);
 
-                return this.parseXLSX(document);
-
-            case "csv":
-
-                return this.parseCSV(document);
-
-            case "txt":
-
-                return this.parseTXT(document);
-
-            case "png":
-
-            case "jpg":
-
-            case "jpeg":
-
-                return this.parseImage(document);
-
-            default:
-
-                return document;
-
-        }
-
+      default:
+        return document;
     }
-
+  }
 }

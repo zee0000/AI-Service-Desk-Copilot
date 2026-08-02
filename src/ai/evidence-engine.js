@@ -3,49 +3,37 @@
 // =========================================
 
 export class EvidenceEngine {
+  constructor(recordModel) {
+    this.record = recordModel;
+  }
 
-    constructor(recordModel) {
+  getAllEvidence() {
+    return [
+      ...this.wrap("field", this.record.fields),
 
-        this.record = recordModel;
+      ...this.wrap("timeline", this.record.timeline),
 
-    }
+      ...this.wrap("email", this.record.emails),
 
-    getAllEvidence() {
+      ...this.wrap("worknote", this.record.workNotes),
 
-        return [
+      ...this.wrap("attachment", this.record.attachments),
 
-            ...this.wrap("field", this.record.fields),
+      ...this.wrap("related", this.record.relatedLists),
 
-            ...this.wrap("timeline", this.record.timeline),
+      ...this.wrap("knowledge", this.record.knowledge),
+    ];
+  }
 
-            ...this.wrap("email", this.record.emails),
+  wrap(type, list = []) {
+    return list.map((item) => ({
+      id: crypto.randomUUID(),
 
-            ...this.wrap("worknote", this.record.workNotes),
+      type,
 
-            ...this.wrap("attachment", this.record.attachments),
+      selected: true,
 
-            ...this.wrap("related", this.record.relatedLists),
-
-            ...this.wrap("knowledge", this.record.knowledge)
-
-        ];
-
-    }
-
-    wrap(type, list = []) {
-
-        return list.map(item => ({
-
-            id: crypto.randomUUID(),
-
-            type,
-
-            selected: true,
-
-            data: item
-
-        }));
-
-    }
-
+      data: item,
+    }));
+  }
 }
