@@ -2603,10 +2603,14 @@ pre {
 .attachmentRow {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+
   gap: 12px;
 
+  width: 100%;
+
   padding: 10px 14px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2614,27 +2618,27 @@ pre {
   background: var(--surface2);
 
   cursor: pointer;
-}
 
-.attachmentRow:hover {
-  background: var(--surface);
+  text-align: left;
 }
 
 .attachmentRow input[type="checkbox"] {
   width: 18px;
   height: 18px;
+
   margin: 0;
 
-  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 
 .attachmentRow span {
   flex: 1;
 
-  font-size: 14px;
-  color: var(--text);
+  text-align: left;
 
-  word-break: break-word;
+  font-size: 14px;
+
+  color: var(--text);
 }
 /* ==========================================================
    END
