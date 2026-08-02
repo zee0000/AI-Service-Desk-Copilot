@@ -10,7 +10,7 @@ import {
   buildIncidentPrompt,
   buildRootCausePrompt,
   buildWorkNotesPrompt,
-} from "./prompts.js";
+}  from "../prompts.js";
 // =========================================
 // Send Prompt To OpenRouter
 // =========================================
