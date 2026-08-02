@@ -1,13 +1,19 @@
 // =========================================
-// ATTACHMENT DISCOVERY CONNECTOR
+// ATTACHMENT DISCOVERY
 // =========================================
 
 export function discoverAttachments() {
   const attachments = [];
   const seen = new Set();
 
-  document.querySelectorAll("a[href*='sys_attachment']").forEach((link) => {
-    const name = link.innerText.trim();
+  const links = document.querySelectorAll("a[href*='sys_attachment']");
+
+  console.log("FOUND LINKS:", links.length);
+
+  links.forEach((link) => {
+    console.log("LINK:", link.innerText, link.href);
+
+    const name = (link.innerText || "").trim();
 
     if (!name) return;
 
@@ -22,7 +28,7 @@ export function discoverAttachments() {
     });
   });
 
-  console.log("Attachment Discovery:", attachments);
+  console.log("ATTACHMENTS:", attachments);
 
   return attachments;
 }
