@@ -17,7 +17,7 @@ import {
   generateEmailAI,
   generateRootCauseAI,
   generateWorkNotesAI,
-} from "../ai/openrouter.js";
+}  from "../ai/providers/openrouter.js";
 
 import { deleteIncident, getIncidentHistory, saveIncident } from "../storage/history.js";
 
