@@ -815,10 +815,15 @@ function getKnowledge() {
   return knowledge;
 }
 function getAttachments() {
+  console.log("getAttachments() called at:", new Date().toLocaleTimeString());
   const attachments = [];
   const seen = new Set();
 
-  const links = document.querySelectorAll("a[href*='sys_attachment']");
+  const links = document.querySelectorAll(
+  "a[href*='sys_attachment'], a[href*='view=true&sys_id=']"
+);
+
+console.log("Links found:", links.length);
 
   console.log("FOUND LINKS:", links.length);
 
