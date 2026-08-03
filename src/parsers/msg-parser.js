@@ -2,7 +2,12 @@
 // OUTLOOK MSG PARSER
 // =========================================
 
-import MsgReader from "@kenjiuno/msgreader";
+import * as MsgReaderLib from "@kenjiuno/msgreader";
+
+console.log("=================================");
+console.log("MSG LIB IMPORT");
+console.log(MsgReaderLib);
+console.log("=================================");
 
 export async function parseMSGFile(file) {
   console.log("=================================");
@@ -10,77 +15,26 @@ export async function parseMSGFile(file) {
   console.log(file.name);
   console.log("=================================");
 
-  try {
-    const buffer = await file.arrayBuffer();
+  console.log("MSG LIB RUNTIME:");
+  console.log(MsgReaderLib);
 
-   const reader = new MsgReader(buffer);
+  return {
+    success: false,
 
-    const msg = reader.getFileData();
+    type: "msg",
 
-    const content = [
-      `Subject: ${msg.subject || ""}`,
-      `From: ${msg.senderName || ""} <${msg.senderEmail || ""}>`,
-      `To: ${msg.recipients?.map(r => r.name || r.email).join(", ") || ""}`,
-      `Date: ${msg.messageDeliveryTime || ""}`,
-      "",
-      msg.body || msg.bodyHTML || "",
-    ]
-      .join("\n")
-      .trim();
+    content: "",
 
-    return {
-      success: true,
+    error: "Debug",
 
-      type: "msg",
+    metadata: {
+      fileName: file.name,
+      mime: file.type,
+      size: file.size,
+    },
 
-      content,
+    parser: "@kenjiuno/msgreader",
 
-      metadata: {
-        fileName: file.name,
-        mime: file.type,
-        size: file.size,
-
-        subject: msg.subject || "",
-
-        sender: msg.senderName || "",
-
-        senderEmail: msg.senderEmail || "",
-
-        recipients:
-          msg.recipients?.map((r) => ({
-            name: r.name,
-            email: r.email,
-          })) || [],
-
-        attachments:
-          msg.attachments?.map((a) => a.fileName) || [],
-      },
-
-      parser: "@kenjiuno/msgreader",
-
-      status: "completed",
-    };
-  } catch (error) {
-    console.error(error);
-
-    return {
-      success: false,
-
-      type: "msg",
-
-      content: "",
-
-      error: error.message,
-
-      metadata: {
-        fileName: file.name,
-        mime: file.type,
-        size: file.size,
-      },
-
-      parser: "@kenjiuno/msgreader",
-
-      status: "failed",
-    };
-  }
+    status: "debug",
+  };
 }

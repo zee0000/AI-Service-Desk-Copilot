@@ -75520,7 +75520,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 			};
 		}, e;
 	}();
-})), Ah = (/* @__PURE__ */ s(((e) => {
+})), Ah = /* @__PURE__ */ u((/* @__PURE__ */ s(((e) => {
 	var t = e && e.__createBinding || (Object.create ? (function(e, t, n, r) {
 		r === void 0 && (r = n);
 		var i = Object.getOwnPropertyDescriptor(t, n);
@@ -75540,53 +75540,22 @@ var Om = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 });
 	var i = r(kh());
 	n(kh(), e), e.default = i.default;
-})))();
+})))());
+console.log("================================="), console.log("MSG LIB IMPORT"), console.log(Ah), console.log("=================================");
 async function jh(e) {
-	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("=================================");
-	try {
-		let t = await e.arrayBuffer(), n = new Ah.MSGReader(t).getFileData();
-		return {
-			success: !0,
-			type: "msg",
-			content: [
-				`Subject: ${n.subject || ""}`,
-				`From: ${n.senderName || ""} <${n.senderEmail || ""}>`,
-				`To: ${n.recipients?.map((e) => e.name || e.email).join(", ") || ""}`,
-				`Date: ${n.messageDeliveryTime || ""}`,
-				"",
-				n.body || n.bodyHTML || ""
-			].join("\n").trim(),
-			metadata: {
-				fileName: e.name,
-				mime: e.type,
-				size: e.size,
-				subject: n.subject || "",
-				sender: n.senderName || "",
-				senderEmail: n.senderEmail || "",
-				recipients: n.recipients?.map((e) => ({
-					name: e.name,
-					email: e.email
-				})) || [],
-				attachments: n.attachments?.map((e) => e.fileName) || []
-			},
-			parser: "@kenjiuno/msgreader",
-			status: "completed"
-		};
-	} catch (t) {
-		return console.error(t), {
-			success: !1,
-			type: "msg",
-			content: "",
-			error: t.message,
-			metadata: {
-				fileName: e.name,
-				mime: e.type,
-				size: e.size
-			},
-			parser: "@kenjiuno/msgreader",
-			status: "failed"
-		};
-	}
+	return console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("================================="), console.log("MSG LIB RUNTIME:"), console.log(Ah), {
+		success: !1,
+		type: "msg",
+		content: "",
+		error: "Debug",
+		metadata: {
+			fileName: e.name,
+			mime: e.type,
+			size: e.size
+		},
+		parser: "@kenjiuno/msgreader",
+		status: "debug"
+	};
 }
 //#endregion
 //#region src/parsers/zip-parser.js
