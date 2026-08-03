@@ -4,7 +4,7 @@
 // =========================================
 
 "use strict";
-
+import { compareAttachments } from "../ai/attachment-comparison.js";
 import {
   saveEmailTemplate,
   getEmailTemplates,
@@ -164,7 +164,7 @@ async function initialize() {
    COMPARISON WORKSPACE
 ========================================== */
 
-loadComparisonDemo();
+updateComparisonWorkspace([]);
 
 initializeComparisonTabs();
 
@@ -454,6 +454,170 @@ async function loadRecentTemplates() {
       }
     );
   });
+}
+function updateComparisonWorkspace(attachments) {
+
+    const comparison = compareAttachments(attachments);
+
+    renderComparisonPanel(
+        "comparisonSimilarities",
+        comparison.similarities
+    );
+
+    renderComparisonPanel(
+        "comparisonDifferences",
+        comparison.differences
+    );
+
+    renderComparisonPanel(
+        "comparisonConflicts",
+        comparison.conflicts
+    );
+
+    renderComparisonPanel(
+        "comparisonMissing",
+        comparison.missing
+    );
+
+    renderComparisonPanel(
+        "comparisonEvidence",
+        comparison.evidence
+    );
+
+    // ==========================================
+    // UPDATE INCIDENT INFORMATION
+    // ==========================================
+
+    updateIncidentInformation(attachments);
+
+}
+
+function renderComparisonPanel(id, items) {
+
+    const panel = document.getElementById(id);
+
+    if (!panel) return;
+
+    panel.innerHTML = "";
+
+    if (!items || items.length === 0) {
+
+        panel.innerHTML = `
+
+            <div class="dashboard-empty">
+
+                Nothing found.
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    items.forEach(item => {
+
+        panel.innerHTML += `
+
+            <div class="compareCard">
+
+                <div class="compareTitle">
+
+                    ${item.title}
+
+                </div>
+
+                <div class="compareValue">
+
+                    ${item.value || ""}
+
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
+}
+// ==========================================
+// UPDATE INCIDENT INFORMATION
+// ==========================================
+
+function updateIncidentInformation(attachments = []) {
+
+    setStatus("kbStatus", false);
+    setStatus("tagStatus", false);
+    setStatus("emailStatus", false);
+    setStatus("pdfStatus", false);
+    setStatus("wordStatus", false);
+    setStatus("excelStatus", false);
+    setStatus("imageStatus", false);
+    setStatus("logStatus", false);
+
+    attachments.forEach(file => {
+
+        const type = (file.type || "").toLowerCase();
+
+        switch (type) {
+
+            case "email":
+            case "eml":
+            case "msg":
+                setStatus("emailStatus", true);
+                break;
+
+            case "pdf":
+                setStatus("pdfStatus", true);
+                break;
+
+            case "word":
+            case "docx":
+                setStatus("wordStatus", true);
+                break;
+
+            case "excel":
+            case "xlsx":
+            case "xls":
+                setStatus("excelStatus", true);
+                break;
+
+            case "image":
+                setStatus("imageStatus", true);
+                break;
+
+            case "text":
+                setStatus("logStatus", true);
+                break;
+
+        }
+
+        const text = (file.content || "").toUpperCase();
+
+        if (text.includes("KB")) {
+            setStatus("kbStatus", true);
+        }
+
+        if (text.includes("TAG")) {
+            setStatus("tagStatus", true);
+        }
+
+    });
+
+}
+function setStatus(id, found) {
+
+    const element = document.getElementById(id);
+
+    if (!element) return;
+
+    element.textContent = found ? "Attached" : "Missing";
+
+    element.className = found
+        ? "statusChip green"
+        : "statusChip red";
+
 }
 // =========================================
 // COPY RECENT TEMPLATE
