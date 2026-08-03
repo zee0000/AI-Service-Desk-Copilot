@@ -2747,5 +2747,139 @@ pre {
     margin-left: -45px;   /* Move left */
 }
 /* ==========================================================
+   NEW DASHBOARD LAYOUT
+========================================================== */
+
+.dashboardTop {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+    align-items: start;
+}
+
+.dashboardLeft {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dashboardRight {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ==========================================================
+   ANALYZE CARD
+========================================================== */
+
+.analyzeCard {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 180px;
+}
+
+.analyze-circle {
+    width: 170px;
+    height: 170px;
+
+    border: none;
+    border-radius: 24px;
+
+    background: linear-gradient(
+        135deg,
+        var(--primary),
+        var(--primaryHover)
+    );
+
+    color: white;
+
+    cursor: pointer;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 28px;
+    font-weight: 700;
+
+    transition: .25s ease;
+
+    box-shadow: 0 15px 35px rgba(0,0,0,.20);
+}
+
+.analyze-circle:hover {
+    transform: translateY(-3px);
+}
+
+.analyze-circle:active {
+    transform: scale(.97);
+}
+
+.analyze-text {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+/* ==========================================================
+   INCIDENT INFORMATION
+========================================================== */
+
+.incidentInfoCard {
+    min-height: 320px;
+}
+
+.infoGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.infoItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 12px 14px;
+
+    border-radius: 10px;
+
+    background: var(--surface2);
+}
+
+.status-badge {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-green {
+    background: #1f7a38;
+    color: white;
+}
+
+.status-red {
+    background: #b42318;
+    color: white;
+}
+
+/* ==========================================================
+   RESPONSIVE
+========================================================== */
+
+@media (max-width:1100px){
+
+.dashboardTop{
+
+grid-template-columns:1fr;
+
+}
+
+}
+/* ==========================================================
    END
 ========================================================== */
