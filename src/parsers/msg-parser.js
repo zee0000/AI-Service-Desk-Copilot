@@ -2,7 +2,7 @@
 // OUTLOOK MSG PARSER
 // =========================================
 
-import { MSGReader } from "@kenjiuno/msgreader";
+import MsgReader from "@kenjiuno/msgreader";
 
 export async function parseMSGFile(file) {
   console.log("=================================");
@@ -13,7 +13,7 @@ export async function parseMSGFile(file) {
   try {
     const buffer = await file.arrayBuffer();
 
-    const reader = new MSGReader(buffer);
+   const reader = new MsgReader(buffer);
 
     const msg = reader.getFileData();
 
