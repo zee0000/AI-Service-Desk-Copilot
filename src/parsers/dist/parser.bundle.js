@@ -75542,17 +75542,54 @@ var Om = /* @__PURE__ */ s(((e) => {
 	n(kh(), e), e.default = i.default;
 })))());
 async function jh(e) {
-	let t = await e.arrayBuffer(), n = new Ah.default(t);
-	return console.log("========== MSG READER =========="), console.log(n), console.log("Methods:"), console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(n))), {
-		success: !1,
-		type: "msg",
-		content: "",
-		error: "Debug",
-		metadata: {
-			fileName: e.name,
-			size: e.size
-		}
-	};
+	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("=================================");
+	try {
+		let t = await e.arrayBuffer(), n = new Ah.default(t).getFileData();
+		console.log("MSG DATA"), console.log(n);
+		let r = n.recipients || [], i = n.attachments || [], a = n.body || n.bodyHTML || n.message || "";
+		return {
+			success: !0,
+			type: "msg",
+			content: [
+				`Subject: ${n.subject || ""}`,
+				`From: ${n.senderName || ""} <${n.senderEmail || ""}>`,
+				`To: ${r.map((e) => e.name || e.email || "").join(", ")}`,
+				`Date: ${n.messageDeliveryTime || ""}`,
+				"",
+				a
+			].join("\n").trim(),
+			metadata: {
+				fileName: e.name,
+				mime: e.type,
+				size: e.size,
+				subject: n.subject || "",
+				sender: n.senderName || "",
+				senderEmail: n.senderEmail || "",
+				recipients: r,
+				attachments: i.map((e) => ({
+					fileName: e.fileName,
+					mime: e.mimeType,
+					size: e.contentLength
+				}))
+			},
+			parser: "@kenjiuno/msgreader",
+			status: "completed"
+		};
+	} catch (t) {
+		return console.error(t), {
+			success: !1,
+			type: "msg",
+			content: "",
+			error: t.message,
+			metadata: {
+				fileName: e.name,
+				mime: e.type,
+				size: e.size
+			},
+			parser: "@kenjiuno/msgreader",
+			status: "failed"
+		};
+	}
 }
 //#endregion
 //#region src/parsers/zip-parser.js
