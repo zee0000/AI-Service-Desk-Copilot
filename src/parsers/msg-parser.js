@@ -17,28 +17,25 @@ export async function parseMSGFile(file) {
 
     const msg = reader.getFileData();
 
-    console.log("MSG DATA");
-    console.log(msg);
-
     const recipients = msg.recipients || [];
 
     const attachments = msg.attachments || [];
 
-    const body =
-      msg.body ||
-      msg.bodyHTML ||
-      msg.message ||
+    const sender =
+      msg.senderName ||
+      msg.senderEmail ||
+      msg.lastModifierName ||
       "";
 
     const content = [
       `Subject: ${msg.subject || ""}`,
-      `From: ${msg.senderName || ""} <${msg.senderEmail || ""}>`,
+      `From: ${sender}`,
       `To: ${recipients
-        .map((r) => r.name || r.email || "")
+        .map((r) => r.name || r.email || r.displayName || "")
         .join(", ")}`,
       `Date: ${msg.messageDeliveryTime || ""}`,
       "",
-      body,
+      msg.body || "",
     ]
       .join("\n")
       .trim();
@@ -57,17 +54,36 @@ export async function parseMSGFile(file) {
 
         subject: msg.subject || "",
 
-        sender: msg.senderName || "",
+        conversationTopic:
+          msg.conversationTopic || "",
 
-        senderEmail: msg.senderEmail || "",
+        sender,
 
         recipients,
 
+        attachmentCount:
+          attachments.length,
+
         attachments: attachments.map((a) => ({
-          fileName: a.fileName,
-          mime: a.mimeType,
-          size: a.contentLength,
+          fileName:
+            a.fileName ||
+            a.longFileName ||
+            "",
+
+          mimeType:
+            a.mimeType ||
+            "",
+
+          size:
+            a.data?.length ||
+            0,
         })),
+
+        created:
+          msg.creationTime || "",
+
+        delivered:
+          msg.messageDeliveryTime || "",
       },
 
       parser: "@kenjiuno/msgreader",
