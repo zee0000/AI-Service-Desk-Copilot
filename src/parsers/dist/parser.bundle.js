@@ -148,13 +148,15 @@ async function _() {
 		chrome.storage.local.get([
 			"openRouterApiKey",
 			"openRouterModel",
+			"openrouterApiKey",
+			"openrouterModel",
 			"temperature",
 			"maxTokens",
 			"visionEnabled"
 		], (t) => {
 			e({
-				apiKey: t.openRouterApiKey || "",
-				model: t.openRouterModel || "google/gemini-2.5-flash",
+				apiKey: t.openRouterApiKey || t.openrouterApiKey || "",
+				model: t.openRouterModel || t.openrouterModel || "google/gemini-2.5-flash-lite",
 				temperature: t.temperature ?? .2,
 				maxTokens: t.maxTokens ?? 4e3,
 				visionEnabled: t.visionEnabled ?? !0

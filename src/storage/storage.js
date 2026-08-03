@@ -54,19 +54,29 @@ export async function getAISettings() {
   return new Promise((resolve) => {
     chrome.storage.local.get(
       [
+        // Current keys
         "openRouterApiKey",
         "openRouterModel",
+
+        // Legacy keys
+        "openrouterApiKey",
+        "openrouterModel",
+
         "temperature",
         "maxTokens",
         "visionEnabled",
       ],
       (result) => {
         resolve({
-          apiKey: result.openRouterApiKey || "",
+          apiKey:
+            result.openRouterApiKey ||
+            result.openrouterApiKey ||
+            "",
 
           model:
             result.openRouterModel ||
-            "google/gemini-2.5-flash",
+            result.openrouterModel ||
+            "google/gemini-2.5-flash-lite",
 
           temperature:
             result.temperature ?? 0.2,
@@ -81,12 +91,18 @@ export async function getAISettings() {
     );
   });
 }
+
 export async function saveAISettings(settings) {
   return new Promise((resolve) => {
     chrome.storage.local.set(
       {
+        // Save both naming conventions
         openRouterApiKey: settings.apiKey,
         openRouterModel: settings.model,
+
+        openrouterApiKey: settings.apiKey,
+        openrouterModel: settings.model,
+
         temperature: settings.temperature,
         maxTokens: settings.maxTokens,
         visionEnabled: settings.visionEnabled,
