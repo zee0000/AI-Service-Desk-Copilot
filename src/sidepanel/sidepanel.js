@@ -497,9 +497,20 @@ console.log("Count:", attachments?.length);
 
 function renderComparisonPanel(id, items) {
 
+    console.log("==========================================");
+    console.log("Rendering Panel :", id);
+    console.log(items);
+    console.log("==========================================");
+
     const panel = document.getElementById(id);
 
-    if (!panel) return;
+    if (!panel) {
+
+        console.warn("Panel not found:", id);
+
+        return;
+
+    }
 
     panel.innerHTML = "";
 
@@ -527,7 +538,7 @@ function renderComparisonPanel(id, items) {
 
                 <div class="compareTitle">
 
-                    ${item.title}
+                    ${item.title || "Untitled"}
 
                 </div>
 
@@ -2788,8 +2799,35 @@ console.table(parsedDocuments);
 
 const comparison = await comparisonEngine.compare(parsedDocuments);
 
+/* ==========================================
+   DEBUG COMPARISON
+========================================== */
+
+console.log("==========================================");
 console.log("COMPARISON RESULT");
 console.log(comparison);
+
+console.log("------------------------------------------");
+console.log("Similarity Count :", comparison.similarities?.length || 0);
+console.log(comparison.similarities);
+
+console.log("------------------------------------------");
+console.log("Difference Count :", comparison.differences?.length || 0);
+console.log(comparison.differences);
+
+console.log("------------------------------------------");
+console.log("Conflict Count :", comparison.conflicts?.length || 0);
+console.log(comparison.conflicts);
+
+console.log("------------------------------------------");
+console.log("Missing Count :", comparison.missing?.length || 0);
+console.log(comparison.missing);
+
+console.log("------------------------------------------");
+console.log("Evidence Count :", comparison.evidence?.length || 0);
+console.log(comparison.evidence);
+
+console.log("==========================================");
 
 /* ==========================================
    UPDATE DASHBOARD
