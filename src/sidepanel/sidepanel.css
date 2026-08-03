@@ -2714,6 +2714,15 @@ pre {
     align-items: center;
     height: 100%;
 }
+.analyzeColumn {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    height: 100%;
+}
 /* ==========================================================
    END
 ========================================================== */
