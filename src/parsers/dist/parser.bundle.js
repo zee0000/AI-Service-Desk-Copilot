@@ -75618,12 +75618,26 @@ async function Ph(e) {
 	try {
 		let t = await e.arrayBuffer(), n = new Ah.default(t), r = n.getFileData(), i = r.recipients || [], a = r.attachments || [], o = [];
 		for (let e of a) try {
-			let t = n.getAttachment(e), r = new File([t.content], t.fileName, { type: "" });
-			console.log("Parsing attachment:", r.name);
-			let i = await Nh(r);
+			let t = n.getAttachment(e), r = t.fileName.split(".").pop().toLowerCase(), i = new File([t.content], t.fileName, { type: {
+				png: "image/png",
+				jpg: "image/jpeg",
+				jpeg: "image/jpeg",
+				gif: "image/gif",
+				webp: "image/webp",
+				bmp: "image/bmp",
+				pdf: "application/pdf",
+				docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+				xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+				xls: "application/vnd.ms-excel",
+				txt: "text/plain",
+				msg: "application/vnd.ms-outlook",
+				eml: "message/rfc822"
+			}[r] || "application/octet-stream" });
+			console.log("Parsing attachment:", i.name);
+			let a = await Nh(i);
 			o.push({
 				fileName: t.fileName,
-				parsed: i
+				parsed: a
 			});
 		} catch (t) {
 			console.error("Attachment parse failed:", t), o.push({

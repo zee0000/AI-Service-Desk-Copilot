@@ -32,13 +32,40 @@ export async function parseMSGFile(file) {
       try {
         const attachmentData = reader.getAttachment(attachment);
 
-        const attachmentFile = new File(
-          [attachmentData.content],
-          attachmentData.fileName,
-          {
-            type: "",
-          }
-        );
+      const extension = attachmentData.fileName
+  .split(".")
+  .pop()
+  .toLowerCase();
+
+const mimeTypes = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+
+  pdf: "application/pdf",
+
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+
+  txt: "text/plain",
+
+  msg: "application/vnd.ms-outlook",
+
+  eml: "message/rfc822",
+};
+
+const attachmentFile = new File(
+  [attachmentData.content],
+  attachmentData.fileName,
+  {
+    type: mimeTypes[extension] || "application/octet-stream",
+  }
+);
 
         console.log(
           "Parsing attachment:",
