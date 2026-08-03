@@ -544,7 +544,7 @@ if (compareButton) {
 
 function setActiveNavigation(buttonId) {
   document
-    .querySelectorAll(".topNav button")
+    .querySelectorAll(".tab")
     .forEach((btn) => btn.classList.remove("active"));
 
   document
