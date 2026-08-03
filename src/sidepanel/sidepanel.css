@@ -2747,39 +2747,42 @@ pre {
     margin-left: -45px;   /* Move left */
 }
 /* ==========================================================
-   NEW DASHBOARD LAYOUT
+   DASHBOARD TOP
 ========================================================== */
 
-.dashboardLayout{
+.dashboardTop{
     display:grid;
     grid-template-columns:380px 1fr;
-    gap:28px;
+    gap:24px;
+    margin-bottom:24px;
     align-items:start;
-    margin-bottom:30px;
 }
 
-.dashboardLeft{
-    display:flex;
-    flex-direction:column;
-    gap:18px;
-}
-
+.dashboardLeft,
 .dashboardRight{
     display:flex;
     flex-direction:column;
-    gap:18px;
+    gap:20px;
     min-width:0;
 }
 
 /* ==========================================================
-   ANALYZE CARD
+   CURRENT RECORD
+========================================================== */
+
+.currentCard{
+    min-height:220px;
+}
+
+/* ==========================================================
+   ANALYZE BUTTON
 ========================================================== */
 
 .analyzeCard{
-    padding:22px;
+    padding:20px;
 }
 
-.analyze-square{
+.analyzeButton{
 
     width:100%;
     height:170px;
@@ -2799,37 +2802,47 @@ pre {
 
     display:flex;
     flex-direction:column;
-
     justify-content:center;
     align-items:center;
 
     transition:.25s;
 
-    box-shadow:var(--shadow);
+    box-shadow:0 12px 30px rgba(0,0,0,.18);
+
 }
 
-.analyze-square:hover{
-    transform:translateY(-4px);
+.analyzeButton:hover{
+
+    transform:translateY(-3px);
+
 }
 
 .analyzeIcon{
-    font-size:42px;
+
+    font-size:46px;
+
     margin-bottom:10px;
+
 }
 
 .analyzeTitle{
+
     font-size:24px;
+
     font-weight:700;
+
 }
 
-.analyzeSubTitle{
+.analyzeSubtitle{
+
     margin-top:6px;
-    opacity:.9;
-}
-.currentCard{
 
-    min-height:260px;
+    opacity:.9;
+
+    font-size:14px;
+
 }
+
 /* ==========================================================
    INCIDENT INFORMATION
 ========================================================== */
@@ -2837,55 +2850,61 @@ pre {
 .incidentInfoCard{
 
     flex:1;
-}
-
-.infoGrid {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 10px;
-}
-
-.infoItem {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    padding: 12px 14px;
-
-    border-radius: 10px;
-
-    background: var(--surface2);
-}
-
-.status-badge {
-    padding: 5px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.status-green {
-    background: #1f7a38;
-    color: white;
-}
-
-.status-red {
-    background: #b42318;
-    color: white;
-}
-
-/* ==========================================================
-   RESPONSIVE
-========================================================== */
-
-@media (max-width:1100px) {
-
-    .dashboardLayout {
-        grid-template-columns: 1fr;
-    }
 
 }
-/* ==========================================================
-   END
-========================================================== */
+
+.incidentStatusList{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:10px;
+
+    margin-top:12px;
+
+}
+
+.statusRow{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:12px 14px;
+
+    border-radius:10px;
+
+    background:var(--surface2);
+
+}
+
+.statusChip{
+
+    padding:6px 12px;
+
+    border-radius:999px;
+
+    font-size:12px;
+
+    font-weight:700;
+
+}
+
+.statusChip.green{
+
+    background:#16a34a;
+
+    color:#fff;
+
+}
+
+.statusChip.red{
+
+    background:#dc2626;
+
+    color:#fff;
+
+}
