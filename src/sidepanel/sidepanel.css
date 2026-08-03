@@ -2750,9 +2750,9 @@ pre {
    NEW DASHBOARD LAYOUT
 ========================================================== */
 
-.dashboardTop {
+.dashboardLayout {
     display: grid;
-    grid-template-columns: 360px 1fr;
+    grid-template-columns: 360px minmax(0, 1fr);
     gap: 24px;
     margin-bottom: 24px;
     align-items: start;
@@ -2871,13 +2871,11 @@ pre {
    RESPONSIVE
 ========================================================== */
 
-@media (max-width:1100px){
+@media (max-width:1100px) {
 
-.dashboardTop{
-
-grid-template-columns:1fr;
-
-}
+    .dashboardLayout {
+        grid-template-columns: 1fr;
+    }
 
 }
 /* ==========================================================
