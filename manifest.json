@@ -50,7 +50,8 @@
     {
       "resources": [
         "src/assets/ocr/*",
-        "src/assets/ocr/lang/*"
+        "src/assets/ocr/lang/*",
+        "src/assets/pdf/*"
       ],
       "matches": [
         "<all_urls>"

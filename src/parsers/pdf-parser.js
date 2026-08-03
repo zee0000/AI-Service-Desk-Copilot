@@ -4,6 +4,11 @@
 
 import * as pdfjsLib from "pdfjs-dist";
 
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  chrome.runtime.getURL(
+    "src/assets/pdf/pdf.worker.min.mjs"
+  );
+
 export async function parsePDFFile(file) {
   console.log("=================================");
   console.log("PDF PARSER");

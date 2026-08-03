@@ -16454,6 +16454,8 @@ var ba = class e {
 		}), u;
 	}
 };
+//#endregion
+//#region src/parsers/pdf-parser.js
 globalThis._pdfjsTestingUtils = { HighlightOutliner: Ji }, globalThis.pdfjsLib = {
 	AbortException: Y,
 	AnnotationEditorLayer: pa,
@@ -16517,9 +16519,7 @@ globalThis._pdfjsTestingUtils = { HighlightOutliner: Ji }, globalThis.pdfjsLib =
 	VerbosityLevel: F,
 	version: ni,
 	XfaLayer: we
-};
-//#endregion
-//#region src/parsers/pdf-parser.js
+}, Pr.workerSrc = chrome.runtime.getURL("src/assets/pdf/pdf.worker.min.mjs");
 async function xa(e) {
 	console.log("================================="), console.log("PDF PARSER"), console.log(e.name), console.log("=================================");
 	try {
