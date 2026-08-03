@@ -75540,64 +75540,11 @@ var Om = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 });
 	var i = r(kh());
 	n(kh(), e), e.default = i.default;
-})))());
-async function jh(e) {
-	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("=================================");
-	try {
-		let t = await e.arrayBuffer(), n = new Ah.default(t).getFileData();
-		console.log("MSG DATA"), console.log(n);
-		let r = n.recipients || [], i = n.attachments || [], a = n.body || n.bodyHTML || n.message || "";
-		return {
-			success: !0,
-			type: "msg",
-			content: [
-				`Subject: ${n.subject || ""}`,
-				`From: ${n.senderName || ""} <${n.senderEmail || ""}>`,
-				`To: ${r.map((e) => e.name || e.email || "").join(", ")}`,
-				`Date: ${n.messageDeliveryTime || ""}`,
-				"",
-				a
-			].join("\n").trim(),
-			metadata: {
-				fileName: e.name,
-				mime: e.type,
-				size: e.size,
-				subject: n.subject || "",
-				sender: n.senderName || "",
-				senderEmail: n.senderEmail || "",
-				recipients: r,
-				attachments: i.map((e) => ({
-					fileName: e.fileName,
-					mime: e.mimeType,
-					size: e.contentLength
-				}))
-			},
-			parser: "@kenjiuno/msgreader",
-			status: "completed"
-		};
-	} catch (t) {
-		return console.error(t), {
-			success: !1,
-			type: "msg",
-			content: "",
-			error: t.message,
-			metadata: {
-				fileName: e.name,
-				mime: e.type,
-				size: e.size
-			},
-			parser: "@kenjiuno/msgreader",
-			status: "failed"
-		};
-	}
-}
-//#endregion
-//#region src/parsers/zip-parser.js
-var Mh = /* @__PURE__ */ u(Zf());
-async function Nh(e) {
+})))()), jh = /* @__PURE__ */ u(Zf());
+async function Mh(e) {
 	console.log("================================="), console.log("ZIP PARSER"), console.log(e.name), console.log("=================================");
 	try {
-		let t = await e.arrayBuffer(), n = await Mh.default.loadAsync(t), r = "", i = [];
+		let t = await e.arrayBuffer(), n = await jh.default.loadAsync(t), r = "", i = [];
 		for (let e of Object.keys(n.files)) {
 			let t = n.files[e];
 			if (i.push(e), !t.dir) {
@@ -75641,8 +75588,96 @@ async function Nh(e) {
 	}
 }
 //#endregion
-//#region src/parsers/parser-engine.js
+//#region src/parsers/attachment-parser.js
+async function Nh(e) {
+	switch (m(e).category) {
+		case "text": return {
+			success: !0,
+			type: "text",
+			content: await p(e)
+		};
+		case "email": return await Dm(e);
+		case "msg": return await Ph(e);
+		case "zip": return await Mh(e);
+		case "image": return await v(e);
+		case "pdf": return await xa(e);
+		case "word": return await wm(e);
+		case "excel": return await Em(e);
+		default: return {
+			success: !1,
+			type: "unknown",
+			content: "",
+			message: "Unsupported attachment type"
+		};
+	}
+}
+//#endregion
+//#region src/parsers/msg-parser.js
 async function Ph(e) {
+	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("=================================");
+	try {
+		let t = await e.arrayBuffer(), n = new Ah.default(t), r = n.getFileData(), i = r.recipients || [], a = r.attachments || [], o = [];
+		for (let e of a) try {
+			let t = n.getAttachment(e), r = new File([t.content], t.fileName, { type: "" });
+			console.log("Parsing attachment:", r.name);
+			let i = await Nh(r);
+			o.push({
+				fileName: t.fileName,
+				parsed: i
+			});
+		} catch (t) {
+			console.error("Attachment parse failed:", t), o.push({
+				fileName: e.fileName || "Unknown",
+				error: t.message
+			});
+		}
+		let s = r.senderName || r.senderEmail || r.lastModifierName || "";
+		return {
+			success: !0,
+			type: "msg",
+			content: [
+				`Subject: ${r.subject || ""}`,
+				`From: ${s}`,
+				`To: ${i.map((e) => e.name || e.email || e.displayName || "").join(", ")}`,
+				`Date: ${r.messageDeliveryTime || ""}`,
+				"",
+				r.body || ""
+			].join("\n").trim(),
+			metadata: {
+				fileName: e.name,
+				mime: e.type,
+				size: e.size,
+				subject: r.subject || "",
+				conversationTopic: r.conversationTopic || "",
+				sender: s,
+				recipients: i,
+				attachmentCount: a.length,
+				attachments: o,
+				created: r.creationTime || "",
+				delivered: r.messageDeliveryTime || ""
+			},
+			parser: "@kenjiuno/msgreader",
+			status: "completed"
+		};
+	} catch (t) {
+		return console.error(t), {
+			success: !1,
+			type: "msg",
+			content: "",
+			error: t.message,
+			metadata: {
+				fileName: e.name,
+				mime: e.type,
+				size: e.size
+			},
+			parser: "@kenjiuno/msgreader",
+			status: "failed"
+		};
+	}
+}
+//#endregion
+//#region src/parsers/parser-engine.js
+async function Fh(e) {
 	let t = m(e);
 	switch (console.log("========== FILE TYPE =========="), console.log(t), t.category) {
 		case "text": return {
@@ -75651,8 +75686,8 @@ async function Ph(e) {
 			content: await p(e)
 		};
 		case "email": return await Dm(e);
-		case "msg": return await jh(e);
-		case "zip": return await Nh(e);
+		case "msg": return await Ph(e);
+		case "zip": return await Mh(e);
 		case "image": return await v(e);
 		case "pdf": return await xa(e);
 		case "word": return await wm(e);
@@ -75666,4 +75701,4 @@ async function Ph(e) {
 	}
 }
 //#endregion
-export { Ph as parseFile };
+export { Fh as parseFile };

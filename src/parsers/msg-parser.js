@@ -3,6 +3,7 @@
 // =========================================
 
 import MsgReader from "@kenjiuno/msgreader";
+import { parseAttachment } from "./attachment-parser.js";
 
 export async function parseMSGFile(file) {
   console.log("=================================");
@@ -21,6 +22,57 @@ export async function parseMSGFile(file) {
 
     const attachments = msg.attachments || [];
 
+    // =========================================
+    // PARSE ATTACHMENTS
+    // =========================================
+
+    const parsedAttachments = [];
+
+    for (const attachment of attachments) {
+      try {
+        const attachmentData = reader.getAttachment(attachment);
+
+        const attachmentFile = new File(
+          [attachmentData.content],
+          attachmentData.fileName,
+          {
+            type: "",
+          }
+        );
+
+        console.log(
+          "Parsing attachment:",
+          attachmentFile.name
+        );
+
+        const parsed = await parseAttachment(
+          attachmentFile
+        );
+
+        parsedAttachments.push({
+          fileName: attachmentData.fileName,
+          parsed,
+        });
+      } catch (err) {
+        console.error(
+          "Attachment parse failed:",
+          err
+        );
+
+        parsedAttachments.push({
+          fileName:
+            attachment.fileName ||
+            "Unknown",
+
+          error: err.message,
+        });
+      }
+    }
+
+    // =========================================
+    // EMAIL CONTENT
+    // =========================================
+
     const sender =
       msg.senderName ||
       msg.senderEmail ||
@@ -31,7 +83,13 @@ export async function parseMSGFile(file) {
       `Subject: ${msg.subject || ""}`,
       `From: ${sender}`,
       `To: ${recipients
-        .map((r) => r.name || r.email || r.displayName || "")
+        .map(
+          (r) =>
+            r.name ||
+            r.email ||
+            r.displayName ||
+            ""
+        )
         .join(", ")}`,
       `Date: ${msg.messageDeliveryTime || ""}`,
       "",
@@ -49,10 +107,13 @@ export async function parseMSGFile(file) {
 
       metadata: {
         fileName: file.name,
+
         mime: file.type,
+
         size: file.size,
 
-        subject: msg.subject || "",
+        subject:
+          msg.subject || "",
 
         conversationTopic:
           msg.conversationTopic || "",
@@ -64,20 +125,8 @@ export async function parseMSGFile(file) {
         attachmentCount:
           attachments.length,
 
-        attachments: attachments.map((a) => ({
-          fileName:
-            a.fileName ||
-            a.longFileName ||
-            "",
-
-          mimeType:
-            a.mimeType ||
-            "",
-
-          size:
-            a.data?.length ||
-            0,
-        })),
+        attachments:
+          parsedAttachments,
 
         created:
           msg.creationTime || "",
@@ -86,7 +135,8 @@ export async function parseMSGFile(file) {
           msg.messageDeliveryTime || "",
       },
 
-      parser: "@kenjiuno/msgreader",
+      parser:
+        "@kenjiuno/msgreader",
 
       status: "completed",
     };
@@ -104,11 +154,14 @@ export async function parseMSGFile(file) {
 
       metadata: {
         fileName: file.name,
+
         mime: file.type,
+
         size: file.size,
       },
 
-      parser: "@kenjiuno/msgreader",
+      parser:
+        "@kenjiuno/msgreader",
 
       status: "failed",
     };
