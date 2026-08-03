@@ -2547,15 +2547,15 @@ pre {
 ========================================================== */
 
 .topGrid {
-  display: grid;
+    display: grid;
 
-  grid-template-columns: 320px 280px 1fr;
+    grid-template-columns: 2fr 160px;
 
-  gap: 20px;
+    gap: 24px;
 
-  align-items: start;
+    align-items: center;   /* Vertical center */
 
-  margin-bottom: 22px;
+    justify-items: center; /* Horizontal center */
 }
 
 /* ==========================================================
@@ -2707,6 +2707,12 @@ pre {
     font-weight: 700;
 
     line-height: 1;
+}
+.analyzeContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
 }
 /* ==========================================================
    END
