@@ -2549,13 +2549,11 @@ pre {
 .topGrid {
     display: grid;
 
-    grid-template-columns: 2fr 160px;
+    grid-template-columns: 2fr 180px;
 
     gap: 24px;
 
-    align-items: center;   /* Vertical center */
-
-    justify-items: center; /* Horizontal center */
+    align-items: stretch;
 }
 
 /* ==========================================================
@@ -2717,11 +2715,13 @@ pre {
 .analyzeColumn {
     display: flex;
 
-    align-items: center;
-
     justify-content: center;
 
-    height: 100%;
+    align-items: center;
+
+    align-self: stretch;
+
+    min-height: 100%;
 }
 /* ==========================================================
    END
