@@ -12,6 +12,20 @@ export class OpenRouterClient {
   }
 
   async chat(messages) {
+    console.log("======================================");
+    console.log("OPENROUTER REQUEST");
+    console.log("Model:", this.model);
+    console.log(
+      "API Key:",
+      this.apiKey
+        ? this.apiKey.substring(0, 12) + "..."
+        : "NOT SET"
+    );
+    console.log("Temperature:", this.temperature);
+    console.log("Max Tokens:", this.maxTokens);
+    console.log("Messages:", messages);
+    console.log("======================================");
+
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
@@ -32,6 +46,12 @@ export class OpenRouterClient {
     );
 
     const json = await response.json();
+
+    console.log("======================================");
+    console.log("OPENROUTER RESPONSE");
+    console.log("Status:", response.status);
+    console.log(json);
+    console.log("======================================");
 
     if (!response.ok) {
       throw new Error(

@@ -95,6 +95,7 @@ var h = class {
 		this.apiKey = e, this.model = t, this.temperature = n.temperature ?? .2, this.maxTokens = n.maxTokens ?? 4e3;
 	}
 	async chat(e) {
+		console.log("======================================"), console.log("OPENROUTER REQUEST"), console.log("Model:", this.model), console.log("API Key:", this.apiKey ? this.apiKey.substring(0, 12) + "..." : "NOT SET"), console.log("Temperature:", this.temperature), console.log("Max Tokens:", this.maxTokens), console.log("Messages:", e), console.log("======================================");
 		let t = await fetch("https://openrouter.ai/api/v1/chat/completions", {
 			method: "POST",
 			headers: {
@@ -108,7 +109,7 @@ var h = class {
 				max_tokens: this.maxTokens
 			})
 		}), n = await t.json();
-		if (!t.ok) throw Error(n?.error?.message || n?.message || "OpenRouter request failed.");
+		if (console.log("======================================"), console.log("OPENROUTER RESPONSE"), console.log("Status:", t.status), console.log(n), console.log("======================================"), !t.ok) throw Error(n?.error?.message || n?.message || "OpenRouter request failed.");
 		return n;
 	}
 }, g = class {
