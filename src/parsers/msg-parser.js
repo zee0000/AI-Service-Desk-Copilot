@@ -9,7 +9,7 @@ export async function parseMSGFile(file) {
   console.log("=================================");
 
   return {
-    success: true,
+    success: false,
 
     type: "msg",
 
@@ -23,6 +23,9 @@ export async function parseMSGFile(file) {
 
     parser: "msg",
 
-    status: "pending",
+    status: "unsupported",
+
+    message:
+      "Outlook .msg parsing will be implemented using msgreader/browser in the next phase.",
   };
 }

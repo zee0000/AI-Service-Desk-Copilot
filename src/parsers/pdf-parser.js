@@ -2,29 +2,74 @@
 // PDF PARSER
 // =========================================
 
+import * as pdfjsLib from "pdfjs-dist";
+
 export async function parsePDFFile(file) {
   console.log("=================================");
   console.log("PDF PARSER");
   console.log(file.name);
   console.log("=================================");
 
-  return {
-    success: true,
+  try {
+    const buffer = await file.arrayBuffer();
 
-    type: "pdf",
+    const pdf = await pdfjsLib.getDocument({
+      data: buffer,
+    }).promise;
 
-    content: "",
+    let text = "";
 
-    metadata: {
-      fileName: file.name,
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
 
-      mime: file.type,
+      const content = await page.getTextContent();
 
-      size: file.size,
-    },
+      text += content.items
+        .map((item) => item.str)
+        .join(" ");
 
-    parser: "pdf",
+      text += "\n\n";
+    }
 
-    status: "pending",
-  };
+    return {
+      success: true,
+
+      type: "pdf",
+
+      content: text.trim(),
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+        pages: pdf.numPages,
+      },
+
+      parser: "pdfjs-dist",
+
+      status: "completed",
+    };
+  } catch (error) {
+    console.error(error);
+
+    return {
+      success: false,
+
+      type: "pdf",
+
+      content: "",
+
+      error: error.message,
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
+
+      parser: "pdfjs-dist",
+
+      status: "failed",
+    };
+  }
 }

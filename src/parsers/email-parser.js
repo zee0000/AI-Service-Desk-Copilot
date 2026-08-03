@@ -1,5 +1,6 @@
 // =========================================
 // EMAIL PARSER (.EML)
+// Browser Compatible
 // =========================================
 
 export async function parseEmailFile(file) {
@@ -8,21 +9,47 @@ export async function parseEmailFile(file) {
   console.log(file.name);
   console.log("=================================");
 
-  return {
-    success: true,
+  try {
+    const text = await file.text();
 
-    type: "email",
+    return {
+      success: true,
 
-    content: "",
+      type: "email",
 
-    metadata: {
-      fileName: file.name,
-      mime: file.type,
-      size: file.size,
-    },
+      content: text,
 
-    parser: "email",
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
 
-    status: "pending",
-  };
+      parser: "browser",
+
+      status: "completed",
+    };
+  } catch (error) {
+    console.error(error);
+
+    return {
+      success: false,
+
+      type: "email",
+
+      content: "",
+
+      error: error.message,
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
+
+      parser: "browser",
+
+      status: "failed",
+    };
+  }
 }

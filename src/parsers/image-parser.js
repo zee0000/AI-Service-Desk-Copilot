@@ -1,65 +1,53 @@
 // =========================================
 // IMAGE PARSER
+// Uses OpenRouter Vision
 // =========================================
 
-import { createWorker } from "tesseract.js";
-
-let worker = null;
-
-async function getWorker() {
-  if (worker) {
-    return worker;
-  }
-
-  const workerPath = chrome.runtime.getURL("src/assets/ocr/worker.min.js");
-const corePath = chrome.runtime.getURL("src/assets/ocr/tesseract-core.js");
-const langPath = chrome.runtime.getURL("src/assets/ocr/lang");
-
-console.log("========== OCR PATHS ==========");
-console.log("Worker :", workerPath);
-console.log("Core   :", corePath);
-console.log("Lang   :", langPath);
-console.log("===============================");
-
-worker = await createWorker("eng", 1, {
-  workerPath,
-  corePath,
-  langPath,
-});
-
-  return worker;
-}
+import { ImageAI } from "../ai/image-ai.js";
+import { getAISettings } from "../storage/storage.js";
 
 export async function parseImageFile(file) {
   console.log("=================================");
-  console.log("OCR STARTED");
+  console.log("IMAGE AI STARTED");
   console.log(file.name);
   console.log("=================================");
 
   try {
-    const worker = await getWorker();
+    // Read your saved settings
+    const settings = await getAISettings();
 
-    const {
-      data: { text },
-    } = await worker.recognize(file);
+    if (!settings?.apiKey) {
+      throw new Error("OpenRouter API Key not configured.");
+    }
+
+    if (!settings?.model) {
+      throw new Error("OpenRouter model not configured.");
+    }
+
+    const imageAI = new ImageAI(
+      settings.apiKey,
+      settings.model
+    );
+
+    const result = await imageAI.analyze(file);
 
     return {
       success: true,
 
       type: "image",
 
-      content: text.trim(),
+      content: result.text || "",
+
+      data: result,
 
       metadata: {
         fileName: file.name,
-
         mime: file.type,
-
         size: file.size,
       },
     };
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
 
     return {
       success: false,
@@ -68,7 +56,7 @@ export async function parseImageFile(file) {
 
       content: "",
 
-      error: err.message,
+      error: error.message,
     };
   }
 }

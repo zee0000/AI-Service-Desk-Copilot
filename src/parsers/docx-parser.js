@@ -2,29 +2,59 @@
 // DOCX PARSER
 // =========================================
 
+import mammoth from "mammoth";
+
 export async function parseDOCXFile(file) {
   console.log("=================================");
   console.log("DOCX PARSER");
   console.log(file.name);
   console.log("=================================");
 
-  return {
-    success: true,
+  try {
+    const buffer = await file.arrayBuffer();
 
-    type: "docx",
+    const result = await mammoth.extractRawText({
+      arrayBuffer: buffer,
+    });
 
-    content: "",
+    return {
+      success: true,
 
-    metadata: {
-      fileName: file.name,
+      type: "word",
 
-      mime: file.type,
+      content: result.value.trim(),
 
-      size: file.size,
-    },
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
 
-    parser: "docx",
+      parser: "mammoth",
 
-    status: "pending",
-  };
+      status: "completed",
+    };
+  } catch (error) {
+    console.error(error);
+
+    return {
+      success: false,
+
+      type: "word",
+
+      content: "",
+
+      error: error.message,
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
+
+      parser: "mammoth",
+
+      status: "failed",
+    };
+  }
 }

@@ -2,29 +2,76 @@
 // EXCEL PARSER
 // =========================================
 
+import ExcelJS from "exceljs";
+
 export async function parseExcelFile(file) {
   console.log("=================================");
   console.log("EXCEL PARSER");
   console.log(file.name);
   console.log("=================================");
 
-  return {
-    success: true,
+  try {
+    const workbook = new ExcelJS.Workbook();
 
-    type: "excel",
+    const buffer = await file.arrayBuffer();
 
-    content: "",
+    await workbook.xlsx.load(buffer);
 
-    metadata: {
-      fileName: file.name,
+    let text = "";
 
-      mime: file.type,
+    workbook.eachSheet((worksheet) => {
+      text += `===== Sheet: ${worksheet.name} =====\n`;
 
-      size: file.size,
-    },
+      worksheet.eachRow((row) => {
+        const values = row.values
+          .slice(1)
+          .map((v) => (v == null ? "" : String(v)));
 
-    parser: "excel",
+        text += values.join(" | ") + "\n";
+      });
 
-    status: "pending",
-  };
+      text += "\n";
+    });
+
+    return {
+      success: true,
+
+      type: "excel",
+
+      content: text.trim(),
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+        sheets: workbook.worksheets.length,
+      },
+
+      parser: "exceljs",
+
+      status: "completed",
+    };
+  } catch (error) {
+    console.error(error);
+
+    return {
+      success: false,
+
+      type: "excel",
+
+      content: "",
+
+      error: error.message,
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
+
+      parser: "exceljs",
+
+      status: "failed",
+    };
+  }
 }
