@@ -116,25 +116,27 @@ var h = class {
 		this.client = new h(e, t);
 	}
 	async analyze(e) {
-		let t = await this.fileToBase64(e), n = await this.client.chat([{
+		let t = await this.fileToBase64(e), n = (await this.client.chat([{
 			role: "system",
-			content: "\nYou are an expert IT Service Desk engineer.\n\nAnalyze screenshots and images.\n\nExtract ALL visible information.\n\nReturn ONLY valid JSON.\n\nJSON format:\n\n{\n  \"text\":\"\",\n  \"servers\":[],\n  \"ipAddresses\":[],\n  \"hostnames\":[],\n  \"urls\":[],\n  \"emails\":[],\n  \"ticketNumbers\":[],\n  \"errorMessages\":[],\n  \"applications\":[],\n  \"services\":[],\n  \"tables\":[],\n  \"summary\":\"\"\n}\n"
+			content: "\nYou are an expert IT Service Desk engineer.\n\nAnalyze the uploaded image.\n\nExtract ALL useful technical information.\n\nIf text exists, perform OCR.\n\nReturn ONLY valid JSON.\n\n{\n  \"text\":\"\",\n  \"summary\":\"\",\n  \"applications\":[],\n  \"servers\":[],\n  \"hostnames\":[],\n  \"ipAddresses\":[],\n  \"urls\":[],\n  \"emails\":[],\n  \"ticketNumbers\":[],\n  \"errorMessages\":[],\n  \"tables\":[]\n}\n"
 		}, {
 			role: "user",
 			content: [{
 				type: "text",
-				text: "Analyze this technical image."
+				text: "Analyze this image."
 			}, {
 				type: "image_url",
 				image_url: { url: t }
 			}]
-		}]);
-		return JSON.parse(n.choices[0].message.content);
+		}])).choices[0].message.content.trim();
+		n = n.replace(/^```json/i, "").replace(/^```/i, "").replace(/```$/i, "").trim();
+		let r = n.indexOf("{"), i = n.lastIndexOf("}");
+		return r >= 0 && i >= r && (n = n.substring(r, i + 1)), JSON.parse(n);
 	}
-	async fileToBase64(e) {
-		return new Promise((t) => {
-			let n = new FileReader();
-			n.onload = () => t(n.result), n.readAsDataURL(e);
+	fileToBase64(e) {
+		return new Promise((t, n) => {
+			let r = new FileReader();
+			r.onload = () => t(r.result), r.onerror = n, r.readAsDataURL(e);
 		});
 	}
 };
