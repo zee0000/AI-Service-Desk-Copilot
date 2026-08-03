@@ -2549,9 +2549,9 @@ pre {
 .topGrid {
     display: grid;
 
-    grid-template-columns: 2fr 260px;
+    grid-template-columns: minmax(0, 1fr) 260px;
 
-    gap: 10px;
+    gap: 16px;
 
     align-items: center;
 }
@@ -2647,11 +2647,11 @@ pre {
 ========================================= */
 
 .analyze-circle {
-    width: 170px;
-    height: 170px;
+    width: 185px;
+    height: 185px;
 
-    border-radius: 50%;
     border: none;
+    border-radius: 50%;
 
     background: linear-gradient(
         135deg,
@@ -2667,13 +2667,18 @@ pre {
 
     cursor: pointer;
 
-    font-size: 34px;
+    box-shadow: 0 16px 40px rgba(0,0,0,.22);
+
+    transition: .25s ease;
+}
+
+.analyze-circle:hover {
+    transform: scale(1.05);
+}
+
+.analyze-text {
+    font-size: 20px;
     font-weight: 700;
-
-    transition: all .25s ease;
-
-    box-shadow:
-        0 15px 35px rgba(0,0,0,.22);
 }
 
 .analyze-circle:hover {
@@ -2732,7 +2737,7 @@ pre {
 
     height: 100%;
 
-    margin-left: -25px;
+    margin-left: -45px;   /* Move left */
 }
 /* ==========================================================
    END
