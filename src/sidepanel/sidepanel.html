@@ -131,32 +131,70 @@
           </div>
         </div>
         <div class="mainGrid">
-          <!-- ==========================================================
+
+  <!-- ==========================================================
        INCIDENT INFORMATION
   ========================================================== -->
 
-     
+  <div class="dashboard-card">
 
-          <!-- ==========================================================
+    <div class="dashboard-card-header">
+      <div class="dashboard-card-title">
+        📋 Incident Information
+      </div>
+    </div>
+
+    <div class="infoGrid">
+
+      <div class="infoItem">
+        <span>📚 KB</span>
+        <span id="kbStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>🏷 TAG</span>
+        <span id="tagStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>📧 Email</span>
+        <span id="emailStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>📄 PDF</span>
+        <span id="pdfStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>📘 Word</span>
+        <span id="wordStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>📊 Excel</span>
+        <span id="excelStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>🖼 Images</span>
+        <span id="imageStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+      <div class="infoItem">
+        <span>📝 Logs</span>
+        <span id="logStatus" class="status-badge status-red">Missing</span>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ==========================================================
        AI EXECUTIVE SUMMARY
   ========================================================== -->
 
-          <div class="rightColumn">
-            <div class="dashboard-card">
-              <div class="dashboard-card-header">
-                <div class="dashboard-card-title">🤖 AI Executive Summary</div>
-              </div>
-
-              <div id="dashboardAIResponse"></div>
-
-              <div class="buttonGrid">
-                <button id="dashboardCopyAI" class="actionButton">📋 Copy</button>
-
-                <button id="dashboardRegenerateAI" class="actionButton">🔄 Regenerate</button>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div class="rightColumn">
 
         <!-- ==========================================================
      ATTACHMENT INTELLIGENCE
