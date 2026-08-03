@@ -1,6 +1,8 @@
 // =========================================
-// MSG PARSER (Outlook)
+// OUTLOOK MSG PARSER
 // =========================================
+
+import { MSGReader } from "@kenjiuno/msgreader";
 
 export async function parseMSGFile(file) {
   console.log("=================================");
@@ -8,24 +10,77 @@ export async function parseMSGFile(file) {
   console.log(file.name);
   console.log("=================================");
 
-  return {
-    success: false,
+  try {
+    const buffer = await file.arrayBuffer();
 
-    type: "msg",
+    const reader = new MSGReader(buffer);
 
-    content: "",
+    const msg = reader.getFileData();
 
-    metadata: {
-      fileName: file.name,
-      mime: file.type,
-      size: file.size,
-    },
+    const content = [
+      `Subject: ${msg.subject || ""}`,
+      `From: ${msg.senderName || ""} <${msg.senderEmail || ""}>`,
+      `To: ${msg.recipients?.map(r => r.name || r.email).join(", ") || ""}`,
+      `Date: ${msg.messageDeliveryTime || ""}`,
+      "",
+      msg.body || msg.bodyHTML || "",
+    ]
+      .join("\n")
+      .trim();
 
-    parser: "msg",
+    return {
+      success: true,
 
-    status: "unsupported",
+      type: "msg",
 
-    message:
-      "Outlook .msg parsing will be implemented using msgreader/browser in the next phase.",
-  };
+      content,
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+
+        subject: msg.subject || "",
+
+        sender: msg.senderName || "",
+
+        senderEmail: msg.senderEmail || "",
+
+        recipients:
+          msg.recipients?.map((r) => ({
+            name: r.name,
+            email: r.email,
+          })) || [],
+
+        attachments:
+          msg.attachments?.map((a) => a.fileName) || [],
+      },
+
+      parser: "@kenjiuno/msgreader",
+
+      status: "completed",
+    };
+  } catch (error) {
+    console.error(error);
+
+    return {
+      success: false,
+
+      type: "msg",
+
+      content: "",
+
+      error: error.message,
+
+      metadata: {
+        fileName: file.name,
+        mime: file.type,
+        size: file.size,
+      },
+
+      parser: "@kenjiuno/msgreader",
+
+      status: "failed",
+    };
+  }
 }
