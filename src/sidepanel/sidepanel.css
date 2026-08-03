@@ -2640,6 +2640,62 @@ pre {
 
   color: var(--text);
 }
+/* =========================================
+   ANALYZE CIRCLE BUTTON
+========================================= */
+
+.analyze-circle {
+    width: 130px;
+    height: 130px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: linear-gradient(
+        135deg,
+        #ff3b3b,
+        #d60000
+    );
+
+    color: white;
+
+    cursor: pointer;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    font-weight: 700;
+    font-size: 18px;
+
+    box-shadow:
+        0 12px 30px rgba(255,0,0,.28);
+
+    transition: .25s;
+}
+
+.analyze-circle:hover {
+    transform: scale(1.08);
+
+    box-shadow:
+        0 20px 40px rgba(255,0,0,.40);
+}
+
+.analyze-circle:active {
+    transform: scale(.96);
+}
+
+.analyze-icon {
+    font-size: 42px;
+    line-height: 1;
+}
+
+.analyze-text {
+    font-size: 18px;
+}
 /* ==========================================================
    END
 ========================================================== */
