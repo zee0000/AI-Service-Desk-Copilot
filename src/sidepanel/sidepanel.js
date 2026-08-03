@@ -160,6 +160,13 @@ async function initialize() {
     await loadDashboardStats();
     await loadRecentTemplates();
     await loadAttachmentDashboard();
+    /* ==========================================
+   COMPARISON WORKSPACE
+========================================== */
+
+loadComparisonDemo();
+
+initializeComparisonTabs();
 
     // Load saved theme
     await loadTheme();
@@ -687,6 +694,37 @@ Confidence 98%
 </div>
 
 `;
+
+}
+// ==========================================
+// COMPARISON TAB EVENTS
+// ==========================================
+
+function initializeComparisonTabs(){
+
+    document
+        .querySelectorAll(".dashboard-tab")
+        .forEach(button=>{
+
+            button.addEventListener("click",()=>{
+
+                document
+                    .querySelectorAll(".dashboard-tab")
+                    .forEach(tab=>tab.classList.remove("active"));
+
+                button.classList.add("active");
+
+                document
+                    .querySelectorAll(".comparisonPanel")
+                    .forEach(panel=>panel.classList.add("hidden"));
+
+                document
+                    .getElementById(button.dataset.target)
+                    ?.classList.remove("hidden");
+
+            });
+
+        });
 
 }
 // =========================================
