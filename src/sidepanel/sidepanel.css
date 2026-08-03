@@ -2547,12 +2547,19 @@ pre {
 ========================================================== */
 
 .topGrid {
-    display: grid;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+.currentCard {
+    flex: 1;
+}
 
-    grid-template-columns: minmax(0, 1fr) 260px;
+.analyzeColumn {
+    flex: 0 0 220px;
 
-    gap: 16px;
-
+    display: flex;
+    justify-content: center;
     align-items: center;
 }
 
