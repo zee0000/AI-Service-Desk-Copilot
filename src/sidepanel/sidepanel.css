@@ -2911,3 +2911,76 @@ pre {
     color:#fff;
 
 }
+/* ==========================================
+   COMPARISON WORKSPACE
+========================================== */
+
+.comparisonPanel{
+
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+
+}
+
+.compareCard{
+
+    background:var(--surface2);
+
+    border-left:5px solid var(--primary);
+
+    border-radius:12px;
+
+    padding:14px 18px;
+
+    transition:.25s;
+
+}
+
+.compareCard:hover{
+
+    transform:translateY(-2px);
+
+}
+
+.compareTitle{
+
+    font-size:15px;
+
+    font-weight:700;
+
+    margin-bottom:6px;
+
+}
+
+.compareValue{
+
+    opacity:.9;
+
+    line-height:1.6;
+
+}
+
+.compareSuccess{
+
+    color:#34d399;
+
+    font-weight:700;
+
+}
+
+.compareWarning{
+
+    color:#f59e0b;
+
+    font-weight:700;
+
+}
+
+.compareDanger{
+
+    color:#ef4444;
+
+    font-weight:700;
+
+}

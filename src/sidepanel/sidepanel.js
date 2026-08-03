@@ -551,6 +551,144 @@ function setActiveNavigation(buttonId) {
     .getElementById(buttonId)
     ?.classList.add("active");
 }
+function showComparisonTab(tab){
+
+    document
+        .querySelectorAll(".comparisonPanel")
+        .forEach(p=>p.classList.add("hidden"));
+
+    document
+        .getElementById(tab)
+        ?.classList.remove("hidden");
+
+}
+function loadComparisonDemo(){
+
+document.getElementById("comparisonSimilarities").innerHTML=`
+
+<div class="compareCard">
+
+<div class="compareTitle">
+✅ Similar Incident Information
+</div>
+
+<div class="compareValue">
+
+Incident Number matched
+
+<br>
+
+User matched
+
+<br>
+
+Server matched
+
+<br>
+
+Priority matched
+
+</div>
+
+</div>
+
+`;
+
+document.getElementById("comparisonDifferences").innerHTML=`
+
+<div class="compareCard">
+
+<div class="compareTitle">
+⚠ Differences
+</div>
+
+<div class="compareValue">
+
+PDF says Priority High
+
+<br>
+
+Email says Priority Medium
+
+</div>
+
+</div>
+
+`;
+
+document.getElementById("comparisonConflicts").innerHTML=`
+
+<div class="compareCard">
+
+<div class="compareTitle">
+❌ Conflict
+</div>
+
+<div class="compareValue">
+
+Screenshot shows Error 500
+
+<br>
+
+Log shows Error 403
+
+</div>
+
+</div>
+
+`;
+
+document.getElementById("comparisonMissing").innerHTML=`
+
+<div class="compareCard">
+
+<div class="compareTitle">
+📄 Missing Information
+</div>
+
+<div class="compareValue">
+
+KB Article
+
+<br>
+
+Logs
+
+<br>
+
+Root Cause
+
+</div>
+
+</div>
+
+`;
+
+document.getElementById("comparisonEvidence").innerHTML=`
+
+<div class="compareCard">
+
+<div class="compareTitle">
+🔍 Evidence
+</div>
+
+<div class="compareValue">
+
+OCR detected
+
+0x80070005
+
+<br>
+
+Confidence 98%
+
+</div>
+
+</div>
+
+`;
+
+}
 // =========================================
 // SHOW SECTION
 // =========================================
