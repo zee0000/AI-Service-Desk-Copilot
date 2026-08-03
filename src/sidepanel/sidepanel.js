@@ -539,6 +539,19 @@ if (compareButton) {
   );
 }
 // =========================================
+// TOP NAVIGATION
+// =========================================
+
+function setActiveNavigation(buttonId) {
+  document
+    .querySelectorAll(".topNav button")
+    .forEach((btn) => btn.classList.remove("active"));
+
+  document
+    .getElementById(buttonId)
+    ?.classList.add("active");
+}
+// =========================================
 // SHOW SECTION
 // =========================================
 
@@ -553,27 +566,32 @@ function showSection(section) {
   switch (section) {
     case "dashboard":
       dashboardSection?.classList.remove("hidden");
+      setActiveNavigation("btnDashboard");
       break;
 
     case "incident":
       incidentSection?.classList.remove("hidden");
+      setActiveNavigation("btnIncident");
       break;
 
     case "ai":
       aiSection?.classList.remove("hidden");
+      setActiveNavigation("btnAI");
       break;
 
     case "memory":
       memorySection?.classList.remove("hidden");
-
+      setActiveNavigation("btnMemory");
       break;
+
     case "emailTemplates":
       emailTemplatesSection?.classList.remove("hidden");
-
+      setActiveNavigation("btnEmailTemplates");
       break;
 
     case "settings":
       settingsSection?.classList.remove("hidden");
+      setActiveNavigation("btnSettings");
       break;
   }
 }
