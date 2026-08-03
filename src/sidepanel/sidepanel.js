@@ -2780,12 +2780,49 @@ const parsedDocuments = downloadedAttachments
     name: x.attachment.name,
     type: x.parsed.type,
     content: x.parsed.content,
+    data: x.parsed.data || {}
   }));
+
+console.log("PARSED DOCUMENTS");
+console.table(parsedDocuments);
 
 const comparison = await comparisonEngine.compare(parsedDocuments);
 
 console.log("COMPARISON RESULT");
 console.log(comparison);
+
+/* ==========================================
+   UPDATE DASHBOARD
+========================================== */
+
+updateIncidentInformation(parsedDocuments);
+
+updateComparisonWorkspace(parsedDocuments);
+
+renderComparisonPanel(
+    "comparisonSimilarities",
+    comparison.similarities
+);
+
+renderComparisonPanel(
+    "comparisonDifferences",
+    comparison.differences
+);
+
+renderComparisonPanel(
+    "comparisonConflicts",
+    comparison.conflicts
+);
+
+renderComparisonPanel(
+    "comparisonMissing",
+    comparison.missing
+);
+
+renderComparisonPanel(
+    "comparisonEvidence",
+    comparison.evidence
+);
 
 showToast("Comparison engine ready.");
 }
