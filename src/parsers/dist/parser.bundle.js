@@ -75541,22 +75541,17 @@ var Om = /* @__PURE__ */ s(((e) => {
 	var i = r(kh());
 	n(kh(), e), e.default = i.default;
 })))());
-console.log("================================="), console.log("MSG LIB IMPORT"), console.log(Ah), console.log("=================================");
 async function jh(e) {
-	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("================================="), console.log("MSG LIB KEYS:", Object.keys(Ah));
-	for (let e in Ah) console.log(e, Ah[e]);
-	return {
+	let t = await e.arrayBuffer(), n = new Ah.default(t);
+	return console.log("========== MSG READER =========="), console.log(n), console.log("Methods:"), console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(n))), {
 		success: !1,
 		type: "msg",
 		content: "",
 		error: "Debug",
 		metadata: {
 			fileName: e.name,
-			mime: e.type,
 			size: e.size
-		},
-		parser: "@kenjiuno/msgreader",
-		status: "debug"
+		}
 	};
 }
 //#endregion
