@@ -456,6 +456,9 @@ async function loadRecentTemplates() {
   });
 }
 function updateComparisonWorkspace(attachments) {
+  console.log("========== COMPARISON ==========");
+console.log("Attachments:", attachments);
+console.log("Count:", attachments?.length);
 
     const comparison = compareAttachments(attachments);
 
