@@ -75543,7 +75543,9 @@ var Om = /* @__PURE__ */ s(((e) => {
 })))());
 console.log("================================="), console.log("MSG LIB IMPORT"), console.log(Ah), console.log("=================================");
 async function jh(e) {
-	return console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("================================="), console.log("MSG LIB RUNTIME:"), console.log(Ah), {
+	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("================================="), console.log("MSG LIB KEYS:", Object.keys(Ah));
+	for (let e in Ah) console.log(e, Ah[e]);
+	return {
 		success: !1,
 		type: "msg",
 		content: "",

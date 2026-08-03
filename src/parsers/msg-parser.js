@@ -15,8 +15,11 @@ export async function parseMSGFile(file) {
   console.log(file.name);
   console.log("=================================");
 
-  console.log("MSG LIB RUNTIME:");
-  console.log(MsgReaderLib);
+  console.log("MSG LIB KEYS:", Object.keys(MsgReaderLib));
+
+for (const key in MsgReaderLib) {
+  console.log(key, MsgReaderLib[key]);
+}
 
   return {
     success: false,
