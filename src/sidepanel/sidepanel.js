@@ -4,11 +4,7 @@
 // =========================================
 
 "use strict";
-let currentKnowledge = [];
-let currentTags = [];
-let currentAttachments = [];
-let currentKnowledge = [];
-let currentTags = [];
+
 import { compareAttachments } from "../ai/attachment-comparison.js";
 import {
   saveEmailTemplate,
@@ -169,7 +165,7 @@ async function initialize() {
    COMPARISON WORKSPACE
 ========================================== */
 
-updateComparisonWorkspace([]);
+
 
 initializeComparisonTabs();
 
@@ -539,7 +535,7 @@ function renderComparisonPanel(id, items) {
 
     }
 
- items.forEach((item, index) => {
+items.forEach(item => {
 
     let title = "";
     let value = "";
@@ -616,101 +612,63 @@ function renderComparisonPanel(id, items) {
 // UPDATE INCIDENT INFORMATION
 // ==========================================
 
-function updateIncidentInformation(data = {}) {
+function updateIncidentInformation(attachments = []) {
 
-    const attachments = data.attachments || [];
-    const knowledge = data.knowledge || [];
-    const tags = data.tags || [];
+    setStatus("kbStatus", false);
+    setStatus("tagStatus", false);
+    setStatus("emailStatus", false);
+    setStatus("pdfStatus", false);
+    setStatus("wordStatus", false);
+    setStatus("excelStatus", false);
+    setStatus("imageStatus", false);
+    setStatus("logStatus", false);
 
-    // Reset everything
-    setStatus("kbStatus", "None", false);
-    setStatus("tagStatus", "None", false);
-    setStatus("emailStatus", "None", false);
-    setStatus("imageStatus", "None", false);
 
-    // --------------------------------------
-    // KB Article
-    // --------------------------------------
+    attachments.forEach(file => {
 
-    if (knowledge.length > 0) {
+        const type = (file.type || "").toLowerCase();
 
-        setStatus(
-            "kbStatus",
-            knowledge[0].number || "Attached",
-            true
-        );
 
-    }
+        switch (type) {
 
-    // --------------------------------------
-    // Tags
-    // --------------------------------------
+            case "email":
+            case "eml":
+            case "msg":
+                setStatus("emailStatus", true);
+                break;
 
-    if (tags.length > 0) {
 
-        setStatus(
-            "tagStatus",
-            tags.map(t => t.name).join(", "),
-            true
-        );
+            case "pdf":
+                setStatus("pdfStatus", true);
+                break;
 
-    }
 
-    // --------------------------------------
-    // Images
-    // --------------------------------------
+            case "word":
+            case "docx":
+                setStatus("wordStatus", true);
+                break;
 
-// --------------------------------------
-// Images
-// --------------------------------------
 
-const images = attachments.filter(file =>
-    (
-        file.parsed?.type ||
-        file.type ||
-        ""
-    ).toLowerCase() === "image"
-);
+            case "excel":
+            case "xlsx":
+            case "xls":
+                setStatus("excelStatus", true);
+                break;
 
-if (images.length > 0) {
 
-    setStatus(
-        "imageStatus",
-        `${images.length} Attached`,
-        true
-    );
+            case "image":
+                setStatus("imageStatus", true);
+                break;
 
-}
 
-// --------------------------------------
-// Emails
-// --------------------------------------
+            case "text":
+                setStatus("logStatus", true);
+                break;
 
-const emails = attachments.filter(file => {
+        }
 
-    const type = (
-        file.parsed?.type ||
-        file.type ||
-        ""
-    ).toLowerCase();
+    });
 
-    return (
-        type === "email" ||
-        type === "eml" ||
-        type === "msg"
-    );
-
-});
-
-if (emails.length > 0) {
-
-    setStatus(
-        "emailStatus",
-        `${emails.length} Attached`,
-        true
-    );
-
-}
 }
 // ==========================================
 // SET INCIDENT STATUS
@@ -798,15 +756,9 @@ console.log(JSON.stringify(response, null, 2));
 
           if (!container) return;
 
-          const attachments = currentAttachments || [];
-const knowledge = currentKnowledge || [];
-const tags = currentTags || [];
+const attachments = response?.attachments || [];
 
 currentAttachments = attachments;
-
-// Save globally
-window.currentKnowledge = knowledge;
-window.currentTags = tags;
 
 console.log("Knowledge:", knowledge);
 console.log("Tags:", tags);
