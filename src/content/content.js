@@ -1081,10 +1081,20 @@ if (iframe) {
 if (!email.body) {
   const block = card.querySelector(".sn-widget-textblock");
 
-  if (block && block.innerText.trim()) {
-    email.body = block.innerText.trim();
-    console.log("Body extracted from text block.");
-  }
+if (block) {
+
+    const text = block.innerText.trim();
+
+    // Ignore collapsed ServiceNow summary
+    if (
+        !text.startsWith("Email sent") &&
+        !text.startsWith("Email received") &&
+        !text.includes("Show email details")
+    ) {
+        email.body = text;
+    }
+
+}
 }
 
 console.log("EMAIL BODY:");
