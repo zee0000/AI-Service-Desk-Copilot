@@ -1557,10 +1557,7 @@ function renderIncident() {
           title: "Work Notes",
           aliases: ["work notes", "workNotes"],
         },
-        {
-          title: "Additional Comments",
-          aliases: ["additional comments", "additionalComments", "comments"],
-        },
+       
       ],
     },
     {
