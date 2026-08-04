@@ -491,7 +491,11 @@ console.log("Count:", attachments?.length);
     // UPDATE INCIDENT INFORMATION
     // ==========================================
 
-    updateIncidentInformation(attachments);
+    updateIncidentInformation({
+    attachments,
+    knowledge: window.currentKnowledge || [],
+    tags: window.currentTags || []
+});
 
 }
 
@@ -651,43 +655,81 @@ function updateIncidentInformation(data = {}) {
     // Images
     // --------------------------------------
 
-    const images = attachments.filter(file =>
-        (file.type || "").toLowerCase() === "image"
+// --------------------------------------
+// Images
+// --------------------------------------
+
+const images = attachments.filter(file =>
+    (
+        file.parsed?.type ||
+        file.type ||
+        ""
+    ).toLowerCase() === "image"
+);
+
+if (images.length > 0) {
+
+    setStatus(
+        "imageStatus",
+        `${images.length} Attached`,
+        true
     );
 
-    if (images.length > 0) {
+}
 
-        setStatus(
-            "imageStatus",
-            `${images.length} Attached`,
-            true
-        );
+// --------------------------------------
+// Emails
+// --------------------------------------
 
-    }
+const emails = attachments.filter(file => {
 
-    // --------------------------------------
-    // Emails
-    // --------------------------------------
+    const type = (
+        file.parsed?.type ||
+        file.type ||
+        ""
+    ).toLowerCase();
 
-    const emails = attachments.filter(file => {
+    return (
+        type === "email" ||
+        type === "eml" ||
+        type === "msg"
+    );
 
-        const type = (file.type || "").toLowerCase();
+});
 
-        return (
-            type === "email" ||
-            type === "eml" ||
-            type === "msg"
-        );
+if (emails.length > 0) {
 
-    });
+    setStatus(
+        "emailStatus",
+        `${emails.length} Attached`,
+        true
+    );
 
-    if (emails.length > 0) {
+}
+}
+// ==========================================
+// SET INCIDENT STATUS
+// ==========================================
 
-        setStatus(
-            "emailStatus",
-            `${emails.length} Attached`,
-            true
-        );
+function setStatus(id, value, found = true) {
+
+    const el = document.getElementById(id);
+
+    if (!el) return;
+
+    if (found) {
+
+        el.classList.remove("red");
+        el.classList.add("green");
+
+        el.textContent = value;
+
+    } else {
+
+        el.classList.remove("green");
+        el.classList.add("red");
+
+        el.textContent = value || "None";
 
     }
 
