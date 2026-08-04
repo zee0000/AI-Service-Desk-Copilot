@@ -1266,6 +1266,7 @@ console.log("SAVED ATTACHMENTS", currentAttachments);
     currentContext = response.context;
     console.log("========== CURRENT CONTEXT ==========");
 console.log(currentContext);
+window.currentContext = response.context;
 
 console.log("TIMELINE");
 console.log(currentContext.timeline);
