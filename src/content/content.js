@@ -994,7 +994,7 @@ function testEmailIframe() {
 async function getEmails() {
   const emails = [];
 
-  document.querySelectorAll(".h-card").forEach((card) => {
+  for (const card of document.querySelectorAll(".h-card")) {
     const type = card.querySelector(".sn-card-component-time span");
 
     if (!type) return;
@@ -1077,14 +1077,19 @@ if (showLink) {
         });
 
         const html = await response.text();
+        console.log("EMAIL PAGE HTML");
+console.log(html.substring(0, 2000));
 
         const parser = new DOMParser();
 
         const doc = parser.parseFromString(html, "text/html");
+        console.log("EMAIL DOCUMENT");
+console.log(doc.documentElement.outerHTML.substring(0, 3000));
 
-        email.body =
-            doc.body?.innerText?.trim() ||
-            "";
+        console.log("BODY TEXT");
+console.log(doc.body.innerText);
+
+email.body = doc.body.innerText;
 
         console.log("EMAIL BODY LOADED");
         console.log(email.body);
@@ -1098,7 +1103,7 @@ if (showLink) {
 }
 
 emails.push(email);
-  });
+}
 
   console.log("========== EMAILS ==========");
   console.log(emails);
