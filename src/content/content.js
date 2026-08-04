@@ -1294,6 +1294,63 @@ function extractFormFields() {
       value,
     });
   });
+  // =========================================
+// ServiceNow Rich Text Description
+// =========================================
+
+const descriptionCandidates = [
+
+    "#incident\\.description",
+
+    "textarea[name='incident.description']",
+
+    "textarea[id='incident.description']",
+
+    "[id='incident.description']",
+
+    ".sn-stream-input textarea",
+
+    ".sn-rte-content",
+
+    ".cke_editable",
+
+    ".CodeMirror-code"
+
+];
+
+for (const selector of descriptionCandidates) {
+
+    const element = document.querySelector(selector);
+
+    if (!element) continue;
+
+    const value = (
+        element.value ||
+        element.innerText ||
+        element.textContent ||
+        ""
+    ).trim();
+
+    if (!value) continue;
+
+    fields.push({
+
+        name: "description",
+
+        id: "incident.description",
+
+        type: "textarea",
+
+        value
+
+    });
+
+    console.log("DESCRIPTION FOUND");
+    console.log(value);
+
+    break;
+
+}
   console.log("========== GENERIC FIELDS ==========");
   console.table(fields);
 
