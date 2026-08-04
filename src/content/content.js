@@ -1049,18 +1049,65 @@ function getEmails() {
 
     // Read email body from iframe
     console.log(card);
-    const iframe = card.querySelector(".activity-stream-email-iframe");
-    console.log("Iframe:", iframe);
+    // ==========================================
+// READ EMAIL BODY
+// ==========================================
 
-    if (iframe) {
-      try {
-        const doc = iframe.contentDocument || iframe.contentWindow.document;
+const iframe = card.querySelector(".activity-stream-email-iframe");
+console.log("Iframe:", iframe);
 
-        if (doc && doc.body) email.body = doc.body.innerText.trim();
-      } catch (e) {
-        console.warn("Unable to read email body.", e);
-      }
+if (iframe) {
+  try {
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+
+    if (doc?.body?.innerText) {
+      email.body = doc.body.innerText.trim();
     }
+  } catch (e) {
+    console.warn("Unable to read iframe email body.", e);
+  }
+}
+
+// ------------------------------------------
+// Fallback 1 - ServiceNow email containers
+// ------------------------------------------
+
+if (!email.body) {
+  const body =
+    card.querySelector(".sn-widget-email-body") ||
+    card.querySelector(".activity-stream-email-body") ||
+    card.querySelector(".email-body") ||
+    card.querySelector(".email_content") ||
+    card.querySelector(".sn-email-body") ||
+    card.querySelector(".sn-card-component_summary") ||
+    card.querySelector("[data-email-body]");
+
+  if (body) {
+    email.body = body.innerText.trim();
+    console.log("Email body found using fallback element.");
+  }
+}
+
+// ------------------------------------------
+// Fallback 2 - Any large text block
+// ------------------------------------------
+
+if (!email.body) {
+  const candidates = [...card.querySelectorAll("div, span, p")];
+
+  const best = candidates
+    .map((el) => el.innerText.trim())
+    .filter((text) => text.length > 100)
+    .sort((a, b) => b.length - a.length)[0];
+
+  if (best) {
+    email.body = best;
+    console.log("Email body found using text fallback.");
+  }
+}
+
+console.log("Extracted Email Body:");
+console.log(email.body);
 
     emails.push(email);
   });
