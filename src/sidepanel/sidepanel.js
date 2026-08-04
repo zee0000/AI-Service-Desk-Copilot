@@ -1323,18 +1323,56 @@ async function discoverActivity() {
 // =========================================
 
 function findFieldByAliases(aliases) {
-  const normalize = (text) =>
-    (text || "")
-      .toLowerCase()
-      .replace(/\s+/g, "")
-      .replace(/[()/_.-]/g, "")
-      .trim();
 
-  return currentIncident.fields.find((field) => {
-    const candidates = [field.name, field.id, field.originalName].filter(Boolean).map(normalize);
+    const normalize = (text) =>
+        (text || "")
+            .toLowerCase()
+            .replace(/\s+/g, "")
+            .replace(/[()/_.-]/g, "")
+            .trim();
 
-    return aliases.some((alias) => candidates.includes(normalize(alias)));
-  });
+    const matches = currentIncident.fields.filter(field => {
+
+        const candidates = [
+            field.name,
+            field.id,
+            field.originalName
+        ]
+        .filter(Boolean)
+        .map(normalize);
+
+        return aliases.some(alias =>
+            candidates.includes(normalize(alias))
+        );
+
+    });
+
+    if (!matches.length) {
+        return null;
+    }
+
+    // Prefer the real incident description field
+    const preferred = matches.find(field =>
+        field.id === "incident.description"
+    );
+
+    if (preferred && preferred.value && preferred.value !== "on") {
+        return preferred;
+    }
+
+    // Ignore checkbox values like "on"
+    const valid = matches.find(field =>
+        field.value &&
+        field.value.trim() &&
+        field.value.trim().toLowerCase() !== "on"
+    );
+
+    if (valid) {
+        return valid;
+    }
+
+    return matches[0];
+
 }
 
 // =========================================
