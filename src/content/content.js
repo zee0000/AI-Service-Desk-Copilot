@@ -938,7 +938,7 @@ function buildTimeline(lines) {
 // UNIVERSAL CONTEXT BUILDER
 // =========================================
 
-function buildContext(parsedRecord) {
+async function buildContext(parsedRecord) {
   return {
     record: parsedRecord.record,
 
@@ -952,7 +952,7 @@ function buildContext(parsedRecord) {
 
     timeline: parseActivities(),
 
-    communications: getEmails(),
+    communications: await getEmails(),
     workNotes: getWorkNotes(),
     fieldChanges: getFieldChanges(),
 
@@ -991,7 +991,7 @@ function testEmailIframe() {
     console.error("Cannot access iframe:", e);
   }
 }
-function getEmails() {
+async function getEmails() {
   const emails = [];
 
   document.querySelectorAll(".h-card").forEach((card) => {
@@ -1060,87 +1060,44 @@ function getEmails() {
 // Expand collapsed emails first
 
 
-const iframe = card.querySelector(".activity-stream-email-iframe");
-console.log("Iframe:", iframe);
+// ==========================================
+// LOAD EMAIL BODY (No UI Click)
+// ==========================================
 
-// Read from iframe if already available
-if (iframe) {
-  try {
-    const doc = iframe.contentDocument || iframe.contentWindow.document;
+const showLink = card.querySelector('a[action-type="show-email"]');
 
-    if (doc && doc.body && doc.body.innerText) {
-      email.body = doc.body.innerText.trim();
-      console.log("Body extracted from iframe.");
+if (showLink) {
+
+    try {
+
+        const url = new URL(showLink.getAttribute("href"), window.location.origin);
+
+        const response = await fetch(url.href, {
+            credentials: "include"
+        });
+
+        const html = await response.text();
+
+        const parser = new DOMParser();
+
+        const doc = parser.parseFromString(html, "text/html");
+
+        email.body =
+            doc.body?.innerText?.trim() ||
+            "";
+
+        console.log("EMAIL BODY LOADED");
+        console.log(email.body);
+
+    } catch (e) {
+
+        console.error("Unable to load email body", e);
+
     }
-  } catch (e) {
-    console.warn("Unable to read iframe email body.", e);
-  }
-}
-
-// Fallback to ServiceNow text block
-if (!email.body) {
-  const block = card.querySelector(".sn-widget-textblock");
-
-if (block) {
-
-    const text = block.innerText.trim();
-
-    // Ignore collapsed ServiceNow summary
-    if (
-        !text.startsWith("Email sent") &&
-        !text.startsWith("Email received") &&
-        !text.includes("Show email details")
-    ) {
-        email.body = text;
-    }
 
 }
-}
 
-console.log("EMAIL BODY:");
-console.log(email.body);
-// ------------------------------------------
-// Fallback 1 - ServiceNow email containers
-// ------------------------------------------
-
-if (!email.body) {
-  const body =
-    card.querySelector(".sn-widget-email-body") ||
-    card.querySelector(".activity-stream-email-body") ||
-    card.querySelector(".email-body") ||
-    card.querySelector(".email_content") ||
-    card.querySelector(".sn-email-body") ||
-    card.querySelector(".sn-card-component_summary") ||
-    card.querySelector("[data-email-body]");
-
-  if (body) {
-    email.body = body.innerText.trim();
-    console.log("Email body found using fallback element.");
-  }
-}
-
-// ------------------------------------------
-// Fallback 2 - Any large text block
-// ------------------------------------------
-
-if (!email.body) {
-  const candidates = [...card.querySelectorAll("div, span, p")];
-
-  const best = candidates
-    .map((el) => el.innerText.trim())
-    .filter((text) => text.length > 100)
-    .sort((a, b) => b.length - a.length)[0];
-
-  if (best) {
-    email.body = best;
-    console.log("Email body found using text fallback.");
-  }
-}
-
-console.log("Extracted Email Body:");
-console.log(email.body);
-
-    emails.push(email);
+emails.push(email);
   });
 
   console.log("========== EMAILS ==========");
@@ -1815,7 +1772,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       console.log("========== RECORD MODEL ==========");
       console.log(recordModel);
-      const context = buildContext(parsedRecord);
+      const context = await buildContext(parsedRecord);
 
       console.log("========== AI CONTEXT ==========");
       console.log(context);
