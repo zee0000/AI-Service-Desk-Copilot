@@ -34,6 +34,7 @@ import { ComparisonEngine } from "../ai/comparison/comparison-engine.js";
 let currentIncident = null;
 let currentRecordModel = null;
 let currentAttachments = [];
+let currentContext = null;
 const attachmentService = new AttachmentService();
 
 const aiResponses = {
@@ -1262,6 +1263,21 @@ console.log("SAVED ATTACHMENTS", currentAttachments);
     // =========================================
 
     currentRecordModel = response.recordModel;
+    currentContext = response.context;
+    console.log("========== CURRENT CONTEXT ==========");
+console.log(currentContext);
+
+console.log("TIMELINE");
+console.log(currentContext.timeline);
+
+console.log("WORK NOTES");
+console.log(currentContext.workNotes);
+
+console.log("EMAILS");
+console.log(currentContext.communications);
+
+console.log("FIELD CHANGES");
+console.log(currentContext.fieldChanges);
 
     console.log("========== RECORD MODEL ==========");
     console.log(currentRecordModel);
