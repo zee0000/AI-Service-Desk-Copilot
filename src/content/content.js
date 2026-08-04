@@ -1053,21 +1053,47 @@ function getEmails() {
 // READ EMAIL BODY
 // ==========================================
 
+// ==========================================
+// READ EMAIL BODY
+// ==========================================
+
+// Expand collapsed emails first
+const showLink = card.querySelector('a[action-type="show-email"]');
+
+if (showLink) {
+  console.log("Expanding email...");
+  showLink.click();
+}
+
 const iframe = card.querySelector(".activity-stream-email-iframe");
 console.log("Iframe:", iframe);
 
+// Read from iframe if already available
 if (iframe) {
   try {
     const doc = iframe.contentDocument || iframe.contentWindow.document;
 
-    if (doc?.body?.innerText) {
+    if (doc && doc.body && doc.body.innerText) {
       email.body = doc.body.innerText.trim();
+      console.log("Body extracted from iframe.");
     }
   } catch (e) {
     console.warn("Unable to read iframe email body.", e);
   }
 }
 
+// Fallback to ServiceNow text block
+if (!email.body) {
+  const block = card.querySelector(".sn-widget-textblock");
+
+  if (block && block.innerText.trim()) {
+    email.body = block.innerText.trim();
+    console.log("Body extracted from text block.");
+  }
+}
+
+console.log("EMAIL BODY:");
+console.log(email.body);
 // ------------------------------------------
 // Fallback 1 - ServiceNow email containers
 // ------------------------------------------
