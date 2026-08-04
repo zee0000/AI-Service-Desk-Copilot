@@ -1058,12 +1058,7 @@ function getEmails() {
 // ==========================================
 
 // Expand collapsed emails first
-const showLink = card.querySelector('a[action-type="show-email"]');
 
-if (showLink) {
-  console.log("Expanding email...");
-  showLink.click();
-}
 
 const iframe = card.querySelector(".activity-stream-email-iframe");
 console.log("Iframe:", iframe);

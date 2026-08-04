@@ -1589,15 +1589,99 @@ function renderIncident() {
     let hasFields = false;
 
     group.fields.forEach((item) => {
-      console.log("Looking for:", item.title);
 
-      // ==========================================
-// EMAIL HISTORY
+    console.log("Looking for:", item.title);
+
+    // ==========================================
+    // EMAIL HISTORY
+    // ==========================================
+
+    if (item.title === "Email History") {
+
+        const emails = window.currentEmails || [];
+
+        if (!emails.length) {
+            return;
+        }
+
+        hasFields = true;
+
+        card.innerHTML += `
+
+<div class="incidentField">
+
+    <div class="fieldHeader">
+
+        <div class="fieldIcon">📧</div>
+
+        <div class="fieldTitle">
+
+            Email History (${emails.length})
+
+        </div>
+
+    </div>
+
+    <div class="emailTimeline">
+
+        ${emails.map(email => `
+
+        <div class="emailCard">
+
+            <div class="emailType">
+                ${email.type}
+            </div>
+
+            <div class="emailDate">
+                ${email.date}
+            </div>
+
+            <div class="emailSubject">
+                ${email.subject || "(No Subject)"}
+            </div>
+
+            <div class="emailFrom">
+                <b>From:</b> ${email.from || "-"}
+            </div>
+
+            <div class="emailTo">
+                <b>To:</b> ${email.to || "-"}
+            </div>
+
+            ${email.cc ? `
+            <div class="emailCc">
+                <b>CC:</b> ${email.cc}
+            </div>
+            ` : ""}
+
+            <div class="emailBody">
+                ${email.body || "(No Body)"}
+            </div>
+
+        </div>
+
+        `).join("")}
+
+    </div>
+
+</div>
+
+`;
+
+        return;
+    }
+
+    // ==========================================
+    // NORMAL FIELD
+    // ==========================================
+
+    // ==========================================
+// WORK NOTES
 // ==========================================
 
 if (
-    item.title === "Email History" &&
-    currentContext?.communications?.length
+    item.title === "Work Notes" &&
+    currentContext?.workNotes?.length
 ) {
 
     hasFields = true;
@@ -1606,75 +1690,47 @@ if (
 
 <div class="incidentField">
 
-<div class="fieldHeader">
+    <div class="fieldHeader">
 
-<div class="fieldIcon">📧</div>
+        <div class="fieldIcon">📝</div>
 
-<div class="fieldTitle">
+        <div class="fieldTitle">
 
-Email History (${currentContext.communications.length})
+            Work Notes (${currentContext.workNotes.length})
 
-</div>
+        </div>
 
-</div>
+    </div>
 
-<div class="emailTimeline">
+    <div class="workNotesTimeline">
 
-${currentContext.communications.map(email => `
+        ${currentContext.workNotes.map(note => `
 
-<div class="emailCard">
+        <div class="timelineCard">
 
-<div class="emailType">
+            <div class="timelineDate">
 
-${email.type}
+                ${note.date}
 
-</div>
+            </div>
 
-<div class="emailDate">
+            <div class="timelineAuthor">
 
-${email.date}
+                ${note.author}
 
-</div>
+            </div>
 
-<div class="emailSubject">
+            <div class="timelineBody">
 
-${email.subject || "(No Subject)"}
+                ${escapeHtml(note.body || "(No text)")}
 
-</div>
+            </div>
 
-<div class="emailFrom">
+        </div>
 
-<b>From:</b> ${email.from}
+        `).join("")}
 
-</div>
-
-<div class="emailTo">
-
-<b>To:</b> ${email.to}
-
-</div>
-
-${email.cc ? `
-
-<div class="emailCc">
-
-<b>CC:</b> ${email.cc}
-
-</div>
-
-` : ""}
-
-<div class="emailBody">
-
-${email.body || "(No Body)"}
-
-</div>
-
-</div>
-
-`).join("")}
-
-</div>
+    </div>
 
 </div>
 
@@ -1684,59 +1740,19 @@ ${email.body || "(No Body)"}
 
 }
 
+// ==========================================
+// NORMAL FIELD
+// ==========================================
+
 const field = findFieldByAliases(item.aliases);
 
 console.log("Matched:", field);
 
 if (!field) return;
-if (
-    item.title === "Work Notes" &&
-    currentContext?.workNotes?.length
-) {
 
-    hasFields = true;
+hasFields = true;
 
-    card.innerHTML += `
-        <div class="incidentField">
-
-            <div class="fieldHeader">
-                <div class="fieldIcon">📝</div>
-                <div class="fieldTitle">Work Notes History</div>
-            </div>
-
-            <div class="workNotesTimeline">
-
-                ${
-                    currentContext.workNotes.map(note => `
-                        <div class="timelineCard">
-
-                            <div class="timelineDate">
-                                ${note.date}
-                            </div>
-
-                            <div class="timelineAuthor">
-                                ${note.author}
-                            </div>
-
-                            <div class="timelineBody">
-                                ${note.body || "(No text)"}
-                            </div>
-
-                        </div>
-                    `).join("")
-                }
-
-            </div>
-
-        </div>
-    `;
-
-    return;
-}
-
-      hasFields = true;
-
-      card.innerHTML += `
+card.innerHTML += `
 
 <div class="incidentField">
 
@@ -1745,17 +1761,13 @@ if (
         <div class="fieldIcon">📌</div>
 
         <div class="fieldTitle">
-
             ${item.title}
-
         </div>
 
     </div>
 
     <div class="fieldContent">
-
         ${escapeHtml(field.value)}
-
     </div>
 
 </div>
