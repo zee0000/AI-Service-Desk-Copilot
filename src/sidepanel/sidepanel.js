@@ -612,59 +612,107 @@ items.forEach((item, index) => {
 // UPDATE INCIDENT INFORMATION
 // ==========================================
 
-function updateIncidentInformation(attachments = []) {
+function updateIncidentInformation(data = {}) {
 
-    setStatus("kbStatus", false);
-    setStatus("tagStatus", false);
-    setStatus("emailStatus", false);
-    setStatus("pdfStatus", false);
-    setStatus("wordStatus", false);
-    setStatus("excelStatus", false);
-    setStatus("imageStatus", false);
-    setStatus("logStatus", false);
+    const attachments = data.attachments || [];
+    const knowledge = data.knowledge || [];
+    const tags = data.tags || [];
 
+    // -------------------------
+    // KB
+    // -------------------------
+
+    setStatus(
+        "kbStatus",
+        knowledge.length ? knowledge[0].number : "None",
+        knowledge.length > 0
+    );
+
+    // -------------------------
+    // Tags
+    // -------------------------
+
+    setStatus(
+        "tagStatus",
+        tags.length
+            ? tags.map(t => t.name).join(", ")
+            : "None",
+        tags.length > 0
+    );
+
+    // -------------------------
+    // Reset
+    // -------------------------
+
+    setStatus("emailStatus", "None", false);
+    setStatus("pdfStatus", "None", false);
+    setStatus("wordStatus", "None", false);
+    setStatus("excelStatus", "None", false);
+    setStatus("imageStatus", "None", false);
+    setStatus("logStatus", "None", false);
 
     attachments.forEach(file => {
 
-        const type = (file.type || "").toLowerCase();
+        const type = (
+            file.parsed?.type ||
+            file.type ||
+            ""
+        ).toLowerCase();
 
+        const filename = (file.name || "").toLowerCase();
 
-        switch (type) {
+        // Email
+        if (
+            ["email", "eml", "msg"].includes(type) ||
+            filename.endsWith(".eml") ||
+            filename.endsWith(".msg")
+        ) {
+            setStatus("emailStatus", file.name, true);
+        }
 
-            case "email":
-            case "eml":
-            case "msg":
-                setStatus("emailStatus", true);
-                break;
+        // PDF
+        if (
+            type === "pdf" ||
+            filename.endsWith(".pdf")
+        ) {
+            setStatus("pdfStatus", file.name, true);
+        }
 
+        // Word
+        if (
+            type === "word" ||
+            filename.endsWith(".docx") ||
+            filename.endsWith(".doc")
+        ) {
+            setStatus("wordStatus", file.name, true);
+        }
 
-            case "pdf":
-                setStatus("pdfStatus", true);
-                break;
+        // Excel
+        if (
+            type === "excel" ||
+            filename.endsWith(".xlsx") ||
+            filename.endsWith(".xls")
+        ) {
+            setStatus("excelStatus", file.name, true);
+        }
 
+        // Images
+        if (
+            type === "image" ||
+            filename.endsWith(".png") ||
+            filename.endsWith(".jpg") ||
+            filename.endsWith(".jpeg")
+        ) {
+            setStatus("imageStatus", file.name, true);
+        }
 
-            case "word":
-            case "docx":
-                setStatus("wordStatus", true);
-                break;
-
-
-            case "excel":
-            case "xlsx":
-            case "xls":
-                setStatus("excelStatus", true);
-                break;
-
-
-            case "image":
-                setStatus("imageStatus", true);
-                break;
-
-
-            case "text":
-                setStatus("logStatus", true);
-                break;
-
+        // Logs
+        if (
+            type === "text" ||
+            filename.endsWith(".log") ||
+            filename.endsWith(".txt")
+        ) {
+            setStatus("logStatus", file.name, true);
         }
 
     });
