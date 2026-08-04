@@ -1120,7 +1120,7 @@ async function analyzeIncident() {
     }
 
     // Give Chrome a moment after injection
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
 
     // ---------------------------------
     // Read ServiceNow page
