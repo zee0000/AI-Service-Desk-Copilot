@@ -535,7 +535,7 @@ function renderComparisonPanel(id, items) {
 
     }
 
-items.forEach(item => {
+items.forEach((item, index) => {
 
     let title = "";
     let value = "";
