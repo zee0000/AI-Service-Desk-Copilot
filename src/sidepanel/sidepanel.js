@@ -1581,6 +1581,50 @@ function renderIncident() {
       console.log("Matched:", field);
 
       if (!field) return;
+if (
+    item.title === "Work Notes" &&
+    currentContext?.workNotes?.length
+) {
+
+    hasFields = true;
+
+    card.innerHTML += `
+        <div class="incidentField">
+
+            <div class="fieldHeader">
+                <div class="fieldIcon">📝</div>
+                <div class="fieldTitle">Work Notes History</div>
+            </div>
+
+            <div class="workNotesTimeline">
+
+                ${
+                    currentContext.workNotes.map(note => `
+                        <div class="timelineCard">
+
+                            <div class="timelineDate">
+                                ${note.date}
+                            </div>
+
+                            <div class="timelineAuthor">
+                                ${note.author}
+                            </div>
+
+                            <div class="timelineBody">
+                                ${note.body || "(No text)"}
+                            </div>
+
+                        </div>
+                    `).join("")
+                }
+
+            </div>
+
+        </div>
+    `;
+
+    return;
+}
 
       hasFields = true;
 
