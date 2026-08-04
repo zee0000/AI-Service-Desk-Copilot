@@ -3159,3 +3159,38 @@ line-height:1.6;
     font-size:18px;
     margin:4px 0;
 }
+.accordion{
+
+    margin-top:10px;
+
+}
+
+.accordionHeader{
+
+    background:#eef4ff;
+
+    padding:12px;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+    font-weight:600;
+
+    user-select:none;
+
+}
+
+.accordionHeader:hover{
+
+    background:#dce8ff;
+
+}
+
+.accordionBody{
+
+    display:none;
+
+    padding-top:10px;
+
+}

@@ -1406,6 +1406,25 @@ function findFieldByAliases(aliases) {
 // =========================================
 
 function renderIncident() {
+  document.querySelectorAll(".accordionHeader").forEach(header=>{
+
+    header.onclick=()=>{
+
+        const body=header.nextElementSibling;
+
+        body.style.display=
+            body.style.display==="block"
+            ?"none"
+            :"block";
+
+        header.innerHTML=
+            body.style.display==="block"
+            ?header.innerHTML.replace("▶","▼")
+            :header.innerHTML.replace("▼","▶");
+
+    };
+
+});
   incidentContainer.innerHTML = "";
 
   if (!currentIncident || !currentIncident.fields || currentIncident.fields.length === 0) {
@@ -1803,33 +1822,39 @@ if (
 
     </div>
 
-    <div class="workNotesTimeline">
+    <div class="accordion">
 
-        ${currentContext.workNotes.map(note => `
+    <div class="accordionHeader">
 
-        <div class="timelineCard">
+        ▶ Work Notes (${currentContext.workNotes.length})
 
-            <div class="timelineDate">
+    </div>
 
-                ${note.date}
+    <div class="accordionBody">
+
+        <div class="workNotesTimeline">
+
+            ${currentContext.workNotes.map(note => `
+
+            <div class="timelineCard">
+
+                <div class="timelineDate">
+                    ${note.date}
+                </div>
+
+                <div class="timelineAuthor">
+                    ${note.author}
+                </div>
+
+                <div class="timelineBody">
+                    ${escapeHtml(note.body || "(No text)")}
+                </div>
 
             </div>
 
-            <div class="timelineAuthor">
-
-                ${note.author}
-
-            </div>
-
-            <div class="timelineBody">
-
-                ${escapeHtml(note.body || "(No text)")}
-
-            </div>
+            `).join("")}
 
         </div>
-
-        `).join("")}
 
     </div>
 
@@ -1880,7 +1905,27 @@ card.innerHTML += `
       incidentContainer.appendChild(card);
     }
   });
+  document.querySelectorAll(".accordionHeader").forEach(header=>{
+
+    header.onclick=()=>{
+
+        const body=header.nextElementSibling;
+
+        body.style.display=
+            body.style.display==="block"
+            ?"none"
+            :"block";
+
+        header.innerHTML=
+            body.style.display==="block"
+            ?header.innerHTML.replace("▶","▼")
+            :header.innerHTML.replace("▼","▶");
+
+    };
+
+});
 }
+
 // =========================================
 // BUILD INCIDENT HISTORY RECORD
 // =========================================
