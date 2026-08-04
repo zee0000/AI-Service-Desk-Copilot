@@ -1776,18 +1776,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return true;
     }
     case "GET_ATTACHMENTS": {
-      const attachments = getAttachments();
 
-      console.log("========== ATTACHMENTS ==========");
-      console.table(attachments);
+    const attachments = getAttachments();
+    const knowledge = getKnowledge();
+    const tags = getTags();
 
-      sendResponse({
+    console.log("========== ATTACHMENTS ==========");
+    console.table(attachments);
+
+    console.log("========== KNOWLEDGE ==========");
+    console.table(knowledge);
+
+    console.log("========== TAGS ==========");
+    console.table(tags);
+
+    sendResponse({
         success: true,
         attachments,
-      });
+        knowledge,
+        tags
+    });
 
-      return true;
-    }
+    return true;
+}
 
     default:
       sendResponse({
