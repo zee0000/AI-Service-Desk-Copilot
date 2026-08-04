@@ -1781,7 +1781,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({
         success: true,
 
-        message: "Close Notes inserted successfully",
+        message: "Close Notes inserted successful
       });
 
       return true;

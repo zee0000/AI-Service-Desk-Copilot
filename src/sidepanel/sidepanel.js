@@ -4,6 +4,11 @@
 // =========================================
 
 "use strict";
+let currentKnowledge = [];
+let currentTags = [];
+let currentAttachments = [];
+let currentKnowledge = [];
+let currentTags = [];
 import { compareAttachments } from "../ai/attachment-comparison.js";
 import {
   saveEmailTemplate,
@@ -793,9 +798,9 @@ console.log(JSON.stringify(response, null, 2));
 
           if (!container) return;
 
-          const attachments = response?.attachments || [];
-const knowledge = response?.knowledge || [];
-const tags = response?.tags || [];
+          const attachments = currentAttachments || [];
+const knowledge = currentKnowledge || [];
+const tags = currentTags || [];
 
 currentAttachments = attachments;
 
@@ -1178,6 +1183,22 @@ async function analyzeIncident() {
     );
 
     console.log("Incident Response:", response);
+    // ==========================================
+// SAVE INCIDENT CONTEXT DATA
+// ==========================================
+
+currentAttachments = response?.context?.attachments || [];
+
+currentKnowledge = response?.context?.knowledge || [];
+
+currentTags = response?.context?.tags || [];
+
+
+console.log("SAVED ATTACHMENTS", currentAttachments);
+
+console.log("SAVED KNOWLEDGE", currentKnowledge);
+
+console.log("SAVED TAGS", currentTags);
     console.log("========== SIDE PANEL RESPONSE ==========");
     console.log(response);
     console.log("success:", response?.success);
@@ -2945,9 +2966,9 @@ console.log("==========================================");
 ========================================== */
 
 updateIncidentInformation({
-    attachments: parsedDocuments,
-    knowledge: window.currentKnowledge || [],
-    tags: window.currentTags || []
+    attachments: attachments,
+    knowledge: currentKnowledge,
+    tags: currentTags
 });
 
 updateComparisonWorkspace(parsedDocuments);
