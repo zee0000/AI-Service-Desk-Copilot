@@ -1824,35 +1824,51 @@ if (
 
     <div class="accordion">
 
-    <div class="accordionHeader">
+   <div class="accordionHeader">
 
-        ▶ Work Notes (${currentContext.workNotes.length})
+    ▶ Click to View
 
-    </div>
+</div>
 
     <div class="accordionBody">
 
         <div class="workNotesTimeline">
 
-            ${currentContext.workNotes.map(note => `
+          ${currentContext.workNotes.map((note,index)=>`
 
-            <div class="timelineCard">
+<div class="itemAccordion">
 
-                <div class="timelineDate">
-                    ${note.date}
-                </div>
+    <div class="itemHeader">
 
-                <div class="timelineAuthor">
-                    ${note.author}
-                </div>
+        <div>
 
-                <div class="timelineBody">
-                    ${escapeHtml(note.body || "(No text)")}
-                </div>
+            <div class="itemTitle">
+
+                ${note.date}
 
             </div>
 
-            `).join("")}
+            <div class="itemSubTitle">
+
+                ${note.author}
+
+            </div>
+
+        </div>
+
+        <div class="itemArrow">▶</div>
+
+    </div>
+
+    <div class="itemContent">
+
+        ${escapeHtml(note.body||"(No text)")}
+
+    </div>
+
+</div>
+
+`).join("")}
 
         </div>
 
@@ -1920,6 +1936,17 @@ card.innerHTML += `
             body.style.display==="block"
             ?header.innerHTML.replace("▶","▼")
             :header.innerHTML.replace("▼","▶");
+
+    };
+
+});
+document.querySelectorAll(".itemHeader").forEach(header=>{
+
+    header.onclick=()=>{
+
+        const accordion=header.parentElement;
+
+        accordion.classList.toggle("open");
 
     };
 
