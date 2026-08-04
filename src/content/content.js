@@ -776,6 +776,11 @@ function parseActivities() {
   return timeline;
 }
 function getTags() {
+
+  console.log(
+    "Tag container:",
+    document.querySelector("#document_tags")
+);
   console.log("getTags() called");
 
   const tags = [];
@@ -793,7 +798,10 @@ function getTags() {
 }
 function getKnowledge() {
   const knowledge = [];
-
+console.log(
+    "KB table:",
+    document.querySelector("#incident\\.m2m_kb_task\\.task_table")
+);
   document.querySelectorAll("#incident\\.m2m_kb_task\\.task_table tbody tr").forEach((row) => {
     const cells = row.querySelectorAll("td");
 
@@ -827,6 +835,9 @@ function getAttachments() {
 console.log("Links found:", links.length);
 
   console.log("FOUND LINKS:", links.length);
+  console.log("Document readyState:", document.readyState);
+console.log("URL:", location.href);
+console.log("Body length:", document.body?.innerText.length);
 
   links.forEach((link) => {
     console.log({
