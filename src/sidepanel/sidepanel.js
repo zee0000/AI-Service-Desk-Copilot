@@ -556,21 +556,49 @@ function renderComparisonPanel(id, items) {
 
     }
 
-    panel.innerHTML += `
+   panel.innerHTML += `
 
-        <div class="compareCard">
+<div class="compareCard">
+
+    <div class="compareHeader">
+
+        <div>
 
             <div class="compareTitle">
+
                 ${title}
+
             </div>
 
-            <div class="compareValue">
-                ${value}
+            <div class="compareScore">
+
+                ${item.score || ""}% ★★★★★ High Match
+
             </div>
 
         </div>
 
-    `;
+        <button
+            class="viewAIButton"
+            onclick="toggleComparison('${id}_${index}')">
+
+            View
+
+        </button>
+
+    </div>
+
+    <div
+        id="${id}_${index}"
+        class="compareDetails hidden">
+
+        ${item.reason || "AI explanation will appear here."}
+
+    </div>
+
+</div>
+
+`;
 
 });
 
@@ -581,87 +609,87 @@ function renderComparisonPanel(id, items) {
 
 function updateIncidentInformation(data = {}) {
 
-  const attachments = data.attachments || [];
-const knowledge = data.knowledge || [];
-const tags = data.tags || [];
+    const attachments = data.attachments || [];
+    const knowledge = data.knowledge || [];
+    const tags = data.tags || [];
 
-    setStatus("kbStatus", false);
-    setStatus("tagStatus", false);
-    setStatus("emailStatus", false);
-    setStatus("pdfStatus", false);
-    setStatus("wordStatus", false);
-    setStatus("excelStatus", false);
-    setStatus("imageStatus", false);
-    setStatus("logStatus", false);
+    // Reset everything
+    setStatus("kbStatus", "None", false);
+    setStatus("tagStatus", "None", false);
+    setStatus("emailStatus", "None", false);
+    setStatus("imageStatus", "None", false);
+
+    // --------------------------------------
+    // KB Article
+    // --------------------------------------
+
     if (knowledge.length > 0) {
-    setStatus("kbStatus", true);
-}
 
-if (tags.length > 0) {
-    setStatus("tagStatus", true);
-}
+        setStatus(
+            "kbStatus",
+            knowledge[0].number || "Attached",
+            true
+        );
 
-    attachments.forEach(file => {
+    }
+
+    // --------------------------------------
+    // Tags
+    // --------------------------------------
+
+    if (tags.length > 0) {
+
+        setStatus(
+            "tagStatus",
+            tags.map(t => t.name).join(", "),
+            true
+        );
+
+    }
+
+    // --------------------------------------
+    // Images
+    // --------------------------------------
+
+    const images = attachments.filter(file =>
+        (file.type || "").toLowerCase() === "image"
+    );
+
+    if (images.length > 0) {
+
+        setStatus(
+            "imageStatus",
+            `${images.length} Attached`,
+            true
+        );
+
+    }
+
+    // --------------------------------------
+    // Emails
+    // --------------------------------------
+
+    const emails = attachments.filter(file => {
 
         const type = (file.type || "").toLowerCase();
 
-        switch (type) {
-
-            case "email":
-            case "eml":
-            case "msg":
-                setStatus("emailStatus", true);
-                break;
-
-            case "pdf":
-                setStatus("pdfStatus", true);
-                break;
-
-            case "word":
-            case "docx":
-                setStatus("wordStatus", true);
-                break;
-
-            case "excel":
-            case "xlsx":
-            case "xls":
-                setStatus("excelStatus", true);
-                break;
-
-            case "image":
-                setStatus("imageStatus", true);
-                break;
-
-            case "text":
-                setStatus("logStatus", true);
-                break;
-
-        }
-
-        const text = (file.content || "").toUpperCase();
-
-        if (text.includes("KB")) {
-            setStatus("kbStatus", true);
-        }
-
-        if (text.includes("TAG")) {
-            setStatus("tagStatus", true);
-        }
+        return (
+            type === "email" ||
+            type === "eml" ||
+            type === "msg"
+        );
 
     });
 
-}
-function setStatus(id, found) {
+    if (emails.length > 0) {
 
-    const element = document.getElementById(id);
+        setStatus(
+            "emailStatus",
+            `${emails.length} Attached`,
+            true
+        );
 
-    if (!element) return;
-
-    element.textContent = found ? "Attached" : "Missing";
-
-    element.className = found
-        ? "statusChip green"
-        : "statusChip red";
+    }
 
 }
 // =========================================
