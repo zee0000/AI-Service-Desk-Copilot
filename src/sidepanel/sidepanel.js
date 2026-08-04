@@ -530,29 +530,49 @@ function renderComparisonPanel(id, items) {
 
     }
 
-    items.forEach(item => {
+   items.forEach(item => {
 
-        panel.innerHTML += `
+    let title = "";
+    let value = "";
 
-            <div class="compareCard">
+    if (item.left && item.right) {
 
-                <div class="compareTitle">
+        title = `${item.left.name} ↔ ${item.right.name}`;
+        value = `Similarity Score: ${item.score}%`;
 
-                    ${item.title || "Untitled"}
+    }
 
-                </div>
+    else if (item.title) {
 
-                <div class="compareValue">
+        title = item.title;
+        value = item.value || "";
 
-                    ${item.value || ""}
+    }
 
-                </div>
+    else {
 
+        title = item.name || "Unknown";
+        value = item.status || "";
+
+    }
+
+    panel.innerHTML += `
+
+        <div class="compareCard">
+
+            <div class="compareTitle">
+                ${title}
             </div>
 
-        `;
+            <div class="compareValue">
+                ${value}
+            </div>
 
-    });
+        </div>
+
+    `;
+
+});
 
 }
 // ==========================================
