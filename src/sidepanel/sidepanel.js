@@ -1540,6 +1540,15 @@ function renderIncident() {
         },
       ],
     },
+    {
+    title: "📧 Email History",
+    fields: [
+        {
+            title: "Email History",
+            aliases: ["emailHistory"]
+        }
+    ]
+},
 
     {
       title: "✅ Closure",
@@ -1582,11 +1591,104 @@ function renderIncident() {
     group.fields.forEach((item) => {
       console.log("Looking for:", item.title);
 
-      const field = findFieldByAliases(item.aliases);
+      // ==========================================
+// EMAIL HISTORY
+// ==========================================
 
-      console.log("Matched:", field);
+if (
+    item.title === "Email History" &&
+    currentContext?.communications?.length
+) {
 
-      if (!field) return;
+    hasFields = true;
+
+    card.innerHTML += `
+
+<div class="incidentField">
+
+<div class="fieldHeader">
+
+<div class="fieldIcon">📧</div>
+
+<div class="fieldTitle">
+
+Email History (${currentContext.communications.length})
+
+</div>
+
+</div>
+
+<div class="emailTimeline">
+
+${currentContext.communications.map(email => `
+
+<div class="emailCard">
+
+<div class="emailType">
+
+${email.type}
+
+</div>
+
+<div class="emailDate">
+
+${email.date}
+
+</div>
+
+<div class="emailSubject">
+
+${email.subject || "(No Subject)"}
+
+</div>
+
+<div class="emailFrom">
+
+<b>From:</b> ${email.from}
+
+</div>
+
+<div class="emailTo">
+
+<b>To:</b> ${email.to}
+
+</div>
+
+${email.cc ? `
+
+<div class="emailCc">
+
+<b>CC:</b> ${email.cc}
+
+</div>
+
+` : ""}
+
+<div class="emailBody">
+
+${email.body || "(No Body)"}
+
+</div>
+
+</div>
+
+`).join("")}
+
+</div>
+
+</div>
+
+`;
+
+    return;
+
+}
+
+const field = findFieldByAliases(item.aliases);
+
+console.log("Matched:", field);
+
+if (!field) return;
 if (
     item.title === "Work Notes" &&
     currentContext?.workNotes?.length
