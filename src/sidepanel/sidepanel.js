@@ -782,8 +782,8 @@ async function loadCurrentTab() {
           type: "GET_ATTACHMENTS",
         },
         (response) => {
-          console.log("GET_ATTACHMENTS RESPONSE:", response);
-
+         console.log("FULL RESPONSE");
+console.log(JSON.stringify(response, null, 2));
           if (chrome.runtime.lastError) {
             console.error(chrome.runtime.lastError);
             return;

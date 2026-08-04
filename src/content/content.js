@@ -1781,14 +1781,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const knowledge = getKnowledge();
     const tags = getTags();
 
-    console.log("========== ATTACHMENTS ==========");
-    console.table(attachments);
-
-    console.log("========== KNOWLEDGE ==========");
-    console.table(knowledge);
-
-    console.log("========== TAGS ==========");
-    console.table(tags);
+    console.log("===== GET_ATTACHMENTS =====");
+    console.log({
+        attachments,
+        knowledge,
+        tags
+    });
 
     sendResponse({
         success: true,
