@@ -1671,7 +1671,7 @@ function getFieldLabel(element) {
 
   return normalizeFieldName(id);
 }
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
   console.log("MESSAGE:", message);
   console.log("========== RECORD DETECTION ==========");
   console.log(detectRecord());
