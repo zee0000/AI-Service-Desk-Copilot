@@ -758,7 +758,15 @@ console.log(JSON.stringify(response, null, 2));
 
 const attachments = response?.attachments || [];
 
+const knowledge = response?.knowledge || [];
+
+const tags = response?.tags || [];
+
 currentAttachments = attachments;
+
+window.currentKnowledge = knowledge;
+
+window.currentTags = tags;
 
 console.log("Knowledge:", knowledge);
 console.log("Tags:", tags);
@@ -1141,16 +1149,16 @@ async function analyzeIncident() {
 
 currentAttachments = response?.context?.attachments || [];
 
-currentKnowledge = response?.context?.knowledge || [];
 
-currentTags = response?.context?.tags || [];
+
+
 
 
 console.log("SAVED ATTACHMENTS", currentAttachments);
 
-console.log("SAVED KNOWLEDGE", currentKnowledge);
 
-console.log("SAVED TAGS", currentTags);
+
+
     console.log("========== SIDE PANEL RESPONSE ==========");
     console.log(response);
     console.log("success:", response?.success);
@@ -2917,11 +2925,8 @@ console.log("==========================================");
    UPDATE DASHBOARD
 ========================================== */
 
-updateIncidentInformation({
-    attachments: attachments,
-    knowledge: currentKnowledge,
-    tags: currentTags
-});
+updateIncidentInformation(parsedDocuments);
+
 
 updateComparisonWorkspace(parsedDocuments);
 
