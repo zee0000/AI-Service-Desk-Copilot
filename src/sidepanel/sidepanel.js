@@ -559,7 +559,11 @@ function renderComparisonPanel(id, items) {
 // UPDATE INCIDENT INFORMATION
 // ==========================================
 
-function updateIncidentInformation(attachments = []) {
+function updateIncidentInformation(data = {}) {
+
+  const attachments = data.attachments || [];
+const knowledge = data.knowledge || [];
+const tags = data.tags || [];
 
     setStatus("kbStatus", false);
     setStatus("tagStatus", false);
@@ -569,6 +573,13 @@ function updateIncidentInformation(attachments = []) {
     setStatus("excelStatus", false);
     setStatus("imageStatus", false);
     setStatus("logStatus", false);
+    if (knowledge.length > 0) {
+    setStatus("kbStatus", true);
+}
+
+if (tags.length > 0) {
+    setStatus("tagStatus", true);
+}
 
     attachments.forEach(file => {
 
@@ -693,7 +704,17 @@ async function loadCurrentTab() {
           if (!container) return;
 
           const attachments = response?.attachments || [];
-          currentAttachments = attachments;
+const knowledge = response?.knowledge || [];
+const tags = response?.tags || [];
+
+currentAttachments = attachments;
+
+// Save globally
+window.currentKnowledge = knowledge;
+window.currentTags = tags;
+
+console.log("Knowledge:", knowledge);
+console.log("Tags:", tags);
           const compareButton = document.getElementById("btnCompareAttachments");
 
 if (compareButton) {
@@ -2833,7 +2854,11 @@ console.log("==========================================");
    UPDATE DASHBOARD
 ========================================== */
 
-updateIncidentInformation(parsedDocuments);
+updateIncidentInformation({
+    attachments: parsedDocuments,
+    knowledge: window.currentKnowledge || [],
+    tags: window.currentTags || []
+});
 
 updateComparisonWorkspace(parsedDocuments);
 
@@ -2859,7 +2884,13 @@ renderComparisonPanel(
 
 renderComparisonPanel(
     "comparisonEvidence",
-    comparison.evidence
+    parsedDocuments.map(doc => ({
+        title: doc.name,
+        value: `
+            Type : ${doc.type}<br>
+            Content Length : ${doc.content.length}
+        `
+    }))
 );
 
 showToast("Comparison engine ready.");
