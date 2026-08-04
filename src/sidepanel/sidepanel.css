@@ -3126,3 +3126,36 @@ white-space:pre-wrap;
 line-height:1.6;
 
 }
+.fieldChangesTimeline{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.fieldChangeRow{
+    margin-top:10px;
+    padding:10px;
+    border-left:3px solid #2b7cff;
+    background:#f8faff;
+    border-radius:8px;
+}
+
+.changeName{
+    font-weight:600;
+    margin-bottom:8px;
+}
+
+.oldValue{
+    color:#c0392b;
+}
+
+.newValue{
+    color:#27ae60;
+    margin-top:4px;
+}
+
+.changeArrow{
+    text-align:center;
+    font-size:18px;
+    margin:4px 0;
+}

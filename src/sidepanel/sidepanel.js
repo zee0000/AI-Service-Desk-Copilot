@@ -1553,7 +1553,15 @@ function renderIncident() {
         }
     ]
 },
-
+{
+    title: "🔄 Field Changes",
+    fields: [
+        {
+            title: "Field Changes",
+            aliases: ["fieldChanges"]
+        }
+    ]
+},
     {
       title: "✅ Closure",
       fields: [
@@ -1674,7 +1682,96 @@ function renderIncident() {
 
         return;
     }
+// ==========================================
+// FIELD CHANGES
+// ==========================================
 
+if (item.title === "Field Changes") {
+
+    const changes = window.currentFieldChanges || [];
+
+    if (!changes.length) {
+        return;
+    }
+
+    hasFields = true;
+
+    card.innerHTML += `
+
+<div class="incidentField">
+
+    <div class="fieldHeader">
+
+        <div class="fieldIcon">🔄</div>
+
+        <div class="fieldTitle">
+
+            Field Changes (${changes.length})
+
+        </div>
+
+    </div>
+
+    <div class="fieldChangesTimeline">
+
+        ${changes.map(change => `
+
+        <div class="timelineCard">
+
+            <div class="timelineDate">
+                ${change.date || ""}
+            </div>
+
+            <div class="timelineAuthor">
+                ${change.author || ""}
+            </div>
+
+            ${change.fields.map(field => `
+
+                <div class="fieldChangeRow">
+
+                    <div class="changeName">
+                        <b>${escapeHtml(field.field)}</b>
+                    </div>
+
+                    ${
+                        field.oldValue !== undefined
+                        ? `
+                        <div class="oldValue">
+                            ${escapeHtml(field.oldValue || "(empty)")}
+                        </div>
+
+                        <div class="changeArrow">
+                            ↓
+                        </div>
+
+                        <div class="newValue">
+                            ${escapeHtml(field.newValue || "(empty)")}
+                        </div>
+                        `
+                        : `
+                        <div class="newValue">
+                            ${escapeHtml(field.value || "(empty)")}
+                        </div>
+                        `
+                    }
+
+                </div>
+
+            `).join("")}
+
+        </div>
+
+        `).join("")}
+
+    </div>
+
+</div>
+
+`;
+
+    return;
+}
     // ==========================================
     // NORMAL FIELD
     // ==========================================
