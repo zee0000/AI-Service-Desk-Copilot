@@ -1264,6 +1264,8 @@ console.log("SAVED ATTACHMENTS", currentAttachments);
 
     currentRecordModel = response.recordModel;
     currentContext = response.context;
+    console.log("Communications:");
+console.log(response.context.communications);
     console.log("========== CURRENT CONTEXT ==========");
 console.log(currentContext);
 window.currentContext = response.context || {};

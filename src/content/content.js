@@ -993,15 +993,32 @@ function testEmailIframe() {
 }
 async function getEmails() {
   const emails = [];
-
+console.log("===== GET EMAILS =====");
   for (const card of document.querySelectorAll(".h-card")) {
+    console.log("CARD FOUND");
     const type = card.querySelector(".sn-card-component-time span");
 
-    if (!type) return;
+    if (!type) {
+    console.log("NO TYPE");
+    continue;
+}
 
     const eventType = type.innerText.trim();
+const event = eventType.toLowerCase();
 
-    if (eventType !== "Email sent" && eventType !== "Email received") return;
+console.log("EVENT:", eventType);
+
+if (
+    !event.includes("email sent") &&
+    !event.includes("email received")
+) {
+    console.log("SKIPPED");
+    continue;
+}
+
+console.log("EMAIL FOUND");
+
+console.log("EMAIL FOUND");
 
     const email = {
       type: eventType,
@@ -1066,9 +1083,12 @@ async function getEmails() {
 
 const showLink = card.querySelector('a[action-type="show-email"]');
 
-if (showLink) {
+console.log("SHOW LINK:", showLink);
 
+if (showLink) {
     try {
+
+        console.log("START FETCH");
 
         const url = new URL(showLink.getAttribute("href"), window.location.origin);
 
@@ -1076,38 +1096,34 @@ if (showLink) {
             credentials: "include"
         });
 
+        console.log("STATUS:", response.status);
+
         const html = await response.text();
-        console.log("EMAIL PAGE HTML");
-console.log(html.substring(0, 2000));
+
+        console.log("FETCH SUCCESS");
 
         const parser = new DOMParser();
-
         const doc = parser.parseFromString(html, "text/html");
-        console.log("EMAIL DOCUMENT");
-console.log(doc.documentElement.outerHTML.substring(0, 3000));
 
-        console.log("BODY TEXT");
-console.log(doc.body.innerText);
-
-email.body = doc.body.innerText;
-
-        console.log("EMAIL BODY LOADED");
-        console.log(email.body);
+        email.body = doc.body?.innerText?.trim() || "";
 
     } catch (e) {
 
-        console.error("Unable to load email body", e);
+        console.error("FETCH FAILED", e);
 
     }
+  }
 
-}
-
+console.log("ADDING EMAIL");
+emails.push(email);
+console.log("ADDING EMAIL");
+console.log(email);
 emails.push(email);
 }
 
   console.log("========== EMAILS ==========");
   console.log(emails);
-
+console.log("TOTAL EMAILS:", emails.length);
   return emails;
 }
 function getWorkNotes() {
