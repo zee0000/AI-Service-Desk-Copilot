@@ -493,10 +493,11 @@ console.log("Count:", attachments?.length);
     // UPDATE INCIDENT INFORMATION
     // ==========================================
 
-    updateIncidentInformation({
+  updateIncidentInformation({
     attachments,
     knowledge: window.currentKnowledge || [],
-    tags: window.currentTags || []
+    tags: window.currentTags || [],
+    context: currentContext
 });
 
 }
@@ -612,7 +613,13 @@ items.forEach((item, index) => {
 // ==========================================
 // UPDATE INCIDENT INFORMATION
 // ==========================================
-
+console.log("===== UPDATE INCIDENT INFO =====");
+console.log({
+    attachments,
+    knowledge: window.currentKnowledge,
+    tags: window.currentTags,
+    context: currentContext
+});
 function updateIncidentInformation(data = {}) {
 
     const attachments = data.attachments || [];
