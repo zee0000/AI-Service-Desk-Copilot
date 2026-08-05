@@ -632,7 +632,9 @@ console.log({
     // -------------------------
     // KB
     // -------------------------
-
+console.log("KB:", knowledge);
+console.log("Emails:", emails);
+console.log("Attachments:", attachments);
     setStatus(
         "kbStatus",
         knowledge.length
