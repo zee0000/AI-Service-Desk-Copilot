@@ -618,6 +618,7 @@ function updateIncidentInformation(data = {}) {
     const attachments = data.attachments || [];
     const knowledge = data.knowledge || [];
     const tags = data.tags || [];
+    const emails = data.context?.communications || [];
 
     // -------------------------
     // KB
@@ -625,7 +626,9 @@ function updateIncidentInformation(data = {}) {
 
     setStatus(
         "kbStatus",
-        knowledge.length ? knowledge[0].number : "None",
+        knowledge.length
+    ? knowledge.map(k => k.number).join(", ")
+    : "None",
         knowledge.length > 0
     );
 
@@ -645,7 +648,11 @@ function updateIncidentInformation(data = {}) {
     // Reset
     // -------------------------
 
-    setStatus("emailStatus", "None", false);
+    setStatus(
+    "emailStatus",
+    emails.length ? `${emails.length} Email(s)` : "None",
+    emails.length > 0
+);
     setStatus("pdfStatus", "None", false);
     setStatus("wordStatus", "None", false);
     setStatus("excelStatus", "None", false);
@@ -704,7 +711,27 @@ function updateIncidentInformation(data = {}) {
             filename.endsWith(".jpg") ||
             filename.endsWith(".jpeg")
         ) {
-            setStatus("imageStatus", file.name, true);
+            const images = attachments.filter(file => {
+
+    const name = (file.name || "").toLowerCase();
+
+    return (
+        name.endsWith(".png") ||
+        name.endsWith(".jpg") ||
+        name.endsWith(".jpeg")
+    );
+
+});
+
+setStatus(
+    "imageStatus",
+    images.length
+        ? images.map(x => x.name).join(", ")
+        : "None",
+    images.length > 0
+);
+
+return;
         }
 
         // Logs
