@@ -1347,6 +1347,82 @@ async function discoverActivity() {
 // =========================================
 // FIND FIELD BY ALIASES
 // =========================================
+function escapeHtml(text) {
+
+  if (!text) return "";
+
+
+
+  return text
+
+
+
+    .replace(/&/g, "&amp;")
+
+
+
+    .replace(/</g, "&lt;")
+
+
+
+    .replace(/>/g, "&gt;")
+
+
+
+    .replace(/"/g, "&quot;")
+
+
+
+    .replace(/'/g, "&#039;");
+
+}
+function createAccordion(title, subtitle, body) {
+
+    return `
+
+<div class="itemAccordion">
+
+    <div class="itemHeader">
+
+        <div>
+
+            <div class="itemTitle">
+
+                ${title}
+
+            </div>
+
+            ${subtitle ? `
+
+            <div class="itemSubTitle">
+
+                ${subtitle}
+
+            </div>
+
+            ` : ""}
+
+        </div>
+
+        <div class="itemArrow">
+
+            ▶
+
+        </div>
+
+    </div>
+
+    <div class="itemContent">
+
+        ${body}
+
+    </div>
+
+</div>
+
+`;
+
+}
 
 function findFieldByAliases(aliases) {
 
@@ -1650,47 +1726,130 @@ function renderIncident() {
 
     </div>
 
-    <div class="emailTimeline">
+    ${(() => {
 
-        ${emails.map(email => `
+const sent = emails.filter(e => e.type === "Email sent");
+const received = emails.filter(e => e.type === "Email received");
 
-        <div class="emailCard">
+return `
 
-            <div class="emailType">
-                ${email.type}
+<div class="accordion">
+
+    <div class="accordionHeader">
+
+        ▶ Sent Emails (${sent.length})
+
+    </div>
+
+    <div class="accordionBody">
+
+        <div class="emailTimeline">
+
+            ${sent.map(email => `
+
+            <div class="emailCard">
+
+                <div class="emailType">
+                    ${email.type}
+                </div>
+
+                <div class="emailDate">
+                    ${email.date}
+                </div>
+
+                <div class="emailSubject">
+                    ${email.subject || "(No Subject)"}
+                </div>
+
+                <div class="emailFrom">
+                    <b>From:</b> ${email.from || "-"}
+                </div>
+
+                <div class="emailTo">
+                    <b>To:</b> ${email.to || "-"}
+                </div>
+
+                ${email.cc ? `
+                <div class="emailCc">
+                    <b>CC:</b> ${email.cc}
+                </div>
+                ` : ""}
+
+                <div class="emailBody">
+                    ${email.body || "(No Body)"}
+                </div>
+
             </div>
 
-            <div class="emailDate">
-                ${email.date}
-            </div>
-
-            <div class="emailSubject">
-                ${email.subject || "(No Subject)"}
-            </div>
-
-            <div class="emailFrom">
-                <b>From:</b> ${email.from || "-"}
-            </div>
-
-            <div class="emailTo">
-                <b>To:</b> ${email.to || "-"}
-            </div>
-
-            ${email.cc ? `
-            <div class="emailCc">
-                <b>CC:</b> ${email.cc}
-            </div>
-            ` : ""}
-
-            <div class="emailBody">
-                ${email.body || "(No Body)"}
-            </div>
+            `).join("")}
 
         </div>
 
-        `).join("")}
+    </div>
+
+</div>
+
+<br>
+
+<div class="accordion">
+
+    <div class="accordionHeader">
+
+        ▶ Received Emails (${received.length})
 
     </div>
+
+    <div class="accordionBody">
+
+        <div class="emailTimeline">
+
+            ${received.map(email => `
+
+            <div class="emailCard">
+
+                <div class="emailType">
+                    ${email.type}
+                </div>
+
+                <div class="emailDate">
+                    ${email.date}
+                </div>
+
+                <div class="emailSubject">
+                    ${email.subject || "(No Subject)"}
+                </div>
+
+                <div class="emailFrom">
+                    <b>From:</b> ${email.from || "-"}
+                </div>
+
+                <div class="emailTo">
+                    <b>To:</b> ${email.to || "-"}
+                </div>
+
+                ${email.cc ? `
+                <div class="emailCc">
+                    <b>CC:</b> ${email.cc}
+                </div>
+                ` : ""}
+
+                <div class="emailBody">
+                    ${email.body || "(No Body)"}
+                </div>
+
+            </div>
+
+            `).join("")}
+
+        </div>
+
+    </div>
+
+</div>
+
+`;
+
+})()}
 
 </div>
 
@@ -1728,59 +1887,87 @@ if (item.title === "Field Changes") {
 
     </div>
 
-    <div class="fieldChangesTimeline">
+    <div class="accordion">
 
-        ${changes.map(change => `
+    <div class="accordionHeader">
 
-        <div class="timelineCard">
+        ▶ Click to View
 
-            <div class="timelineDate">
-                ${change.date || ""}
-            </div>
+    </div>
 
-            <div class="timelineAuthor">
-                ${change.author || ""}
-            </div>
+    <div class="accordionBody">
 
-            ${change.fields.map(field => `
+        <div class="fieldChangesTimeline">
 
-                <div class="fieldChangeRow">
+            ${changes.map(change => `
 
-                    <div class="changeName">
-                        <b>${escapeHtml(field.field)}</b>
-                    </div>
+            <div class="timelineCard">
 
-                    ${
-                        field.oldValue !== undefined
-                        ? `
-                        <div class="oldValue">
-                            ${escapeHtml(field.oldValue || "(empty)")}
-                        </div>
+                <div class="timelineDate">
 
-                        <div class="changeArrow">
-                            ↓
-                        </div>
-
-                        <div class="newValue">
-                            ${escapeHtml(field.newValue || "(empty)")}
-                        </div>
-                        `
-                        : `
-                        <div class="newValue">
-                            ${escapeHtml(field.value || "(empty)")}
-                        </div>
-                        `
-                    }
+                    ${change.date || ""}
 
                 </div>
+
+                <div class="timelineAuthor">
+
+                    ${change.author || ""}
+
+                </div>
+
+                ${change.fields.map(field => `
+
+                    <div class="fieldChangeRow">
+
+                        <div class="changeName">
+
+                            <b>${escapeHtml(field.field)}</b>
+
+                        </div>
+
+                        ${
+                            field.oldValue !== undefined
+                            ? `
+                            <div class="oldValue">
+
+                                ${escapeHtml(field.oldValue || "(empty)")}
+
+                            </div>
+
+                            <div class="changeArrow">
+
+                                ↓
+
+                            </div>
+
+                            <div class="newValue">
+
+                                ${escapeHtml(field.newValue || "(empty)")}
+
+                            </div>
+                            `
+                            : `
+                            <div class="newValue">
+
+                                ${escapeHtml(field.value || "(empty)")}
+
+                            </div>
+                            `
+                        }
+
+                    </div>
+
+                `).join("")}
+
+            </div>
 
             `).join("")}
 
         </div>
 
-        `).join("")}
-
     </div>
+
+</div>
 
 </div>
 
@@ -2982,21 +3169,7 @@ async function loadSettings() {
 // HTML ESCAPE
 // =========================================
 
-function escapeHtml(text) {
-  if (!text) return "";
 
-  return text
-
-    .replace(/&/g, "&amp;")
-
-    .replace(/</g, "&lt;")
-
-    .replace(/>/g, "&gt;")
-
-    .replace(/"/g, "&quot;")
-
-    .replace(/'/g, "&#039;");
-}
 
 function beautifyField(name) {
   return name
