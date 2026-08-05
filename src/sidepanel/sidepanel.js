@@ -613,13 +613,7 @@ items.forEach((item, index) => {
 // ==========================================
 // UPDATE INCIDENT INFORMATION
 // ==========================================
-console.log("===== UPDATE INCIDENT INFO =====");
-console.log({
-    attachments,
-    knowledge: window.currentKnowledge,
-    tags: window.currentTags,
-    context: currentContext
-});
+
 function updateIncidentInformation(data = {}) {
   console.log("updateIncidentInformation data:", data);
 
@@ -627,6 +621,13 @@ function updateIncidentInformation(data = {}) {
     const knowledge = data.knowledge || [];
     const tags = data.tags || [];
     const emails = data.context?.communications || [];
+    console.log("===== UPDATE INCIDENT INFO =====");
+console.log({
+    attachments,
+    knowledge,
+    tags,
+    emails
+});
 
     // -------------------------
     // KB
