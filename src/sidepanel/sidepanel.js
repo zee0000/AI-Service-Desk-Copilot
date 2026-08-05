@@ -3561,7 +3561,7 @@ console.log("==========================================");
    UPDATE DASHBOARD
 ========================================== */
 
-updateIncidentInformation(parsedDocuments);
+
 
 
 updateComparisonWorkspace(parsedDocuments);
