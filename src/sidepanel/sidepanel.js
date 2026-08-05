@@ -621,6 +621,7 @@ console.log({
     context: currentContext
 });
 function updateIncidentInformation(data = {}) {
+  console.log("updateIncidentInformation data:", data);
 
     const attachments = data.attachments || [];
     const knowledge = data.knowledge || [];
