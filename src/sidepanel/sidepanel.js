@@ -1362,6 +1362,12 @@ console.log(currentContext.fieldChanges);
     }
 
     renderIncident();
+    updateIncidentInformation({
+    attachments: currentAttachments || [],
+    knowledge: window.currentKnowledge || [],
+    tags: window.currentTags || [],
+    context: currentContext || {}
+});
 
     showSection("incident");
   } catch (error) {
