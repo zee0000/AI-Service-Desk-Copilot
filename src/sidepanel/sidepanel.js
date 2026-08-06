@@ -569,19 +569,9 @@ items.forEach((item, index) => {
 
     <div class="compareHeader">
 
-        <div>
+        <div class="compareTitle">
 
-            <div class="compareTitle">
-
-                ${title}
-
-            </div>
-
-            <div class="compareScore">
-
-                ${item.score || ""}% ★★★★★ High Match
-
-            </div>
+            ${title}
 
         </div>
 
@@ -595,11 +585,17 @@ items.forEach((item, index) => {
 
     </div>
 
+    <div class="compareSummary">
+
+        ${value || "No details available"}
+
+    </div>
+
     <div
         id="${id}_${index}"
         class="compareDetails hidden">
 
-        ${item.reason || "AI explanation will appear here."}
+        ${item.reason || value || "No explanation available."}
 
     </div>
 
