@@ -3583,36 +3583,7 @@ console.log("==========================================");
 
 updateComparisonWorkspace(parsedDocuments);
 
-renderComparisonPanel(
-    "comparisonSimilarities",
-    comparison.similarities
-);
 
-renderComparisonPanel(
-    "comparisonDifferences",
-    comparison.differences
-);
-
-renderComparisonPanel(
-    "comparisonConflicts",
-    comparison.conflicts
-);
-
-renderComparisonPanel(
-    "comparisonMissing",
-    comparison.missing
-);
-
-renderComparisonPanel(
-    "comparisonEvidence",
-    parsedDocuments.map(doc => ({
-        title: doc.name,
-        value: `
-            Type : ${doc.type}<br>
-            Content Length : ${doc.content.length}
-        `
-    }))
-);
 
 showToast("Comparison engine ready.");
 }
