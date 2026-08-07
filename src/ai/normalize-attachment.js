@@ -8,7 +8,11 @@ export function normalizeAttachment(file){
 
     return {
 
-    fileName: file.metadata?.fileName || "",
+    fileName:
+    file.metadata?.fileName ||
+    file.name ||
+    file.fileName ||
+    "Unknown",
 
     type: file.type || "",
 

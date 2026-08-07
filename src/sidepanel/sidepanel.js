@@ -4,7 +4,7 @@
 // =========================================
 
 "use strict";
-
+import { normalizeAttachment } from "../ai/normalize-attachment.js";
 import { compareAttachments } from "../ai/attachment-comparison.js";
 import {
   saveEmailTemplate,
@@ -3527,13 +3527,24 @@ console.log("====================================");
 showToast("Preparing comparison...");
 
 const parsedDocuments = downloadedAttachments
-  .filter((x) => x.parsed?.success)
-  .map((x) => ({
-    name: x.attachment.name,
-    type: x.parsed.type,
-    content: x.parsed.content,
-    data: x.parsed.data || {}
-  }));
+    .filter(x => x.parsed?.success)
+    .map(x => {
+
+        return normalizeAttachment({
+
+            type: x.parsed.type,
+
+            content: x.parsed.content,
+
+            metadata: {
+
+                fileName: x.attachment.name
+
+            }
+
+        });
+
+    });
 
 console.log("PARSED DOCUMENTS");
 console.table(parsedDocuments);
