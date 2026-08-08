@@ -458,48 +458,18 @@ async function loadRecentTemplates() {
   });
 }
 function updateComparisonWorkspace(attachments) {
-  console.log("========== COMPARISON ==========");
-console.log("Attachments:", attachments);
-console.log("Count:", attachments?.length);
 
-    const comparison = compareAttachments(attachments);
+    console.log("========== COMPARISON WORKSPACE ==========");
+    console.log("Attachments received:", attachments);
+    console.log("Count:", attachments?.length || 0);
 
-    renderComparisonPanel(
-        "comparisonSimilarities",
-        comparison.similarities
+    // Comparison is handled by ComparisonEngine.
+    // This function is kept only for compatibility
+    // with existing calls elsewhere in the application.
+
+    console.log(
+        "ComparisonEngine is responsible for rendering comparison results."
     );
-
-    renderComparisonPanel(
-        "comparisonDifferences",
-        comparison.differences
-    );
-
-    renderComparisonPanel(
-        "comparisonConflicts",
-        comparison.conflicts
-    );
-
-    renderComparisonPanel(
-        "comparisonMissing",
-        comparison.missing
-    );
-
-    renderComparisonPanel(
-        "comparisonEvidence",
-        comparison.evidence
-    );
-
-    // ==========================================
-    // UPDATE INCIDENT INFORMATION
-    // ==========================================
-
-  updateIncidentInformation({
-    attachments,
-    knowledge: window.currentKnowledge || [],
-    tags: window.currentTags || [],
-    context: currentContext
-});
-
 }
 
 function renderComparisonPanel(id, items) {
@@ -4005,9 +3975,36 @@ console.log("==========================================");
 
 
 
-updateComparisonWorkspace(parsedDocuments);
+/* ==========================================
+   UPDATE COMPARISON DASHBOARD
+========================================== */
 
+renderComparisonPanel(
+    "comparisonSimilarities",
+    comparison.similarities
+);
 
+renderComparisonPanel(
+    "comparisonDifferences",
+    comparison.differences
+);
+
+renderComparisonPanel(
+    "comparisonConflicts",
+    comparison.conflicts
+);
+
+renderComparisonPanel(
+    "comparisonMissing",
+    comparison.missing
+);
+
+renderComparisonPanel(
+    "comparisonEvidence",
+    comparison.evidence
+);
+
+console.log("========== COMPARISON UI UPDATED ==========");
 
 showToast("Comparison engine ready.");
 }
