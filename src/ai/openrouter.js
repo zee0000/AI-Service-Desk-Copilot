@@ -523,3 +523,35 @@ Rules:
     }
 
 }
+// =========================================
+// DOCUMENT INTELLIGENCE
+// =========================================
+
+export async function analyzeDocumentWithAI(document) {
+
+    const settings = await chrome.storage.local.get([
+        "openRouterApiKey",
+        "openRouterModel"
+    ]);
+
+    const apiKey = settings.openRouterApiKey;
+
+    if (!apiKey) {
+        throw new Error("OpenRouter API Key is missing.");
+    }
+
+    const model =
+        settings.openRouterModel ||
+        "openai/gpt-oss-20b:free";
+
+    const client = new OpenRouterClient(
+        apiKey,
+        model,
+        {
+            temperature: 0.2,
+            maxTokens: 4000
+        }
+    );
+
+    return await client.analyzeDocument(document);
+}
