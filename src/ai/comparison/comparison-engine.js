@@ -815,97 +815,112 @@ export class ComparisonEngine {
 
 
     // =========================================
-    // UNIQUE INFORMATION
-    // =========================================
+// UNIQUE INFORMATION
+// =========================================
 
-    findUniqueInformation(
-        profiles,
-        result
-    ) {
+findUniqueInformation(
+    profiles,
+    result
+) {
 
-        if (profiles.length < 2) {
-            return;
-        }
+    if (profiles.length < 2) {
+        return;
+    }
 
-        profiles.forEach(profile => {
+    profiles.forEach(profile => {
 
-            const otherFacts =
-                new Set(
-                    profiles
-                        .filter(
-                            p => p !== profile
-                        )
-                        .flatMap(
-                            p => p.facts
-                        )
-                );
+        const otherFacts =
+            new Set(
+                profiles
+                    .filter(
+                        p => p !== profile
+                    )
+                    .flatMap(
+                        p => p.facts
+                    )
+                    // Ignore generic keyword facts
+                    .filter(
+                        fact =>
+                            !String(fact)
+                                .startsWith("Keyword:")
+                    )
+            );
 
-            const uniqueFacts =
-                profile.facts.filter(
+        const uniqueFacts =
+            profile.facts
+                // Ignore generic keyword facts
+                .filter(
+                    fact =>
+                        !String(fact)
+                            .startsWith("Keyword:")
+                )
+                // Ignore empty / extremely short values
+                .filter(
+                    fact =>
+                        String(fact).trim().length > 2
+                )
+                .filter(
                     fact =>
                         !otherFacts.has(fact)
                 );
 
-            uniqueFacts
-                .slice(0, 40)
-                .forEach(fact => {
+        uniqueFacts
+            .slice(0, 40)
+            .forEach(fact => {
 
-                    result.missing.push({
+                result.missing.push({
 
-                        title:
-                            `📌 Only in ${profile.name}`,
+                    title:
+                        `📌 Only in ${profile.name}`,
 
-                        value: fact,
+                    value: fact,
 
-                        files: [{
+                    files: [{
+                        file: profile.name,
+                        value: fact
+                    }],
 
-                            file: profile.name,
+                    confidence: 100,
 
-                            value: fact
+                    reason: `
 
-                        }],
+                        <div class="comparisonDetailBlock">
 
-                        confidence: 100,
+                            <div class="detailSectionTitle">
+                                📌 Unique Information
+                            </div>
 
-                        reason: `
+                            <div>
 
-                            <div class="comparisonDetailBlock">
+                                This information was found
+                                in <b>
+                                ${this.escape(profile.name)}
+                                </b>
 
-                                <div class="detailSectionTitle">
-                                    📌 Unique Information
-                                </div>
-
-                                <div>
-
-                                    This information was found
-                                    in <b>
-                                    ${this.escape(profile.name)}
-                                    </b>
-
-                                    but was not found in the
-                                    other compared documents.
-
-                                </div>
-
-                                <br>
-
-                                <div class="comparisonFileValue">
-
-                                    ${this.escape(fact)}
-
-                                </div>
+                                but was not found in the
+                                other compared documents.
 
                             </div>
 
-                        `
+                            <br>
 
-                    });
+                            <div class="comparisonFileValue">
+
+                                ${this.escape(fact)}
+
+                            </div>
+
+                        </div>
+
+                    `
 
                 });
 
-        });
+            });
 
-    }
+    });
+
+}
 
 
     // =========================================
