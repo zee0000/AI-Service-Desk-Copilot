@@ -524,86 +524,240 @@ function renderComparisonPanel(id, items) {
     if (!items || items.length === 0) {
 
         panel.innerHTML = `
-
             <div class="dashboard-empty">
-
                 Nothing found.
-
             </div>
-
         `;
 
         return;
 
     }
 
-items.forEach((item, index) => {
+    items.forEach((item, index) => {
 
-    let title = "";
-    let value = "";
+        let title = "";
+        let value = "";
+        let score = "";
+        let reason = "";
 
-    if (item.left && item.right) {
+        // =========================================
+        // FIELD COMPARISON
+        // =========================================
 
-        title = `${item.left.name} ↔ ${item.right.name}`;
-        value = `Similarity Score: ${item.score}%`;
+        if (item.left && item.right) {
 
-    }
+            const leftName =
+                item.left.fileName ||
+                item.left.metadata?.fileName ||
+                item.left.name ||
+                "File 1";
 
-    else if (item.title) {
+            const rightName =
+                item.right.fileName ||
+                item.right.metadata?.fileName ||
+                item.right.name ||
+                "File 2";
 
-        title = item.title;
-        value = item.value || "";
+            title = `${leftName} ↔ ${rightName}`;
 
-    }
+            score =
+                typeof item.score === "number"
+                    ? item.score
+                    : "";
 
-    else {
+            reason =
+                item.reason ||
+                "Detailed comparison available.";
 
-        title = item.name || "Unknown";
-        value = item.status || "";
+        }
 
-    }
+        // =========================================
+        // NORMAL FIELD RESULT
+        // =========================================
 
-   panel.innerHTML += `
+        else if (item.title) {
 
-<div class="compareCard">
+            title = item.title;
 
-    <div class="compareHeader">
+            value = item.value || "";
 
-        <div class="compareTitle">
+            reason =
+                item.reason ||
+                `
+                <b>Value</b><br>
+                ${value || "No value available."}
+                `;
 
-            ${title}
+        }
 
-        </div>
+        // =========================================
+        // FALLBACK
+        // =========================================
 
-        <button
-            class="viewAIButton"
-            onclick="toggleComparison('${id}_${index}')">
+        else {
 
-            View
+            title =
+                item.name ||
+                "Unknown";
 
-        </button>
+            value =
+                item.status ||
+                "";
 
-    </div>
+            reason =
+                item.reason ||
+                value;
 
-    <div class="compareSummary">
+        }
 
-        ${value || "No details available"}
+        // =========================================
+        // MATCH LABEL
+        // =========================================
 
-    </div>
+        let matchLabel = "";
 
-    <div
-        id="${id}_${index}"
-        class="compareDetails hidden">
+        if (typeof score === "number") {
 
-        ${item.reason || value || "No explanation available."}
+            if (score >= 80) {
 
-    </div>
+                matchLabel = "★★★★ High Match";
 
-</div>
+            } else if (score >= 50) {
 
-`;
+                matchLabel = "★★★ Medium Match";
 
-});
+            } else {
+
+                matchLabel = "★★ Low Match";
+
+            }
+
+        } else if (id === "comparisonSimilarities") {
+
+            matchLabel = "★★★★ Match";
+
+        } else if (id === "comparisonDifferences") {
+
+            matchLabel = "⚠ Difference";
+
+        } else if (id === "comparisonConflicts") {
+
+            matchLabel = "❌ Conflict";
+
+        } else if (id === "comparisonMissing") {
+
+            matchLabel = "⚠ Missing";
+
+        } else {
+
+            matchLabel = "Evidence";
+
+        }
+
+        // =========================================
+        // CREATE CARD
+        // =========================================
+
+        const card = document.createElement("div");
+
+        card.className = "comparisonCard";
+
+        const detailsId =
+            `${id}-details-${index}`;
+
+        card.innerHTML = `
+
+            <div class="compareHeader">
+
+                <div>
+
+                    <div class="compareTitle">
+
+                        ${title}
+
+                    </div>
+
+                    <div class="compareScore">
+
+                        ${
+                            score !== ""
+                                ? `${score}% `
+                                : ""
+                        }
+
+                        ${matchLabel}
+
+                    </div>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="viewAIButton"
+                    data-details-id="${detailsId}">
+
+                    View
+
+                </button>
+
+            </div>
+
+            <div
+                id="${detailsId}"
+                class="compareDetails hidden">
+
+                ${reason}
+
+            </div>
+
+        `;
+
+        panel.appendChild(card);
+
+    });
+
+    // =========================================
+    // ATTACH VIEW BUTTON EVENTS
+    // =========================================
+
+    panel
+        .querySelectorAll(".viewAIButton")
+        .forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const detailsId =
+                    button.dataset.detailsId;
+
+                const details =
+                    document.getElementById(detailsId);
+
+                if (!details) {
+
+                    console.warn(
+                        "Comparison details not found:",
+                        detailsId
+                    );
+
+                    return;
+
+                }
+
+                details.classList.toggle("hidden");
+
+                if (details.classList.contains("hidden")) {
+
+                    button.textContent = "View";
+
+                } else {
+
+                    button.textContent = "Hide";
+
+                }
+
+            });
+
+        });
 
 }
 // ==========================================
