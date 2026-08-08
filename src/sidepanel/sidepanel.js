@@ -458,19 +458,1160 @@ async function loadRecentTemplates() {
     );
   });
 }
-function updateComparisonWorkspace(attachments) {
+// =========================================
+// AI DOCUMENT COMPARISON WORKSPACE
+// =========================================
 
-    console.log("========== COMPARISON WORKSPACE ==========");
-    console.log("Attachments received:", attachments);
-    console.log("Count:", attachments?.length || 0);
+function updateComparisonWorkspace(documents = [], comparison = null) {
 
-    // Comparison is handled by ComparisonEngine.
-    // This function is kept only for compatibility
-    // with existing calls elsewhere in the application.
+    console.log("==========================================");
+    console.log("AI DOCUMENT COMPARISON");
+    console.log("Documents:", documents);
+    console.log("Comparison:", comparison);
+    console.log("==========================================");
+
+    const viewer =
+        document.getElementById("documentComparisonViewer");
+
+    const status =
+        document.getElementById("comparisonStatus");
+
+    const summary =
+        document.getElementById("comparisonSummaryContent");
+
+    if (!viewer) {
+        console.warn(
+            "documentComparisonViewer not found."
+        );
+        return;
+    }
+
+    if (!Array.isArray(documents) || documents.length < 2) {
+
+        if (status) {
+
+            status.textContent =
+                "Select two or more documents to compare.";
+
+        }
+
+        viewer.innerHTML = `
+            <div class="comparisonEmptyState">
+
+                <div class="comparisonEmptyIcon">
+                    ⚖
+                </div>
+
+                <div class="comparisonEmptyTitle">
+                    Document Comparison
+                </div>
+
+                <div class="comparisonEmptyText">
+                    At least two documents are required.
+                </div>
+
+            </div>
+        `;
+
+        if (summary) {
+
+            summary.innerHTML =
+                "Compare two or more documents to generate a detailed AI summary.";
+
+        }
+
+        return;
+    }
+
+
+    if (status) {
+
+        status.textContent =
+            `${documents.length} documents compared`;
+
+    }
+
+
+    // =====================================================
+    // BUILD DOCUMENT DATA
+    // =====================================================
+
+    const profiles = documents.map((doc, index) => {
+
+        const name =
+            doc.fileName ||
+            doc.metadata?.fileName ||
+            doc.name ||
+            `Document ${index + 1}`;
+
+        const type =
+            doc.type ||
+            doc.metadata?.type ||
+            "document";
+
+        const ai =
+            doc.aiAnalysis || {};
+
+        const content =
+            doc.content ||
+            "";
+
+        return {
+
+            index,
+
+            name,
+
+            type,
+
+            ai,
+
+            content,
+
+            facts:
+                extractComparisonFacts(doc)
+
+        };
+
+    });
+
 
     console.log(
-        "ComparisonEngine is responsible for rendering comparison results."
+        "COMPARISON PROFILES:",
+        profiles
     );
+
+
+    // =====================================================
+    // CREATE COMPARISON FIELDS
+    // =====================================================
+
+    const fields =
+        buildComparisonFields(profiles);
+
+
+    // =====================================================
+    // RENDER
+    // =====================================================
+
+    renderDocumentComparison(
+        profiles,
+        fields,
+        viewer
+    );
+
+
+    // =====================================================
+    // SUMMARY
+    // =====================================================
+
+    renderDetailedComparisonSummary(
+        profiles,
+        fields,
+        comparison,
+        summary
+    );
+
+}
+// =========================================
+// EXTRACT COMPARISON FACTS
+// =========================================
+
+function extractComparisonFacts(document) {
+
+    const ai =
+        document.aiAnalysis || {};
+
+    const facts = [];
+
+    const add = (label, value) => {
+
+        if (
+            value === undefined ||
+            value === null ||
+            value === ""
+        ) {
+            return;
+        }
+
+        if (Array.isArray(value)) {
+
+            value.forEach(item => {
+
+                if (
+                    item !== undefined &&
+                    item !== null &&
+                    String(item).trim()
+                ) {
+
+                    facts.push({
+                        label,
+                        value: String(item).trim()
+                    });
+
+                }
+
+            });
+
+            return;
+        }
+
+        facts.push({
+
+            label,
+
+            value:
+                String(value).trim()
+
+        });
+
+    };
+
+
+    // =====================================================
+    // AI DOCUMENT INFORMATION
+    // =====================================================
+
+    add(
+        "Summary",
+        ai.summary
+    );
+
+    add(
+        "Purpose",
+        ai.purpose
+    );
+
+    add(
+        "People",
+        ai.people
+    );
+
+    add(
+        "Service Desk Information",
+        ai.serviceDeskInformation
+    );
+
+    add(
+        "Technical Information",
+        ai.technicalInformation
+    );
+
+    add(
+        "Errors",
+        ai.errors
+    );
+
+    add(
+        "Emails",
+        ai.emails
+    );
+
+    add(
+        "Servers",
+        ai.servers
+    );
+
+    add(
+        "Applications",
+        ai.applications
+    );
+
+    add(
+        "Ticket Numbers",
+        ai.ticketNumbers
+    );
+
+    add(
+        "URLs",
+        ai.urls
+    );
+
+    add(
+        "Important Findings",
+        ai.importantFindings
+    );
+
+    add(
+        "Image Description",
+        ai.imageDescription
+    );
+
+    add(
+        "Relevant Evidence",
+        ai.relevantEvidence
+    );
+
+    add(
+        "Incident Relevance",
+        ai.incidentRelevance
+    );
+
+
+    // =====================================================
+    // NORMALIZED SERVICE DESK DATA
+    // =====================================================
+
+    const normalized =
+        document.data || {};
+
+    const normalizedFields = [
+
+        ["Incident Number", "incidentNumber"],
+
+        ["User", "user"],
+
+        ["Email", "email"],
+
+        ["Company", "company"],
+
+        ["Assignment Group", "assignmentGroup"],
+
+        ["Assigned To", "assignedTo"],
+
+        ["Priority", "priority"],
+
+        ["Impact", "impact"],
+
+        ["Urgency", "urgency"],
+
+        ["State", "state"],
+
+        ["Category", "category"],
+
+        ["Subcategory", "subcategory"],
+
+        ["Business Service", "businessService"],
+
+        ["Server", "server"],
+
+        ["Hostname", "hostname"],
+
+        ["Device", "device"],
+
+        ["Application", "application"],
+
+        ["Configuration Item", "ci"],
+
+        ["Knowledge Article", "kb"]
+
+    ];
+
+
+    normalizedFields.forEach(
+        ([label, key]) => {
+
+            add(
+                label,
+                normalized[key]
+            );
+
+        }
+    );
+
+
+    // =====================================================
+    // RAW CONTENT FALLBACK
+    // =====================================================
+
+    if (!facts.length && document.content) {
+
+        add(
+            "Document Content",
+            document.content
+        );
+
+    }
+
+
+    return facts;
+
+}
+// =========================================
+// BUILD COMPARISON FIELDS
+// =========================================
+
+function buildComparisonFields(profiles) {
+
+    const map = new Map();
+
+
+    profiles.forEach(profile => {
+
+        profile.facts.forEach(fact => {
+
+            const key =
+                fact.label.toLowerCase();
+
+            if (!map.has(key)) {
+
+                map.set(
+                    key,
+                    {
+                        label: fact.label,
+                        values: profiles.map(() => [])
+                    }
+                );
+
+            }
+
+            const field =
+                map.get(key);
+
+            field.values[
+                profile.index
+            ].push(fact.value);
+
+        });
+
+    });
+
+
+    return Array.from(map.values());
+
+}
+// =========================================
+// RENDER DOCUMENT COMPARISON
+// =========================================
+
+function renderDocumentComparison(
+    profiles,
+    fields,
+    container
+) {
+
+    if (!fields.length) {
+
+        container.innerHTML = `
+            <div class="comparisonEmptyState">
+
+                <div class="comparisonEmptyIcon">
+                    📄
+                </div>
+
+                <div class="comparisonEmptyTitle">
+                    No comparable information found
+                </div>
+
+                <div class="comparisonEmptyText">
+                    The selected documents could not provide
+                    structured information for comparison.
+                </div>
+
+            </div>
+        `;
+
+        return;
+    }
+
+
+    const columnCount =
+        profiles.length + 1;
+
+
+    let html = `
+
+        <div
+            class="comparisonGrid"
+            style="
+                grid-template-columns:
+                180px
+                repeat(${profiles.length}, minmax(300px, 1fr));
+            "
+        >
+
+            <div class="comparisonDocumentHeader">
+                Information
+            </div>
+    `;
+
+
+    // =====================================================
+    // DOCUMENT HEADERS
+    // =====================================================
+
+    profiles.forEach(profile => {
+
+        html += `
+
+            <div class="comparisonDocumentHeader">
+
+                <div class="comparisonDocumentName">
+
+                    ${escapeComparisonHTML(
+                        profile.name
+                    )}
+
+                </div>
+
+                <div class="comparisonDocumentType">
+
+                    ${escapeComparisonHTML(
+                        profile.type
+                    )}
+
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
+
+    // =====================================================
+    // INFORMATION ROWS
+    // =====================================================
+
+    fields.forEach(field => {
+
+        html += `
+
+            <div class="comparisonInformationLabel">
+
+                ${escapeComparisonHTML(
+                    field.label
+                )}
+
+            </div>
+
+        `;
+
+
+        field.values.forEach(
+            (values, index) => {
+
+                const otherValues =
+                    field.values
+                        .flat()
+                        .filter(
+                            (_, i) =>
+                                true
+                        );
+
+
+                html += `
+
+                    <div class="comparisonCell">
+
+                `;
+
+
+                if (!values.length) {
+
+                    html += `
+                        <span class="comparisonMissing">
+                            Not available
+                        </span>
+                    `;
+
+                } else {
+
+                    values.forEach(value => {
+
+                        const classification =
+                            classifyComparisonValue(
+                                value,
+                                otherValues
+                            );
+
+
+                        html += `
+
+                            <div class="comparisonValue">
+
+                                <span class="${classification.className}">
+
+                                    ${highlightComparisonText(
+                                        value,
+                                        otherValues
+                                    )}
+
+                                </span>
+
+                            </div>
+
+                        `;
+
+                    });
+
+                }
+
+
+                html += `
+
+                    </div>
+
+                `;
+
+            }
+        );
+
+    });
+
+
+    html += `
+
+        </div>
+
+    `;
+
+
+    container.innerHTML = html;
+
+}
+// =========================================
+// CLASSIFY VALUE
+// =========================================
+
+function classifyComparisonValue(
+    value,
+    allValues
+) {
+
+    const normalized =
+        normalizeComparisonText(value);
+
+
+    const others =
+        allValues
+            .filter(
+                x =>
+                    normalizeComparisonText(x) !== normalized
+            );
+
+
+    const exact =
+        allValues.some(
+            x =>
+                normalizeComparisonText(x) === normalized
+        );
+
+
+    if (exact) {
+
+        return {
+            className:
+                "comparisonMatch"
+        };
+
+    }
+
+
+    const related =
+        others.some(
+            x =>
+                isRelatedComparisonText(
+                    value,
+                    x
+                )
+        );
+
+
+    if (related) {
+
+        return {
+            className:
+                "comparisonRelated"
+        };
+
+    }
+
+
+    return {
+
+        className:
+            "comparisonDifference"
+
+    };
+
+}
+// =========================================
+// TEXT SIMILARITY
+// =========================================
+
+function normalizeComparisonText(text) {
+
+    return String(text || "")
+        .toLowerCase()
+        .replace(/[^\w\s@.-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+}
+
+
+function isRelatedComparisonText(
+    left,
+    right
+) {
+
+    const a =
+        new Set(
+            normalizeComparisonText(left)
+                .split(" ")
+                .filter(Boolean)
+        );
+
+    const b =
+        new Set(
+            normalizeComparisonText(right)
+                .split(" ")
+                .filter(Boolean)
+        );
+
+
+    if (!a.size || !b.size) {
+
+        return false;
+
+    }
+
+
+    let common = 0;
+
+    a.forEach(word => {
+
+        if (b.has(word)) {
+
+            common++;
+
+        }
+
+    });
+
+
+    const ratio =
+        common /
+        Math.max(
+            1,
+            Math.min(
+                a.size,
+                b.size
+            )
+        );
+
+
+    return ratio >= 0.5;
+
+}
+// =========================================
+// HIGHLIGHT COMPARISON TEXT
+// =========================================
+
+function highlightComparisonText(
+    value,
+    otherValues
+) {
+
+    const text =
+        String(value || "");
+
+
+    const words =
+        text.split(/(\s+)/);
+
+
+    return words.map(word => {
+
+        if (!word.trim()) {
+
+            return word;
+
+        }
+
+
+        const normalizedWord =
+            normalizeComparisonText(word);
+
+
+        if (!normalizedWord) {
+
+            return escapeComparisonHTML(
+                word
+            );
+
+        }
+
+
+        const foundExact =
+            otherValues.some(
+                other =>
+                    normalizeComparisonText(other)
+                        .split(" ")
+                        .includes(
+                            normalizedWord
+                        )
+            );
+
+
+        if (foundExact) {
+
+            return `
+                <span class="comparisonMatch">
+                    ${escapeComparisonHTML(word)}
+                </span>
+            `;
+
+        }
+
+
+        return escapeComparisonHTML(
+            word
+        );
+
+    }).join("");
+
+}
+// =========================================
+// HTML ESCAPE
+// =========================================
+
+function escapeComparisonHTML(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+}
+// =========================================
+// DETAILED COMPARISON SUMMARY
+// =========================================
+
+function renderDetailedComparisonSummary(
+    profiles,
+    fields,
+    comparison,
+    container
+) {
+
+    if (!container) {
+
+        return;
+
+    }
+
+
+    const common = [];
+
+    const different = [];
+
+    const unique = [];
+
+
+    fields.forEach(field => {
+
+        const populated =
+            field.values
+                .map(
+                    (values, index) => ({
+                        index,
+                        values
+                    })
+                )
+                .filter(
+                    x =>
+                        x.values.length
+                );
+
+
+        if (!populated.length) {
+
+            return;
+
+        }
+
+
+        const uniqueValues =
+            [
+                ...new Set(
+                    populated.flatMap(
+                        x =>
+                            x.values.map(
+                                normalizeComparisonText
+                            )
+                    )
+                )
+            ];
+
+
+        if (
+            uniqueValues.length === 1 &&
+            populated.length >= 2
+        ) {
+
+            common.push({
+
+                label: field.label,
+
+                value:
+                    populated[0].values[0]
+
+            });
+
+        } else {
+
+            different.push({
+
+                label: field.label,
+
+                values:
+                    populated.map(
+                        x => ({
+                            document:
+                                profiles[
+                                    x.index
+                                ].name,
+
+                            values:
+                                x.values
+                        })
+                    )
+
+            });
+
+        }
+
+
+        populated.forEach(item => {
+
+            if (
+                populated.length <
+                profiles.length
+            ) {
+
+                unique.push({
+
+                    document:
+                        profiles[
+                            item.index
+                        ].name,
+
+                    label:
+                        field.label,
+
+                    values:
+                        item.values
+
+                });
+
+            }
+
+        });
+
+    });
+
+
+    const comparisonCount =
+        comparison
+            ? (
+                (comparison.similarities?.length || 0) +
+                (comparison.differences?.length || 0)
+            )
+            : 0;
+
+
+    container.innerHTML = `
+
+        <div class="comparisonSummarySection">
+
+            <div class="comparisonSummarySectionTitle">
+                🔎 Overview
+            </div>
+
+            <div class="comparisonSummaryText">
+
+                ${profiles.length}
+                documents were analyzed and compared.
+
+                ${comparisonCount
+                    ? `<br>
+                       ${comparisonCount}
+                       comparison results were detected.`
+                    : ""
+                }
+
+            </div>
+
+        </div>
+
+
+        <div class="comparisonSummarySection">
+
+            <div class="comparisonSummarySectionTitle">
+                🟢 Common Information
+            </div>
+
+            <div class="comparisonSummaryText">
+
+                ${
+                    common.length
+                    ? common.map(item => `
+
+                        <div>
+                            <span class="comparisonMatch">
+                                ${escapeComparisonHTML(
+                                    item.value
+                                )}
+                            </span>
+
+                            —
+                            ${escapeComparisonHTML(
+                                item.label
+                            )}
+                        </div>
+
+                    `).join("")
+                    : "No common structured information detected."
+                }
+
+            </div>
+
+        </div>
+
+
+        <div class="comparisonSummarySection">
+
+            <div class="comparisonSummarySectionTitle">
+                🔴 Differences
+            </div>
+
+            <div class="comparisonSummaryText">
+
+                ${
+                    different.length
+                    ? different.map(item => `
+
+                        <div style="margin-bottom:10px">
+
+                            <b>
+                                ${escapeComparisonHTML(
+                                    item.label
+                                )}
+                            </b>
+
+                            ${item.values.map(
+                                entry => `
+
+                                    <div>
+
+                                        <span class="comparisonDifference">
+
+                                            ${escapeComparisonHTML(
+                                                entry.values.join(", ")
+                                            )}
+
+                                        </span>
+
+                                        —
+                                        ${escapeComparisonHTML(
+                                            entry.document
+                                        )}
+
+                                    </div>
+
+                                `
+                            ).join("")}
+
+                        </div>
+
+                    `).join("")
+                    : "No major differences detected."
+                }
+
+            </div>
+
+        </div>
+
+
+        <div class="comparisonSummarySection">
+
+            <div class="comparisonSummarySectionTitle">
+                📌 Unique Information
+            </div>
+
+            <div class="comparisonSummaryText">
+
+                ${
+                    unique.length
+                    ? unique.map(item => `
+
+                        <div>
+
+                            <b>
+                                ${escapeComparisonHTML(
+                                    item.document
+                                )}
+                            </b>
+
+                            —
+                            ${escapeComparisonHTML(
+                                item.label
+                            )}
+
+                            :
+
+                            <span class="comparisonRelated">
+
+                                ${escapeComparisonHTML(
+                                    item.values.join(", ")
+                                )}
+
+                            </span>
+
+                        </div>
+
+                    `).join("")
+                    : "No unique structured information detected."
+                }
+
+            </div>
+
+        </div>
+
+
+        <div class="comparisonSummarySection">
+
+            <div class="comparisonSummarySectionTitle">
+                🧠 AI Investigation Summary
+            </div>
+
+            <div class="comparisonSummaryText">
+
+                The compared documents were analyzed for
+                common information, differences, related
+                information and document-specific findings.
+
+                ${
+                    common.length
+                    ? ` ${common.length}
+                       common information groups were identified.`
+                    : ""
+                }
+
+                ${
+                    different.length
+                    ? ` ${different.length}
+                       information groups contain differences.`
+                    : ""
+                }
+
+                ${
+                    unique.length
+                    ? ` ${unique.length}
+                       document-specific findings were identified.`
+                    : ""
+                }
+
+            </div>
+
+        </div>
+
+    `;
+
 }
 
 function renderComparisonPanel(id, items) {
@@ -4032,6 +5173,10 @@ console.log("PARSED DOCUMENTS");
 console.table(parsedDocuments);
 
 const comparison = await comparisonEngine.compare(parsedDocuments);
+updateComparisonWorkspace(
+    parsedDocuments,
+    comparison
+);
 
 /* ==========================================
    DEBUG COMPARISON
