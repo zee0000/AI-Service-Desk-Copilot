@@ -14,6 +14,7 @@ import {
 
 import {
   analyzeIncidentWithAI,
+  analyzeDocumentWithAI,
   generateCloseNotesAI,
   generateEmailAI,
   generateRootCauseAI,
@@ -3921,7 +3922,7 @@ const parsedDocuments = downloadedAttachments
 
             type: x.parsed.type,
 
-            content: x.parsed.content,
+            content: x.parsed.content || "",
 
             metadata: {
 
@@ -3932,6 +3933,100 @@ const parsedDocuments = downloadedAttachments
         });
 
     });
+
+console.log("==========================================");
+console.log("PARSED DOCUMENTS");
+console.table(parsedDocuments);
+console.log("==========================================");
+
+
+// =========================================
+// AI DOCUMENT INTELLIGENCE
+// =========================================
+
+showToast("Analyzing attachments with AI...");
+
+for (const document of parsedDocuments) {
+
+    try {
+
+        console.log("==========================================");
+        console.log("AI ANALYZING DOCUMENT:", document.fileName);
+        console.log("==========================================");
+
+        const aiAnalysis =
+            await analyzeDocumentWithAI(document);
+
+        document.aiAnalysis =
+            aiAnalysis || {};
+
+        console.log(
+            "AI ANALYSIS RESULT:",
+            document.fileName
+        );
+
+        console.log(
+            aiAnalysis
+        );
+
+    } catch (error) {
+
+        console.error(
+            "AI DOCUMENT ANALYSIS FAILED:",
+            document.fileName,
+            error
+        );
+
+        document.aiAnalysis = {
+
+            documentName:
+                document.fileName || "",
+
+            documentType:
+                document.type || "",
+
+            summary: "",
+
+            purpose: "",
+
+            people: [],
+
+            serviceDeskInformation: [],
+
+            technicalInformation: [],
+
+            errors: [],
+
+            emails: [],
+
+            servers: [],
+
+            applications: [],
+
+            ticketNumbers: [],
+
+            urls: [],
+
+            importantFindings: [],
+
+            imageDescription: "",
+
+            relevantEvidence: [],
+
+            incidentRelevance: "",
+
+            confidence: 0
+
+        };
+
+    }
+
+}
+
+console.log("==========================================");
+console.log("AI ENRICHED DOCUMENTS");
+console.log(parsedDocuments);
+console.log("==========================================");
 
 console.log("PARSED DOCUMENTS");
 console.table(parsedDocuments);
