@@ -3,19 +3,20 @@
 // =========================================
 
 export class ComparisonResult {
-  constructor() {
-    this.similarities = [];
 
-    this.differences = [];
+    constructor() {
 
-    this.conflicts = [];
+        this.similarities = [];
+        this.differences = [];
+        this.conflicts = [];
+        this.missing = [];
+        this.evidence = [];
+        this.recommendations = [];
 
-    this.missing = [];
+        this.score = 0;
+        this.confidence = 0;
+        this.summary = "";
 
-    this.recommendations = [];
+    }
 
-    this.score = 0;
-
-    this.confidence = 0;
-  }
 }
