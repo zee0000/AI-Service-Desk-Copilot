@@ -279,79 +279,119 @@ AI EXECUTIVE SUMMARY
           <div id="attachmentDashboard" class="dashboard-empty">No attachments loaded.</div>
         </div>
 
-        <!-- ==========================================================
-     AI COMPARISON WORKSPACE
+       <!-- ==========================================================
+     AI DOCUMENT COMPARISON WORKSPACE
 ========================================================== -->
 
-        <div class="dashboard-card dashboard-full">
-          <div class="dashboard-card-header">
-            <div class="dashboard-card-title">⚖ AI Comparison Workspace</div>
-          </div>
+<div class="dashboard-card dashboard-full">
 
-          <div class="dashboard-tabs">
+    <div class="dashboard-card-header">
 
-    <button class="dashboard-tab active"
-        data-target="comparisonSimilarities">
-
-        Similarities
-
-    </button>
-
-    <button class="dashboard-tab"
-        data-target="comparisonDifferences">
-
-        Differences
-
-    </button>
-
-    <button class="dashboard-tab"
-        data-target="comparisonConflicts">
-
-        Conflicts
-
-    </button>
-
-    <button class="dashboard-tab"
-        data-target="comparisonMissing">
-
-        Missing
-
-    </button>
-
-    <button class="dashboard-tab"
-        data-target="comparisonEvidence">
-
-        Evidence
-
-    </button>
-
-</div>
-
-          <div id="comparisonDashboard">
-
-    <div id="comparisonSimilarities" class="comparisonPanel">
-
-    </div>
-
-    <div id="comparisonDifferences" class="comparisonPanel hidden">
-
-    </div>
-
-    <div id="comparisonConflicts" class="comparisonPanel hidden">
-
-    </div>
-
-    <div id="comparisonMissing" class="comparisonPanel hidden">
-
-    </div>
-
-    <div id="comparisonEvidence" class="comparisonPanel hidden">
-
-    </div>
-
-</div>
+        <div class="dashboard-card-title">
+            ⚖ AI Document Comparison
         </div>
-        <div class="dashboard-card dashboard-half">
+
+    </div>
+
+
+    <!-- ======================================================
+         COMPARISON STATUS
+    ======================================================= -->
+
+    <div id="comparisonStatus"
+         class="comparisonStatus">
+
+        Select two or more documents to compare.
+
+    </div>
+
+
+    <!-- ======================================================
+         DOCUMENT COMPARISON
+    ======================================================= -->
+
+    <div id="documentComparisonViewer"
+         class="documentComparisonViewer">
+
+        <div class="comparisonEmptyState">
+
+            <div class="comparisonEmptyIcon">
+                ⚖
+            </div>
+
+            <div class="comparisonEmptyTitle">
+                Document Comparison
+            </div>
+
+            <div class="comparisonEmptyText">
+
+                Select two or more attachments to see
+                their contents compared side-by-side.
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================================
+         LEGEND
+    ======================================================= -->
+
+    <div class="comparisonLegend">
+
+        <span class="comparisonLegendItem">
+            <span class="comparisonLegendColor match"></span>
+            Matching text
+        </span>
+
+        <span class="comparisonLegendItem">
+            <span class="comparisonLegendColor difference"></span>
+            Different text
+        </span>
+
+        <span class="comparisonLegendItem">
+            <span class="comparisonLegendColor related"></span>
+            Related text
+        </span>
+
+        <span class="comparisonLegendItem">
+            <span class="comparisonLegendColor missing"></span>
+            Not available
+        </span>
+
+    </div>
+
+
+    <!-- ======================================================
+         AI SUMMARY
+    ======================================================= -->
+
+    <div id="comparisonSummary"
+         class="comparisonSummary">
+
+        <div class="comparisonSummaryHeader">
+
+            <div class="comparisonSummaryTitle">
+                📋 Detailed AI Comparison Summary
+            </div>
+
+        </div>
+
+
+        <div id="comparisonSummaryContent"
+             class="comparisonSummaryContent">
+
+            Compare documents to generate
+            a detailed AI summary.
+
+        </div>
+
+    </div>
+
+</div>
+  <div class="dashboard-card dashboard-half">
           <div class="dashboard-card-header">
             <div class="dashboard-card-title">🔍 Evidence Center</div>
           </div>
