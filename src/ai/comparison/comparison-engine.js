@@ -243,6 +243,9 @@ export class ComparisonEngine {
         const data =
             doc.data ||
             {};
+            const ai =
+    doc.aiAnalysis ||
+    {};
 
         const content =
             String(
@@ -274,6 +277,7 @@ export class ComparisonEngine {
             content,
 
             data,
+            aiAnalysis: ai,
 
             facts: [],
 
@@ -373,49 +377,199 @@ export class ComparisonEngine {
         // IMAGE AI DATA
         // =========================================
 
-        const imageFields = [
+        // =========================================
+// AI DOCUMENT INTELLIGENCE
+// =========================================
 
-            "applications",
-            "servers",
-            "hostnames",
-            "ipAddresses",
-            "urls",
-            "emails",
-            "ticketNumbers",
-            "errorMessages"
+const aiFields = [
 
-        ];
+    "applications",
+    "servers",
+    "hostnames",
+    "ipAddresses",
+    "urls",
+    "emails",
+    "ticketNumbers",
+    "errorMessages",
+    "people",
+    "serviceDeskInformation",
+    "technicalInformation",
+    "importantFindings",
+    "relevantEvidence"
 
-        imageFields.forEach(key => {
+];
 
-            const value =
-                data[key];
+aiFields.forEach(key => {
 
-            if (value) {
+    const aiValue =
+        ai[key];
 
-                profile[key] =
-                    this.toArray(value);
+    if (aiValue) {
 
-            }
+        profile[key] =
+            this.toArray(aiValue);
 
-        });
+    }
 
-        // Email from image data
-        if (profile.email.length === 0) {
+});
 
-            profile.email =
-                this.toArray(data.emails);
+
+// =========================================
+// AI EMAIL INFORMATION
+// =========================================
+
+if (
+    profile.email.length === 0 &&
+    Array.isArray(ai.emails)
+) {
+
+    profile.email =
+        this.toArray(ai.emails);
+
+}
+
+
+// =========================================
+// AI TICKET INFORMATION
+// =========================================
+
+if (
+    profile.ticketNumbers.length === 0 &&
+    Array.isArray(ai.ticketNumbers)
+) {
+
+    profile.ticketNumbers =
+        this.toArray(ai.ticketNumbers);
+
+}
+
+
+// =========================================
+// AI SUMMARY
+// =========================================
+
+if (ai.summary) {
+
+    profile.facts.push(
+        `AI Summary: ${ai.summary}`
+    );
+
+}
+
+
+// =========================================
+// AI PURPOSE
+// =========================================
+
+if (ai.purpose) {
+
+    profile.facts.push(
+        `AI Purpose: ${ai.purpose}`
+    );
+
+}
+
+
+// =========================================
+// AI INCIDENT RELEVANCE
+// =========================================
+
+if (ai.incidentRelevance) {
+
+    profile.facts.push(
+        `Incident Relevance: ${ai.incidentRelevance}`
+    );
+
+}
+
+
+// =========================================
+// AI IMAGE DESCRIPTION
+// =========================================
+
+if (ai.imageDescription) {
+
+    profile.facts.push(
+        `Image Description: ${ai.imageDescription}`
+    );
+
+}
+
+
+// =========================================
+// AI IMPORTANT FINDINGS
+// =========================================
+
+if (Array.isArray(ai.importantFindings)) {
+
+    ai.importantFindings.forEach(
+        finding => {
+
+            profile.facts.push(
+                `Important Finding: ${finding}`
+            );
 
         }
+    );
 
-        // Ticket numbers
-        if (profile.ticketNumbers.length === 0) {
+}
 
-            profile.ticketNumbers =
-                this.toArray(data.ticketNumbers);
+
+// =========================================
+// AI TECHNICAL INFORMATION
+// =========================================
+
+if (Array.isArray(ai.technicalInformation)) {
+
+    ai.technicalInformation.forEach(
+        information => {
+
+            profile.facts.push(
+                `Technical Information: ${information}`
+            );
 
         }
+    );
 
+}
+
+
+// =========================================
+// AI SERVICE DESK INFORMATION
+// =========================================
+
+if (Array.isArray(ai.serviceDeskInformation)) {
+
+    ai.serviceDeskInformation.forEach(
+        information => {
+
+            profile.facts.push(
+                `Service Desk Information: ${information}`
+            );
+
+        }
+    );
+
+}
+
+
+// =========================================
+// AI RELEVANT EVIDENCE
+// =========================================
+
+if (Array.isArray(ai.relevantEvidence)) {
+
+    ai.relevantEvidence.forEach(
+        evidence => {
+
+            profile.facts.push(
+                `Relevant Evidence: ${evidence}`
+            );
+
+        }
+    );
+
+}
         // =========================================
         // EXTRACT FROM RAW CONTENT
         // =========================================
@@ -943,195 +1097,486 @@ findUniqueInformation(
 
 
     // =========================================
-    // IMAGE ANALYSIS
+// IMAGE ANALYSIS
+// =========================================
+
+addImageAnalysis(
+    profile,
+    result
+) {
+
+    const data =
+        profile.data || {};
+
+    const ai =
+        profile.aiAnalysis || {};
+
+    const parts = [];
+
+
+    // =========================================
+    // AI SUMMARY
     // =========================================
 
-    addImageAnalysis(
-        profile,
-        result
-    ) {
+    if (ai.summary) {
 
-        const data =
-            profile.data || {};
+        parts.push(
+            `<b>Summary</b><br>
+            ${this.escape(ai.summary)}`
+        );
 
-        const parts = [];
+    }
+    else if (data.summary) {
 
-        if (data.summary) {
-
-            parts.push(
-                `<b>Summary</b><br>${this.escape(data.summary)}`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.applications) &&
-            data.applications.length
-        ) {
-
-            parts.push(
-                `<b>Applications</b><br>${
-                    data.applications
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.servers) &&
-            data.servers.length
-        ) {
-
-            parts.push(
-                `<b>Servers</b><br>${
-                    data.servers
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.hostnames) &&
-            data.hostnames.length
-        ) {
-
-            parts.push(
-                `<b>Hostnames</b><br>${
-                    data.hostnames
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.ipAddresses) &&
-            data.ipAddresses.length
-        ) {
-
-            parts.push(
-                `<b>IP Addresses</b><br>${
-                    data.ipAddresses
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.urls) &&
-            data.urls.length
-        ) {
-
-            parts.push(
-                `<b>URLs</b><br>${
-                    data.urls
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.emails) &&
-            data.emails.length
-        ) {
-
-            parts.push(
-                `<b>Emails</b><br>${
-                    data.emails
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.ticketNumbers) &&
-            data.ticketNumbers.length
-        ) {
-
-            parts.push(
-                `<b>Tickets</b><br>${
-                    data.ticketNumbers
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (
-            Array.isArray(data.errorMessages) &&
-            data.errorMessages.length
-        ) {
-
-            parts.push(
-                `<b>Error Messages</b><br>${
-                    data.errorMessages
-                        .map(x => this.escape(String(x)))
-                        .join("<br>")
-                }`
-            );
-
-        }
-
-        if (!parts.length) {
-            return;
-        }
-
-        result.evidence.push({
-
-            title:
-                `🖼 Image Analysis — ${profile.name}`,
-
-            value:
-                "AI Vision Analysis",
-
-            files: [{
-
-                file: profile.name,
-
-                value:
-                    data.summary ||
-                    "Image analyzed"
-
-            }],
-
-            reason: `
-
-                <div class="comparisonDetailBlock">
-
-                    <div class="detailSectionTitle">
-                        🖼 What is this image?
-                    </div>
-
-                    ${parts.join("<br><br>")}
-
-                    <br><br>
-
-                    <div class="comparisonConclusion match">
-
-                        ✅ Image analyzed using AI Vision/OCR.
-
-                    </div>
-
-                </div>
-
-            `
-
-        });
+        parts.push(
+            `<b>Summary</b><br>
+            ${this.escape(data.summary)}`
+        );
 
     }
 
+
+    // =========================================
+    // WHAT IS THIS IMAGE?
+    // =========================================
+
+    if (ai.imageDescription) {
+
+        parts.push(
+            `<b>What is this image?</b><br>
+            ${this.escape(ai.imageDescription)}`
+        );
+
+    }
+
+
+    // =========================================
+    // PURPOSE
+    // =========================================
+
+    if (ai.purpose) {
+
+        parts.push(
+            `<b>Purpose</b><br>
+            ${this.escape(ai.purpose)}`
+        );
+
+    }
+
+
+    // =========================================
+    // PEOPLE
+    // =========================================
+
+    if (
+        Array.isArray(ai.people) &&
+        ai.people.length
+    ) {
+
+        parts.push(
+            `<b>People</b><br>${
+                ai.people
+                    .map(x =>
+                        `• ${this.escape(String(x))}`
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // EMAILS
+    // =========================================
+
+    const emails =
+        Array.isArray(ai.emails) &&
+        ai.emails.length
+            ? ai.emails
+            : data.emails;
+
+    if (
+        Array.isArray(emails) &&
+        emails.length
+    ) {
+
+        parts.push(
+            `<b>Emails</b><br>${
+                emails
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // APPLICATIONS
+    // =========================================
+
+    const applications =
+        Array.isArray(ai.applications) &&
+        ai.applications.length
+            ? ai.applications
+            : data.applications;
+
+    if (
+        Array.isArray(applications) &&
+        applications.length
+    ) {
+
+        parts.push(
+            `<b>Applications</b><br>${
+                applications
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // SERVERS
+    // =========================================
+
+    const servers =
+        Array.isArray(ai.servers) &&
+        ai.servers.length
+            ? ai.servers
+            : data.servers;
+
+    if (
+        Array.isArray(servers) &&
+        servers.length
+    ) {
+
+        parts.push(
+            `<b>Servers</b><br>${
+                servers
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // HOSTNAMES
+    // =========================================
+
+    const hostnames =
+        Array.isArray(ai.hostnames) &&
+        ai.hostnames.length
+            ? ai.hostnames
+            : data.hostnames;
+
+    if (
+        Array.isArray(hostnames) &&
+        hostnames.length
+    ) {
+
+        parts.push(
+            `<b>Hostnames</b><br>${
+                hostnames
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // IP ADDRESSES
+    // =========================================
+
+    const ipAddresses =
+        Array.isArray(ai.ipAddresses) &&
+        ai.ipAddresses.length
+            ? ai.ipAddresses
+            : data.ipAddresses;
+
+    if (
+        Array.isArray(ipAddresses) &&
+        ipAddresses.length
+    ) {
+
+        parts.push(
+            `<b>IP Addresses</b><br>${
+                ipAddresses
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // URLS
+    // =========================================
+
+    const urls =
+        Array.isArray(ai.urls) &&
+        ai.urls.length
+            ? ai.urls
+            : data.urls;
+
+    if (
+        Array.isArray(urls) &&
+        urls.length
+    ) {
+
+        parts.push(
+            `<b>URLs</b><br>${
+                urls
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // TICKET NUMBERS
+    // =========================================
+
+    const ticketNumbers =
+        Array.isArray(ai.ticketNumbers) &&
+        ai.ticketNumbers.length
+            ? ai.ticketNumbers
+            : data.ticketNumbers;
+
+    if (
+        Array.isArray(ticketNumbers) &&
+        ticketNumbers.length
+    ) {
+
+        parts.push(
+            `<b>Ticket Numbers</b><br>${
+                ticketNumbers
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // ERROR MESSAGES
+    // =========================================
+
+    const errorMessages =
+        Array.isArray(ai.errors) &&
+        ai.errors.length
+            ? ai.errors
+            : data.errorMessages;
+
+    if (
+        Array.isArray(errorMessages) &&
+        errorMessages.length
+    ) {
+
+        parts.push(
+            `<b>Error Messages</b><br>${
+                errorMessages
+                    .map(x =>
+                        this.escape(String(x))
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // IMPORTANT FINDINGS
+    // =========================================
+
+    if (
+        Array.isArray(ai.importantFindings) &&
+        ai.importantFindings.length
+    ) {
+
+        parts.push(
+            `<b>Important Findings</b><br>${
+                ai.importantFindings
+                    .map(x =>
+                        `• ${this.escape(String(x))}`
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // SERVICE DESK INFORMATION
+    // =========================================
+
+    if (
+        Array.isArray(ai.serviceDeskInformation) &&
+        ai.serviceDeskInformation.length
+    ) {
+
+        parts.push(
+            `<b>Service Desk Information</b><br>${
+                ai.serviceDeskInformation
+                    .map(x =>
+                        `• ${this.escape(String(x))}`
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // TECHNICAL INFORMATION
+    // =========================================
+
+    if (
+        Array.isArray(ai.technicalInformation) &&
+        ai.technicalInformation.length
+    ) {
+
+        parts.push(
+            `<b>Technical Information</b><br>${
+                ai.technicalInformation
+                    .map(x =>
+                        `• ${this.escape(String(x))}`
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // INCIDENT RELEVANCE
+    // =========================================
+
+    if (ai.incidentRelevance) {
+
+        parts.push(
+            `<b>Incident Relevance</b><br>
+            ${this.escape(ai.incidentRelevance)}`
+        );
+
+    }
+
+
+    // =========================================
+    // RELEVANT EVIDENCE
+    // =========================================
+
+    if (
+        Array.isArray(ai.relevantEvidence) &&
+        ai.relevantEvidence.length
+    ) {
+
+        parts.push(
+            `<b>Relevant Evidence</b><br>${
+                ai.relevantEvidence
+                    .map(x =>
+                        `• ${this.escape(String(x))}`
+                    )
+                    .join("<br>")
+            }`
+        );
+
+    }
+
+
+    // =========================================
+    // NO INFORMATION
+    // =========================================
+
+    if (!parts.length) {
+
+        parts.push(
+            `<b>Image Analysis</b><br>
+            No structured information was returned
+            by the image analysis engine.`
+        );
+
+    }
+
+
+    // =========================================
+    // ADD TO EVIDENCE
+    // =========================================
+
+    result.evidence.push({
+
+        title:
+            `🖼 Image Analysis — ${profile.name}`,
+
+        value:
+            "AI Vision Analysis",
+
+        files: [{
+
+            file:
+                profile.name,
+
+            value:
+                ai.summary ||
+                data.summary ||
+                ai.imageDescription ||
+                "Image analyzed"
+
+        }],
+
+        reason: `
+
+            <div class="comparisonDetailBlock">
+
+                <div class="detailSectionTitle">
+                    🖼 What is this image?
+                </div>
+
+                ${parts.join("<br><br>")}
+
+                <br><br>
+
+                <div class="comparisonConclusion match">
+
+                    ✅ Image analyzed using AI Vision/OCR.
+
+                </div>
+
+            </div>
+
+        `
+
+    });
+
+}
 
     // =========================================
     // MATCH REASON
