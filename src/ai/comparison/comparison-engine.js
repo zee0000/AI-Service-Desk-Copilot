@@ -846,23 +846,42 @@ findUniqueInformation(
                     )
             );
 
-        const uniqueFacts =
-            profile.facts
-                // Ignore generic keyword facts
-                .filter(
-                    fact =>
-                        !String(fact)
-                            .startsWith("Keyword:")
+      const uniqueFacts =
+    profile.facts
+        // Ignore generic keywords
+        .filter(
+            fact =>
+                !String(fact)
+                    .startsWith("Keyword:")
+        )
+
+        // Ignore empty values
+        .filter(
+            fact =>
+                String(fact).trim().length > 5
+        )
+
+        // Ignore values that are effectively empty
+        .filter(
+            fact =>
+                ![
+                    "undefined",
+                    "null",
+                    "unknown",
+                    "n/a",
+                    "none"
+                ].includes(
+                    String(fact)
+                        .trim()
+                        .toLowerCase()
                 )
-                // Ignore empty / extremely short values
-                .filter(
-                    fact =>
-                        String(fact).trim().length > 2
-                )
-                .filter(
-                    fact =>
-                        !otherFacts.has(fact)
-                );
+        )
+
+        // Only keep information not found elsewhere
+        .filter(
+            fact =>
+                !otherFacts.has(fact)
+        );
 
         uniqueFacts
             .slice(0, 40)
