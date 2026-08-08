@@ -874,11 +874,289 @@ function buildComparisonFields(profiles) {
 // RENDER DOCUMENT COMPARISON
 // =========================================
 
+// =========================================
+// SIDE-BY-SIDE DOCUMENT COMPARISON
+// =========================================
+
 function renderDocumentComparison(
     profiles,
     fields,
     container
 ) {
+
+    if (!container) {
+        return;
+    }
+
+    if (!profiles || profiles.length < 2) {
+
+        container.innerHTML = `
+            <div class="comparisonEmptyState">
+                Select at least two documents.
+            </div>
+        `;
+
+        return;
+    }
+
+
+    // =====================================================
+    // BUILD UNIQUE CONTENT FOR EACH DOCUMENT
+    // =====================================================
+
+    const documentContents =
+        profiles.map(profile => {
+
+            const seen = new Set();
+
+            const values = [];
+
+            profile.facts.forEach(fact => {
+
+                const value =
+                    String(
+                        fact.value || ""
+                    ).trim();
+
+                if (!value) {
+                    return;
+                }
+
+                const normalized =
+                    normalizeComparisonText(
+                        value
+                    );
+
+                if (!normalized) {
+                    return;
+                }
+
+                if (seen.has(normalized)) {
+                    return;
+                }
+
+                seen.add(normalized);
+
+                values.push(value);
+
+            });
+
+            return values;
+
+        });
+
+
+    // =====================================================
+    // ALL VALUES FROM ALL DOCUMENTS
+    // =====================================================
+
+    const allValues =
+        documentContents.flat();
+
+
+    // =====================================================
+    // DOCUMENT COMPARISON CONTAINER
+    // =====================================================
+
+    let html = `
+
+        <div
+            class="comparisonSideBySide"
+            style="
+                grid-template-columns:
+                repeat(${profiles.length}, minmax(0, 1fr));
+            "
+        >
+    `;
+
+
+    // =====================================================
+    // DOCUMENT COLUMNS
+    // =====================================================
+
+    profiles.forEach(
+        (profile, documentIndex) => {
+
+            const values =
+                documentContents[
+                    documentIndex
+                ];
+
+
+            html += `
+
+                <div class="comparisonDocumentColumn">
+
+                    <div class="comparisonDocumentHeader">
+
+                        <div class="comparisonDocumentName">
+
+                            ${escapeComparisonHTML(
+                                profile.name
+                            )}
+
+                        </div>
+
+                        <div class="comparisonDocumentType">
+
+                            ${escapeComparisonHTML(
+                                profile.type
+                            )}
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="comparisonDocumentContent">
+
+            `;
+
+
+            if (!values.length) {
+
+                html += `
+
+                    <div class="comparisonUnavailable">
+                        No readable content found.
+                    </div>
+
+                `;
+
+            } else {
+
+                values.forEach(value => {
+
+                    const classification =
+                        classifyDocumentText(
+                            value,
+                            allValues
+                        );
+
+
+                    const highlighted =
+                        highlightDocumentText(
+                            value,
+                            allValues,
+                            documentIndex
+                        );
+
+
+                    html += `
+
+                        <div
+                            class="
+                                comparisonTextBlock
+                                ${classification}
+                            "
+                        >
+
+                            ${highlighted}
+
+                        </div>
+
+                    `;
+
+                });
+
+            }
+
+
+            html += `
+
+                    </div>
+
+                </div>
+
+            `;
+
+        }
+    );
+
+
+    html += `
+
+        </div>
+
+    `;
+
+
+    container.innerHTML = html;
+
+}
+// =========================================
+// DOCUMENT TEXT CLASSIFICATION
+// =========================================
+
+function classifyDocumentText(
+    value,
+    allValues
+) {
+
+    const normalized =
+        normalizeComparisonText(
+            value
+        );
+
+
+    if (!normalized) {
+        return "";
+    }
+
+
+    const exactMatches =
+        allValues.filter(
+            other =>
+                normalizeComparisonText(
+                    other
+                ) === normalized
+        );
+
+
+    if (exactMatches.length > 1) {
+
+        return "comparisonTextMatch";
+
+    }
+
+
+    const related =
+        allValues.some(
+            other => {
+
+                const otherNormalized =
+                    normalizeComparisonText(
+                        other
+                    );
+
+                if (
+                    otherNormalized ===
+                    normalized
+                ) {
+                    return false;
+                }
+
+                return isRelatedComparisonText(
+                    value,
+                    other
+                );
+
+            }
+        );
+
+
+    if (related) {
+
+        return "comparisonTextRelated";
+
+    }
+
+
+    return "comparisonTextDifferent";
+
+}
+
+{
 
     if (!fields.length) {
 
@@ -1199,13 +1477,22 @@ function isRelatedComparisonText(
 // HIGHLIGHT COMPARISON TEXT
 // =========================================
 
+// =========================================
+// WORD-LEVEL COMPARISON HIGHLIGHTING
+// =========================================
+
 function highlightComparisonText(
     value,
-    otherValues
+    allValues
 ) {
 
     const text =
         String(value || "");
+
+
+    if (!text.trim()) {
+        return "";
+    }
 
 
     const words =
@@ -1222,7 +1509,9 @@ function highlightComparisonText(
 
 
         const normalizedWord =
-            normalizeComparisonText(word);
+            normalizeComparisonText(
+                word
+            );
 
 
         if (!normalizedWord) {
@@ -1234,33 +1523,119 @@ function highlightComparisonText(
         }
 
 
-        const foundExact =
-            otherValues.some(
-                other =>
-                    normalizeComparisonText(other)
-                        .split(" ")
-                        .includes(
-                            normalizedWord
-                        )
-            );
+        let foundExact = false;
+        let foundRelated = false;
+
+
+        allValues.forEach(
+            other => {
+
+                const otherWords =
+                    normalizeComparisonText(
+                        other
+                    )
+                    .split(" ")
+                    .filter(Boolean);
+
+
+                if (
+                    otherWords.includes(
+                        normalizedWord
+                    )
+                ) {
+
+                    foundExact = true;
+
+                }
+
+            }
+        );
 
 
         if (foundExact) {
 
             return `
-                <span class="comparisonMatch">
-                    ${escapeComparisonHTML(word)}
+
+                <span class="comparisonWordMatch">
+
+                    ${escapeComparisonHTML(
+                        word
+                    )}
+
                 </span>
+
             `;
 
         }
 
 
-        return escapeComparisonHTML(
-            word
+        // Check whether this word is related
+        // to content elsewhere.
+
+        allValues.forEach(
+            other => {
+
+                if (
+                    isRelatedComparisonText(
+                        word,
+                        other
+                    )
+                ) {
+
+                    foundRelated = true;
+
+                }
+
+            }
         );
 
+
+        if (foundRelated) {
+
+            return `
+
+                <span class="comparisonWordRelated">
+
+                    ${escapeComparisonHTML(
+                        word
+                    )}
+
+                </span>
+
+            `;
+
+        }
+
+
+        return `
+
+            <span class="comparisonWordDifferent">
+
+                ${escapeComparisonHTML(
+                    word
+                )}
+
+            </span>
+
+        `;
+
     }).join("");
+
+}
+// =========================================
+// DOCUMENT TEXT HELPER
+// =========================================
+
+function highlightDocumentText(
+    value,
+    allValues,
+    documentIndex
+) {
+
+    return highlightComparisonText(
+        value,
+        allValues
+    );
 
 }
 // =========================================

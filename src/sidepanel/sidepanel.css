@@ -3289,11 +3289,7 @@ line-height:1.6;
    COMPARISON TABLE
 ========================================================= */
 
-.comparisonGrid {
-    display: grid;
-    width: max-content;
-    min-width: 100%;
-}
+
 
 
 /* =========================================================
@@ -3337,18 +3333,7 @@ line-height:1.6;
     display: contents;
 }
 
-.comparisonCell {
-    min-width: 300px;
-    padding: 14px 16px;
-    border-top: 1px solid var(--border-color, #e5e7eb);
-    border-right: 1px solid var(--border-color, #e5e7eb);
-    background: #ffffff;
-    vertical-align: top;
-    line-height: 1.6;
-    font-size: 13px;
-    color: #374151;
-    word-break: break-word;
-}
+
 
 .comparisonCell:last-child {
     border-right: none;
@@ -3359,19 +3344,7 @@ line-height:1.6;
    INFORMATION LABEL
 ========================================================= */
 
-.comparisonInformationLabel {
-    min-width: 180px;
-    padding: 14px 16px;
-    border-top: 1px solid var(--border-color, #e5e7eb);
-    border-right: 1px solid var(--border-color, #e5e7eb);
-    background: #f8fafc;
-    font-weight: 700;
-    font-size: 12px;
-    color: #374151;
-    position: sticky;
-    left: 0;
-    z-index: 1;
-}
+
 
 
 /* =========================================================
@@ -3633,6 +3606,281 @@ line-height:1.6;
     .comparisonMissing {
         background: #374151;
         color: #d1d5db;
+    }
+
+}
+/* =========================================================
+   SIDE-BY-SIDE DOCUMENT COMPARISON
+========================================================= */
+
+.comparisonSideBySide {
+
+    width: 100%;
+
+    max-width: 100%;
+
+    display: grid;
+
+    gap: 8px;
+
+    box-sizing: border-box;
+
+    overflow: hidden;
+
+}
+
+
+.comparisonDocumentColumn {
+
+    min-width: 0;
+
+    max-width: 100%;
+
+    box-sizing: border-box;
+
+    border: 1px solid #374151;
+
+    border-radius: 8px;
+
+    background: #111827;
+
+    overflow: hidden;
+
+}
+
+
+.comparisonDocumentHeader {
+
+    min-width: 0;
+
+    padding: 9px 10px;
+
+    background: #1f2937;
+
+    border-bottom: 1px solid #374151;
+
+    box-sizing: border-box;
+
+}
+
+
+.comparisonDocumentName {
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    color: #ffffff;
+
+    line-height: 1.35;
+
+    overflow-wrap: anywhere;
+
+    word-break: break-word;
+
+}
+
+
+.comparisonDocumentType {
+
+    margin-top: 3px;
+
+    font-size: 10px;
+
+    color: #9ca3af;
+
+    overflow-wrap: anywhere;
+
+    word-break: break-word;
+
+}
+
+
+.comparisonDocumentContent {
+
+    width: 100%;
+
+    min-width: 0;
+
+    max-width: 100%;
+
+    padding: 7px;
+
+    box-sizing: border-box;
+
+    overflow: hidden;
+
+}
+
+
+.comparisonTextBlock {
+
+    width: 100%;
+
+    max-width: 100%;
+
+    box-sizing: border-box;
+
+    margin-bottom: 5px;
+
+    padding: 5px 6px;
+
+    border-radius: 5px;
+
+    font-size: 11px;
+
+    line-height: 1.45;
+
+    color: #e5e7eb;
+
+    white-space: normal;
+
+    overflow-wrap: anywhere;
+
+    word-break: break-word;
+
+}
+
+
+.comparisonTextMatch {
+
+    border-left: 3px solid #22c55e;
+
+}
+
+
+.comparisonTextDifferent {
+
+    border-left: 3px solid #ef4444;
+
+}
+
+
+.comparisonTextRelated {
+
+    border-left: 3px solid #eab308;
+
+}
+
+
+.comparisonWordMatch {
+
+    background: #166534;
+
+    color: #dcfce7;
+
+    border-radius: 3px;
+
+    padding: 1px 2px;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.comparisonWordDifferent {
+
+    background: #991b1b;
+
+    color: #fee2e2;
+
+    border-radius: 3px;
+
+    padding: 1px 2px;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.comparisonWordRelated {
+
+    background: #854d0e;
+
+    color: #fef3c7;
+
+    border-radius: 3px;
+
+    padding: 1px 2px;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.comparisonUnavailable {
+
+    padding: 12px 8px;
+
+    color: #9ca3af;
+
+    font-size: 11px;
+
+    text-align: center;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.comparisonEmptyState {
+
+    padding: 30px;
+
+    text-align: center;
+
+    color: #9ca3af;
+
+}
+
+
+/* =========================================================
+   RESPONSIVE COLUMNS
+========================================================= */
+
+@media (max-width: 850px) {
+
+    .comparisonDocumentHeader {
+
+        padding: 7px;
+
+    }
+
+    .comparisonDocumentName {
+
+        font-size: 11px;
+
+    }
+
+    .comparisonTextBlock {
+
+        font-size: 10px;
+
+        padding: 4px;
+
+    }
+
+}
+
+
+@media (max-width: 600px) {
+
+    .comparisonSideBySide {
+
+        grid-template-columns:
+            repeat(
+                auto-fit,
+                minmax(0, 1fr)
+            ) !important;
+
+    }
+
+    .comparisonTextBlock {
+
+        font-size: 9px;
+
+        line-height: 1.35;
+
     }
 
 }
