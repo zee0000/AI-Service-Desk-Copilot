@@ -512,11 +512,8 @@ function renderComparisonPanel(id, items) {
     const panel = document.getElementById(id);
 
     if (!panel) {
-
         console.warn("Panel not found:", id);
-
         return;
-
     }
 
     panel.innerHTML = "";
@@ -530,18 +527,16 @@ function renderComparisonPanel(id, items) {
         `;
 
         return;
-
     }
 
     items.forEach((item, index) => {
 
         let title = "";
-        let value = "";
         let score = "";
         let reason = "";
 
         // =========================================
-        // FIELD COMPARISON
+        // PAIR COMPARISON
         // =========================================
 
         if (item.left && item.right) {
@@ -558,7 +553,8 @@ function renderComparisonPanel(id, items) {
                 item.right.name ||
                 "File 2";
 
-            title = `${leftName} ↔ ${rightName}`;
+            title =
+                `${leftName} ↔ ${rightName}`;
 
             score =
                 typeof item.score === "number"
@@ -567,26 +563,24 @@ function renderComparisonPanel(id, items) {
 
             reason =
                 item.reason ||
-                "Detailed comparison available.";
+                "No detailed comparison explanation available.";
 
         }
 
         // =========================================
-        // NORMAL FIELD RESULT
+        // FIELD / EVIDENCE RESULT
         // =========================================
 
         else if (item.title) {
 
             title = item.title;
 
-            value = item.value || "";
-
             reason =
                 item.reason ||
-                `
-                <b>Value</b><br>
-                ${value || "No value available."}
-                `;
+                buildLocalComparisonReason(
+                    item,
+                    id
+                );
 
         }
 
@@ -600,76 +594,77 @@ function renderComparisonPanel(id, items) {
                 item.name ||
                 "Unknown";
 
-            value =
-                item.status ||
-                "";
-
             reason =
                 item.reason ||
-                value;
+                item.value ||
+                item.status ||
+                "No details available.";
 
         }
 
         // =========================================
-        // MATCH LABEL
+        // LABEL
         // =========================================
 
         let matchLabel = "";
 
-        if (typeof score === "number") {
+        if (typeof item.score === "number") {
 
-            if (score >= 80) {
-
+            if (item.score >= 80) {
                 matchLabel = "★★★★ High Match";
-
-            } else if (score >= 50) {
-
+            }
+            else if (item.score >= 50) {
                 matchLabel = "★★★ Medium Match";
-
-            } else {
-
+            }
+            else {
                 matchLabel = "★★ Low Match";
-
             }
 
-        } else if (id === "comparisonSimilarities") {
+        }
+        else if (id === "comparisonSimilarities") {
 
             matchLabel = "★★★★ Match";
 
-        } else if (id === "comparisonDifferences") {
+        }
+        else if (id === "comparisonDifferences") {
 
             matchLabel = "⚠ Difference";
 
-        } else if (id === "comparisonConflicts") {
+        }
+        else if (id === "comparisonConflicts") {
 
             matchLabel = "❌ Conflict";
 
-        } else if (id === "comparisonMissing") {
+        }
+        else if (id === "comparisonMissing") {
 
             matchLabel = "⚠ Missing";
 
-        } else {
+        }
+        else {
 
             matchLabel = "Evidence";
 
         }
 
         // =========================================
-        // CREATE CARD
+        // CARD
         // =========================================
-
-        const card = document.createElement("div");
-
-        card.className = "comparisonCard";
 
         const detailsId =
             `${id}-details-${index}`;
+
+        const card =
+            document.createElement("div");
+
+        card.className =
+            "comparisonCard";
 
         card.innerHTML = `
 
             <div class="compareHeader">
 
-                <div>
+                <div class="compareHeaderInfo">
 
                     <div class="compareTitle">
 
@@ -717,47 +712,315 @@ function renderComparisonPanel(id, items) {
     });
 
     // =========================================
-    // ATTACH VIEW BUTTON EVENTS
+    // VIEW BUTTON EVENTS
     // =========================================
 
     panel
         .querySelectorAll(".viewAIButton")
         .forEach(button => {
 
-            button.addEventListener("click", () => {
+            button.addEventListener(
+                "click",
+                () => {
 
-                const detailsId =
-                    button.dataset.detailsId;
+                    const details =
+                        document.getElementById(
+                            button.dataset.detailsId
+                        );
 
-                const details =
-                    document.getElementById(detailsId);
+                    if (!details) {
 
-                if (!details) {
+                        console.warn(
+                            "Details element not found:",
+                            button.dataset.detailsId
+                        );
 
-                    console.warn(
-                        "Comparison details not found:",
-                        detailsId
+                        return;
+
+                    }
+
+                    details.classList.toggle(
+                        "hidden"
                     );
 
-                    return;
+                    button.textContent =
+                        details.classList.contains(
+                            "hidden"
+                        )
+                            ? "View"
+                            : "Hide";
 
                 }
-
-                details.classList.toggle("hidden");
-
-                if (details.classList.contains("hidden")) {
-
-                    button.textContent = "View";
-
-                } else {
-
-                    button.textContent = "Hide";
-
-                }
-
-            });
+            );
 
         });
+
+}
+
+
+// =========================================
+// LOCAL DETAIL BUILDER
+// =========================================
+
+function buildLocalComparisonReason(
+    item,
+    panelId
+) {
+
+    const files =
+        Array.isArray(item.files)
+            ? item.files
+            : [];
+
+    const label =
+        String(item.title || "")
+            .replace("✅", "")
+            .replace("⚠", "")
+            .replace("❌", "")
+            .trim();
+
+    // =========================================
+    // FILE-BY-FILE INFORMATION
+    // =========================================
+
+    let fileDetails = "";
+
+    if (files.length) {
+
+        fileDetails = files
+            .map(file => {
+
+                const fileName =
+                    file.file ||
+                    file.name ||
+                    "Unknown file";
+
+                const value =
+                    file.value ||
+                    "(No value detected)";
+
+                return `
+
+                    <div class="comparisonFileRow">
+
+                        <div class="comparisonFileName">
+
+                            📄 ${escapeComparisonHTML(
+                                fileName
+                            )}
+
+                        </div>
+
+                        <div class="comparisonFileValue">
+
+                            ${escapeComparisonHTML(
+                                value
+                            )}
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            })
+            .join("");
+
+    }
+    else {
+
+        fileDetails = `
+
+            <div class="comparisonFileValue">
+
+                No file-by-file data was provided.
+
+            </div>
+
+        `;
+
+    }
+
+    // =========================================
+    // TYPE
+    // =========================================
+
+    let explanation = "";
+
+    if (
+        panelId ===
+        "comparisonSimilarities"
+    ) {
+
+        explanation = `
+
+            <div class="comparisonConclusion match">
+
+                <b>✅ Why is this similar?</b>
+
+                <br><br>
+
+                The same
+                <b>${escapeComparisonHTML(label)}</b>
+                value was detected in multiple
+                documents.
+
+            </div>
+
+        `;
+
+    }
+
+    else if (
+        panelId ===
+        "comparisonDifferences"
+    ) {
+
+        explanation = `
+
+            <div class="comparisonConclusion difference">
+
+                <b>⚠ Why is this different?</b>
+
+                <br><br>
+
+                Different
+                <b>${escapeComparisonHTML(label)}</b>
+                values were detected across the
+                documents.
+
+                <br><br>
+
+                This means the documents do not completely
+                agree on this information.
+
+            </div>
+
+        `;
+
+    }
+
+    else if (
+        panelId ===
+        "comparisonMissing"
+    ) {
+
+        explanation = `
+
+            <div class="comparisonConclusion missing">
+
+                <b>📌 Missing / Unique Information</b>
+
+                <br><br>
+
+                This information was detected in one
+                document but was not detected in the
+                other compared documents.
+
+            </div>
+
+        `;
+
+    }
+
+    else if (
+        panelId ===
+        "comparisonConflicts"
+    ) {
+
+        explanation = `
+
+            <div class="comparisonConclusion conflict">
+
+                <b>❌ Conflict Detected</b>
+
+                <br><br>
+
+                The documents contain conflicting
+                information.
+
+            </div>
+
+        `;
+
+    }
+
+    else {
+
+        explanation = `
+
+            <div class="comparisonConclusion">
+
+                <b>🔎 Evidence</b>
+
+                <br><br>
+
+                This information was extracted from
+                the source document.
+
+            </div>
+
+        `;
+
+    }
+
+    // =========================================
+    // FINAL DETAIL
+    // =========================================
+
+    return `
+
+        <div class="comparisonDetailBlock">
+
+            <div class="detailSectionTitle">
+
+                🔍 What was compared?
+
+            </div>
+
+            <div class="comparisonExplanation">
+
+                ${escapeComparisonHTML(label)}
+
+            </div>
+
+            <br>
+
+            <div class="detailSectionTitle">
+
+                📄 File-by-file evidence
+
+            </div>
+
+            <div class="comparisonFileList">
+
+                ${fileDetails}
+
+            </div>
+
+            <br>
+
+            ${explanation}
+
+        </div>
+
+    `;
+
+}
+
+
+// =========================================
+// HTML ESCAPE
+// =========================================
+
+function escapeComparisonHTML(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 
 }
 // ==========================================
