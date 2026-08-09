@@ -8,102 +8,524 @@
 // INCIDENT ANALYSIS
 // =========================================
 
-export function buildIncidentPrompt(fields) {
-    const incident = (Array.isArray(fields) ? fields : [])
-        .map((field) => {
-            const name = field?.name ?? field?.label ?? field?.id ?? "Unknown Field";
-            const value = field?.value ?? "";
+// =========================================
+// INCIDENT ANALYSIS
+// =========================================
 
-            return `${name}: ${value}`;
-        })
-        .filter((line) => line.split(": ").slice(1).join(": ").trim() !== "")
-        .join("\n");
+export function buildIncidentPrompt(
+    incidentContext = {}
+) {
+
+    const {
+        fields = [],
+        timeline = [],
+        workNotes = [],
+        emails = [],
+        fieldChanges = [],
+        attachments = [],
+        knowledge = [],
+    } = incidentContext || {};
+
+
+    // =====================================
+    // SAFE VALUE FORMATTER
+    // =====================================
+
+    const formatValue = (value) => {
+
+        if (
+            value === null ||
+            value === undefined
+        ) {
+            return "";
+        }
+
+        if (
+            typeof value === "string"
+        ) {
+            return value.trim();
+        }
+
+        try {
+
+            return JSON.stringify(
+                value
+            );
+
+        } catch {
+
+            return String(value);
+
+        }
+
+    };
+
+
+    // =====================================
+    // INCIDENT FIELDS
+    // =====================================
+
+    const formattedFields =
+        Array.isArray(fields)
+
+            ? fields
+                .map((field) => {
+
+                    const name =
+                        field?.name ||
+                        field?.label ||
+                        field?.id ||
+                        "Unknown Field";
+
+                    const value =
+                        formatValue(
+                            field?.value
+                        );
+
+                    if (!value) {
+                        return "";
+                    }
+
+                    return `${name}: ${value}`;
+
+                })
+                .filter(Boolean)
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // ACTIVITY TIMELINE
+    // =====================================
+
+    const formattedTimeline =
+        Array.isArray(timeline)
+
+            ? timeline
+                .map((item, index) => {
+
+                    const content =
+                        item?.content ||
+                        item?.body ||
+                        item?.value ||
+                        "";
+
+                    return `
+Activity ${index + 1}
+
+Type:
+${formatValue(item?.type)}
+
+Author:
+${formatValue(item?.author)}
+
+Date:
+${formatValue(item?.date)}
+
+Content:
+${formatValue(content)}
+`;
+
+                })
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // WORK NOTES
+    // =====================================
+
+    const formattedWorkNotes =
+        Array.isArray(workNotes)
+
+            ? workNotes
+                .map((note, index) => {
+
+                    const content =
+                        note?.body ||
+                        note?.content ||
+                        note?.value ||
+                        "";
+
+                    return `
+Work Note ${index + 1}
+
+Author:
+${formatValue(note?.author)}
+
+Date:
+${formatValue(note?.date)}
+
+Content:
+${formatValue(content)}
+`;
+
+                })
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // EMAIL COMMUNICATIONS
+    // =====================================
+
+    const formattedEmails =
+        Array.isArray(emails)
+
+            ? emails
+                .map((email, index) => {
+
+                    return `
+Email ${index + 1}
+
+Type:
+${formatValue(email?.type)}
+
+Date:
+${formatValue(email?.date)}
+
+Subject:
+${formatValue(email?.subject)}
+
+From:
+${formatValue(email?.from)}
+
+To:
+${formatValue(email?.to)}
+
+CC:
+${formatValue(email?.cc)}
+
+Body:
+${formatValue(email?.body)}
+`;
+
+                })
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // FIELD CHANGES
+    // =====================================
+
+    const formattedFieldChanges =
+        Array.isArray(fieldChanges)
+
+            ? fieldChanges
+                .map((change, index) => {
+
+                    const changes =
+                        Array.isArray(
+                            change?.fields
+                        )
+
+                            ? change.fields
+                                .map((item) => {
+
+                                    if (
+                                        item?.oldValue !== undefined ||
+                                        item?.newValue !== undefined
+                                    ) {
+
+                                        return `
+${item?.field}:
+Old Value: ${formatValue(item?.oldValue)}
+New Value: ${formatValue(item?.newValue)}
+`;
+
+                                    }
+
+                                    return `
+${item?.field}:
+Value: ${formatValue(item?.value)}
+`;
+
+                                })
+                                .join("\n")
+
+                            : "";
+
+                    return `
+Field Change ${index + 1}
+
+Author:
+${formatValue(change?.author)}
+
+Date:
+${formatValue(change?.date)}
+
+Changes:
+${changes}
+`;
+
+                })
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // ATTACHMENT INTELLIGENCE
+    // =====================================
+
+    const formattedAttachments =
+        Array.isArray(attachments)
+
+            ? attachments
+                .map((attachment, index) => {
+
+                    const analysis =
+                        attachment?.aiAnalysis ||
+                        attachment?.analysis ||
+                        attachment?.summary ||
+                        "";
+
+                    return `
+Attachment ${index + 1}
+
+Name:
+${formatValue(
+    attachment?.name ||
+    attachment?.fileName ||
+    attachment?.filename
+)}
+
+Type:
+${formatValue(
+    attachment?.type ||
+    attachment?.mimeType
+)}
+
+AI Analysis:
+${formatValue(analysis)}
+`;
+
+                })
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // KNOWLEDGE
+    // =====================================
+
+    const formattedKnowledge =
+        Array.isArray(knowledge)
+
+            ? knowledge
+                .map((item, index) => {
+
+                    return `
+Knowledge Item ${index + 1}
+
+Title:
+${formatValue(
+    item?.title ||
+    item?.name
+)}
+
+Content:
+${formatValue(
+    item?.content ||
+    item?.body ||
+    item?.value
+)}
+`;
+
+                })
+                .join("\n")
+
+            : "";
+
+
+    // =====================================
+    // FINAL AI PROMPT
+    // =====================================
 
     return `
-You are an expert IT Service Desk Incident Manager and ITIL v4 analyst.
 
-Your task is to create a professional AI summary of a ServiceNow incident.
+You are a Senior IT Service Desk Incident Manager,
+ServiceNow Incident Manager, and ITIL v4 expert.
 
-IMPORTANT:
-The information below is the STRUCTURED INCIDENT DATA extracted directly from the ServiceNow incident.
+Your task is to create a COMPLETE and ACCURATE
+summary of a ServiceNow incident.
 
-Use ONLY this supplied incident data.
+The incident information below comes from multiple
+sources extracted from the actual ServiceNow record:
 
-Do NOT:
-- invent facts
-- assume missing values
-- create a root cause that is not supported
-- claim that an action was performed unless it appears in the data
-- invent users, services, systems, dates, times, errors, impact, or resolutions
-- treat an inference as a confirmed fact
+1. Incident fields
+2. Activity Stream
+3. Work Notes
+4. Email communications
+5. Field changes
+6. Attachment intelligence
+7. Knowledge information
 
-If information is not available, explicitly say:
+Your job is to combine these sources into ONE coherent
+incident story.
+
+==================================================
+INCIDENT FIELDS
+==================================================
+
+${formattedFields || "No incident fields available."}
+
+
+==================================================
+ACTIVITY STREAM / TIMELINE
+==================================================
+
+${formattedTimeline || "No activity timeline available."}
+
+
+==================================================
+WORK NOTES
+==================================================
+
+${formattedWorkNotes || "No Work Notes available."}
+
+
+==================================================
+EMAIL COMMUNICATIONS
+==================================================
+
+${formattedEmails || "No extracted email communications available."}
+
+
+==================================================
+FIELD CHANGES
+==================================================
+
+${formattedFieldChanges || "No field changes available."}
+
+
+==================================================
+ATTACHMENT INTELLIGENCE
+==================================================
+
+${formattedAttachments || "No attachment intelligence available."}
+
+
+==================================================
+KNOWLEDGE
+==================================================
+
+${formattedKnowledge || "No knowledge information available."}
+
+
+==================================================
+YOUR TASK
+==================================================
+
+Create a COMPLETE incident summary.
+
+Do not simply repeat the incident fields.
+
+Read and synthesize:
+
+- Incident description
+- Short description
+- Impact
+- Urgency
+- Priority
+- Category
+- Subcategory
+- Assignment group
+- Assigned engineer
+- Caller
+- Affected service
+- Configuration item
+- Work Notes
+- Activity Stream
+- Email communications
+- Field changes
+- Attachment findings
+- Knowledge information
+
+Use the Activity Stream, Work Notes and Emails to understand
+HOW THE INCIDENT DEVELOPED over time.
+
+Use chronology whenever dates are available.
+
+Identify:
+
+- What was originally reported
+- What symptoms were observed
+- What users/customers reported
+- What engineers discovered
+- What troubleshooting was performed
+- What actions were taken
+- What changed during investigation
+- What communications occurred
+- What the latest update says
+- Whether the issue appears resolved or unresolved
+- What is currently known
+
+Do NOT reproduce entire Work Notes or emails.
+
+Summarize them.
+
+==================================================
+IMPORTANT EVIDENCE RULES
+==================================================
+
+ONLY use information supplied in the extracted data.
+
+NEVER invent:
+
+- Root cause
+- Resolution
+- Troubleshooting actions
+- People
+- Services
+- Systems
+- Errors
+- Dates
+- Times
+- Business impact
+- Customer confirmation
+- Technical findings
+
+If something is not present, say:
+
 "Not available in the extracted incident data."
 
-==================================================
-EXTRACTED INCIDENT DATA
-==================================================
+If something is an inference rather than a confirmed fact,
+clearly identify it as an AI assessment.
 
-${incident || "No incident fields were available."}
+When determining the current situation, give appropriate
+weight to the latest relevant Work Note, email, timeline
+entry, or field change.
 
-==================================================
-SUMMARY REQUIREMENTS
-==================================================
+Do not claim an incident is resolved unless the supplied
+evidence supports that conclusion.
 
-Create a concise but useful incident summary for a Service Desk analyst.
-
-The summary should synthesize the extracted fields rather than simply repeating them.
-
-Focus on:
-
-1. WHAT HAPPENED
-   Explain the reported issue using the incident description,
-   short description, symptoms, errors, and other relevant fields.
-
-2. WHO / WHAT IS AFFECTED
-   Identify the caller, affected users, service, application,
-   configuration item, or business service only when present.
-
-3. BUSINESS / OPERATIONAL IMPACT
-   Explain the impact using the supplied incident information.
-   Do not invent business impact.
-
-4. INCIDENT SEVERITY
-   Report the actual Impact, Urgency, and Priority values when
-   available.
-
-5. CURRENT STATUS
-   Explain the current state of the incident and what is known
-   about its current situation.
-
-6. ACTIONS / INVESTIGATION
-   Summarize actions, troubleshooting, work notes, comments,
-   or investigation information that actually exists in the
-   extracted data.
-
-7. KNOWN FINDINGS
-   Highlight important errors, symptoms, technical findings,
-   affected components, or other evidence found in the data.
-
-8. CURRENT RESOLUTION STATE
-   Explain whether the incident appears unresolved, under
-   investigation, resolved, or closed based strictly on the
-   extracted information.
-
-9. AI ASSESSMENT
-   Provide a short professional interpretation of the incident.
-   Clearly distinguish interpretation from confirmed incident facts.
+Do not claim a customer confirmed resolution unless the
+supplied evidence contains that confirmation.
 
 ==================================================
 OUTPUT FORMAT
 ==================================================
 
-Return exactly these sections:
+Return EXACTLY these sections.
 
 # Incident Summary
 
-Write 2–4 concise paragraphs explaining what the incident is,
-what is affected, and the current situation.
+Write a clear 3–6 paragraph summary of the complete incident.
+
+The summary must combine the incident fields with the
+important information found in Work Notes, Activity Stream,
+Emails, Field Changes and available evidence.
+
+Do not simply copy the description.
+
+Tell the complete story.
 
 # Incident Details
 
@@ -120,55 +542,75 @@ what is affected, and the current situation.
 - Affected Service:
 - Configuration Item:
 
-Only include values that are actually available.
-For unavailable values write:
+Use the actual extracted values.
+
+If unavailable:
+
 Not available in the extracted incident data.
 
 # Reported Problem
 
-Summarize the actual reported problem using the extracted
-description, short description, symptoms, and errors.
+Explain the original reported problem using the incident
+fields and earliest available activity.
 
-# Impact
+# Investigation & Troubleshooting
 
-Explain the known user, service, or business impact.
-Do not speculate.
+Summarize the actual investigation and troubleshooting
+performed.
 
-# Investigation & Actions
+Use Work Notes and Activity Stream information.
 
-Summarize only actions, troubleshooting, work notes,
-comments, or investigation details present in the data.
+Keep the sequence chronological when possible.
+
+# Communication Summary
+
+Summarize important information from extracted emails
+and relevant Activity Stream communications.
+
+Do not reproduce full emails.
+
+Focus on information that affects understanding of the incident.
+
+# Key Findings
+
+List the most important confirmed findings.
 
 # Current Situation
 
-Explain what is currently known about the incident.
+Explain the latest known situation based on the most recent
+relevant evidence.
+
+# Resolution Status
+
+Choose the best-supported status:
+
+- Unresolved
+- Under Investigation
+- Resolved
+- Closed
+- Unknown
+
+Explain briefly why.
 
 # AI Assessment
 
-Provide a concise evidence-based assessment.
+Provide a concise professional assessment.
 
-Clearly label anything that is an inference as:
-"AI assessment based on the available incident data."
+Any inference must begin with:
+
+"AI assessment:"
 
 ==================================================
-STRICT ACCURACY RULES
+FINAL RULE
 ==================================================
 
-- Use only the supplied extracted incident data.
-- Never fabricate missing information.
-- Never fabricate a root cause.
-- Never fabricate troubleshooting actions.
-- Never fabricate a resolution.
-- Never fabricate business impact.
-- Never fabricate dates or timelines.
-- Never fabricate affected systems or users.
-- Preserve the actual Incident Number.
-- Preserve actual Priority, Impact, Urgency, and Status values.
-- Do not contradict the supplied incident data.
-- Do not repeat the same information unnecessarily.
-- Keep the summary concise and useful for an experienced Service Desk analyst.
-- Use professional enterprise IT terminology.
-- Do not use Markdown tables.
+This is an evidence-based ServiceNow incident summary.
+
+Accuracy is more important than completeness.
+
+If the extracted data does not contain an answer,
+do not guess.
+
 `;
 }
 // =========================================

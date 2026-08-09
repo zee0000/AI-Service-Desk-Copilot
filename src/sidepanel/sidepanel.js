@@ -3947,6 +3947,10 @@ function buildIncidentHistoryRecord() {
     priorityRecommendation: aiResponses.priorityRecommendation || "",
   };
 }
+
+
+
+
 // =========================================
 // SUMMARY
 // =========================================
@@ -3961,31 +3965,58 @@ async function summarizeIncident() {
   lastAIAction = "summary";
 
   showSection("ai");
-
   showLoading();
 
   try {
-    const result = await analyzeIncidentWithAI(currentIncident.fields);
+    // Build complete incident context for AI
+    const incidentContext = {
+      fields: currentIncident?.fields || [],
+      timeline: currentContext?.timeline || [],
+      workNotes:
+        currentContext?.workNotes ||
+        window.currentWorkNotes ||
+        [],
+      emails:
+        currentContext?.communications ||
+        window.currentEmails ||
+        [],
+      fieldChanges:
+        currentContext?.fieldChanges ||
+        window.currentFieldChanges ||
+        [],
+      attachments:
+        currentAttachments ||
+        currentContext?.attachments ||
+        [],
+      knowledge:
+        currentContext?.knowledge ||
+        window.currentKnowledge ||
+        [],
+    };
 
-    // -------------------------------------
-    // Save complete AI response
-    // -------------------------------------
+    console.log(
+      "AI INCIDENT SUMMARY CONTEXT:",
+      incidentContext
+    );
+
+    const result =
+      await analyzeIncidentWithAI(
+        incidentContext
+      );
 
     currentAIResponse = result;
 
-    // -------------------------------------
     // Parse AI sections
-    // -------------------------------------
-
     const sections = parseAIResponse(result);
 
     sections.forEach((section) => {
-      switch (section.title.toLowerCase()) {
+      switch (section.title.toLowerCase().trim()) {
         case "incident summary":
           aiResponses.summary = section.content;
           break;
 
         case "business impact":
+        case "impact":
           aiResponses.businessImpact = section.content;
           break;
 
@@ -4010,36 +4041,46 @@ async function summarizeIncident() {
           break;
 
         case "priority recommendation":
-          aiResponses.priorityRecommendation = section.content;
+          aiResponses.priorityRecommendation =
+            section.content;
           break;
       }
     });
-    // <-- ADD IT HERE
-    console.log("AI Parsed Sections:", aiResponses);
+
+    console.log(
+      "AI Parsed Sections:",
+      aiResponses
+    );
 
     hideLoading();
+
     setCurrentAIType("summary");
 
     renderAIResponse(result);
 
     showAIActionBar();
+
     setWorkspaceTab("viewSummary");
+
   } catch (error) {
     hideLoading();
 
-    console.error(error);
+    console.error(
+      "AI INCIDENT SUMMARY ERROR:",
+      error
+    );
 
     aiResponse.innerHTML = `
-
-            <div class="ai-card error">
-
-                <h3>AI Error</h3>
-
-                <p>${escapeHtml(error.message)}</p>
-
-            </div>
-
-        `;
+      <div class="ai-card error">
+        <h3>AI Error</h3>
+        <p>
+          ${escapeHtml(
+            error.message ||
+            "Unable to generate incident summary."
+          )}
+        </p>
+      </div>
+    `;
   }
 }
 

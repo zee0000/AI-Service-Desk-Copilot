@@ -132,50 +132,83 @@ async function sendPrompt(prompt, options = {}) {
 }
 
 
+
+
+// =========================================
+// INCIDENT AI
+// =========================================
 // =========================================
 // INCIDENT AI
 // =========================================
 
-export async function analyzeIncidentWithAI(fields) {
+export async function analyzeIncidentWithAI(
+  incidentContext
+) {
+  console.log(
+    "========== AI INCIDENT DEBUG =========="
+  );
 
-    console.log(
-        "========== AI DEBUG =========="
+  console.log(
+    "COMPLETE INCIDENT CONTEXT:",
+    incidentContext
+  );
+
+  console.log(
+    "FIELDS:",
+    incidentContext?.fields
+  );
+
+  console.log(
+    "TIMELINE:",
+    incidentContext?.timeline
+  );
+
+  console.log(
+    "WORK NOTES:",
+    incidentContext?.workNotes
+  );
+
+  console.log(
+    "EMAILS:",
+    incidentContext?.emails
+  );
+
+  console.log(
+    "FIELD CHANGES:",
+    incidentContext?.fieldChanges
+  );
+
+  console.log(
+    "ATTACHMENTS:",
+    incidentContext?.attachments
+  );
+
+  console.log(
+    "KNOWLEDGE:",
+    incidentContext?.knowledge
+  );
+
+  console.log(
+    "======================================="
+  );
+
+  const prompt =
+    buildIncidentPrompt(
+      incidentContext
     );
 
-    console.log(
-        "FIELDS RECEIVED:",
-        fields
-    );
+  console.log(
+    "PROMPT SENT TO OPENROUTER:"
+  );
 
-    console.log(
-        "FIELD COUNT:",
-        fields?.length
-    );
+  console.log(prompt);
 
+  console.log(
+    "======================================="
+  );
 
-    const prompt =
-        buildIncidentPrompt(fields);
-
-
-    console.log(
-        "PROMPT SENT TO OPENROUTER:"
-    );
-
-    console.log(
-        prompt
-    );
-
-    console.log(
-        "=============================="
-    );
-
-
-    return await sendPrompt(
-        prompt
-    );
+  return await sendPrompt(prompt);
 }
-
-
 // =========================================
 // ROOT CAUSE
 // =========================================

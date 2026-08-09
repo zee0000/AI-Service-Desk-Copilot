@@ -1114,8 +1114,7 @@ if (showLink) {
     }
   }
 
-console.log("ADDING EMAIL");
-emails.push(email);
+
 console.log("ADDING EMAIL");
 console.log(email);
 emails.push(email);
