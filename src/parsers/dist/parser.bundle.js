@@ -27,13 +27,55 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	throw Error("Calling `require` for \"" + e + "\" in an environment that doesn't expose the `require` function. See https://rolldown.rs/in-depth/bundling-cjs#require-external-modules for more details.");
 });
 //#endregion
+//#region src/ai/normalize-attachment.js
+function p(e) {
+	let t = e.content || "";
+	return {
+		fileName: e.metadata?.fileName || e.name || e.fileName || "Unknown",
+		type: e.type || "",
+		content: t,
+		summary: t.substring(0, 400),
+		incidentNumber: m(t, /INC\d+/i),
+		kb: m(t, /KB\d+/i),
+		task: m(t, /TASK\d+/i),
+		ritm: m(t, /RITM\d+/i),
+		change: m(t, /CHG\d+/i),
+		user: m(t, /User\s*:?\s*(.+)/i),
+		caller: m(t, /Caller\s*:?\s*(.+)/i),
+		requestedFor: m(t, /Requested For\s*:?\s*(.+)/i),
+		email: m(t, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i),
+		phone: m(t, /Phone\s*:?\s*(.+)/i),
+		company: m(t, /Company\s*:?\s*(.+)/i),
+		assignmentGroup: m(t, /Assignment Group\s*:?\s*(.+)/i),
+		assignedTo: m(t, /Assigned To\s*:?\s*(.+)/i),
+		priority: m(t, /Priority\s*:?\s*(.+)/i),
+		impact: m(t, /Impact\s*:?\s*(.+)/i),
+		urgency: m(t, /Urgency\s*:?\s*(.+)/i),
+		state: m(t, /State\s*:?\s*(.+)/i),
+		category: m(t, /Category\s*:?\s*(.+)/i),
+		subcategory: m(t, /Subcategory\s*:?\s*(.+)/i),
+		server: m(t, /Server\s*:?\s*(.+)/i),
+		hostname: m(t, /Hostname\s*:?\s*(.+)/i),
+		application: m(t, /Application\s*:?\s*(.+)/i),
+		device: m(t, /Device\s*:?\s*(.+)/i),
+		ci: m(t, /Configuration Item\s*:?\s*(.+)/i),
+		businessService: m(t, /Business Service\s*:?\s*(.+)/i),
+		errorCodes: t.match(/0x[a-fA-F0-9]+/g) || [],
+		keywords: [...new Set((t.match(/[A-Za-z]{5,}/g) || []).map((e) => e.toLowerCase()))].slice(0, 40)
+	};
+}
+function m(e, t) {
+	let n = e.match(t);
+	return n ? (n[1] || n[0]).trim() : "";
+}
+//#endregion
 //#region src/parsers/text-parser.js
-async function p(e) {
+async function h(e) {
 	return await e.text();
 }
 //#endregion
 //#region src/parsers/file-type.js
-function m(e) {
+function g(e) {
 	let t = (e.name || "").toLowerCase(), n = (e.type || "").toLowerCase(), r = t.includes(".") ? t.split(".").pop() : "";
 	return [
 		"png",
@@ -90,7 +132,7 @@ function m(e) {
 }
 //#endregion
 //#region src/ai/openrouter.js
-var h = class {
+var _ = class {
 	constructor(e, t, n = {}) {
 		this.apiKey = e, this.model = t, this.temperature = n.temperature ?? .2, this.maxTokens = n.maxTokens ?? 4e3;
 	}
@@ -100,7 +142,9 @@ var h = class {
 			method: "POST",
 			headers: {
 				Authorization: `Bearer ${this.apiKey}`,
-				"Content-Type": "application/json"
+				"Content-Type": "application/json",
+				"HTTP-Referer": "https://github.com",
+				"X-Title": "AI Service Desk Copilot"
 			},
 			body: JSON.stringify({
 				model: this.model,
@@ -112,9 +156,153 @@ var h = class {
 		if (console.log("======================================"), console.log("OPENROUTER RESPONSE"), console.log("Status:", t.status), console.log(n), console.log("======================================"), !t.ok) throw Error(n?.error?.message || n?.message || "OpenRouter request failed.");
 		return n;
 	}
-}, g = class {
+	async analyzeDocument(e) {
+		let t = e?.name || e?.fileName || e?.metadata?.fileName || "Unknown document", n = e?.type || "unknown", r = e?.content || "", i = e?.data || {};
+		console.log("======================================"), console.log("DOCUMENT INTELLIGENCE"), console.log("File:", t), console.log("Type:", n), console.log("Content Length:", r.length), console.log("======================================");
+		let a = `
+
+You are an expert IT Service Desk
+and ServiceNow incident analyst.
+
+Analyze the following attachment as
+evidence related to an IT service desk
+incident.
+
+DOCUMENT NAME:
+${t}
+
+DOCUMENT TYPE:
+${n}
+
+EXTRACTED CONTENT:
+${r.substring(0, 12e3)}
+
+STRUCTURED DATA:
+${JSON.stringify(i, null, 2)}
+
+Return ONLY valid JSON.
+
+Use this exact structure:
+
+{
+    "documentName": "",
+    "documentType": "",
+    "summary": "",
+    "purpose": "",
+    "people": [],
+    "serviceDeskInformation": [],
+    "technicalInformation": [],
+    "errors": [],
+    "emails": [],
+    "servers": [],
+    "applications": [],
+    "ticketNumbers": [],
+    "urls": [],
+    "importantFindings": [],
+    "imageDescription": "",
+    "relevantEvidence": [],
+    "incidentRelevance": "",
+    "confidence": 0
+}
+
+Rules:
+
+1. Do not invent information.
+
+2. Only report information supported
+   by the supplied document.
+
+3. If information is unavailable,
+   return an empty array or empty string.
+
+4. For images, explain what the image
+   appears to show based only on the
+   supplied image analysis.
+
+5. Identify ServiceNow information
+   when present.
+
+6. Identify emails, ticket numbers,
+   servers, applications, URLs and
+   errors when present.
+
+7. "summary" should explain what the
+   document is about.
+
+8. "purpose" should explain why the
+   document may be relevant to the
+   incident.
+
+9. "importantFindings" should contain
+   meaningful findings, not generic
+   keywords.
+
+10. "incidentRelevance" should explain
+    how this attachment may help an
+    IT support engineer.
+
+11. Do not include Markdown.
+
+12. Return valid JSON only.
+
+`, o = (await this.chat([{
+			role: "system",
+			content: "You are an expert ITIL v4 ServiceNow Incident Management analyst."
+		}, {
+			role: "user",
+			content: a
+		}]))?.choices?.[0]?.message?.content || "";
+		console.log("AI DOCUMENT RESPONSE:", o), o = o.replace(/^```json/i, "").replace(/^```/i, "").replace(/```$/i, "").trim();
+		let s = o.indexOf("{"), c = o.lastIndexOf("}");
+		s >= 0 && c >= s && (o = o.substring(s, c + 1));
+		try {
+			let e = JSON.parse(o);
+			return {
+				documentName: e.documentName || t,
+				documentType: e.documentType || n,
+				summary: e.summary || "",
+				purpose: e.purpose || "",
+				people: Array.isArray(e.people) ? e.people : [],
+				serviceDeskInformation: Array.isArray(e.serviceDeskInformation) ? e.serviceDeskInformation : [],
+				technicalInformation: Array.isArray(e.technicalInformation) ? e.technicalInformation : [],
+				errors: Array.isArray(e.errors) ? e.errors : [],
+				emails: Array.isArray(e.emails) ? e.emails : [],
+				servers: Array.isArray(e.servers) ? e.servers : [],
+				applications: Array.isArray(e.applications) ? e.applications : [],
+				ticketNumbers: Array.isArray(e.ticketNumbers) ? e.ticketNumbers : [],
+				urls: Array.isArray(e.urls) ? e.urls : [],
+				importantFindings: Array.isArray(e.importantFindings) ? e.importantFindings : [],
+				imageDescription: e.imageDescription || "",
+				relevantEvidence: Array.isArray(e.relevantEvidence) ? e.relevantEvidence : [],
+				incidentRelevance: e.incidentRelevance || "",
+				confidence: Number(e.confidence) || 0
+			};
+		} catch (e) {
+			return console.error("DOCUMENT AI JSON PARSE ERROR:", e), {
+				documentName: t,
+				documentType: n,
+				summary: o,
+				purpose: "",
+				people: [],
+				serviceDeskInformation: [],
+				technicalInformation: [],
+				errors: [],
+				emails: [],
+				servers: [],
+				applications: [],
+				ticketNumbers: [],
+				urls: [],
+				importantFindings: [],
+				imageDescription: "",
+				relevantEvidence: [],
+				incidentRelevance: "",
+				confidence: 0
+			};
+		}
+	}
+}, v = class {
 	constructor(e, t) {
-		this.client = new h(e, t);
+		this.client = new _(e, t);
 	}
 	async analyze(e) {
 		let t = await this.fileToBase64(e), n = (await this.client.chat([{
@@ -143,7 +331,7 @@ var h = class {
 };
 //#endregion
 //#region src/storage/storage.js
-async function _() {
+async function y() {
 	return new Promise((e) => {
 		chrome.storage.local.get([
 			"openRouterApiKey",
@@ -166,13 +354,13 @@ async function _() {
 }
 //#endregion
 //#region src/parsers/image-parser.js
-async function v(e) {
+async function b(e) {
 	console.log("================================="), console.log("IMAGE AI STARTED"), console.log(e.name), console.log("=================================");
 	try {
-		let t = await _();
+		let t = await y();
 		if (!t?.apiKey) throw Error("OpenRouter API Key not configured.");
 		if (!t?.model) throw Error("OpenRouter model not configured.");
-		let n = await new g(t.apiKey, t.model).analyze(e);
+		let n = await new v(t.apiKey, t.model).analyze(e);
 		return {
 			success: !0,
 			type: "image",
@@ -195,19 +383,19 @@ async function v(e) {
 }
 //#endregion
 //#region node_modules/pdfjs-dist/build/pdf.mjs
-var y = typeof process == "object" && process + "" == "[object process]" && !process.versions.nw && !(process.versions.electron && process.type && process.type !== "browser"), b = [
+var x = typeof process == "object" && process + "" == "[object process]" && !process.versions.nw && !(process.versions.electron && process.type && process.type !== "browser"), S = [
 	Infinity,
 	Infinity,
 	-Infinity,
 	-Infinity
-], x = new Float32Array(b), S = [
+], C = new Float32Array(S), w = [
 	.001,
 	0,
 	0,
 	.001,
 	0,
 	0
-], C = "http://www.w3.org/2000/svg", w = {
+], T = "http://www.w3.org/2000/svg", E = {
 	ANY: 1,
 	DISPLAY: 2,
 	PRINT: 4,
@@ -217,12 +405,12 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	ANNOTATIONS_DISABLE: 64,
 	IS_EDITING: 128,
 	OPLIST: 256
-}, T = {
+}, D = {
 	DISABLE: 0,
 	ENABLE: 1,
 	ENABLE_FORMS: 2,
 	ENABLE_STORAGE: 3
-}, E = "pdfjs_internal_id_", D = "pdfjs_internal_editor_", O = {
+}, O = "pdfjs_internal_id_", k = "pdfjs_internal_editor_", A = {
 	DISABLE: -1,
 	NONE: 0,
 	FREETEXT: 3,
@@ -232,7 +420,7 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	POPUP: 16,
 	SIGNATURE: 101,
 	COMMENT: 102
-}, k = {
+}, j = {
 	RESIZE: 1,
 	CREATE: 2,
 	FREETEXT_SIZE: 11,
@@ -247,7 +435,7 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	HIGHLIGHT_FREE: 33,
 	HIGHLIGHT_SHOW_ALL: 34,
 	DRAW_STEP: 41
-}, A = {
+}, M = {
 	PRINT: 4,
 	MODIFY_CONTENTS: 8,
 	COPY: 16,
@@ -256,7 +444,7 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	COPY_FOR_ACCESSIBILITY: 512,
 	ASSEMBLE: 1024,
 	PRINT_HIGH_QUALITY: 2048
-}, j = {
+}, N = {
 	FILL: 0,
 	STROKE: 1,
 	FILL_STROKE: 2,
@@ -267,11 +455,11 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	ADD_TO_PATH: 7,
 	FILL_STROKE_MASK: 3,
 	ADD_TO_PATH_FLAG: 4
-}, M = {
+}, P = {
 	GRAYSCALE_1BPP: 1,
 	RGB_24BPP: 2,
 	RGBA_32BPP: 3
-}, N = {
+}, F = {
 	TEXT: 1,
 	LINK: 2,
 	FREETEXT: 3,
@@ -299,17 +487,17 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	THREED: 25,
 	REDACT: 26,
 	RICHMEDIA: 27
-}, P = {
+}, I = {
 	SOLID: 1,
 	DASHED: 2,
 	BEVELED: 3,
 	INSET: 4,
 	UNDERLINE: 5
-}, F = {
+}, L = {
 	ERRORS: 0,
 	WARNINGS: 1,
 	INFOS: 5
-}, I = {
+}, R = {
 	dependency: 1,
 	setLineWidth: 2,
 	setLineCap: 3,
@@ -401,35 +589,35 @@ var y = typeof process == "object" && process + "" == "[object process]" && !pro
 	setStrokeTransparent: 92,
 	setFillTransparent: 93,
 	rawFillPath: 94
-}, L = {
+}, z = {
 	moveTo: 0,
 	lineTo: 1,
 	curveTo: 2,
 	quadraticCurveTo: 3,
 	closePath: 4
-}, R = {
+}, B = {
 	NEED_PASSWORD: 1,
 	INCORRECT_PASSWORD: 2
-}, z = F.WARNINGS;
-function B(e) {
-	Number.isInteger(e) && (z = e);
+}, V = L.WARNINGS;
+function ee(e) {
+	Number.isInteger(e) && (V = e);
 }
-function V() {
-	return z;
+function te() {
+	return V;
 }
 function H(e) {
-	z >= F.INFOS && console.info(`Info: ${e}`);
+	V >= L.INFOS && console.info(`Info: ${e}`);
 }
 function U(e) {
-	z >= F.WARNINGS && console.warn(`Warning: ${e}`);
+	V >= L.WARNINGS && console.warn(`Warning: ${e}`);
 }
-function W(e) {
+function ne(e) {
 	throw Error(e);
 }
-function G(e, t) {
-	e || W(t);
+function W(e, t) {
+	e || ne(t);
 }
-function ee(e) {
+function G(e) {
 	switch (e?.protocol) {
 		case "http:":
 		case "https:":
@@ -439,19 +627,19 @@ function ee(e) {
 		default: return !1;
 	}
 }
-function K(e, t = null, n = null) {
+function re(e, t = null, n = null) {
 	if (!e) return null;
 	if (n && typeof e == "string" && (n.addDefaultProtocol && e.startsWith("www.") && e.match(/\./g)?.length >= 2 && (e = `http://${e}`), n.tryConvertEncoding)) try {
-		e = le(e);
+		e = de(e);
 	} catch {}
 	let r = t ? URL.parse(e, t) : URL.parse(e);
-	return ee(r) ? r : null;
+	return G(r) ? r : null;
 }
-function q(e, t, n = !1) {
+function K(e, t, n = !1) {
 	let r = URL.parse(e);
-	return r ? (r.hash = t, r.href) : n && K(e, "http://example.com") ? e.split("#", 1)[0] + `${t ? `#${t}` : ""}` : "";
+	return r ? (r.hash = t, r.href) : n && re(e, "http://example.com") ? e.split("#", 1)[0] + `${t ? `#${t}` : ""}` : "";
 }
-function te(e) {
+function q(e) {
 	return e.substring(e.lastIndexOf("/") + 1);
 }
 function J(e, t, n, r = !1) {
@@ -462,38 +650,38 @@ function J(e, t, n, r = !1) {
 		writable: !1
 	}), n;
 }
-var Y = function() {
+var ie = function() {
 	function e(e, t) {
 		this.message = e, this.name = t;
 	}
 	return e.prototype = /* @__PURE__ */ Error(), e.constructor = e, e;
-}(), ne = class extends Y {
+}(), ae = class extends ie {
 	constructor(e, t) {
 		super(e, "PasswordException"), this.code = t;
 	}
-}, re = class extends Y {
+}, oe = class extends ie {
 	constructor(e, t) {
 		super(e, "UnknownErrorException"), this.details = t;
 	}
-}, ie = class extends Y {
+}, se = class extends ie {
 	constructor(e) {
 		super(e, "InvalidPDFException");
 	}
-}, ae = class extends Y {
+}, ce = class extends ie {
 	constructor(e, t, n) {
 		super(e, "ResponseException"), this.status = t, this.missing = n;
 	}
-}, oe = class extends Y {
+}, le = class extends ie {
 	constructor(e) {
 		super(e, "FormatError");
 	}
-}, X = class extends Y {
+}, Y = class extends ie {
 	constructor(e) {
 		super(e, "AbortException");
 	}
 };
-function se(e) {
-	(typeof e != "object" || e?.length === void 0) && W("Invalid argument for bytesToString");
+function X(e) {
+	(typeof e != "object" || e?.length === void 0) && ne("Invalid argument for bytesToString");
 	let t = e.length, n = 8192;
 	if (t < n) return String.fromCharCode.apply(null, e);
 	let r = [];
@@ -503,8 +691,8 @@ function se(e) {
 	}
 	return r.join("");
 }
-function ce(e) {
-	typeof e != "string" && W("Invalid argument for stringToBytes");
+function ue(e) {
+	typeof e != "string" && ne("Invalid argument for stringToBytes");
 	let t = e.length, n = new Uint8Array(t);
 	for (let r = 0; r < t; ++r) n[r] = e.charCodeAt(r) & 255;
 	return n;
@@ -655,19 +843,19 @@ var Z = class {
 		c[0] = Math.min(c[0], e, o), c[1] = Math.min(c[1], t, s), c[2] = Math.max(c[2], e, o), c[3] = Math.max(c[3], t, s), this.#t(e, n, i, o, t, r, a, s, 3 * (-e + 3 * (n - i) + o), 6 * (e - 2 * n + i), 3 * (n - e), c), this.#t(e, n, i, o, t, r, a, s, 3 * (-t + 3 * (r - a) + s), 6 * (t - 2 * r + a), 3 * (r - t), c);
 	}
 };
-function le(e) {
+function de(e) {
 	return decodeURIComponent(escape(e));
 }
-var ue = null, de = null;
-function fe(e) {
-	return ue || (ue = /([\u00a0\u00b5\u037e\u0eb3\u2000-\u200a\u202f\u2126\ufb00-\ufb04\ufb06\ufb20-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufba1\ufba4-\ufba9\ufbae-\ufbb1\ufbd3-\ufbdc\ufbde-\ufbe7\ufbea-\ufbf8\ufbfc\ufbfd\ufc00-\ufc5d\ufc64-\ufcf1\ufcf5-\ufd3d\ufd88\ufdf4\ufdfa\ufdfb\ufe71\ufe77\ufe79\ufe7b\ufe7d]+)|(\ufb05+)/gu, de = /* @__PURE__ */ new Map([["ﬅ", "ſt"]])), e.replaceAll(ue, (e, t, n) => t ? t.normalize("NFKC") : de.get(n));
+var fe = null, pe = null;
+function me(e) {
+	return fe || (fe = /([\u00a0\u00b5\u037e\u0eb3\u2000-\u200a\u202f\u2126\ufb00-\ufb04\ufb06\ufb20-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufba1\ufba4-\ufba9\ufbae-\ufbb1\ufbd3-\ufbdc\ufbde-\ufbe7\ufbea-\ufbf8\ufbfc\ufbfd\ufc00-\ufc5d\ufc64-\ufcf1\ufcf5-\ufd3d\ufd88\ufdf4\ufdfa\ufdfb\ufe71\ufe77\ufe79\ufe7b\ufe7d]+)|(\ufb05+)/gu, pe = /* @__PURE__ */ new Map([["ﬅ", "ſt"]])), e.replaceAll(fe, (e, t, n) => t ? t.normalize("NFKC") : pe.get(n));
 }
-function pe() {
+function he() {
 	if (typeof crypto.randomUUID == "function") return crypto.randomUUID();
 	let e = /* @__PURE__ */ new Uint8Array(32);
-	return crypto.getRandomValues(e), se(e);
+	return crypto.getRandomValues(e), X(e);
 }
-function me(e, t, n) {
+function ge(e, t, n) {
 	if (!Array.isArray(n) || n.length < 2) return !1;
 	let [r, i, ...a] = n;
 	if (!e(r) && !Number.isInteger(r) || !t(i)) return !1;
@@ -693,14 +881,14 @@ function me(e, t, n) {
 	for (let e of a) if (!(typeof e == "number" || s && e === null)) return !1;
 	return !0;
 }
-var he = () => [], ge = () => /* @__PURE__ */ new Map(), _e = () => Object.create(null), ve = () => /* @__PURE__ */ new Set();
+var _e = () => [], ve = () => /* @__PURE__ */ new Map(), ye = () => Object.create(null), be = () => /* @__PURE__ */ new Set();
 typeof Iterator.prototype.join != "function" && (Iterator.prototype.join = function(e) {
 	return [...this].join(e);
 });
-function ye(e, t, n) {
+function xe(e, t, n) {
 	return Math.min(Math.max(e, t), n);
 }
-var be = class e {
+var Se = class e {
 	constructor({ viewBox: e, userUnit: t, scale: n, rotation: r, offsetX: i = 0, offsetY: a = 0, dontFlip: o = !1 }) {
 		this.viewBox = e, this.userUnit = t, this.scale = n, this.rotation = r, this.offsetX = i, this.offsetY = a, n *= t;
 		let s = (e[2] + e[0]) / 2, c = (e[3] + e[1]) / 2, l, u, d, f;
@@ -758,7 +946,7 @@ var be = class e {
 		let n = [e, t];
 		return Q.applyInverseTransform(n, this.transform), n;
 	}
-}, xe = class e {
+}, Ce = class e {
 	static textContent(t) {
 		let n = [], r = {
 			items: n,
@@ -777,7 +965,7 @@ var be = class e {
 	static shouldBuildText(e) {
 		return e !== "textarea" && e !== "input" && e !== "option" && e !== "select";
 	}
-}, Se = /url\(|image-set\(/i, Ce = /^on/i, we = class {
+}, we = /url\(|image-set\(/i, Te = /^on/i, Ee = class {
 	static get _allowedHtmlElements() {
 		return J(this, "_allowedHtmlElements", /* @__PURE__ */ new Set([
 			"a",
@@ -872,7 +1060,7 @@ var be = class e {
 	static setAttributes({ html: e, element: t, storage: n = null, intent: r, linkService: i }) {
 		let { attributes: a } = t, o = e instanceof HTMLAnchorElement;
 		a.type === "radio" && (a.name = `${a.name}-${r}`);
-		for (let [t, n] of Object.entries(a)) if (n != null && !Ce.test(t) && !(r === "richText" && !this._allowedRichTextAttributes.has(t))) switch (t) {
+		for (let [t, n] of Object.entries(a)) if (n != null && !Te.test(t) && !(r === "richText" && !this._allowedRichTextAttributes.has(t))) switch (t) {
 			case "class":
 				n.length && e.setAttribute(t, n.join(" "));
 				break;
@@ -883,7 +1071,7 @@ var be = class e {
 			case "style":
 				if (r === "richText") {
 					let t = this._allowedRichTextStyles;
-					for (let [r, i] of Object.entries(n)) t.has(r) && !Se.test(i) && (e.style[r] = i);
+					for (let [r, i] of Object.entries(n)) t.has(r) && !we.test(i) && (e.style[r] = i);
 				} else Object.assign(e.style, n);
 				break;
 			case "textContent":
@@ -894,7 +1082,7 @@ var be = class e {
 		o && i?.addLinkAttributes(e, a.href, a.newWindow), n && a.dataId && this.setupStorage(e, a.dataId, t, n);
 	}
 	static #e(e, t, n) {
-		return n === "richText" ? !t && this._allowedRichTextElements.has(e) ? document.createElement(e) : null : t ? t === C && this._allowedSvgElements.has(e) ? document.createElementNS(C, e) : null : this._allowedHtmlElements.has(e) ? document.createElement(e) : null;
+		return n === "richText" ? !t && this._allowedRichTextElements.has(e) ? document.createElement(e) : null : t ? t === T && this._allowedSvgElements.has(e) ? document.createElementNS(T, e) : null : this._allowedHtmlElements.has(e) ? document.createElement(e) : null;
 	}
 	static render(e) {
 		let t = e.annotationStorage, n = e.linkService, r = e.xfaHtml, i = e.intent || "display", a = this.#e(r.name, r.attributes?.xmlns, i) ?? document.createElement("div");
@@ -914,7 +1102,7 @@ var be = class e {
 		if (r.children.length === 0) {
 			if (r.value) {
 				let e = document.createTextNode(r.value);
-				a.append(e), o && xe.shouldBuildText(r.name) && c.push(e);
+				a.append(e), o && Ce.shouldBuildText(r.name) && c.push(e);
 			}
 			return { textDivs: c };
 		}
@@ -952,7 +1140,7 @@ var be = class e {
 				]);
 				else if (s.value) {
 					let e = document.createTextNode(s.value);
-					o && xe.shouldBuildText(u) && c.push(e), d.append(e);
+					o && Ce.shouldBuildText(u) && c.push(e), d.append(e);
 				}
 			}
 		}
@@ -965,7 +1153,7 @@ var be = class e {
 	}
 	static getPageViewport(e, { scale: t = 1, rotation: n = 0 }) {
 		let { width: r, height: i } = e.attributes.style;
-		return new be({
+		return new Se({
 			viewBox: [
 				0,
 				0,
@@ -977,13 +1165,13 @@ var be = class e {
 			rotation: n
 		});
 	}
-}, Te = class {
+}, De = class {
 	static CSS = 96;
 	static PDF = 72;
 	static PDF_TO_CSS_UNITS = this.CSS / this.PDF;
 };
-async function Ee(e, t = "text") {
-	if (Ne(e, document.baseURI)) {
+async function Oe(e, t = "text") {
+	if (Fe(e, document.baseURI)) {
 		let n = await fetch(e);
 		if (!n.ok) throw Error(n.statusText);
 		switch (t) {
@@ -1015,25 +1203,25 @@ async function Ee(e, t = "text") {
 		}, i.send(null);
 	});
 }
-var De = class extends Y {
+var ke = class extends ie {
 	constructor(e, t = 0) {
 		super(e, "RenderingCancelledException"), this.extraDelay = t;
 	}
 };
-function Oe(e) {
+function Ae(e) {
 	let t = e.length, n = 0;
 	for (; n < t && e[n].trim() === "";) n++;
 	return e.substring(n, n + 5).toLowerCase() === "data:";
 }
-function ke(e) {
+function je(e) {
 	return typeof e == "string" && /\.pdf$/i.test(e);
 }
-function Ae(e) {
-	return [e] = e.split(/[#?]/, 1), te(e);
+function Me(e) {
+	return [e] = e.split(/[#?]/, 1), q(e);
 }
-function je(e, t = "document.pdf") {
+function Ne(e, t = "document.pdf") {
 	if (typeof e != "string") return t;
-	if (Oe(e)) return U("getPdfFilenameFromUrl: ignore \"data:\"-URL for performance reasons."), t;
+	if (Ae(e)) return U("getPdfFilenameFromUrl: ignore \"data:\"-URL for performance reasons."), t;
 	let n = ((e) => {
 		try {
 			return new URL(e);
@@ -1053,11 +1241,11 @@ function je(e, t = "document.pdf") {
 	let r = (e) => {
 		try {
 			let t = decodeURIComponent(e);
-			return t.includes("/") && (t = te(t), t.length === 4 && i.test(t)) ? e : t;
+			return t.includes("/") && (t = q(t), t.length === 4 && i.test(t)) ? e : t;
 		} catch {
 			return e;
 		}
-	}, i = /\.pdf$/i, a = te(n.pathname);
+	}, i = /\.pdf$/i, a = q(n.pathname);
 	if (i.test(a)) return r(a);
 	if (n.searchParams.size > 0) {
 		let e = (e) => [...e].findLast((e) => i.test(e)), t = e(n.searchParams.values()) ?? e(n.searchParams.keys());
@@ -1069,7 +1257,7 @@ function je(e, t = "document.pdf") {
 	}
 	return t;
 }
-var Me = class {
+var Pe = class {
 	#e = /* @__PURE__ */ new Map();
 	times = [];
 	time(e) {
@@ -1087,17 +1275,17 @@ var Me = class {
 		return this.times.map((t) => `${t.name.padEnd(e)} ${t.end - t.start}ms\n`).join("");
 	}
 };
-function Ne(e, t) {
+function Fe(e, t) {
 	let n = t ? URL.parse(e, t) : URL.parse(e);
 	return /https?:/.test(n?.protocol ?? "");
 }
-function Pe(e) {
+function Ie(e) {
 	e.preventDefault();
 }
-function Fe(e) {
+function Le(e) {
 	e.preventDefault(), e.stopPropagation();
 }
-var Ie = class {
+var Re = class {
 	static #e;
 	static toDateObject(e) {
 		if (e instanceof Date) return e;
@@ -1121,7 +1309,7 @@ var Ie = class {
 		return u = u >= 0 && u <= 59 ? u : 0, c === "-" ? (a += l, o += u) : c === "+" && (a -= l, o -= u), new Date(Date.UTC(n, r, i, a, o, s));
 	}
 };
-function Le(e) {
+function ze(e) {
 	if (e.startsWith("#")) {
 		let t = e.slice(1);
 		return [
@@ -1157,25 +1345,25 @@ function Le(e) {
 		t[4] !== void 0 && t[4] !== "none" ? parseFloat(t[4]) : 1
 	] : null;
 }
-function Re(e) {
-	let t = Le(e);
+function Be(e) {
+	let t = ze(e);
 	return t ? t.slice(0, 3) : (U(`Not a valid color format: "${e}"`), [
 		0,
 		0,
 		0
 	]);
 }
-function ze(e) {
+function Ve(e) {
 	let t = document.createElement("span");
 	t.style.visibility = "hidden", t.style.colorScheme = "only light", document.body.append(t);
 	for (let n of e.keys()) {
 		t.style.color = n;
 		let r = window.getComputedStyle(t).color;
-		e.set(n, Re(r));
+		e.set(n, Be(r));
 	}
 	t.remove();
 }
-function Be(e) {
+function He(e) {
 	let { a: t, b: n, c: r, d: i, e: a, f: o } = e.getTransform();
 	return [
 		t,
@@ -1186,7 +1374,7 @@ function Be(e) {
 		o
 	];
 }
-function Ve(e) {
+function Ue(e) {
 	let { a: t, b: n, c: r, d: i, e: a, f: o } = e.getTransform().invertSelf();
 	return [
 		t,
@@ -1197,14 +1385,14 @@ function Ve(e) {
 		o
 	];
 }
-function He(e, t, n = !1, r = !0) {
-	if (t instanceof be) {
+function We(e, t, n = !1, r = !0) {
+	if (t instanceof Se) {
 		let { pageWidth: r, pageHeight: i } = t.rawDims, { style: a } = e, o = `round(down, var(--total-scale-factor) * ${r}px, var(--scale-round-x))`, s = `round(down, var(--total-scale-factor) * ${i}px, var(--scale-round-y))`;
 		!n || t.rotation % 180 == 0 ? (a.width = o, a.height = s) : (a.width = s, a.height = o);
 	}
 	r && e.setAttribute("data-main-rotation", t.rotation);
 }
-var Ue = class e {
+var Ge = class e {
 	constructor() {
 		let { pixelRatio: t } = e;
 		this.sx = t, this.sy = t;
@@ -1231,7 +1419,7 @@ var Ue = class e {
 		}
 		return e;
 	}
-}, We = [
+}, Ke = [
 	"image/apng",
 	"image/avif",
 	"image/bmp",
@@ -1241,26 +1429,26 @@ var Ue = class e {
 	"image/svg+xml",
 	"image/webp",
 	"image/x-icon"
-], Ge = class {
+], qe = class {
 	static get isDarkMode() {
 		return J(this, "isDarkMode", !!window?.matchMedia?.("(prefers-color-scheme: dark)").matches);
 	}
-}, Ke = class {
+}, Je = class {
 	static get commentForegroundColor() {
 		let e = document.createElement("span");
 		e.classList.add("comment", "sidebar");
 		let { style: t } = e;
 		t.width = t.height = "0", t.display = "none", t.color = "var(--comment-fg-color)", document.body.append(e);
 		let { color: n } = window.getComputedStyle(e);
-		return e.remove(), J(this, "commentForegroundColor", Re(n));
+		return e.remove(), J(this, "commentForegroundColor", Be(n));
 	}
 };
-function qe(e, t) {
-	t = ye(t ?? 1, 0, 1);
+function Ye(e, t) {
+	t = xe(t ?? 1, 0, 1);
 	let n = 255 * (1 - t);
 	return e.map((e) => Math.round(e * t + n));
 }
-function Je(e, t) {
+function Xe(e, t) {
 	let n = e[0] / 255, r = e[1] / 255, i = e[2] / 255, a = Math.max(n, r, i), o = Math.min(n, r, i), s = (a + o) / 2;
 	if (a === o) t[0] = t[1] = 0;
 	else {
@@ -1277,7 +1465,7 @@ function Je(e, t) {
 	}
 	t[2] = s;
 }
-function Ye(e, t) {
+function Ze(e, t) {
 	let n = e[0], r = e[1], i = e[2], a = (1 - Math.abs(2 * i - 1)) * r, o = a * (1 - Math.abs(n / 60 % 2 - 1)), s = i - a / 2;
 	switch (Math.floor(n / 60)) {
 		case 0:
@@ -1299,36 +1487,36 @@ function Ye(e, t) {
 		case 6: t[0] = a + s, t[1] = s, t[2] = o + s;
 	}
 }
-function Xe(e) {
+function Qe(e) {
 	return e <= .03928 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4;
 }
-function Ze(e, t, n) {
-	Ye(e, n), n.map(Xe);
+function $e(e, t, n) {
+	Ze(e, n), n.map(Qe);
 	let r = .2126 * n[0] + .7152 * n[1] + .0722 * n[2];
-	Ye(t, n), n.map(Xe);
+	Ze(t, n), n.map(Qe);
 	let i = .2126 * n[0] + .7152 * n[1] + .0722 * n[2];
 	return r > i ? (r + .05) / (i + .05) : (i + .05) / (r + .05);
 }
-var Qe = /* @__PURE__ */ new Map();
-function $e(e, t) {
-	let n = e[0] + e[1] * 256 + e[2] * 65536 + t[0] * 16777216 + t[1] * 4294967296 + t[2] * 1099511627776, r = Qe.get(n);
+var et = /* @__PURE__ */ new Map();
+function tt(e, t) {
+	let n = e[0] + e[1] * 256 + e[2] * 65536 + t[0] * 16777216 + t[1] * 4294967296 + t[2] * 1099511627776, r = et.get(n);
 	if (r) return r;
 	let i = /* @__PURE__ */ new Float32Array(9), a = i.subarray(0, 3), o = i.subarray(3, 6);
-	Je(e, o);
+	Xe(e, o);
 	let s = i.subarray(6, 9);
-	Je(t, s);
+	Xe(t, s);
 	let c = s[2] < .5, l = c ? 12 : 4.5;
-	if (o[2] = c ? Math.sqrt(o[2]) : 1 - Math.sqrt(1 - o[2]), Ze(o, s, a) < l) {
+	if (o[2] = c ? Math.sqrt(o[2]) : 1 - Math.sqrt(1 - o[2]), $e(o, s, a) < l) {
 		let e, t;
 		for (c ? (e = o[2], t = 1) : (e = 0, t = o[2]); t - e > .005;) {
 			let n = o[2] = (e + t) / 2;
-			c === Ze(o, s, a) < l ? e = n : t = n;
+			c === $e(o, s, a) < l ? e = n : t = n;
 		}
 		o[2] = c ? t : e;
 	}
-	return Ye(o, a), r = Q.makeHexColor(Math.round(a[0] * 255), Math.round(a[1] * 255), Math.round(a[2] * 255)), Qe.set(n, r), r;
+	return Ze(o, a), r = Q.makeHexColor(Math.round(a[0] * 255), Math.round(a[1] * 255), Math.round(a[2] * 255)), et.set(n, r), r;
 }
-function et({ html: e, dir: t, className: n }, r) {
+function nt({ html: e, dir: t, className: n }, r) {
 	let i = document.createDocumentFragment();
 	if (typeof e == "string") {
 		let n = document.createElement("p");
@@ -1339,37 +1527,37 @@ function et({ html: e, dir: t, className: n }, r) {
 			n.append(document.createTextNode(i)), e < t - 1 && n.append(document.createElement("br"));
 		}
 		i.append(n);
-	} else we.render({
+	} else Ee.render({
 		xfaHtml: e,
 		div: i,
 		intent: "richText"
 	});
 	i.firstElementChild.classList.add("richText", n), r.append(i);
 }
-function tt(e) {
+function rt(e) {
 	let t = new Path2D();
 	if (!e) return t;
 	for (let n = 0, r = e.length; n < r;) switch (e[n++]) {
-		case L.moveTo:
+		case z.moveTo:
 			t.moveTo(e[n++], e[n++]);
 			break;
-		case L.lineTo:
+		case z.lineTo:
 			t.lineTo(e[n++], e[n++]);
 			break;
-		case L.curveTo:
+		case z.curveTo:
 			t.bezierCurveTo(e[n++], e[n++], e[n++], e[n++], e[n++], e[n++]);
 			break;
-		case L.quadraticCurveTo:
+		case z.quadraticCurveTo:
 			t.quadraticCurveTo(e[n++], e[n++], e[n++], e[n++]);
 			break;
-		case L.closePath:
+		case z.closePath:
 			t.closePath();
 			break;
 		default: U(`Unrecognized drawing path operator: ${e[n - 1]}`);
 	}
 	return t;
 }
-var nt = class e {
+var it = class e {
 	#e = null;
 	#t = null;
 	#n;
@@ -1392,7 +1580,7 @@ var nt = class e {
 		let t = this.#e = document.createElement("div");
 		t.classList.add("editToolbar", "hidden"), t.setAttribute("role", "toolbar");
 		let n = this.#n._uiManager._signal;
-		n instanceof AbortSignal && !n.aborted && (t.addEventListener("contextmenu", Pe, { signal: n }), t.addEventListener("pointerdown", e.#l, { signal: n }));
+		n instanceof AbortSignal && !n.aborted && (t.addEventListener("contextmenu", Ie, { signal: n }), t.addEventListener("pointerdown", e.#l, { signal: n }));
 		let r = this.#r = document.createElement("div");
 		r.className = "buttons", t.append(r);
 		let i = this.#n.toolbarPosition;
@@ -1409,10 +1597,10 @@ var nt = class e {
 		e.stopPropagation();
 	}
 	#u(e) {
-		this.#n._focusEventsAllowed = !1, Fe(e);
+		this.#n._focusEventsAllowed = !1, Le(e);
 	}
 	#d(e) {
-		this.#n._focusEventsAllowed = !0, Fe(e);
+		this.#n._focusEventsAllowed = !0, Le(e);
 	}
 	#f(e) {
 		let t = this.#n._uiManager._signal;
@@ -1422,7 +1610,7 @@ var nt = class e {
 		}), e.addEventListener("focusout", this.#d.bind(this), {
 			capture: !0,
 			signal: t
-		}), e.addEventListener("contextmenu", Pe, { signal: t }), !0);
+		}), e.addEventListener("contextmenu", Ie, { signal: t }), !0);
 	}
 	hide() {
 		this.#e.classList.add("hidden"), this.#t?.hideDropdown();
@@ -1493,7 +1681,7 @@ var nt = class e {
 	remove() {
 		this.#e.remove(), this.#t?.destroy(), this.#t = null;
 	}
-}, rt = class {
+}, at = class {
 	#e = null;
 	#t = null;
 	#n;
@@ -1504,7 +1692,7 @@ var nt = class e {
 		let e = this.#t = document.createElement("div");
 		e.className = "editToolbar", e.setAttribute("role", "toolbar");
 		let t = this.#n._signal;
-		t instanceof AbortSignal && !t.aborted && e.addEventListener("contextmenu", Pe, { signal: t });
+		t instanceof AbortSignal && !t.aborted && e.addEventListener("contextmenu", Ie, { signal: t });
 		let n = this.#e = document.createElement("div");
 		return n.className = "buttons", e.append(n), this.#n.hasCommentManager() && this.#a("commentButton", "pdfjs-comment-floating-button", "pdfjs-comment-floating-button-label", () => {
 			this.#n.commentSelection("floating_button");
@@ -1539,13 +1727,13 @@ var nt = class e {
 		let a = document.createElement("span");
 		i.append(a), a.className = "visuallyHidden", a.setAttribute("data-l10n-id", n);
 		let o = this.#n._signal;
-		o instanceof AbortSignal && !o.aborted && (i.addEventListener("contextmenu", Pe, { signal: o }), i.addEventListener("click", r, { signal: o })), this.#e.append(i);
+		o instanceof AbortSignal && !o.aborted && (i.addEventListener("contextmenu", Ie, { signal: o }), i.addEventListener("click", r, { signal: o })), this.#e.append(i);
 	}
-}, it = Object.freeze({ internal: "f63eb798-ea37-4556-98de-f8303ee5a694" });
-function at(e, t, n) {
+}, ot = Object.freeze({ internal: "f63eb798-ea37-4556-98de-f8303ee5a694" });
+function st(e, t, n) {
 	for (let r of n) t.addEventListener(r, e[r].bind(e));
 }
-var ot = class e {
+var ct = class e {
 	static #e = NaN;
 	static #t = null;
 	static #n = NaN;
@@ -1586,17 +1774,17 @@ var ot = class e {
 	static clearTimeStamp() {
 		e.#n = NaN;
 	}
-}, st = class {
+}, lt = class {
 	#e = 0;
 	get id() {
-		return `${D}${this.#e++}`;
+		return `${k}${this.#e++}`;
 	}
-}, ct = class e {
-	#e = pe();
+}, ut = class e {
+	#e = he();
 	#t = 0;
 	#n = null;
 	static get _isSVGFittingCanvas() {
-		let e = `data:image/svg+xml;charset=UTF-8,<svg viewBox="0 0 1 1" width="1" height="1" xmlns="${C}"><rect width="1" height="1" style="fill:red;"/></svg>`, t = new OffscreenCanvas(1, 3).getContext("2d", { willReadFrequently: !0 }), n = new Image();
+		let e = `data:image/svg+xml;charset=UTF-8,<svg viewBox="0 0 1 1" width="1" height="1" xmlns="${T}"><rect width="1" height="1" style="fill:red;"/></svg>`, t = new OffscreenCanvas(1, 3).getContext("2d", { willReadFrequently: !0 }), n = new Image();
 		n.src = e;
 		let r = n.decode().then(() => (t.drawImage(n, 0, 0, 1, 1, 0, 0, 1, 3), new Uint32Array(t.getImageData(0, 0, 1, 1).data.buffer)[0] === 0));
 		return J(this, "_isSVGFittingCanvas", r);
@@ -1614,7 +1802,7 @@ var ot = class e {
 				isSvg: !1
 			};
 			let t;
-			if (typeof n == "string" ? (r.url = n, t = await Ee(n, "blob")) : n instanceof File ? t = r.file = n : n instanceof Blob && (t = n), t.type === "image/svg+xml") {
+			if (typeof n == "string" ? (r.url = n, t = await Oe(n, "blob")) : n instanceof File ? t = r.file = n : n instanceof Blob && (t = n), t.type === "image/svg+xml") {
 				let n = e._isSVGFittingCanvas, i = new FileReader(), a = new Image(), o = new Promise((e, t) => {
 					a.onload = () => {
 						r.bitmap = a, r.isSvg = !0, e();
@@ -1684,7 +1872,7 @@ var ot = class e {
 	isValidId(e) {
 		return e.startsWith(`image_${this.#e}_`);
 	}
-}, lt = class {
+}, dt = class {
 	#e = [];
 	#t = !1;
 	#n;
@@ -1742,7 +1930,7 @@ var ot = class e {
 	destroy() {
 		this.#e = null;
 	}
-}, ut = class e {
+}, ft = class e {
 	static ALT = 1;
 	static CTRL = 2;
 	static META = 4;
@@ -1760,7 +1948,7 @@ var ot = class e {
 					e && (r = o.slice(4));
 				}
 				let [s, c] = e.#e(r);
-				s !== null && this.callbacks.getOrInsertComputed(s, he).push({
+				s !== null && this.callbacks.getOrInsertComputed(s, _e).push({
 					callback: i,
 					options: a,
 					modifiers: c
@@ -1799,9 +1987,9 @@ var ot = class e {
 		let i = (n.altKey ? e.ALT : 0) | (n.ctrlKey ? e.CTRL : 0) | (n.metaKey ? e.META : 0) | (n.shiftKey ? e.SHIFT : 0), a = r.find((e) => e.modifiers === i);
 		if (!a) return;
 		let { callback: o, options: { bubbles: s = !1, args: c = [], checker: l = null } } = a;
-		l && !l(t, n) || (o.bind(t, ...c, n)(), s || Fe(n));
+		l && !l(t, n) || (o.bind(t, ...c, n)(), s || Le(n));
 	}
-}, dt = class e {
+}, pt = class e {
 	static _colorsMapping = /* @__PURE__ */ new Map([["CanvasText", [
 		0,
 		0,
@@ -1813,10 +2001,10 @@ var ot = class e {
 	]]]);
 	get _colors() {
 		let e = /* @__PURE__ */ new Map([["CanvasText", null], ["Canvas", null]]);
-		return ze(e), J(this, "_colors", e);
+		return Ve(e), J(this, "_colors", e);
 	}
 	convert(t) {
-		let n = Re(t);
+		let n = Be(t);
 		if (!window.matchMedia("(forced-colors: active)").matches) return n;
 		for (let [t, r] of this._colors) if (r.every((e, t) => e === n[t])) return e._colorsMapping.get(t);
 		return n;
@@ -1825,7 +2013,7 @@ var ot = class e {
 		let t = this._colors.get(e);
 		return t ? Q.makeHexColor(...t) : e;
 	}
-}, ft = class e {
+}, mt = class e {
 	#e = new AbortController();
 	#t = null;
 	#n = null;
@@ -1835,7 +2023,7 @@ var ot = class e {
 	#o = null;
 	#s = null;
 	#c = null;
-	#l = new lt();
+	#l = new dt();
 	#u = null;
 	#d = null;
 	#f = null;
@@ -1854,7 +2042,7 @@ var ot = class e {
 	#w = null;
 	#T = !1;
 	#E = null;
-	#D = new st();
+	#D = new lt();
 	#O = !1;
 	#k = !1;
 	#A = !1;
@@ -1863,7 +2051,7 @@ var ot = class e {
 	#N = null;
 	#P = null;
 	#F = null;
-	#I = O.NONE;
+	#I = A.NONE;
 	#L = /* @__PURE__ */ new Set();
 	#R = null;
 	#z = null;
@@ -1894,7 +2082,7 @@ var ot = class e {
 			}
 			return !0;
 		}, i = this.TRANSLATE_SMALL, a = this.TRANSLATE_BIG;
-		return J(this, "_keyboardManager", new ut([
+		return J(this, "_keyboardManager", new ft([
 			[
 				["ctrl+a", "mac+meta+a"],
 				t.selectAll,
@@ -2015,7 +2203,7 @@ var ot = class e {
 		this.#K = e, this.#q = t, this.#J = n, this.#o = r, this.#u = i, this.#z = a, this.#H = s, this._eventBus = o;
 		let _ = {
 			signal: g,
-			...it
+			...ot
 		};
 		o.on("editingaction", this.onEditingAction.bind(this), _), o.on("pagechanging", this.onPageChanging.bind(this), _), o.on("scalechanging", this.onScaleChanging.bind(this), _), o.on("rotationchanging", this.onRotationChanging.bind(this), _), o.on("setpreference", this.onSetPreference.bind(this), _), o.on("switchannotationeditorparams", (e) => this.updateParams(e.type, e.value), _), window.addEventListener("pointerdown", () => {
 			this.#k = !0;
@@ -2031,7 +2219,7 @@ var ot = class e {
 			capture: !0,
 			signal: g
 		}), this.#te(), this.#ce(), this.#ie(), this.#s = s.annotationStorage, this.#x = s.filterFactory, this.#B = c, this.#w = l || null, this.#v = u, this.#y = d, this.#b = f, this.#F = p || null, this.viewParameters = {
-			realScale: Te.PDF_TO_CSS_UNITS,
+			realScale: De.PDF_TO_CSS_UNITS,
 			rotation: 0
 		}, this.isShiftKeyDown = !1, this._editorUndoBar = m || null, this._supportsPinchToZoom = h !== !1, i?.setSidebarUiManager(this);
 	}
@@ -2139,7 +2327,7 @@ var ot = class e {
 		let { resolve: t, promise: n } = Promise.withResolvers(), r = (n) => {
 			n.pageNumber === e && (this._eventBus.off("editorsrendered", r), t());
 		};
-		this._eventBus.on("editorsrendered", r, it), await n;
+		this._eventBus.on("editorsrendered", r, ot), await n;
 	}
 	getSignature(e) {
 		this.#z?.getSignature({
@@ -2154,7 +2342,7 @@ var ot = class e {
 		this._eventBus.on("annotationeditormodechanged", t, {
 			once: !0,
 			signal: this._signal,
-			...it
+			...ot
 		}), this._eventBus.dispatch("showannotationeditorui", {
 			source: this,
 			mode: e
@@ -2197,7 +2385,7 @@ var ot = class e {
 		this.#_.delete(e);
 	}
 	onScaleChanging({ scale: e }) {
-		this.commitOrRemove(), this.viewParameters.realScale = e * Te.PDF_TO_CSS_UNITS;
+		this.commitOrRemove(), this.viewParameters.realScale = e * De.PDF_TO_CSS_UNITS;
 		for (let e of this.#_) e.onScaleChanging();
 		this.#f?.onScaleChanging();
 	}
@@ -2219,7 +2407,7 @@ var ot = class e {
 		let { anchorNode: r, anchorOffset: i, focusNode: a, focusOffset: o } = n, s = n.toString(), c = this.#X(n).closest(".textLayer"), l = this.getSelectionBoxes(c);
 		if (!l) return;
 		n.empty();
-		let u = this.#Z(c), d = this.#I === O.NONE, f = () => {
+		let u = this.#Z(c), d = this.#I === A.NONE, f = () => {
 			let n = u?.createAndAddNewEditor({
 				x: 0,
 				y: 0
@@ -2235,7 +2423,7 @@ var ot = class e {
 			d && this.showAllEditors("highlight", !0, !0), t && n?.editComment();
 		};
 		if (d) {
-			this.switchToMode(O.HIGHLIGHT, f);
+			this.switchToMode(A.HIGHLIGHT, f);
 			return;
 		}
 		f();
@@ -2250,11 +2438,11 @@ var ot = class e {
 		let e = document.getSelection();
 		if (!e || e.isCollapsed) return;
 		let t = this.#X(e).closest(".textLayer"), n = this.getSelectionBoxes(t);
-		n && (this.#E ||= new rt(this), this.#E.show(t, n, this.direction === "ltr"));
+		n && (this.#E ||= new at(this), this.#E.show(t, n, this.direction === "ltr"));
 	}
 	getAndRemoveDataFromAnnotationStorage(e) {
 		if (!this.#s) return null;
-		let t = `${D}${e}`, n = this.#s.getRawValue(t);
+		let t = `${k}${e}`, n = this.#s.getRawValue(t);
 		return n && this.#s.remove(t), n;
 	}
 	addToAnnotationStorage(e) {
@@ -2277,8 +2465,8 @@ var ot = class e {
 			this.#R && (this.#E?.hide(), this.#R = null, this.#le({ hasSelectedText: !1 }));
 			return;
 		}
-		if (this.#E?.hide(), this.#R = t, this.#le({ hasSelectedText: !0 }), (this.#I === O.HIGHLIGHT || this.#I === O.NONE) && (this.#I === O.HIGHLIGHT && this.showAllEditors("highlight", !0, !0), this.#T = this.isShiftKeyDown, !this.isShiftKeyDown)) {
-			let e = this.#I === O.HIGHLIGHT ? this.#Z(n) : null;
+		if (this.#E?.hide(), this.#R = t, this.#le({ hasSelectedText: !0 }), (this.#I === A.HIGHLIGHT || this.#I === A.NONE) && (this.#I === A.HIGHLIGHT && this.showAllEditors("highlight", !0, !0), this.#T = this.isShiftKeyDown, !this.isShiftKeyDown)) {
+			let e = this.#I === A.HIGHLIGHT ? this.#Z(n) : null;
 			if (e?.toggleDrawing(), this.#k) {
 				let t = new AbortController(), n = this.combinedSignal(t), r = (n) => {
 					(n.type !== "pointerup" || n.button === 0) && (t.abort(), e?.toggleDrawing(!0), n.type === "pointerup" && this.#ee("main_toolbar"));
@@ -2288,7 +2476,7 @@ var ot = class e {
 		}
 	}
 	#ee(e = "") {
-		this.#I === O.HIGHLIGHT ? this.highlightSelection(e) : this.#v && this.#Q();
+		this.#I === A.HIGHLIGHT ? this.highlightSelection(e) : this.#v && this.#Q();
 	}
 	#te() {
 		document.addEventListener("selectionchange", this.#$.bind(this), { signal: this._signal });
@@ -2412,7 +2600,7 @@ var ot = class e {
 		}
 	}
 	keydown(t) {
-		!this.isShiftKeyDown && t.key === "Shift" && (this.isShiftKeyDown = !0), this.#I !== O.NONE && !this.isEditorHandlingKeyboard && e._keyboardManager.exec(this, t);
+		!this.isShiftKeyDown && t.key === "Shift" && (this.isShiftKeyDown = !0), this.#I !== A.NONE && !this.isEditorHandlingKeyboard && e._keyboardManager.exec(this, t);
 	}
 	keyup(e) {
 		this.isShiftKeyDown && e.key === "Shift" && (this.isShiftKeyDown = !1, this.#T && (this.#T = !1, this.#ee("main_toolbar")));
@@ -2444,7 +2632,7 @@ var ot = class e {
 	}
 	clonePage(e, t) {
 		for (let n of this.getEditors(e)) {
-			let e = n.serialize(n.mode !== O.HIGHLIGHT);
+			let e = n.serialize(n.mode !== A.HIGHLIGHT);
 			e && (e.pageIndex = t, e.id = this.getId(), e.isClone = !0, delete e.popupRef, this.#s.setValue(e.id, e));
 		}
 	}
@@ -2459,7 +2647,7 @@ var ot = class e {
 		Object.entries(e).some(([e, t]) => this.#U[e] !== t) && (this._eventBus.dispatch("editingstateschanged", {
 			source: this,
 			details: Object.assign(this.#U, e)
-		}), this.#I === O.HIGHLIGHT && e.hasSelectedEditor === !1 && this.#ue([[k.HIGHLIGHT_FREE, !0]]));
+		}), this.#I === A.HIGHLIGHT && e.hasSelectedEditor === !1 && this.#ue([[j.HIGHLIGHT_FREE, !0]]));
 	}
 	#ue(e) {
 		this._eventBus.dispatch("annotationeditorparamschanged", {
@@ -2469,7 +2657,7 @@ var ot = class e {
 	}
 	setEditingState(e) {
 		e ? (this.#ne(), this.#oe(), this.#le({
-			isEditing: this.#I !== O.NONE,
+			isEditing: this.#I !== A.NONE,
 			isEmpty: this.#he(),
 			hasSomethingToUndo: this.#l.hasSomethingToUndo(),
 			hasSomethingToRedo: this.#l.hasSomethingToRedo(),
@@ -2502,16 +2690,16 @@ var ot = class e {
 	}
 	async updateMode(e, t = null, n = !1, r = !1, i = !1, a = !1) {
 		if (this.#I !== e && !(this.#Y && (await this.#Y.promise, !this.#Y))) {
-			if (this.#Y = Promise.withResolvers(), this.#f?.commitOrRemove(), this.#I === O.POPUP && this.#u?.hideSidebar(), this.#u?.destroyPopup(), this.#I = e, e === O.NONE) {
+			if (this.#Y = Promise.withResolvers(), this.#f?.commitOrRemove(), this.#I === A.POPUP && this.#u?.hideSidebar(), this.#u?.destroyPopup(), this.#I = e, e === A.NONE) {
 				this.setEditingState(!1), this.#fe();
 				for (let e of this.#r.values()) e.hideStandaloneCommentButton();
 				this._editorUndoBar?.hide(), this.toggleComment(null), this.#Y.resolve();
 				return;
 			}
 			for (let e of this.#r.values()) e.addStandaloneCommentButton();
-			e === O.SIGNATURE && await this.#z?.loadSignatures(), n && ot.clearPointerType(), this.setEditingState(!0), await this.#de(), this.unselectAll();
+			e === A.SIGNATURE && await this.#z?.loadSignatures(), n && ct.clearPointerType(), this.setEditingState(!0), await this.#de(), this.unselectAll();
 			for (let t of this.#i.values()) t.updateMode(e);
-			if (e === O.POPUP) {
+			if (e === A.POPUP) {
 				this.#n ||= await this.#H.getAnnotationsByType(new Set(this.#g.map((e) => e._editorType)));
 				let e = /* @__PURE__ */ new Set(), t = [];
 				for (let n of this.#r.values()) {
@@ -2544,10 +2732,10 @@ var ot = class e {
 	updateParams(e, t) {
 		if (this.#g) {
 			switch (e) {
-				case k.CREATE:
+				case j.CREATE:
 					this.currentLayer.addNewEditor(t);
 					return;
-				case k.HIGHLIGHT_SHOW_ALL: this._eventBus.dispatch("reporttelemetry", {
+				case j.HIGHLIGHT_SHOW_ALL: this._eventBus.dispatch("reporttelemetry", {
 					source: this,
 					details: {
 						type: "editing",
@@ -2564,7 +2752,7 @@ var ot = class e {
 	}
 	showAllEditors(e, t, n = !1) {
 		for (let n of this.#r.values()) n.editorType === e && n.show(t);
-		(this.#V?.get(k.HIGHLIGHT_SHOW_ALL) ?? !0) !== t && this.#ue([[k.HIGHLIGHT_SHOW_ALL, t]]);
+		(this.#V?.get(j.HIGHLIGHT_SHOW_ALL) ?? !0) !== t && this.#ue([[j.HIGHLIGHT_SHOW_ALL, t]]);
 	}
 	enableWaiting(e = !1) {
 		if (this.#A !== e) {
@@ -2718,7 +2906,7 @@ var ot = class e {
 		this.#ge(this.#r.values());
 	}
 	unselectAll() {
-		if (!(this.#t && (this.#t.commitOrRemove(), this.#I !== O.NONE)) && !this.#f?.commitOrRemove() && (this.#u?.destroyPopup(), this.hasSelection)) {
+		if (!(this.#t && (this.#t.commitOrRemove(), this.#I !== A.NONE)) && !this.#f?.commitOrRemove() && (this.#u?.destroyPopup(), this.hasSelection)) {
 			for (let e of this.#L) e.unselect();
 			this.#L.clear(), this.#le({ hasSelectedEditor: !1 });
 		}
@@ -2799,10 +2987,10 @@ var ot = class e {
 		return this.#I;
 	}
 	isEditingMode() {
-		return this.#I !== O.NONE;
+		return this.#I !== A.NONE;
 	}
 	get imageManager() {
-		return J(this, "imageManager", new ct());
+		return J(this, "imageManager", new ut());
 	}
 	getSelectionBoxes(e) {
 		if (!e) return null;
@@ -2858,7 +3046,7 @@ var ot = class e {
 		let t = this.#c?.get(e.data.id);
 		if (!t) return;
 		let n = this.#s.getRawValue(t);
-		n && (this.#I === O.NONE && !n.hasBeenModified || n.renderAnnotationElement(e));
+		n && (this.#I === A.NONE && !n.hasBeenModified || n.renderAnnotationElement(e));
 	}
 	setMissingCanvas(e, t, n) {
 		let r = this.#P?.get(e);
@@ -2867,7 +3055,7 @@ var ot = class e {
 	addMissingCanvas(e, t) {
 		(this.#P ||= /* @__PURE__ */ new Map()).set(e, t);
 	}
-}, pt = class e {
+}, ht = class e {
 	#e = null;
 	#t = !1;
 	#n = null;
@@ -2901,7 +3089,7 @@ var ot = class e {
 		let n = this.#r = document.createElement("span");
 		t.append(n), this.#d ? (t.classList.add("new"), t.setAttribute("data-l10n-id", e.#f.missing), n.setAttribute("data-l10n-id", e.#f["missing-label"])) : (t.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button"), n.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button-label"));
 		let r = this.#c._uiManager._signal;
-		t.addEventListener("contextmenu", Pe, { signal: r }), t.addEventListener("pointerdown", (e) => e.stopPropagation(), { signal: r });
+		t.addEventListener("contextmenu", Ie, { signal: r }), t.addEventListener("pointerdown", (e) => e.stopPropagation(), { signal: r });
 		let i = (e) => {
 			e.preventDefault(), this.#c._uiManager.editAltText(this.#c), this.#d && this.#c._reportTelemetry({
 				action: "pdfjs.image.alt_text.image_status_label_clicked",
@@ -3005,7 +3193,7 @@ var ot = class e {
 		}
 		this.#t ? n.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-decorative-tooltip") : (n.removeAttribute("data-l10n-id"), n.textContent = this.#e), n.parentNode || t.append(n), this.#c.getElementForAltText()?.setAttribute("aria-describedby", n.id);
 	}
-}, mt = class {
+}, gt = class {
 	#e = null;
 	#t = null;
 	#n = !1;
@@ -3074,13 +3262,13 @@ var ot = class e {
 		e.tabIndex = "0", e.ariaHasPopup = "dialog", t ? (e.ariaControls = "commentPopup", e.setAttribute("data-l10n-id", "pdfjs-show-comment-button")) : (e.ariaControlsElements = [this.#r._uiManager.getCommentDialogElement()], e.setAttribute("data-l10n-id", "pdfjs-editor-add-comment-button"));
 		let n = this.#r._uiManager._signal;
 		if (!(n instanceof AbortSignal) || n.aborted) return e;
-		e.addEventListener("contextmenu", Pe, { signal: n }), t && (e.addEventListener("focusin", (e) => {
-			this.#r._focusEventsAllowed = !1, Fe(e);
+		e.addEventListener("contextmenu", Ie, { signal: n }), t && (e.addEventListener("focusin", (e) => {
+			this.#r._focusEventsAllowed = !1, Le(e);
 		}, {
 			capture: !0,
 			signal: n
 		}), e.addEventListener("focusout", (e) => {
-			this.#r._focusEventsAllowed = !0, Fe(e);
+			this.#r._focusEventsAllowed = !0, Le(e);
 		}, {
 			capture: !0,
 			signal: n
@@ -3153,7 +3341,7 @@ var ot = class e {
 	destroy() {
 		this.#t?.remove(), this.#t = null, this.#e?.remove(), this.#e = null, this.#o = "", this.#a = null, this.#s = null, this.#r = null, this.#n = !1, this.#c = !1;
 	}
-}, ht = class e {
+}, _t = class e {
 	#e;
 	#t = !1;
 	#n = null;
@@ -3173,7 +3361,7 @@ var ot = class e {
 		});
 	}
 	get MIN_TOUCH_DISTANCE_TO_PINCH() {
-		return 35 / Ue.pixelRatio;
+		return 35 / Ge.pixelRatio;
 	}
 	#f(e) {
 		if (this.#r?.()) return;
@@ -3187,7 +3375,7 @@ var ot = class e {
 				e.pointerType === "touch" && (this.#s?.abort(), this.#s = null);
 			};
 			n.addEventListener("pointerdown", (e) => {
-				e.pointerType === "touch" && (Fe(e), i(e));
+				e.pointerType === "touch" && (Le(e), i(e));
 			}, r), n.addEventListener("pointerup", i, r), n.addEventListener("pointercancel", i, r);
 			return;
 		}
@@ -3200,9 +3388,9 @@ var ot = class e {
 			};
 			t.addEventListener("touchmove", this.#p.bind(this), n);
 			let r = this.#m.bind(this);
-			t.addEventListener("touchend", r, n), t.addEventListener("touchcancel", r, n), n.capture = !0, t.addEventListener("pointerdown", Fe, n), t.addEventListener("pointermove", Fe, n), t.addEventListener("pointercancel", Fe, n), t.addEventListener("pointerup", Fe, n), this.#i?.();
+			t.addEventListener("touchend", r, n), t.addEventListener("touchcancel", r, n), n.capture = !0, t.addEventListener("pointerdown", Le, n), t.addEventListener("pointermove", Le, n), t.addEventListener("pointercancel", Le, n), t.addEventListener("pointerup", Le, n), this.#i?.();
 		}
-		if (Fe(e), e.touches.length !== 2 || this.#n?.()) {
+		if (Le(e), e.touches.length !== 2 || this.#n?.()) {
 			this.#l = null;
 			return;
 		}
@@ -3216,7 +3404,7 @@ var ot = class e {
 	}
 	#p(t) {
 		if (!this.#l || t.touches.length !== 2) return;
-		Fe(t);
+		Le(t);
 		let [n, r] = t.touches;
 		n.identifier > r.identifier && ([n, r] = [r, n]);
 		let { screenX: i, screenY: a } = n, { screenX: o, screenY: s } = r, c = this.#l, { touch0X: l, touch0Y: u, touch1X: d, touch1Y: f } = c, p = d - l, m = f - u, h = o - i, g = s - a, _ = Math.hypot(h, g) || 1, v = Math.hypot(p, m) || 1;
@@ -3229,12 +3417,12 @@ var ot = class e {
 		this.#a?.(y, v, _);
 	}
 	#m(e) {
-		e.touches.length >= 2 || (this.#d && (this.#d.abort(), this.#d = null, this.#o?.()), this.#l && (Fe(e), this.#l = null, this.#t = !1));
+		e.touches.length >= 2 || (this.#d && (this.#d.abort(), this.#d = null, this.#o?.()), this.#l && (Le(e), this.#l = null, this.#t = !1));
 	}
 	destroy() {
 		this.#u?.abort(), this.#u = null, this.#s?.abort(), this.#s = null;
 	}
-}, gt = class e {
+}, vt = class e {
 	#e = null;
 	#t = null;
 	#n = null;
@@ -3273,12 +3461,12 @@ var ot = class e {
 	#w = !1;
 	#T = e._zIndex++;
 	static _borderLineWidth = -1;
-	static _colorManager = new dt();
+	static _colorManager = new pt();
 	static _zIndex = 1;
 	static _telemetryTimeout = 1e3;
 	static get _resizerKeyboardManager() {
-		let t = e.prototype._resizeWithKeyboard, n = ft.TRANSLATE_SMALL, r = ft.TRANSLATE_BIG;
-		return J(this, "_resizerKeyboardManager", new ut([
+		let t = e.prototype._resizeWithKeyboard, n = mt.TRANSLATE_SMALL, r = mt.TRANSLATE_BIG;
+		return J(this, "_resizerKeyboardManager", new ft([
 			[
 				["ArrowLeft"],
 				t,
@@ -3345,7 +3533,7 @@ var ot = class e {
 		return J(this, "_defaultLineColor", this._colorManager.getHexCode("CanvasText"));
 	}
 	static deleteAnnotationElement(e) {
-		let t = new _t({
+		let t = new yt({
 			id: e._uiManager.getId(),
 			parent: e.parent,
 			uiManager: e._uiManager
@@ -3380,7 +3568,7 @@ var ot = class e {
 		return !1;
 	}
 	static paste(e, t) {
-		W("Not implemented");
+		ne("Not implemented");
 	}
 	get propertiesToUpdate() {
 		return [];
@@ -3513,15 +3701,15 @@ var ot = class e {
 		let { div: { style: t }, pageDimensions: [n, r] } = this, { x: i, y: a, width: o, height: s } = this;
 		if (o *= n, s *= r, i *= n, a *= r, this._mustFixPosition) switch (e) {
 			case 0:
-				i = ye(i, 0, n - o), a = ye(a, 0, r - s);
+				i = xe(i, 0, n - o), a = xe(a, 0, r - s);
 				break;
 			case 90:
-				i = ye(i, 0, n - s), a = ye(a, o, r);
+				i = xe(i, 0, n - s), a = xe(a, o, r);
 				break;
 			case 180:
-				i = ye(i, o, n), a = ye(a, s, r);
+				i = xe(i, o, n), a = xe(a, s, r);
 				break;
-			case 270: i = ye(i, s, n), a = ye(a, 0, r - o);
+			case 270: i = xe(i, s, n), a = xe(a, 0, r - o);
 		}
 		this.x = i /= n, this.y = a /= r;
 		let [c, l] = this.getBaseTranslation();
@@ -3612,7 +3800,7 @@ var ot = class e {
 		], t = this._uiManager._signal;
 		for (let n of e) {
 			let e = document.createElement("div");
-			this.#c.append(e), e.classList.add("resizer", n), e.setAttribute("data-resizer-name", n), e.addEventListener("pointerdown", this.#A.bind(this, n), { signal: t }), e.addEventListener("contextmenu", Pe, { signal: t }), e.tabIndex = -1;
+			this.#c.append(e), e.classList.add("resizer", n), e.setAttribute("data-resizer-name", n), e.addEventListener("pointerdown", this.#A.bind(this, n), { signal: t }), e.addEventListener("contextmenu", Ie, { signal: t }), e.tabIndex = -1;
 		}
 		this.div.prepend(this.#c);
 	}
@@ -3628,10 +3816,10 @@ var ot = class e {
 			passive: !0,
 			capture: !0,
 			signal: a
-		}), window.addEventListener("touchmove", Fe, {
+		}), window.addEventListener("touchmove", Le, {
 			passive: !1,
 			signal: a
-		}), window.addEventListener("contextmenu", Pe, { signal: a }), this.#u = {
+		}), window.addEventListener("contextmenu", Ie, { signal: a }), this.#u = {
 			savedX: this.x,
 			savedY: this.y,
 			savedWidth: this.width,
@@ -3697,7 +3885,7 @@ var ot = class e {
 		if ([E, D] = m(E / r, D / i), _) {
 			let e = Math.hypot(s, c);
 			w = T = Math.max(Math.min(Math.hypot(b[0] - y[0] - E, b[1] - y[1] - D) / e, 1 / s, 1 / c), l / s, u / c);
-		} else v ? w = ye(Math.abs(b[0] - y[0] - E), l, 1) / s : T = ye(Math.abs(b[1] - y[1] - D), u, 1) / c;
+		} else v ? w = xe(Math.abs(b[0] - y[0] - E), l, 1) / s : T = xe(Math.abs(b[1] - y[1] - D), u, 1) / c;
 		let O = e._round(s * w), k = e._round(c * T);
 		x = f(...g(O, k));
 		let A = S - x[0], j = C - x[1];
@@ -3717,7 +3905,7 @@ var ot = class e {
 	}
 	async addEditToolbar() {
 		if (this._editToolbar || this.#_) return this._editToolbar;
-		this._editToolbar = new nt(this), this.div.append(this._editToolbar.render());
+		this._editToolbar = new it(this), this.div.append(this._editToolbar.render());
 		let { toolbarButtons: e } = this;
 		if (e) for (let [t, n] of e) await this._editToolbar.addButton(t, n);
 		return this.hasComment || this._editToolbar.addButton("comment", this.addCommentButton()), this._editToolbar.addButton("delete"), this._editToolbar;
@@ -3739,7 +3927,7 @@ var ot = class e {
 		return this.div.getBoundingClientRect();
 	}
 	createAltText() {
-		return this.#n || (pt.initialize(e._l10n), this.#n = new pt(this), this.#e &&= (this.#n.data = this.#e, null)), this.#n;
+		return this.#n || (ht.initialize(e._l10n), this.#n = new ht(this), this.#e &&= (this.#n.data = this.#e, null)), this.#n;
 	}
 	get altTextData() {
 		return this.#n?.data;
@@ -3766,7 +3954,7 @@ var ot = class e {
 		this.#r?.focusButton();
 	}
 	addCommentButton() {
-		return this.canAddComment ? this.#r ||= new mt(this) : null;
+		return this.canAddComment ? this.#r ||= new gt(this) : null;
 	}
 	addStandaloneCommentButton() {
 		if (this._uiManager.hasCommentManager()) {
@@ -3796,10 +3984,10 @@ var ot = class e {
 		};
 	}
 	set comment(e) {
-		this.#r ||= new mt(this), typeof e == "object" && e ? this.#r.restoreData(e) : this.#r.data = e, this.hasComment ? (this.removeCommentButtonFromToolbar(), this.addStandaloneCommentButton(), this._uiManager.updateComment(this)) : (this.addCommentButtonInToolbar(), this.removeStandaloneCommentButton(), this._uiManager.removeComment(this));
+		this.#r ||= new gt(this), typeof e == "object" && e ? this.#r.restoreData(e) : this.#r.data = e, this.hasComment ? (this.removeCommentButtonFromToolbar(), this.addStandaloneCommentButton(), this._uiManager.updateComment(this)) : (this.addCommentButtonInToolbar(), this.removeStandaloneCommentButton(), this._uiManager.removeComment(this));
 	}
 	setCommentData({ comment: e, popupRef: t, richText: n }) {
-		if (!t || (this.#r ||= new mt(this), this.#r.setInitialText(e, n), !this.annotationElementId)) return;
+		if (!t || (this.#r ||= new gt(this), this.#r.setInitialText(e, n), !this.annotationElementId)) return;
 		let r = this._uiManager.getAndRemoveDataFromAnnotationStorage(this.annotationElementId);
 		r && this.updateFromAnnotationLayer(r);
 	}
@@ -3813,7 +4001,7 @@ var ot = class e {
 		return !!this.#r && !this.#r.isEmpty() && !this.#r.isDeleted();
 	}
 	async editComment(e) {
-		this.#r ||= new mt(this), this.#r.edit(e);
+		this.#r ||= new gt(this), this.#r.edit(e);
 	}
 	toggleComment(e, t = void 0) {
 		this.hasComment && this._uiManager.toggleComment(this, e, t);
@@ -3848,11 +4036,11 @@ var ot = class e {
 		let [t, n] = this.parentDimensions;
 		this.parentRotation % 180 != 0 && (e.style.maxWidth = `${(100 * n / t).toFixed(2)}%`, e.style.maxHeight = `${(100 * t / n).toFixed(2)}%`);
 		let [r, i] = this.getInitialTranslation();
-		return this.translate(r, i), at(this, e, [
+		return this.translate(r, i), st(this, e, [
 			"keydown",
 			"pointerdown",
 			"dblclick"
-		]), this.isResizable && this._uiManager._supportsPinchToZoom && (this.#C ||= new ht({
+		]), this.isResizable && this._uiManager._supportsPinchToZoom && (this.#C ||= new _t({
 			container: e,
 			isPinchingDisabled: () => !this.isSelected,
 			onPinchStart: this.#P.bind(this),
@@ -3918,20 +4106,20 @@ var ot = class e {
 			n || (n = !0, this._uiManager.toggleComment(this, !0, !1), this._onStartDragging());
 			let { clientX: t, clientY: r, pointerId: i } = e;
 			if (i !== this.#o) {
-				Fe(e);
+				Le(e);
 				return;
 			}
 			let [a, o] = this.screenToPageTranslation(t - this.#b, r - this.#x);
 			this.#b = t, this.#x = r, this._uiManager.dragSelectedEditors(a, o);
-		}, a), window.addEventListener("touchmove", Fe, a), window.addEventListener("pointerdown", (e) => {
-			e.pointerType === this.#s && (this.#C || e.isPrimary) && o(e), Fe(e);
+		}, a), window.addEventListener("touchmove", Le, a), window.addEventListener("pointerdown", (e) => {
+			e.pointerType === this.#s && (this.#C || e.isPrimary) && o(e), Le(e);
 		}, a));
 		let s = (e) => {
 			if (!this.#o || this.#o === e.pointerId) {
 				o(e);
 				return;
 			}
-			Fe(e);
+			Le(e);
 		};
 		window.addEventListener("pointerup", s, { signal: i }), window.addEventListener("blur", s, { signal: i });
 	}
@@ -4315,16 +4503,16 @@ var ot = class e {
 		let { firstElementChild: t } = e.container;
 		t?.nodeName === "DIV" && t.classList.contains("annotationContent") && t.remove();
 	}
-}, _t = class extends gt {
+}, yt = class extends vt {
 	constructor(e) {
 		super(e), this.annotationElementId = e.annotationElementId, this.deleted = !0;
 	}
 	serialize() {
 		return this.serializeDeleted();
 	}
-}, vt = 3285377520, yt = 4294901760, bt = 65535, xt = class {
+}, bt = 3285377520, xt = 4294901760, St = 65535, Ct = class {
 	constructor(e) {
-		this.h1 = e ? e & 4294967295 : vt, this.h2 = e ? e & 4294967295 : vt;
+		this.h1 = e ? e & 4294967295 : bt, this.h2 = e ? e & 4294967295 : bt;
 	}
 	update(e) {
 		let t, n;
@@ -4337,23 +4525,23 @@ var ot = class e {
 		} else if (ArrayBuffer.isView(e)) t = e.slice(), n = t.byteLength;
 		else throw Error("Invalid data format, must be a string or TypedArray.");
 		let r = n >> 2, i = n - r * 4, a = new Uint32Array(t.buffer, 0, r), o = 0, s = 0, c = this.h1, l = this.h2, u = 3432918353, d = 461845907, f = 11601, p = 13715;
-		for (let e = 0; e < r; e++) e & 1 ? (o = a[e], o = o * u & yt | o * f & bt, o = o << 15 | o >>> 17, o = o * d & yt | o * p & bt, c ^= o, c = c << 13 | c >>> 19, c = c * 5 + 3864292196) : (s = a[e], s = s * u & yt | s * f & bt, s = s << 15 | s >>> 17, s = s * d & yt | s * p & bt, l ^= s, l = l << 13 | l >>> 19, l = l * 5 + 3864292196);
+		for (let e = 0; e < r; e++) e & 1 ? (o = a[e], o = o * u & xt | o * f & St, o = o << 15 | o >>> 17, o = o * d & xt | o * p & St, c ^= o, c = c << 13 | c >>> 19, c = c * 5 + 3864292196) : (s = a[e], s = s * u & xt | s * f & St, s = s << 15 | s >>> 17, s = s * d & xt | s * p & St, l ^= s, l = l << 13 | l >>> 19, l = l * 5 + 3864292196);
 		switch (o = 0, i) {
 			case 3: o ^= t[r * 4 + 2] << 16;
 			case 2: o ^= t[r * 4 + 1] << 8;
-			case 1: o ^= t[r * 4], o = o * u & yt | o * f & bt, o = o << 15 | o >>> 17, o = o * d & yt | o * p & bt, r & 1 ? c ^= o : l ^= o;
+			case 1: o ^= t[r * 4], o = o * u & xt | o * f & St, o = o << 15 | o >>> 17, o = o * d & xt | o * p & St, r & 1 ? c ^= o : l ^= o;
 		}
 		this.h1 = c, this.h2 = l;
 	}
 	hexdigest() {
 		let e = this.h1, t = this.h2;
-		return e ^= t >>> 1, e = e * 3981806797 & yt | e * 36045 & bt, t = t * 4283543511 & yt | ((t << 16 | e >>> 16) * 2950163797 & yt) >>> 16, e ^= t >>> 1, e = e * 444984403 & yt | e * 60499 & bt, t = t * 3301882366 & yt | ((t << 16 | e >>> 16) * 3120437893 & yt) >>> 16, e ^= t >>> 1, (e >>> 0).toString(16).padStart(8, "0") + (t >>> 0).toString(16).padStart(8, "0");
+		return e ^= t >>> 1, e = e * 3981806797 & xt | e * 36045 & St, t = t * 4283543511 & xt | ((t << 16 | e >>> 16) * 2950163797 & xt) >>> 16, e ^= t >>> 1, e = e * 444984403 & xt | e * 60499 & St, t = t * 3301882366 & xt | ((t << 16 | e >>> 16) * 3120437893 & xt) >>> 16, e ^= t >>> 1, (e >>> 0).toString(16).padStart(8, "0") + (t >>> 0).toString(16).padStart(8, "0");
 	}
-}, St = Object.freeze({
+}, wt = Object.freeze({
 	map: null,
 	hash: "",
 	transfer: void 0
-}), Ct = class {
+}), Tt = class {
 	#e = !1;
 	#t = null;
 	#n = null;
@@ -4370,13 +4558,13 @@ var ot = class e {
 	}
 	remove(e) {
 		let t = this.#r.get(e);
-		t !== void 0 && (t instanceof gt && this.#n.delete(t.annotationElementId), this.#r.delete(e), this.#r.size === 0 && this.resetModified(), !this.#r.values().some((e) => e instanceof gt) && this.onAnnotationEditor?.(null));
+		t !== void 0 && (t instanceof vt && this.#n.delete(t.annotationElementId), this.#r.delete(e), this.#r.size === 0 && this.resetModified(), !this.#r.values().some((e) => e instanceof vt) && this.onAnnotationEditor?.(null));
 	}
 	setValue(e, t) {
 		let n = this.#r.get(e), r = !1;
 		if (n !== void 0) for (let [e, i] of Object.entries(t)) n[e] !== i && (r = !0, n[e] = i);
 		else r = !0, this.#r.set(e, t);
-		r && this.#i(), t instanceof gt && ((this.#n ||= /* @__PURE__ */ new Map()).set(t.annotationElementId, t), this.onAnnotationEditor?.(t.constructor._type));
+		r && this.#i(), t instanceof vt && ((this.#n ||= /* @__PURE__ */ new Map()).set(t.annotationElementId, t), this.onAnnotationEditor?.(t.constructor._type));
 	}
 	has(e) {
 		return this.#r.has(e);
@@ -4391,13 +4579,13 @@ var ot = class e {
 		this.#e && (this.#e = !1, this.onResetModified?.());
 	}
 	get print() {
-		return new wt(this);
+		return new Et(this);
 	}
 	get serializable() {
-		if (this.#r.size === 0) return St;
-		let e = /* @__PURE__ */ new Map(), t = new xt(), n = [], r = Object.create(null), i = !1;
+		if (this.#r.size === 0) return wt;
+		let e = /* @__PURE__ */ new Map(), t = new Ct(), n = [], r = Object.create(null), i = !1;
 		for (let [n, a] of this.#r) {
-			let o = a instanceof gt ? a.serialize(!1, r) : a;
+			let o = a instanceof vt ? a.serialize(!1, r) : a;
 			a.page && (a.pageIndex = a.page._pageIndex, delete a.page), o && (e.set(n, o), t.update(`${n}:${JSON.stringify(o)}`), i ||= !!o.bitmap);
 		}
 		if (i) for (let t of e.values()) t.bitmap && n.push(t.bitmap);
@@ -4405,12 +4593,12 @@ var ot = class e {
 			map: e,
 			hash: t.hexdigest(),
 			transfer: n
-		} : St;
+		} : wt;
 	}
 	get editorStats() {
 		let e = null, t = /* @__PURE__ */ new Map(), n = 0, r = 0;
 		for (let i of this.#r.values()) {
-			if (!(i instanceof gt)) {
+			if (!(i instanceof vt)) {
 				i.popup && (i.popup.deleted ? r += 1 : n += 1);
 				continue;
 			}
@@ -4422,7 +4610,7 @@ var ot = class e {
 			let s = e[o] ||= /* @__PURE__ */ new Map();
 			for (let [e, t] of Object.entries(a)) {
 				if (e === "type") continue;
-				let n = s.getOrInsertComputed(e, ge);
+				let n = s.getOrInsertComputed(e, ve);
 				n.set(t, (n.get(t) ?? 0) + 1);
 			}
 		}
@@ -4449,7 +4637,7 @@ var ot = class e {
 		if (this.#n) for (let t of this.#n.values()) t.serialize() && e.push(t.annotationElementId);
 		let t = "";
 		if (e.length) {
-			let n = new xt();
+			let n = new Ct();
 			n.update(e.join(",")), t = n.hexdigest();
 		}
 		return this.#t = {
@@ -4460,12 +4648,12 @@ var ot = class e {
 	[Symbol.iterator]() {
 		return this.#r.entries();
 	}
-}, wt = class extends Ct {
-	#e = St;
+}, Et = class extends Tt {
+	#e = wt;
 	constructor(e) {
 		super();
 		let { serializable: t } = e;
-		if (t === St) return;
+		if (t === wt) return;
 		let { map: n, hash: r, transfer: i } = t, a = structuredClone(n, i ? { transfer: i } : null);
 		this.#e = {
 			map: a,
@@ -4474,7 +4662,7 @@ var ot = class e {
 		};
 	}
 	get print() {
-		W("Should not call PrintAnnotationStorage.print");
+		ne("Should not call PrintAnnotationStorage.print");
 	}
 	get serializable() {
 		return this.#e;
@@ -4485,20 +4673,20 @@ var ot = class e {
 			hash: ""
 		});
 	}
-}, Tt = "__forcedDependency", { floor: Et, ceil: Dt } = Math;
-function Ot(e, t, n, r, i, a) {
+}, Dt = "__forcedDependency", { floor: Ot, ceil: kt } = Math;
+function At(e, t, n, r, i, a) {
 	e[t * 4 + 0] = Math.min(e[t * 4 + 0], n), e[t * 4 + 1] = Math.min(e[t * 4 + 1], r), e[t * 4 + 2] = Math.max(e[t * 4 + 2], i), e[t * 4 + 3] = Math.max(e[t * 4 + 3], a);
 }
-function kt(e, t, n, r, i) {
+function jt(e, t, n, r, i) {
 	let a;
 	e ? (e < 0 && (a = i[0], i[0] = i[2], i[2] = a), i[0] *= e, i[2] *= e, t < 0 && (a = i[1], i[1] = i[3], i[3] = a), i[1] *= t, i[3] *= t) : i.fill(0), i[0] += n, i[1] += r, i[2] += n, i[3] += r;
 }
-var At = new Uint32Array(new Uint8Array([
+var Mt = new Uint32Array(new Uint8Array([
 	255,
 	255,
 	0,
 	0
-]).buffer)[0], jt = class {
+]).buffer)[0], Nt = class {
 	#e;
 	#t;
 	constructor(e, t) {
@@ -4508,7 +4696,7 @@ var At = new Uint32Array(new Uint8Array([
 		return this.#e.length;
 	}
 	isEmpty(e) {
-		return this.#e[e] === At;
+		return this.#e[e] === Mt;
 	}
 	minX(e) {
 		return this.#t[e * 4 + 0] / 256;
@@ -4522,10 +4710,10 @@ var At = new Uint32Array(new Uint8Array([
 	maxY(e) {
 		return (this.#t[e * 4 + 3] + 1) / 256;
 	}
-}, Mt = (e, t) => e?.getOrInsertComputed(t, () => ({
+}, Pt = (e, t) => e?.getOrInsertComputed(t, () => ({
 	dependencies: /* @__PURE__ */ new Set(),
 	isRenderingOperation: !1
-})), Nt = class {
+})), Ft = class {
 	#e = [[
 		1,
 		0,
@@ -4540,7 +4728,7 @@ var At = new Uint32Array(new Uint8Array([
 		Infinity,
 		Infinity
 	];
-	#n = new Float64Array(b);
+	#n = new Float64Array(S);
 	_pendingBBoxIdx = -1;
 	#r;
 	#i;
@@ -4556,7 +4744,7 @@ var At = new Uint32Array(new Uint8Array([
 	}
 	#s(e, t) {
 		let n = /* @__PURE__ */ new ArrayBuffer(e * 4);
-		this.#a = new Uint8ClampedArray(n), this.#o = new Uint32Array(n), t && t.length > 0 ? (this.#o.set(t), this.#o.fill(At, t.length)) : this.#o.fill(At);
+		this.#a = new Uint8ClampedArray(n), this.#o = new Uint32Array(n), t && t.length > 0 ? (this.#o.set(t), this.#o.fill(Mt, t.length)) : this.#o.fill(Mt);
 	}
 	get clipBox() {
 		return this.#t;
@@ -4595,10 +4783,10 @@ var At = new Uint32Array(new Uint8Array([
 		return this.#e.length > 1 && this.#e.pop(), this;
 	}
 	resetBBox(e) {
-		return this._pendingBBoxIdx !== e && (this._pendingBBoxIdx = e, this.#n.set(b, 0)), this;
+		return this._pendingBBoxIdx !== e && (this._pendingBBoxIdx = e, this.#n.set(S, 0)), this;
 	}
 	recordClipBox(e, t, n, r, i, a) {
-		let o = Q.multiplyByDOMMatrix(this.#e.at(-1), t.getTransform()), s = b.slice();
+		let o = Q.multiplyByDOMMatrix(this.#e.at(-1), t.getTransform()), s = S.slice();
 		Q.axialAlignedBoundingBox([
 			n,
 			i,
@@ -4618,28 +4806,28 @@ var At = new Uint32Array(new Uint8Array([
 			r,
 			a
 		], s, this.#n), this;
-		let c = b.slice();
+		let c = S.slice();
 		return Q.axialAlignedBoundingBox([
 			n,
 			i,
 			r,
 			a
-		], s, c), this.#n[0] = ye(c[0], o[0], this.#n[0]), this.#n[1] = ye(c[1], o[1], this.#n[1]), this.#n[2] = ye(c[2], this.#n[2], o[2]), this.#n[3] = ye(c[3], this.#n[3], o[3]), this;
+		], s, c), this.#n[0] = xe(c[0], o[0], this.#n[0]), this.#n[1] = xe(c[1], o[1], this.#n[1]), this.#n[2] = xe(c[2], this.#n[2], o[2]), this.#n[3] = xe(c[3], this.#n[3], o[3]), this;
 	}
 	recordFullPageBBox(e) {
 		return this.#n[0] = Math.max(0, this.#t[0]), this.#n[1] = Math.max(0, this.#t[1]), this.#n[2] = Math.min(this.#r, this.#t[2]), this.#n[3] = Math.min(this.#i, this.#t[3]), this;
 	}
 	recordOperation(e, t = !1, n) {
 		if (this._pendingBBoxIdx !== e) return this;
-		let r = Et(this.#n[0] * 256 / this.#r), i = Et(this.#n[1] * 256 / this.#i), a = Dt(this.#n[2] * 256 / this.#r), o = Dt(this.#n[3] * 256 / this.#i);
-		if (Ot(this.#a, e, r, i, a, o), n) for (let t of n) for (let n of t) n !== e && Ot(this.#a, n, r, i, a, o);
+		let r = Ot(this.#n[0] * 256 / this.#r), i = Ot(this.#n[1] * 256 / this.#i), a = kt(this.#n[2] * 256 / this.#r), o = kt(this.#n[3] * 256 / this.#i);
+		if (At(this.#a, e, r, i, a, o), n) for (let t of n) for (let n of t) n !== e && At(this.#a, n, r, i, a, o);
 		return t || (this._pendingBBoxIdx = -1), this;
 	}
 	bboxToClipBoxDropOperation(e) {
 		return this._pendingBBoxIdx === e && (this._pendingBBoxIdx = -1, this.#t[0] = Math.max(this.#t[0], this.#n[0]), this.#t[1] = Math.max(this.#t[1], this.#n[1]), this.#t[2] = Math.min(this.#t[2], this.#n[2]), this.#t[3] = Math.min(this.#t[3], this.#n[3])), this;
 	}
 	take() {
-		return new jt(this.#o, this.#a);
+		return new Nt(this.#o, this.#a);
 	}
 	takeDebugMetadata() {
 		throw Error("Unreachable");
@@ -4681,14 +4869,14 @@ var At = new Uint32Array(new Uint8Array([
 	recordShowTextOperation(e, t = !1) {
 		return this;
 	}
-}, Pt = class {
+}, It = class {
 	#e = { __proto__: null };
 	#t = {
 		__proto__: null,
 		transform: [],
 		moveText: [],
 		sameLineText: [],
-		[Tt]: []
+		[Dt]: []
 	};
 	#n = /* @__PURE__ */ new Map();
 	#r = /* @__PURE__ */ new Set();
@@ -4698,7 +4886,7 @@ var At = new Uint32Array(new Uint8Array([
 	#s;
 	constructor(e, t = !1) {
 		this.#s = e, t && (this.#a = /* @__PURE__ */ new Map(), this.#o = (e, t) => {
-			Mt(this.#a, t).dependencies.add(e);
+			Pt(this.#a, t).dependencies.add(e);
 		});
 	}
 	get clipBox() {
@@ -4713,7 +4901,7 @@ var At = new Uint32Array(new Uint8Array([
 			transform: { __proto__: this.#t.transform },
 			moveText: { __proto__: this.#t.moveText },
 			sameLineText: { __proto__: this.#t.sameLineText },
-			[Tt]: { __proto__: this.#t[Tt] }
+			[Dt]: { __proto__: this.#t[Dt] }
 		}, this.#s.save(e), this;
 	}
 	restore(e) {
@@ -4758,14 +4946,14 @@ var At = new Uint32Array(new Uint8Array([
 		this.#e[e] = this.#n.get(t) ?? n;
 	}
 	recordFutureForcedDependency(e, t) {
-		return this.recordIncrementalData(Tt, t), this;
+		return this.recordIncrementalData(Dt, t), this;
 	}
 	inheritSimpleDataAsFutureForcedDependencies(e) {
 		for (let t of e) t in this.#e && this.recordFutureForcedDependency(t, this.#e[t]);
 		return this;
 	}
 	inheritPendingDependenciesAsFutureForcedDependencies() {
-		for (let e of this.#r) this.recordFutureForcedDependency(Tt, e);
+		for (let e of this.#r) this.recordFutureForcedDependency(Dt, e);
 		return this;
 	}
 	resetBBox(e) {
@@ -4784,7 +4972,7 @@ var At = new Uint32Array(new Uint8Array([
 			0,
 			0,
 			0
-		], Q.axialAlignedBoundingBox(s, n.fontMatrix, l), (r !== 1 || i !== 0 || a !== 0) && kt(r, -r, i, a, l), c))) return this.recordBBox(e, t, l[0], l[2], l[1], l[3]);
+		], Q.axialAlignedBoundingBox(s, n.fontMatrix, l), (r !== 1 || i !== 0 || a !== 0) && jt(r, -r, i, a, l), c))) return this.recordBBox(e, t, l[0], l[2], l[1], l[3]);
 		if (!o) return this.recordFullPageBBox(e);
 		let u = o();
 		return s && l && c === void 0 && (c = l[0] <= i - u.actualBoundingBoxLeft && l[2] >= i + u.actualBoundingBoxRight && l[1] <= a - u.actualBoundingBoxAscent && l[3] >= a + u.actualBoundingBoxDescent, this.#i.set(n, c), c) ? this.recordBBox(e, t, l[0], l[2], l[1], l[3]) : this.recordBBox(e, t, i - u.actualBoundingBoxLeft, i + u.actualBoundingBoxRight, a - u.actualBoundingBoxAscent, a + u.actualBoundingBoxDescent);
@@ -4804,8 +4992,8 @@ var At = new Uint32Array(new Uint8Array([
 		return this.#n.has(t) && this.#r.add(this.#n.get(t)), this;
 	}
 	recordOperation(e, t = !1) {
-		if (this.recordDependencies(e, [Tt]), this.#a) {
-			let t = Mt(this.#a, e), { dependencies: n } = t;
+		if (this.recordDependencies(e, [Dt]), this.#a) {
+			let t = Pt(this.#a, e), { dependencies: n } = t;
 			this.#r.forEach(n.add, n), this.#s._savesStack.forEach(n.add, n), this.#s._markedContentStack.forEach(n.add, n), n.delete(e), t.isRenderingOperation = !0;
 		}
 		let n = !t && e === this.#s._pendingBBoxIdx;
@@ -4831,7 +5019,7 @@ var At = new Uint32Array(new Uint8Array([
 	takeDebugMetadata() {
 		return this.#a;
 	}
-}, Ft = class e {
+}, Lt = class e {
 	#e;
 	#t;
 	#n;
@@ -4937,7 +5125,7 @@ var At = new Uint32Array(new Uint8Array([
 	takeDebugMetadata() {
 		throw Error("Unreachable");
 	}
-}, It = {
+}, Rt = {
 	stroke: [
 		"path",
 		"transform",
@@ -4994,7 +5182,7 @@ var At = new Uint32Array(new Uint8Array([
 	],
 	transform: ["transform"],
 	transformAndFill: ["transform", "fillColor"]
-}, Lt = class e {
+}, zt = class e {
 	#e;
 	#t;
 	#n = 4;
@@ -5010,9 +5198,9 @@ var At = new Uint32Array(new Uint8Array([
 			let t = new e.#a(this.#n * 6);
 			t.set(this.#i), this.#i = t;
 		}
-		let a = Be(t), o;
+		let a = He(t), o;
 		if (i[0] !== Infinity) {
-			let e = b.slice();
+			let e = S.slice();
 			Q.axialAlignedBoundingBox([
 				0,
 				-r,
@@ -5057,7 +5245,7 @@ var At = new Uint32Array(new Uint8Array([
 	take() {
 		return this.#i.subarray(0, this.#r * 6);
 	}
-}, Rt = class {
+}, Bt = class {
 	#e = /* @__PURE__ */ new Set();
 	#t = null;
 	constructor({ ownerDocument: e = globalThis.document, styleElement: t = null }) {
@@ -5095,7 +5283,7 @@ var At = new Uint32Array(new Uint8Array([
 	}
 	async loadSystemFont({ systemFontInfo: e, disableFontFace: t, _inspectFont: n }) {
 		if (!(!e || this.#e.has(e.loadedName))) {
-			if (G(!t, "loadSystemFont shouldn't be called when `disableFontFace` is set."), this.isFontLoadingAPISupported) {
+			if (W(!t, "loadSystemFont shouldn't be called when `disableFontFace` is set."), this.isFontLoadingAPISupported) {
 				let { loadedName: t, src: r, style: i } = e, a = new FontFace(t, r, i);
 				this.addNativeFontFace(a);
 				try {
@@ -5105,7 +5293,7 @@ var At = new Uint32Array(new Uint8Array([
 				}
 				return;
 			}
-			W("Not implemented: loadSystemFont without the Font Loading API.");
+			ne("Not implemented: loadSystemFont without the Font Loading API.");
 		}
 	}
 	async bind(e) {
@@ -5140,11 +5328,11 @@ var At = new Uint32Array(new Uint8Array([
 		return J(this, "isFontLoadingAPISupported", e);
 	}
 	get isSyncFontLoadingSupported() {
-		return J(this, "isSyncFontLoadingSupported", y || Z.platform.isFirefox);
+		return J(this, "isSyncFontLoadingSupported", x || Z.platform.isFirefox);
 	}
 	_queueLoadingCallback(e) {
 		function t() {
-			for (G(!r.done, "completeRequest() cannot be called twice."), r.done = !0; n.length > 0 && n[0].done;) {
+			for (W(!r.done, "completeRequest() cannot be called twice."), r.done = !0; n.length > 0 && n[0].done;) {
 				let e = n.shift();
 				setTimeout(e.callback, 0);
 			}
@@ -5202,7 +5390,7 @@ var At = new Uint32Array(new Uint8Array([
 			g.remove(), t.complete();
 		});
 	}
-}, zt = class {
+}, Vt = class {
 	compiledGlyphs = Object.create(null);
 	#e;
 	constructor(e, t = null, n, r) {
@@ -5236,7 +5424,7 @@ var At = new Uint32Array(new Uint8Array([
 		} catch (e) {
 			U(`getPathGenerator - ignoring character: "${e}".`);
 		}
-		let i = tt(r?.path);
+		let i = rt(r?.path);
 		return this.fontExtraProperties || e.delete(n), this.compiledGlyphs[t] = i;
 	}
 	get black() {
@@ -5314,20 +5502,20 @@ var At = new Uint32Array(new Uint8Array([
 	get defaultVMetrics() {
 		return this.#e.defaultVMetrics;
 	}
-}, Bt = class {
+}, Ht = class {
 	static strings = [
 		"fontFamily",
 		"fontWeight",
 		"italicAngle"
 	];
-}, Vt = class {
+}, Ut = class {
 	static strings = [
 		"css",
 		"loadedName",
 		"baseFontName",
 		"src"
 	];
-}, Ht = class {
+}, Wt = class {
 	static bools = [
 		"black",
 		"bold",
@@ -5356,7 +5544,7 @@ var At = new Uint32Array(new Uint8Array([
 	static OFFSET_FONT_MATRIX = this.OFFSET_BBOX + 1 + 8;
 	static OFFSET_DEFAULT_VMETRICS = this.OFFSET_FONT_MATRIX + 1 + 48;
 	static OFFSET_STRINGS = this.OFFSET_DEFAULT_VMETRICS + 1 + 6;
-}, Ut = class {
+}, Gt = class {
 	static KIND = 0;
 	static HAS_BBOX = 1;
 	static HAS_BACKGROUND = 2;
@@ -5365,7 +5553,7 @@ var At = new Uint32Array(new Uint8Array([
 	static N_COLOR = 8;
 	static N_STOP = 12;
 	static N_FIGURES = 16;
-}, Wt = class {
+}, Kt = class {
 	#e;
 	#t = new TextDecoder();
 	#n;
@@ -5373,7 +5561,7 @@ var At = new Uint32Array(new Uint8Array([
 		this.#e = e, this.#n = new DataView(e);
 	}
 	#r(e) {
-		G(e < Bt.strings.length, "Invalid string index");
+		W(e < Ht.strings.length, "Invalid string index");
 		let t = 0;
 		for (let n = 0; n < e; n++) t += this.#n.getUint32(t) + 4;
 		let n = this.#n.getUint32(t);
@@ -5388,7 +5576,7 @@ var At = new Uint32Array(new Uint8Array([
 	get italicAngle() {
 		return this.#r(2);
 	}
-}, Gt = class {
+}, qt = class {
 	#e;
 	#t = new TextDecoder();
 	#n;
@@ -5399,7 +5587,7 @@ var At = new Uint32Array(new Uint8Array([
 		return this.#n.getUint8(0) !== 0;
 	}
 	#r(e) {
-		G(e < Vt.strings.length, "Invalid string index");
+		W(e < Ut.strings.length, "Invalid string index");
 		let t = 5;
 		for (let n = 0; n < e; n++) t += this.#n.getUint32(t) + 4;
 		let n = this.#n.getUint32(t);
@@ -5428,7 +5616,7 @@ var At = new Uint32Array(new Uint8Array([
 			weight: this.#t.decode(new Uint8Array(this.#e, e + 4, r))
 		};
 	}
-}, Kt = class {
+}, Jt = class {
 	#e;
 	#t = new TextDecoder();
 	#n;
@@ -5436,7 +5624,7 @@ var At = new Uint32Array(new Uint8Array([
 		this.#e = e, this.#n = new DataView(e), t && Object.assign(this, t);
 	}
 	#r(e) {
-		G(e < Ht.bools.length, "Invalid boolean index");
+		W(e < Wt.bools.length, "Invalid boolean index");
 		let t = Math.floor(e / 4), n = e * 2 % 8, r = this.#n.getUint8(t) >> n & 3;
 		return r === 0 ? void 0 : r === 2;
 	}
@@ -5471,7 +5659,7 @@ var At = new Uint32Array(new Uint8Array([
 		return this.#r(9);
 	}
 	#i(e) {
-		return G(e < Ht.numbers.length, "Invalid number index"), this.#n.getFloat64(Ht.OFFSET_NUMBERS + e * 8);
+		return W(e < Wt.numbers.length, "Invalid number index"), this.#n.getFloat64(Wt.OFFSET_NUMBERS + e * 8);
 	}
 	get ascent() {
 		return this.#i(0);
@@ -5485,23 +5673,23 @@ var At = new Uint32Array(new Uint8Array([
 	#a(e, t, n, r) {
 		let i = this.#n.getUint8(e);
 		if (i === 0) return;
-		G(i === t, "Invalid array length."), e += 1;
+		W(i === t, "Invalid array length."), e += 1;
 		let a = Array(i);
 		for (let t = 0; t < i; t++) a[t] = this.#n[n](e, !0), e += r;
 		return a;
 	}
 	get bbox() {
-		return this.#a(Ht.OFFSET_BBOX, 4, "getInt16", 2);
+		return this.#a(Wt.OFFSET_BBOX, 4, "getInt16", 2);
 	}
 	get fontMatrix() {
-		return this.#a(Ht.OFFSET_FONT_MATRIX, 6, "getFloat64", 8);
+		return this.#a(Wt.OFFSET_FONT_MATRIX, 6, "getFloat64", 8);
 	}
 	get defaultVMetrics() {
-		return this.#a(Ht.OFFSET_DEFAULT_VMETRICS, 3, "getInt16", 2);
+		return this.#a(Wt.OFFSET_DEFAULT_VMETRICS, 3, "getInt16", 2);
 	}
 	#o(e) {
-		G(e < Ht.strings.length, "Invalid string index");
-		let t = Ht.OFFSET_STRINGS + 4;
+		W(e < Wt.strings.length, "Invalid string index");
+		let t = Wt.OFFSET_STRINGS + 4;
 		for (let n = 0; n < e; n++) t += this.#n.getUint32(t) + 4;
 		let n = this.#n.getUint32(t);
 		return this.#t.decode(new Uint8Array(this.#e, t + 4, n));
@@ -5519,7 +5707,7 @@ var At = new Uint32Array(new Uint8Array([
 		return this.#o(3);
 	}
 	#s() {
-		let e = Ht.OFFSET_STRINGS, t = this.#n.getUint32(e);
+		let e = Wt.OFFSET_STRINGS, t = this.#n.getUint32(e);
 		e += 4 + t;
 		let n = this.#n.getUint32(e);
 		e += 4 + n;
@@ -5540,29 +5728,29 @@ var At = new Uint32Array(new Uint8Array([
 		t !== 0 && (this.#n.setUint32(e, 0), this.#e = new Uint8Array(this.#e, 0, e + 4).slice().buffer, this.#n = new DataView(this.#e));
 	}
 	get cssFontInfo() {
-		let e = Ht.OFFSET_STRINGS, t = this.#n.getUint32(e);
+		let e = Wt.OFFSET_STRINGS, t = this.#n.getUint32(e);
 		e += 4 + t;
 		let n = this.#n.getUint32(e);
 		e += 4 + n;
 		let r = this.#n.getUint32(e);
 		if (r === 0) return null;
 		let i = new Uint8Array(r);
-		return i.set(new Uint8Array(this.#e, e + 4, r)), new Wt(i.buffer);
+		return i.set(new Uint8Array(this.#e, e + 4, r)), new Kt(i.buffer);
 	}
 	get systemFontInfo() {
-		let e = Ht.OFFSET_STRINGS, t = this.#n.getUint32(e);
+		let e = Wt.OFFSET_STRINGS, t = this.#n.getUint32(e);
 		e += 4 + t;
 		let n = this.#n.getUint32(e);
 		if (n === 0) return null;
 		let r = new Uint8Array(n);
-		return r.set(new Uint8Array(this.#e, e + 4, n)), new Gt(r.buffer);
+		return r.set(new Uint8Array(this.#e, e + 4, n)), new qt(r.buffer);
 	}
-}, qt = class {
+}, Yt = class {
 	constructor(e) {
 		this.buffer = e, this.view = new DataView(e), this.data = new Uint8Array(e);
 	}
 	getIR() {
-		let e = this.view, t = this.data[Ut.KIND], n = !!this.data[Ut.HAS_BBOX], r = !!this.data[Ut.HAS_BACKGROUND], i = e.getUint32(Ut.N_COORD, !0), a = e.getUint32(Ut.N_COLOR, !0), o = e.getUint32(Ut.N_STOP, !0), s = 20, c = new Float32Array(this.buffer, s, i * 2);
+		let e = this.view, t = this.data[Gt.KIND], n = !!this.data[Gt.HAS_BBOX], r = !!this.data[Gt.HAS_BACKGROUND], i = e.getUint32(Gt.N_COORD, !0), a = e.getUint32(Gt.N_COLOR, !0), o = e.getUint32(Gt.N_STOP, !0), s = 20, c = new Float32Array(this.buffer, s, i * 2);
 		s += i * 8;
 		let l = new Uint8Array(this.buffer, s, a * 4);
 		s += a * 4;
@@ -5600,9 +5788,9 @@ var At = new Uint32Array(new Uint8Array([
 			c[5]
 		];
 		if (t === 3) {
-			let e = this.data[Ut.SHADING_TYPE], t = null;
+			let e = this.data[Gt.SHADING_TYPE], t = null;
 			if (c.length > 0) {
-				t = b.slice();
+				t = S.slice();
 				for (let e = 0, n = c.length; e < n; e += 2) Q.pointBoundingBox(c[e], c[e + 1], t);
 			}
 			return [
@@ -5618,7 +5806,7 @@ var At = new Uint32Array(new Uint8Array([
 		}
 		throw Error(`Unsupported pattern kind: ${t}`);
 	}
-}, Jt = class {
+}, Xt = class {
 	#e;
 	constructor(e) {
 		this.#e = e;
@@ -5627,10 +5815,10 @@ var At = new Uint32Array(new Uint8Array([
 		return Z.isFloat16ArraySupported ? new Float16Array(this.#e) : new Float32Array(this.#e);
 	}
 };
-function Yt(e) {
+function Zt(e) {
 	if (e instanceof URL) return e;
 	if (typeof e == "string") {
-		if (y) {
+		if (x) {
 			if (/^[a-z][a-z0-9\-+.]+:/i.test(e)) return new URL(e);
 			let t = process.getBuiltinModule("url");
 			return new URL(t.pathToFileURL(e));
@@ -5640,19 +5828,19 @@ function Yt(e) {
 	}
 	throw Error("Invalid PDF url data: either string or URL-object is expected in the url property.");
 }
-function Xt(e) {
-	if (y && typeof Buffer < "u" && e instanceof Buffer) throw Error("Please provide binary data as `Uint8Array`, rather than `Buffer`.");
+function Qt(e) {
+	if (x && typeof Buffer < "u" && e instanceof Buffer) throw Error("Please provide binary data as `Uint8Array`, rather than `Buffer`.");
 	if (e instanceof Uint8Array && e.byteLength === e.buffer.byteLength) return e;
-	if (typeof e == "string") return ce(e);
+	if (typeof e == "string") return ue(e);
 	if (e instanceof ArrayBuffer || ArrayBuffer.isView(e) || typeof e == "object" && !isNaN(e?.length)) return new Uint8Array(e);
 	throw Error("Invalid PDF binary data: either TypedArray, string, or array-like object is expected in the data property.");
 }
-function Zt(e) {
+function $t(e) {
 	if (typeof e != "string") return null;
 	if (e.endsWith("/")) return e;
 	throw Error(`Invalid factory url: "${e}" must include trailing slash.`);
 }
-var Qt = (e) => typeof e == "object" && Number.isInteger(e?.num) && e.num >= 0 && Number.isInteger(e?.gen) && e.gen >= 0, $t = me.bind(null, Qt, (e) => typeof e == "object" && typeof e?.name == "string"), en = class {
+var en = (e) => typeof e == "object" && Number.isInteger(e?.num) && e.num >= 0 && Number.isInteger(e?.gen) && e.gen >= 0, tn = ge.bind(null, en, (e) => typeof e == "object" && typeof e?.name == "string"), nn = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = Promise.resolve();
 	postMessage(e, t) {
@@ -5681,10 +5869,10 @@ var Qt = (e) => typeof e == "object" && Number.isInteger(e?.num) && e.num >= 0 &
 		for (let [, e] of this.#e) e?.();
 		this.#e.clear();
 	}
-}, tn = {
+}, rn = {
 	DATA: 1,
 	ERROR: 2
-}, nn = {
+}, an = {
 	CANCEL: 1,
 	CANCEL_COMPLETE: 2,
 	CLOSE: 3,
@@ -5694,19 +5882,19 @@ var Qt = (e) => typeof e == "object" && Number.isInteger(e?.num) && e.num >= 0 &
 	PULL_COMPLETE: 7,
 	START_COMPLETE: 8
 };
-function rn() {}
-function an(e) {
-	if (e instanceof X || e instanceof ie || e instanceof ne || e instanceof ae || e instanceof re) return e;
-	switch (e instanceof Error || typeof e == "object" && e || W("wrapReason: Expected \"reason\" to be a (possibly cloned) Error."), e.name) {
-		case "AbortException": return new X(e.message);
-		case "InvalidPDFException": return new ie(e.message);
-		case "PasswordException": return new ne(e.message, e.code);
-		case "ResponseException": return new ae(e.message, e.status, e.missing);
-		case "UnknownErrorException": return new re(e.message, e.details);
+function on() {}
+function sn(e) {
+	if (e instanceof Y || e instanceof se || e instanceof ae || e instanceof ce || e instanceof oe) return e;
+	switch (e instanceof Error || typeof e == "object" && e || ne("wrapReason: Expected \"reason\" to be a (possibly cloned) Error."), e.name) {
+		case "AbortException": return new Y(e.message);
+		case "InvalidPDFException": return new se(e.message);
+		case "PasswordException": return new ae(e.message, e.code);
+		case "ResponseException": return new ce(e.message, e.status, e.missing);
+		case "UnknownErrorException": return new oe(e.message, e.details);
 	}
-	return new re(e.message, e.toString());
+	return new oe(e.message, e.toString());
 }
-var on = class {
+var cn = class {
 	#e = new AbortController();
 	constructor(e, t, n) {
 		this.sourceName = e, this.targetName = t, this.comObj = n, this.callbackId = 1, this.streamId = 1, this.streamSinks = Object.create(null), this.streamControllers = Object.create(null), this.callbackCapabilities = Object.create(null), this.actionHandler = Object.create(null), n.addEventListener("message", this.#t.bind(this), { signal: this.#e.signal });
@@ -5720,8 +5908,8 @@ var on = class {
 		if (e.callback) {
 			let t = e.callbackId, n = this.callbackCapabilities[t];
 			if (!n) throw Error(`Cannot resolve callback ${t}`);
-			if (delete this.callbackCapabilities[t], e.callback === tn.DATA) n.resolve(e.data);
-			else if (e.callback === tn.ERROR) n.reject(an(e.reason));
+			if (delete this.callbackCapabilities[t], e.callback === rn.DATA) n.resolve(e.data);
+			else if (e.callback === rn.ERROR) n.reject(sn(e.reason));
 			else throw Error("Unexpected callback case");
 			return;
 		}
@@ -5733,7 +5921,7 @@ var on = class {
 				i.postMessage({
 					sourceName: n,
 					targetName: r,
-					callback: tn.DATA,
+					callback: rn.DATA,
 					callbackId: e.callbackId,
 					data: t
 				});
@@ -5741,9 +5929,9 @@ var on = class {
 				i.postMessage({
 					sourceName: n,
 					targetName: r,
-					callback: tn.ERROR,
+					callback: rn.ERROR,
 					callbackId: e.callbackId,
-					reason: an(t)
+					reason: sn(t)
 				});
 			});
 			return;
@@ -5808,20 +5996,20 @@ var on = class {
 				return this.streamControllers[i].pullCall = t, s.postMessage({
 					sourceName: a,
 					targetName: o,
-					stream: nn.PULL,
+					stream: an.PULL,
 					streamId: i,
 					desiredSize: e.desiredSize
 				}), t.promise;
 			},
 			cancel: (e) => {
-				G(e instanceof Error, "cancel must have a valid reason");
+				W(e instanceof Error, "cancel must have a valid reason");
 				let t = Promise.withResolvers();
 				return this.streamControllers[i].cancelCall = t, this.streamControllers[i].isClosed = !0, s.postMessage({
 					sourceName: a,
 					targetName: o,
-					stream: nn.CANCEL,
+					stream: an.CANCEL,
 					streamId: i,
-					reason: an(e)
+					reason: sn(e)
 				}), t.promise;
 			}
 		}, n);
@@ -5834,7 +6022,7 @@ var on = class {
 				this.desiredSize -= a, s > 0 && this.desiredSize <= 0 && (this.sinkCapability = Promise.withResolvers(), this.ready = this.sinkCapability.promise), i.postMessage({
 					sourceName: n,
 					targetName: r,
-					stream: nn.ENQUEUE,
+					stream: an.ENQUEUE,
 					streamId: t,
 					chunk: e
 				}, o);
@@ -5843,17 +6031,17 @@ var on = class {
 				this.isCancelled || (this.isCancelled = !0, i.postMessage({
 					sourceName: n,
 					targetName: r,
-					stream: nn.CLOSE,
+					stream: an.CLOSE,
 					streamId: t
 				}), delete a.streamSinks[t]);
 			},
 			error(e) {
-				G(e instanceof Error, "error must have a valid reason"), !this.isCancelled && (this.isCancelled = !0, i.postMessage({
+				W(e instanceof Error, "error must have a valid reason"), !this.isCancelled && (this.isCancelled = !0, i.postMessage({
 					sourceName: n,
 					targetName: r,
-					stream: nn.ERROR,
+					stream: an.ERROR,
 					streamId: t,
-					reason: an(e)
+					reason: sn(e)
 				}));
 			},
 			sinkCapability: Promise.withResolvers(),
@@ -5867,7 +6055,7 @@ var on = class {
 			i.postMessage({
 				sourceName: n,
 				targetName: r,
-				stream: nn.START_COMPLETE,
+				stream: an.START_COMPLETE,
 				streamId: t,
 				success: !0
 			});
@@ -5875,37 +6063,37 @@ var on = class {
 			i.postMessage({
 				sourceName: n,
 				targetName: r,
-				stream: nn.START_COMPLETE,
+				stream: an.START_COMPLETE,
 				streamId: t,
-				reason: an(e)
+				reason: sn(e)
 			});
 		});
 	}
 	#r(e) {
 		let t = e.streamId, n = this.sourceName, r = e.sourceName, i = this.comObj, a = this.streamControllers[t], o = this.streamSinks[t];
 		switch (e.stream) {
-			case nn.START_COMPLETE:
-				e.success ? a.startCall.resolve() : a.startCall.reject(an(e.reason));
+			case an.START_COMPLETE:
+				e.success ? a.startCall.resolve() : a.startCall.reject(sn(e.reason));
 				break;
-			case nn.PULL_COMPLETE:
-				e.success ? a.pullCall.resolve() : a.pullCall.reject(an(e.reason));
+			case an.PULL_COMPLETE:
+				e.success ? a.pullCall.resolve() : a.pullCall.reject(sn(e.reason));
 				break;
-			case nn.PULL:
+			case an.PULL:
 				if (!o) {
 					i.postMessage({
 						sourceName: n,
 						targetName: r,
-						stream: nn.PULL_COMPLETE,
+						stream: an.PULL_COMPLETE,
 						streamId: t,
 						success: !0
 					});
 					break;
 				}
-				o.desiredSize <= 0 && e.desiredSize > 0 && o.sinkCapability.resolve(), o.desiredSize = e.desiredSize, Promise.try(o.onPull || rn).then(function() {
+				o.desiredSize <= 0 && e.desiredSize > 0 && o.sinkCapability.resolve(), o.desiredSize = e.desiredSize, Promise.try(o.onPull || on).then(function() {
 					i.postMessage({
 						sourceName: n,
 						targetName: r,
-						stream: nn.PULL_COMPLETE,
+						stream: an.PULL_COMPLETE,
 						streamId: t,
 						success: !0
 					});
@@ -5913,34 +6101,34 @@ var on = class {
 					i.postMessage({
 						sourceName: n,
 						targetName: r,
-						stream: nn.PULL_COMPLETE,
+						stream: an.PULL_COMPLETE,
 						streamId: t,
-						reason: an(e)
+						reason: sn(e)
 					});
 				});
 				break;
-			case nn.ENQUEUE:
-				if (G(a, "enqueue should have stream controller"), a.isClosed) break;
+			case an.ENQUEUE:
+				if (W(a, "enqueue should have stream controller"), a.isClosed) break;
 				a.controller.enqueue(e.chunk);
 				break;
-			case nn.CLOSE:
-				if (G(a, "close should have stream controller"), a.isClosed) break;
+			case an.CLOSE:
+				if (W(a, "close should have stream controller"), a.isClosed) break;
 				a.isClosed = !0, a.controller.close(), this.#i(a, t);
 				break;
-			case nn.ERROR:
-				G(a, "error should have stream controller"), a.controller.error(an(e.reason)), this.#i(a, t);
+			case an.ERROR:
+				W(a, "error should have stream controller"), a.controller.error(sn(e.reason)), this.#i(a, t);
 				break;
-			case nn.CANCEL_COMPLETE:
-				e.success ? a.cancelCall.resolve() : a.cancelCall.reject(an(e.reason)), this.#i(a, t);
+			case an.CANCEL_COMPLETE:
+				e.success ? a.cancelCall.resolve() : a.cancelCall.reject(sn(e.reason)), this.#i(a, t);
 				break;
-			case nn.CANCEL:
+			case an.CANCEL:
 				if (!o) break;
-				let s = an(e.reason);
-				Promise.try(o.onCancel || rn, s).then(function() {
+				let s = sn(e.reason);
+				Promise.try(o.onCancel || on, s).then(function() {
 					i.postMessage({
 						sourceName: n,
 						targetName: r,
-						stream: nn.CANCEL_COMPLETE,
+						stream: an.CANCEL_COMPLETE,
 						streamId: t,
 						success: !0
 					});
@@ -5948,9 +6136,9 @@ var on = class {
 					i.postMessage({
 						sourceName: n,
 						targetName: r,
-						stream: nn.CANCEL_COMPLETE,
+						stream: an.CANCEL_COMPLETE,
 						streamId: t,
-						reason: an(e)
+						reason: sn(e)
 					});
 				}), o.sinkCapability.reject(s), o.isCancelled = !0, delete this.streamSinks[t];
 				break;
@@ -5967,7 +6155,7 @@ var on = class {
 	destroy() {
 		this.#e?.abort(), this.#e = null;
 	}
-}, sn = class {
+}, ln = class {
 	#e = Object.freeze({
 		cMapUrl: "CMap",
 		standardFontDataUrl: "font",
@@ -5981,7 +6169,7 @@ var on = class {
 			case "cMapUrl":
 			case "standardFontDataUrl":
 			case "wasmUrl": break;
-			default: W(`Not implemented: ${e}`);
+			default: ne(`Not implemented: ${e}`);
 		}
 		let n = this[e];
 		if (!n) throw Error(`Ensure that the \`${e}\` API parameter is provided.`);
@@ -5991,14 +6179,14 @@ var on = class {
 		});
 	}
 	async _fetch(e, t) {
-		W("Abstract method `_fetch` called.");
+		ne("Abstract method `_fetch` called.");
 	}
-}, cn = class extends sn {
+}, un = class extends ln {
 	async _fetch(e, t) {
-		let n = await Ee(e, t === "cMapUrl" && !e.endsWith(".bcmap") ? "text" : "bytes");
-		return n instanceof Uint8Array ? n : ce(n);
+		let n = await Oe(e, t === "cMapUrl" && !e.endsWith(".bcmap") ? "text" : "bytes");
+		return n instanceof Uint8Array ? n : ue(n);
 	}
-}, ln = class {
+}, dn = class {
 	#e = !1;
 	constructor({ enableHWA: e = !1 }) {
 		this.#e = e;
@@ -6022,9 +6210,9 @@ var on = class {
 		t.width = t.height = 0, e.canvas = null, e.context = null;
 	}
 	_createCanvas(e, t) {
-		W("Abstract method `_createCanvas` called.");
+		ne("Abstract method `_createCanvas` called.");
 	}
-}, un = class extends ln {
+}, fn = class extends dn {
 	constructor({ ownerDocument: e = globalThis.document, enableHWA: t = !1 }) {
 		super({ enableHWA: t }), this._document = e;
 	}
@@ -6032,7 +6220,7 @@ var on = class {
 		let n = this._document.createElement("canvas");
 		return n.width = e, n.height = t, n;
 	}
-}, dn = class {
+}, pn = class {
 	addFilter(e) {
 		return "none";
 	}
@@ -6061,7 +6249,7 @@ var on = class {
 		return null;
 	}
 	destroy(e = !1) {}
-}, fn = class extends dn {
+}, mn = class extends pn {
 	#e;
 	#t;
 	#n;
@@ -6082,8 +6270,8 @@ var on = class {
 		if (!this.#n) {
 			let e = this.#i.createElement("div"), { style: t } = e;
 			t.colorScheme = "only light", t.visibility = "hidden", t.contain = "strict", t.width = t.height = 0, t.position = "absolute", t.top = t.left = 0, t.zIndex = -1;
-			let n = this.#i.createElementNS(C, "svg");
-			n.setAttribute("width", 0), n.setAttribute("height", 0), this.#n = this.#i.createElementNS(C, "defs"), e.append(n), n.append(this.#n), this.#i.body.append(e);
+			let n = this.#i.createElementNS(T, "svg");
+			n.setAttribute("width", 0), n.setAttribute("height", 0), this.#n = this.#i.createElementNS(T, "defs"), e.append(n), n.append(this.#n), this.#i.body.append(e);
 		}
 		return this.#n;
 	}
@@ -6110,7 +6298,7 @@ var on = class {
 		if (this.#e === void 0) {
 			this.#e = "";
 			let e = this.#i.URL;
-			e !== this.#i.baseURI && (Oe(e) ? U("#createUrl: ignore \"data:\"-URL for performance reasons.") : this.#e = q(e, ""));
+			e !== this.#i.baseURI && (Ae(e) ? U("#createUrl: ignore \"data:\"-URL for performance reasons.") : this.#e = K(e, ""));
 		}
 		return `url(${this.#e}#${e})`;
 	}
@@ -6188,9 +6376,9 @@ var on = class {
 		if (r) return r;
 		let i = `g_${this.#r}_knockout_filter_${this.#o++}`, a = this.#d(i);
 		this.#s.set(n, a);
-		let o = this.#m(i), s = this.#i.createElementNS(C, "feComponentTransfer");
+		let o = this.#m(i), s = this.#i.createElementNS(T, "feComponentTransfer");
 		o.append(s);
-		let c = this.#i.createElementNS(C, "feFuncA");
+		let c = this.#i.createElementNS(T, "feFuncA");
 		return c.setAttribute("type", "linear"), c.setAttribute("slope", `${t}`), c.setAttribute("intercept", "0"), s.append(c), a;
 	}
 	addHighlightHCMFilter(e, t, n, r, i) {
@@ -6223,34 +6411,34 @@ var on = class {
 		e && this.#a?.size || (this.#n?.parentNode.parentNode.remove(), this.#n = null, this.#t?.clear(), this.#t = null, this.#a?.clear(), this.#a = null, this.#o = 0);
 	}
 	#f(e) {
-		let t = this.#i.createElementNS(C, "feColorMatrix");
+		let t = this.#i.createElementNS(T, "feColorMatrix");
 		t.setAttribute("type", "matrix"), t.setAttribute("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0.59 0.11 0 0"), e.append(t);
 	}
 	#p(e) {
-		let t = this.#i.createElementNS(C, "feColorMatrix");
+		let t = this.#i.createElementNS(T, "feColorMatrix");
 		t.setAttribute("type", "matrix"), t.setAttribute("values", "0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0"), e.append(t);
 	}
 	#m(e) {
-		let t = this.#i.createElementNS(C, "filter");
+		let t = this.#i.createElementNS(T, "filter");
 		return t.setAttribute("color-interpolation-filters", "sRGB"), t.setAttribute("id", e), this.#l.append(t), t;
 	}
 	#h(e, t, n) {
-		let r = this.#i.createElementNS(C, t);
+		let r = this.#i.createElementNS(T, t);
 		r.setAttribute("type", "discrete"), r.setAttribute("tableValues", n), e.append(r);
 	}
 	#g(e, t, n, r) {
-		let i = this.#i.createElementNS(C, "feComponentTransfer");
+		let i = this.#i.createElementNS(T, "feComponentTransfer");
 		r.append(i), this.#h(i, "feFuncR", e), this.#h(i, "feFuncG", t), this.#h(i, "feFuncB", n);
 	}
 	#_(e, t) {
-		let n = this.#i.createElementNS(C, "feComponentTransfer");
+		let n = this.#i.createElementNS(T, "feComponentTransfer");
 		t.append(n), this.#h(n, "feFuncA", e);
 	}
 	#v(e) {
-		return this.#l.style.color = "CanvasText", this.#l.style.backgroundColor = e, Re(getComputedStyle(this.#l).getPropertyValue("background-color"));
+		return this.#l.style.color = "CanvasText", this.#l.style.backgroundColor = e, Be(getComputedStyle(this.#l).getPropertyValue("background-color"));
 	}
 	#y(e) {
-		return this.#l.style.color = "CanvasText", this.#l.style.backgroundColor = e, Le(getComputedStyle(this.#l).getPropertyValue("background-color"));
+		return this.#l.style.color = "CanvasText", this.#l.style.backgroundColor = e, ze(getComputedStyle(this.#l).getPropertyValue("background-color"));
 	}
 	#b() {
 		this.#l.style.color = "", this.#l.style.backgroundColor = "";
@@ -6264,30 +6452,30 @@ var on = class {
 		];
 		let [a, o, s] = this.#v("Canvas");
 		return [
-			pn(t, a, i),
-			pn(n, o, i),
-			pn(r, s, i)
+			hn(t, a, i),
+			hn(n, o, i),
+			hn(r, s, i)
 		];
 	}
 };
-function pn(e, t, n) {
+function hn(e, t, n) {
 	return Math.round(n * e + (1 - n) * t);
 }
-y && U("Please use the `legacy` build in Node.js environments.");
-async function mn(e) {
+x && U("Please use the `legacy` build in Node.js environments.");
+async function gn(e) {
 	let t = await process.getBuiltinModule("fs/promises").readFile(e);
 	return new Uint8Array(t);
 }
-var hn = class extends dn {}, gn = class extends ln {
+var _n = class extends pn {}, vn = class extends dn {
 	_createCanvas(e, t) {
 		return process.getBuiltinModule("module").createRequire(import.meta.url)("@napi-rs/canvas").createCanvas(e, t);
 	}
-}, _n = class extends sn {
+}, yn = class extends ln {
 	async _fetch(e, t) {
-		return mn(e);
+		return gn(e);
 	}
 };
-function vn({ src: e, srcPos: t = 0, dest: n, width: r, height: i, nonBlackColor: a = 4294967295, inverseDecode: o = !1 }) {
+function bn({ src: e, srcPos: t = 0, dest: n, width: r, height: i, nonBlackColor: a = 4294967295, inverseDecode: o = !1 }) {
 	let s = Z.isLittleEndian ? 4278190080 : 255, [c, l] = o ? [a, s] : [s, a], u = r >> 3, d = r & 7, f = c ^ l, p = e.length;
 	n = new Uint32Array(n.buffer);
 	let m = 0;
@@ -6305,7 +6493,7 @@ function vn({ src: e, srcPos: t = 0, dest: n, width: r, height: i, nonBlackColor
 		destPos: m
 	};
 }
-function yn({ src: e, srcPos: t = 0, dest: n, destPos: r = 0, width: i, height: a }) {
+function xn({ src: e, srcPos: t = 0, dest: n, destPos: r = 0, width: i, height: a }) {
 	let o = 0, s = i * a * 3, c = s >> 2, l = new Uint32Array(e.buffer, t, c), u = Z.isLittleEndian ? 4278190080 : 255;
 	if (Z.isLittleEndian) {
 		for (; o < c - 2; o += 3, r += 4) {
@@ -6325,7 +6513,7 @@ function yn({ src: e, srcPos: t = 0, dest: n, destPos: r = 0, width: i, height: 
 		destPos: r
 	};
 }
-var bn = "\nstruct Uniforms {\n  offsetX      : f32,\n  offsetY      : f32,\n  scaleX       : f32,\n  scaleY       : f32,\n  paddedWidth  : f32,\n  paddedHeight : f32,\n  borderSize   : f32,\n  _pad         : f32,\n};\n\n@group(0) @binding(0) var<uniform> u : Uniforms;\n\nstruct VertexInput {\n  @location(0) position : vec2<f32>,\n  @location(1) color    : vec4<f32>,\n};\n\nstruct VertexOutput {\n  @builtin(position) position : vec4<f32>,\n  @location(0)       color    : vec3<f32>,\n};\n\n@vertex\nfn vs_main(in : VertexInput) -> VertexOutput {\n  var out : VertexOutput;\n  let cx = (in.position.x + u.offsetX) * u.scaleX;\n  let cy = (in.position.y + u.offsetY) * u.scaleY;\n  out.position = vec4<f32>(\n    ((cx + u.borderSize) / u.paddedWidth) * 2.0 - 1.0,\n    1.0 - ((cy + u.borderSize) / u.paddedHeight) * 2.0,\n    0.0,\n    1.0\n  );\n  out.color = in.color.rgb;\n  return out;\n}\n\n@fragment\nfn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {\n  return vec4<f32>(in.color, 1.0);\n}\n", xn = new class {
+var Sn = "\nstruct Uniforms {\n  offsetX      : f32,\n  offsetY      : f32,\n  scaleX       : f32,\n  scaleY       : f32,\n  paddedWidth  : f32,\n  paddedHeight : f32,\n  borderSize   : f32,\n  _pad         : f32,\n};\n\n@group(0) @binding(0) var<uniform> u : Uniforms;\n\nstruct VertexInput {\n  @location(0) position : vec2<f32>,\n  @location(1) color    : vec4<f32>,\n};\n\nstruct VertexOutput {\n  @builtin(position) position : vec4<f32>,\n  @location(0)       color    : vec3<f32>,\n};\n\n@vertex\nfn vs_main(in : VertexInput) -> VertexOutput {\n  var out : VertexOutput;\n  let cx = (in.position.x + u.offsetX) * u.scaleX;\n  let cy = (in.position.y + u.offsetY) * u.scaleY;\n  out.position = vec4<f32>(\n    ((cx + u.borderSize) / u.paddedWidth) * 2.0 - 1.0,\n    1.0 - ((cy + u.borderSize) / u.paddedHeight) * 2.0,\n    0.0,\n    1.0\n  );\n  out.color = in.color.rgb;\n  return out;\n}\n\n@fragment\nfn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {\n  return vec4<f32>(in.color, 1.0);\n}\n", Cn = new class {
 	#e = null;
 	#t = null;
 	#n = null;
@@ -6347,7 +6535,7 @@ var bn = "\nstruct Uniforms {\n  offsetX      : f32,\n  offsetY      : f32,\n  s
 	}
 	loadMeshShader() {
 		if (!this.#t || this.#n) return;
-		let e = this.#t.createShaderModule({ code: bn });
+		let e = this.#t.createShaderModule({ code: Sn });
 		this.#n = this.#t.createRenderPipeline({
 			layout: "auto",
 			vertex: {
@@ -6434,37 +6622,37 @@ var bn = "\nstruct Uniforms {\n  offsetX      : f32,\n  offsetY      : f32,\n  s
 		return n > 0 && (x.setPipeline(this.#n), x.setBindGroup(0, g), x.setVertexBuffer(0, p), x.setVertexBuffer(1, m), x.draw(n)), x.end(), c.queue.submit([b.finish()]), p.destroy(), m.destroy(), h.destroy(), _.transferToImageBitmap();
 	}
 }();
-function Sn() {
-	return xn.init();
-}
-function Cn() {
-	return xn.isReady;
-}
 function wn() {
-	xn.loadMeshShader();
+	return Cn.init();
 }
-function Tn(e, t, n, r, i, a, o, s) {
-	return xn.draw(e, t, n, r, i, a, o, s);
+function Tn() {
+	return Cn.isReady;
 }
-var En = {
+function En() {
+	Cn.loadMeshShader();
+}
+function Dn(e, t, n, r, i, a, o, s) {
+	return Cn.draw(e, t, n, r, i, a, o, s);
+}
+var On = {
 	FILL: "Fill",
 	STROKE: "Stroke",
 	SHADING: "Shading"
 };
-function Dn(e, t) {
+function kn(e, t) {
 	if (!t) return;
 	let n = t[2] - t[0], r = t[3] - t[1], i = new Path2D();
 	i.rect(t[0], t[1], n, r), e.clip(i);
 }
-var On = class {
+var An = class {
 	matrix = null;
 	isModifyingCurrentTransform() {
 		return !1;
 	}
 	getPattern() {
-		W("Abstract method `getPattern` called.");
+		ne("Abstract method `getPattern` called.");
 	}
-}, kn = class extends On {
+}, jn = class extends An {
 	constructor(e) {
 		super(), this._type = e[1], this._bbox = e[2], this._colorStops = e[3], this._p0 = e[4], this._p1 = e[5], this._r0 = e[6], this._r1 = e[7];
 	}
@@ -6507,7 +6695,7 @@ var On = class {
 	}
 	getPattern(e, t, n, r) {
 		let i;
-		if (r === En.STROKE || r === En.FILL) {
+		if (r === On.STROKE || r === On.FILL) {
 			if (this.isOriginBased()) {
 				let r = Q.transform(n, t.baseTransform);
 				this.matrix && (r = Q.transform(r, this.matrix));
@@ -6516,7 +6704,7 @@ var On = class {
 					if (Math.abs(a - o) < i) return this._createGradient(e, r);
 				} else return this._createGradient(e, r);
 			}
-			let a = t.current.getClippedPathBoundingBox(r, Be(e)) || [
+			let a = t.current.getClippedPathBoundingBox(r, He(e)) || [
 				0,
 				0,
 				0,
@@ -6529,14 +6717,14 @@ var On = class {
 				1,
 				a[0],
 				a[1]
-			]), l.transform(...t.baseTransform), this.matrix && l.transform(...this.matrix), Dn(l, this._bbox), this.areConic() && (l.fillStyle = this._createReversedGradient(l), l.fill()), l.fillStyle = this._createGradient(l), l.fill(), i = e.createPattern(c.canvas, "no-repeat"), t.canvasFactory.destroy(c);
+			]), l.transform(...t.baseTransform), this.matrix && l.transform(...this.matrix), kn(l, this._bbox), this.areConic() && (l.fillStyle = this._createReversedGradient(l), l.fill()), l.fillStyle = this._createGradient(l), l.fill(), i = e.createPattern(c.canvas, "no-repeat"), t.canvasFactory.destroy(c);
 			let u = new DOMMatrix(n);
 			i.setTransform(u);
-		} else this.areConic() && (e.save(), Dn(e, this._bbox), e.fillStyle = this._createReversedGradient(e), e.fillRect(-1e10, -1e10, 2e10, 2e10), e.restore()), Dn(e, this._bbox), i = this._createGradient(e);
+		} else this.areConic() && (e.save(), kn(e, this._bbox), e.fillStyle = this._createReversedGradient(e), e.fillRect(-1e10, -1e10, 2e10, 2e10), e.restore()), kn(e, this._bbox), i = this._createGradient(e);
 		return i;
 	}
 };
-function An(e, t, n, r, i, a, o, s) {
+function Mn(e, t, n, r, i, a, o, s) {
 	let c = t.coords, l = t.colors, u = e.data, d = e.width * 4, f;
 	c[n * 2 + 1] > c[r * 2 + 1] && (f = n, n = r, r = f, f = a, a = o, o = f), c[r * 2 + 1] > c[i * 2 + 1] && (f = r, r = i, i = f, f = o, o = s, s = f), c[n * 2 + 1] > c[r * 2 + 1] && (f = n, n = r, r = f, f = a, a = o, o = f);
 	let p = (c[n * 2] + t.offsetX) * t.scaleX, m = (c[n * 2 + 1] + t.offsetY) * t.scaleY, h = (c[r * 2] + t.offsetX) * t.scaleX, g = (c[r * 2 + 1] + t.offsetY) * t.scaleY, _ = (c[i * 2] + t.offsetX) * t.scaleX, v = (c[i * 2 + 1] + t.offsetY) * t.scaleY;
@@ -6556,9 +6744,9 @@ function An(e, t, n, r, i, a, o, s) {
 		for (let e = n; e <= r; e++) t = (A - e) / (A - P), t < 0 ? t = 0 : t > 1 && (t = 1), u[i++] = j - (j - F) * t | 0, u[i++] = M - (M - I) * t | 0, u[i++] = N - (N - L) * t | 0, u[i++] = 255;
 	}
 }
-var jn = class extends On {
+var Nn = class extends An {
 	constructor(e) {
-		super(), this._posData = e[2], this._colData = e[3], this._vertexCount = e[4], this._bounds = e[5], this._bbox = e[6], this._background = e[7], wn();
+		super(), this._posData = e[2], this._colData = e[3], this._vertexCount = e[4], this._bounds = e[5], this._bbox = e[6], this._background = e[7], En();
 	}
 	_createMeshCanvas(e, t, n) {
 		let r = 1.1, i = 3e3, a = Math.floor(this._bounds[0]), o = Math.floor(this._bounds[1]), s = Math.ceil(this._bounds[2]) - a, c = Math.ceil(this._bounds[3]) - o, l = Math.min(Math.ceil(Math.abs(s * e[0] * r)), i) || 1, u = Math.min(Math.ceil(Math.abs(c * e[1] * r)), i) || 1, d = s ? s / l : 1, f = c ? c / u : 1, p = {
@@ -6569,14 +6757,14 @@ var jn = class extends On {
 			scaleX: 1 / d,
 			scaleY: 1 / f
 		}, m = l + 4, h = u + 4, g = n.create(m, h);
-		if (Cn() && this._vertexCount > 48) g.context.drawImage(Tn(this._posData, this._colData, this._vertexCount, p, t, m, h, 2), 0, 0);
+		if (Tn() && this._vertexCount > 48) g.context.drawImage(Dn(this._posData, this._colData, this._vertexCount, p, t, m, h, 2), 0, 0);
 		else {
 			let e = g.context.createImageData(l, u);
 			if (t) {
 				let n = e.data;
 				for (let e = 0, r = n.length; e < r; e += 4) n[e] = t[0], n[e + 1] = t[1], n[e + 2] = t[2], n[e + 3] = 255;
 			}
-			for (let t = 0, n = this._vertexCount; t < n; t += 3) An(e, p, t, t + 1, t + 2, t, t + 1, t + 2);
+			for (let t = 0, n = this._vertexCount; t < n; t += 3) Mn(e, p, t, t + 1, t + 2, t, t + 1, t + 2);
 			g.context.putImageData(e, 2, 2);
 		}
 		return {
@@ -6591,36 +6779,36 @@ var jn = class extends On {
 		return !0;
 	}
 	getPattern(e, t, n, r) {
-		Dn(e, this._bbox);
+		kn(e, this._bbox);
 		let i = /* @__PURE__ */ new Float32Array(2);
-		if (r === En.SHADING) Q.singularValueDecompose2dScale(Be(e), i);
+		if (r === On.SHADING) Q.singularValueDecompose2dScale(He(e), i);
 		else if (this.matrix) {
 			Q.singularValueDecompose2dScale(this.matrix, i);
 			let [e, n] = i;
 			Q.singularValueDecompose2dScale(t.baseTransform, i), i[0] *= e, i[1] *= n;
 		} else Q.singularValueDecompose2dScale(t.baseTransform, i);
-		let a = this._createMeshCanvas(i, r === En.SHADING ? null : this._background, t.canvasFactory);
-		r !== En.SHADING && (e.setTransform(...t.baseTransform), this.matrix && e.transform(...this.matrix)), e.translate(a.offsetX, a.offsetY), e.scale(a.scaleX, a.scaleY);
+		let a = this._createMeshCanvas(i, r === On.SHADING ? null : this._background, t.canvasFactory);
+		r !== On.SHADING && (e.setTransform(...t.baseTransform), this.matrix && e.transform(...this.matrix)), e.translate(a.offsetX, a.offsetY), e.scale(a.scaleX, a.scaleY);
 		let o = e.createPattern(a.canvas, "no-repeat");
 		return t.canvasFactory.destroy(a), o;
 	}
-}, Mn = class extends On {
+}, Pn = class extends An {
 	getPattern() {
 		return "hotpink";
 	}
 };
-function Nn(e) {
+function Fn(e) {
 	switch (e[0]) {
-		case "RadialAxial": return new kn(e);
-		case "Mesh": return new jn(e);
-		case "Dummy": return new Mn();
+		case "RadialAxial": return new jn(e);
+		case "Mesh": return new Nn(e);
+		case "Dummy": return new Pn();
 	}
 	throw Error(`Unknown IR type: ${e[0]}`);
 }
-var Pn = {
+var In = {
 	COLORED: 1,
 	UNCOLORED: 2
-}, Fn = class e {
+}, Ln = class e {
 	static MAX_PATTERN_SIZE = 3e3;
 	constructor(e, t, n, r) {
 		this.color = e[1], this.operatorList = e[2], this.matrix = e[3], this.bbox = e[4], this.xstep = e[5], this.ystep = e[6], this.paintType = e[7], this.tilingType = e[8], this.needsIsolation = e[9] ?? !0, this.ctx = t, this.canvasGraphicsFactory = n, this.baseTransform = r, this.patternBaseMatrix = this.matrix ? Q.transform(r, this.matrix) : r;
@@ -6637,7 +6825,7 @@ var Pn = {
 	}
 	_renderTileCanvas(e, t, n, r) {
 		let [i, a, o, s] = this.bbox, c = e.canvasFactory.create(n.size, r.size), l = c.context, u = this.canvasGraphicsFactory.createCanvasGraphics(l, t);
-		return u.groupLevel = e.groupLevel, this.setFillAndStrokeStyleToContext(u, this.paintType, this.color), l.translate(-n.scale * i, -r.scale * a), u.transform(0, n.scale, 0, 0, r.scale, 0, 0), l.save(), u.dependencyTracker?.save(), this.clipBbox(u, i, a, o, s), u.baseTransform = Be(u.ctx), u.executeOperatorList(this.operatorList), u.endDrawing(), u.dependencyTracker?.restore(), l.restore(), c;
+		return u.groupLevel = e.groupLevel, this.setFillAndStrokeStyleToContext(u, this.paintType, this.color), l.translate(-n.scale * i, -r.scale * a), u.transform(0, n.scale, 0, 0, r.scale, 0, 0), l.save(), u.dependencyTracker?.save(), this.clipBbox(u, i, a, o, s), u.baseTransform = He(u.ctx), u.executeOperatorList(this.operatorList), u.endDrawing(), u.dependencyTracker?.restore(), l.restore(), c;
 	}
 	_getCombinedScales() {
 		let e = /* @__PURE__ */ new Float32Array(2);
@@ -6647,10 +6835,10 @@ var Pn = {
 	}
 	drawPattern(e, t, n = !1, [r, i], a) {
 		let [o, s, c, l] = this.bbox, u = e.dependencyTracker;
-		if (u && (e.dependencyTracker = new Ft(u, a)), e.save(), n ? e.ctx.clip(t, "evenodd") : e.ctx.clip(t), e.ctx.setTransform(...this.patternBaseMatrix), e.ctx.translate(r * this.xstep, i * this.ystep), this.needsIsolation || e.ctx.globalAlpha !== 1 || e.ctx.globalCompositeOperation !== "source-over" || e.inSMaskMode) {
+		if (u && (e.dependencyTracker = new Lt(u, a)), e.save(), n ? e.ctx.clip(t, "evenodd") : e.ctx.clip(t), e.ctx.setTransform(...this.patternBaseMatrix), e.ctx.translate(r * this.xstep, i * this.ystep), this.needsIsolation || e.ctx.globalAlpha !== 1 || e.ctx.globalCompositeOperation !== "source-over" || e.inSMaskMode) {
 			let t = c - o, n = l - s, [r, i] = this._getCombinedScales(), u = this.getSizeAndScale(t, this.ctx.canvas.width, r), d = this.getSizeAndScale(n, this.ctx.canvas.height, i), f = this._renderTileCanvas(e, a, u, d);
 			e.ctx.drawImage(f.canvas, o, s, t, n), e.canvasFactory.destroy(f);
-		} else this.setFillAndStrokeStyleToContext(e, this.paintType, this.color), this.clipBbox(e, o, s, c, l), e.baseTransformStack.push(e.baseTransform), e.baseTransform = Be(e.ctx), e.executeOperatorList(this.operatorList), e.baseTransform = e.baseTransformStack.pop();
+		} else this.setFillAndStrokeStyleToContext(e, this.paintType, this.color), this.clipBbox(e, o, s, c, l), e.baseTransformStack.push(e.baseTransform), e.baseTransform = He(e.ctx), e.executeOperatorList(this.operatorList), e.baseTransform = e.baseTransformStack.pop();
 		e.restore(), u && (e.dependencyTracker = u);
 	}
 	createPatternCanvas(e, t) {
@@ -6696,32 +6884,32 @@ var Pn = {
 			n,
 			r,
 			i
-		], Be(e.ctx), e.current.minMax), e.ctx.clip(s), e.current.updateClipFromPath();
+		], He(e.ctx), e.current.minMax), e.ctx.clip(s), e.current.updateClipFromPath();
 	}
 	setFillAndStrokeStyleToContext(e, t, n) {
 		let r = e.ctx, i = e.current;
 		switch (i.patternFill = i.patternStroke = !1, t) {
-			case Pn.COLORED:
+			case In.COLORED:
 				let { fillStyle: e, strokeStyle: a } = this.ctx;
 				r.fillStyle = i.fillColor = e, r.strokeStyle = i.strokeColor = a;
 				break;
-			case Pn.UNCOLORED:
+			case In.UNCOLORED:
 				r.fillStyle = r.strokeStyle = n, i.fillColor = i.strokeColor = n;
 				break;
-			default: throw new oe(`Unsupported paint type: ${t}`);
+			default: throw new le(`Unsupported paint type: ${t}`);
 		}
 	}
 	isModifyingCurrentTransform() {
 		return !1;
 	}
 	getPattern(e, t, n, r, i) {
-		let a = r === En.SHADING ? n : Q.transform(n, this.patternBaseMatrix), o = this.createPatternCanvas(t, i), s = new DOMMatrix(a);
+		let a = r === On.SHADING ? n : Q.transform(n, this.patternBaseMatrix), o = this.createPatternCanvas(t, i), s = new DOMMatrix(a);
 		s = s.translate(o.offsetX, o.offsetY), s = s.scale(1 / o.scaleX, 1 / o.scaleY);
 		let c = e.createPattern(o.canvas, "repeat");
 		return t.canvasFactory.destroy(o.canvasEntry), c.setTransform(s), c;
 	}
-}, In = 16, Ln = 100, Rn = 15, zn = 10, Bn = 16, Vn = new DOMMatrix(), Hn = /* @__PURE__ */ new Float32Array(2);
-function Un(e, t) {
+}, Rn = 16, zn = 100, Bn = 15, Vn = 10, Hn = 16, Un = new DOMMatrix(), Wn = /* @__PURE__ */ new Float32Array(2);
+function Gn(e, t) {
 	if (e._removeMirroring) throw Error("Context is already forwarding operations.");
 	let n = /* @__PURE__ */ new Map();
 	for (let r of [
@@ -6756,8 +6944,8 @@ function Un(e, t) {
 		delete e._removeMirroring;
 	};
 }
-function Wn(e, t, n, r, i, a, o, s, c, l) {
-	let [u, d, f, p, m, h] = Be(e);
+function Kn(e, t, n, r, i, a, o, s, c, l) {
+	let [u, d, f, p, m, h] = He(e);
 	if (d === 0 && f === 0) {
 		let g = o * u + m, _ = Math.round(g), v = s * p + h, y = Math.round(v), b = (o + c) * u + m, x = Math.abs(Math.round(b) - _) || 1, S = (s + l) * p + h, C = Math.abs(Math.round(S) - y) || 1;
 		return e.setTransform(Math.sign(u), 0, 0, Math.sign(p), _, y), e.drawImage(t, n, r, i, a, 0, 0, x, C), e.setTransform(u, d, f, p, m, h), [x, C];
@@ -6770,13 +6958,13 @@ function Wn(e, t, n, r, i, a, o, s, c, l) {
 	let g = Math.hypot(u, d), _ = Math.hypot(f, p);
 	return [g * c, _ * l];
 }
-var Gn = class {
+var qn = class {
 	alphaIsShape = !1;
 	fontSize = 0;
 	fontSizeScale = 1;
 	textMatrix = null;
 	textMatrixScale = 1;
-	fontMatrix = S;
+	fontMatrix = w;
 	leading = 0;
 	x = 0;
 	y = 0;
@@ -6785,7 +6973,7 @@ var Gn = class {
 	charSpacing = 0;
 	wordSpacing = 0;
 	textHScale = 1;
-	textRenderingMode = j.FILL;
+	textRenderingMode = N.FILL;
 	textRise = 0;
 	fillColor = "#000000";
 	strokeColor = "#000000";
@@ -6797,7 +6985,7 @@ var Gn = class {
 	lineWidth = 1;
 	activeSMask = null;
 	transferMaps = "none";
-	minMax = x.slice();
+	minMax = C.slice();
 	constructor(e, t) {
 		this.clipBox = new Float32Array([
 			0,
@@ -6810,11 +6998,11 @@ var Gn = class {
 		let e = Object.create(this);
 		return e.clipBox = this.clipBox.slice(), e.minMax = this.minMax.slice(), e.tilingPatternDims = this.tilingPatternDims?.slice(), e;
 	}
-	getPathBoundingBox(e = En.FILL, t = null) {
+	getPathBoundingBox(e = On.FILL, t = null) {
 		let n = this.minMax.slice();
-		if (e === En.STROKE) {
-			t || W("Stroke bounding box must include transform."), Q.singularValueDecompose2dScale(t, Hn);
-			let e = Hn[0] * this.lineWidth / 2, r = Hn[1] * this.lineWidth / 2;
+		if (e === On.STROKE) {
+			t || ne("Stroke bounding box must include transform."), Q.singularValueDecompose2dScale(t, Wn);
+			let e = Wn[0] * this.lineWidth / 2, r = Wn[1] * this.lineWidth / 2;
 			n[0] -= e, n[1] -= r, n[2] += e, n[3] += r;
 		}
 		return n;
@@ -6832,50 +7020,50 @@ var Gn = class {
 		return this.minMax[0] === Infinity;
 	}
 	startNewPathAndClipBox(e) {
-		this.clipBox.set(e, 0), this.minMax.set(x, 0);
+		this.clipBox.set(e, 0), this.minMax.set(C, 0);
 	}
-	getClippedPathBoundingBox(e = En.FILL, t = null) {
+	getClippedPathBoundingBox(e = On.FILL, t = null) {
 		return Q.intersect(this.clipBox, this.getPathBoundingBox(e, t));
 	}
 };
-function Kn(e, t) {
-	let { width: n, height: r, kind: i } = t, a = r % Bn, o = (r - a) / Bn, s = a === 0 ? o : o + 1, c = e.createImageData(n, Bn), l = 0, u = t.data, d = c.data, f;
-	if (i === M.GRAYSCALE_1BPP) for (f = 0; f < s; f++) ({srcPos: l} = vn({
+function Jn(e, t) {
+	let { width: n, height: r, kind: i } = t, a = r % Hn, o = (r - a) / Hn, s = a === 0 ? o : o + 1, c = e.createImageData(n, Hn), l = 0, u = t.data, d = c.data, f;
+	if (i === P.GRAYSCALE_1BPP) for (f = 0; f < s; f++) ({srcPos: l} = bn({
 		src: u,
 		srcPos: l,
 		dest: d,
 		width: n,
-		height: f < o ? Bn : a
-	})), e.putImageData(c, 0, f * Bn);
-	else if (i === M.RGBA_32BPP) {
-		let t = 0, r = n * Bn * 4;
-		for (f = 0; f < o; f++) d.set(u.subarray(l, l + r)), l += r, e.putImageData(c, 0, t), t += Bn;
+		height: f < o ? Hn : a
+	})), e.putImageData(c, 0, f * Hn);
+	else if (i === P.RGBA_32BPP) {
+		let t = 0, r = n * Hn * 4;
+		for (f = 0; f < o; f++) d.set(u.subarray(l, l + r)), l += r, e.putImageData(c, 0, t), t += Hn;
 		f < s && (r = n * a * 4, d.set(u.subarray(l, l + r)), e.putImageData(c, 0, t));
-	} else if (i === M.RGB_24BPP) for (f = 0; f < s; f++) ({srcPos: l} = yn({
+	} else if (i === P.RGB_24BPP) for (f = 0; f < s; f++) ({srcPos: l} = xn({
 		src: u,
 		srcPos: l,
 		dest: new Uint32Array(d.buffer),
 		width: n,
-		height: f < o ? Bn : a
-	})), e.putImageData(c, 0, f * Bn);
+		height: f < o ? Hn : a
+	})), e.putImageData(c, 0, f * Hn);
 	else throw Error(`bad image kind: ${i}`);
 }
-function qn(e, t) {
+function Yn(e, t) {
 	if (t.bitmap) {
 		e.drawImage(t.bitmap, 0, 0);
 		return;
 	}
-	let { width: n, height: r } = t, i = r % Bn, a = (r - i) / Bn, o = i === 0 ? a : a + 1, s = e.createImageData(n, Bn), c = 0, l = t.data, u = s.data;
-	for (let t = 0; t < o; t++) ({srcPos: c} = vn({
+	let { width: n, height: r } = t, i = r % Hn, a = (r - i) / Hn, o = i === 0 ? a : a + 1, s = e.createImageData(n, Hn), c = 0, l = t.data, u = s.data;
+	for (let t = 0; t < o; t++) ({srcPos: c} = bn({
 		src: l,
 		srcPos: c,
 		dest: u,
 		width: n,
-		height: t < a ? Bn : i,
+		height: t < a ? Hn : i,
 		nonBlackColor: 0
-	})), e.putImageData(s, 0, t * Bn);
+	})), e.putImageData(s, 0, t * Hn);
 }
-function Jn(e, t) {
+function Xn(e, t) {
 	for (let n of [
 		"strokeStyle",
 		"fillStyle",
@@ -6891,26 +7079,26 @@ function Jn(e, t) {
 	]) e[n] !== void 0 && (t[n] = e[n]);
 	e.setLineDash !== void 0 && (t.setLineDash(e.getLineDash()), t.lineDashOffset = e.lineDashOffset);
 }
-function Yn(e) {
+function Zn(e) {
 	e.strokeStyle = e.fillStyle = "#000000", e.fillRule = "nonzero", e.globalAlpha = 1, e.lineWidth = 1, e.lineCap = "butt", e.lineJoin = "miter", e.miterLimit = 10, e.globalCompositeOperation = "source-over", e.font = "10px sans-serif", e.setLineDash !== void 0 && (e.setLineDash([]), e.lineDashOffset = 0);
 	let { filter: t } = e;
 	t !== "none" && t !== "" && (e.filter = "none");
 }
-function Xn(e, t) {
+function Qn(e, t) {
 	if (t) return !0;
-	Q.singularValueDecompose2dScale(e, Hn);
-	let n = Math.fround(Ue.pixelRatio * Te.PDF_TO_CSS_UNITS);
-	return Hn[0] <= n && Hn[1] <= n;
+	Q.singularValueDecompose2dScale(e, Wn);
+	let n = Math.fround(Ge.pixelRatio * De.PDF_TO_CSS_UNITS);
+	return Wn[0] <= n && Wn[1] <= n;
 }
-var Zn = [
+var $n = [
 	"butt",
 	"round",
 	"square"
-], Qn = [
+], er = [
 	"miter",
 	"round",
 	"bevel"
-], $n = {}, er = {}, tr = class e {
+], tr = {}, nr = {}, rr = class e {
 	#e = 0;
 	#t = 0;
 	#n = null;
@@ -6922,7 +7110,7 @@ var Zn = [
 	#c = null;
 	#l = [];
 	constructor(e, t, n, r, i, { optionalContentConfig: a, markedContentStack: o = null }, s, c, l, u) {
-		this.ctx = e, this.current = new Gn(this.ctx.canvas.width, this.ctx.canvas.height), this.stateStack = [], this.pendingClip = null, this.pendingEOFill = !1, this.commonObjs = t, this.objs = n, this.canvasFactory = r, this.filterFactory = i, this.groupStack = [], this.baseTransform = null, this.baseTransformStack = [], this.groupLevel = 0, this.smaskStack = [], this.tempSMask = null, this.smaskGroupCanvases = [], this.smaskPreparedEntry = null, this.smaskPreparedFor = null, this.smaskPreparedOffsetX = 0, this.smaskPreparedOffsetY = 0, this.smaskPreparedOOBAlpha = null, this.suspendedCtx = null, this.contentVisible = !0, this.markedContentStack = o || [], this.optionalContentConfig = a, this.cachedPatterns = /* @__PURE__ */ new Map(), this.annotationCanvasMap = s, this.viewportScale = 1, this.outputScaleX = 1, this.outputScaleY = 1, this.pageColors = c, this._cachedScaleForStroking = [-1, 0], this._cachedGetSinglePixelWidth = null, this._cachedBitmapsMap = /* @__PURE__ */ new Map(), this.dependencyTracker = l ?? null, this.imagesTracker = u ?? null;
+		this.ctx = e, this.current = new qn(this.ctx.canvas.width, this.ctx.canvas.height), this.stateStack = [], this.pendingClip = null, this.pendingEOFill = !1, this.commonObjs = t, this.objs = n, this.canvasFactory = r, this.filterFactory = i, this.groupStack = [], this.baseTransform = null, this.baseTransformStack = [], this.groupLevel = 0, this.smaskStack = [], this.tempSMask = null, this.smaskGroupCanvases = [], this.smaskPreparedEntry = null, this.smaskPreparedFor = null, this.smaskPreparedOffsetX = 0, this.smaskPreparedOffsetY = 0, this.smaskPreparedOOBAlpha = null, this.suspendedCtx = null, this.contentVisible = !0, this.markedContentStack = o || [], this.optionalContentConfig = a, this.cachedPatterns = /* @__PURE__ */ new Map(), this.annotationCanvasMap = s, this.viewportScale = 1, this.outputScaleX = 1, this.outputScaleY = 1, this.pageColors = c, this._cachedScaleForStroking = [-1, 0], this._cachedGetSinglePixelWidth = null, this._cachedBitmapsMap = /* @__PURE__ */ new Map(), this.dependencyTracker = l ?? null, this.imagesTracker = u ?? null;
 	}
 	getObject(e, t, n = null) {
 		return typeof t == "string" ? (this.dependencyTracker?.recordNamedDependency(e, t), t.startsWith("g_") ? this.commonObjs.get(t) : this.objs.get(t)) : n;
@@ -6931,14 +7119,14 @@ var Zn = [
 		let i = this.ctx.canvas.width, a = this.ctx.canvas.height, o = this.ctx.fillStyle;
 		if (this.ctx.fillStyle = r || "#ffffff", this.ctx.fillRect(0, 0, i, a), this.ctx.fillStyle = o, n) {
 			let e = this.transparentCanvasEntry = this.canvasFactory.create(i, a);
-			this.compositeCtx = this.ctx, {canvas: this.transparentCanvas, context: this.ctx} = e, this.ctx.save(), this.ctx.transform(...Be(this.compositeCtx));
+			this.compositeCtx = this.ctx, {canvas: this.transparentCanvas, context: this.ctx} = e, this.ctx.save(), this.ctx.transform(...He(this.compositeCtx));
 		}
-		this.ctx.save(), Yn(this.ctx), e && (this.ctx.transform(...e), this.outputScaleX = e[0], this.outputScaleY = e[3]), this.ctx.transform(...t.transform), this.viewportScale = t.scale, this.baseTransform = Be(this.ctx);
+		this.ctx.save(), Zn(this.ctx), e && (this.ctx.transform(...e), this.outputScaleX = e[0], this.outputScaleY = e[3]), this.ctx.transform(...t.transform), this.viewportScale = t.scale, this.baseTransform = He(this.ctx);
 	}
 	executeOperatorList(e, t, n, r, i) {
 		let a = e.argsArray, o = e.fnArray, s = t || 0, c = a.length;
 		if (c === s) return s;
-		let l = c - s > zn && typeof n == "function", u = l ? Date.now() + Rn : 0, d = 0, f = this.commonObjs, p = this.objs, m, h;
+		let l = c - s > Vn && typeof n == "function", u = l ? Date.now() + Bn : 0, d = 0, f = this.commonObjs, p = this.objs, m, h;
 		for (;;) {
 			if (r !== void 0) {
 				if (s === r.nextBreakPoint) return r.breakIt(s, n), s;
@@ -6947,14 +7135,14 @@ var Zn = [
 					continue;
 				}
 			}
-			if (!i || i(s)) if (m = o[s], h = a[s] ?? null, m !== I.dependency) h === null ? this[m](s) : this[m](s, ...h);
+			if (!i || i(s)) if (m = o[s], h = a[s] ?? null, m !== R.dependency) h === null ? this[m](s) : this[m](s, ...h);
 			else for (let e of h) {
 				this.dependencyTracker?.recordNamedData(e, s);
 				let t = e.startsWith("g_") ? f : p;
 				if (!t.has(e)) return t.get(e, n), s;
 			}
 			if (s++, s === c) return s;
-			if (l && ++d > zn) {
+			if (l && ++d > Vn) {
 				if (Date.now() > u) return n(), s;
 				d = 0;
 			}
@@ -7019,14 +7207,14 @@ var Zn = [
 		};
 	}
 	_createMaskCanvas(e, t) {
-		let n = this.ctx, { width: r, height: i } = t, a = this.current.fillColor, o = this.current.patternFill, s = Be(n), c, l, u, d;
+		let n = this.ctx, { width: r, height: i } = t, a = this.current.fillColor, o = this.current.patternFill, s = He(n), c, l, u, d;
 		if ((t.bitmap || t.data) && t.count > 1) {
 			let n = t.bitmap || t.data.buffer;
-			l = JSON.stringify(o ? s : [s.slice(0, 4), a]), c = this._cachedBitmapsMap.getOrInsertComputed(n, ge);
+			l = JSON.stringify(o ? s : [s.slice(0, 4), a]), c = this._cachedBitmapsMap.getOrInsertComputed(n, ve);
 			let r = c.get(l);
 			if (r && !o) {
 				let t = Math.round(Math.min(s[0], s[2]) + s[4]), n = Math.round(Math.min(s[1], s[3]) + s[5]);
-				return this.dependencyTracker?.recordDependencies(e, It.transformAndFill), {
+				return this.dependencyTracker?.recordDependencies(e, Rt.transformAndFill), {
 					canvas: r,
 					offsetX: t,
 					offsetY: n
@@ -7034,7 +7222,7 @@ var Zn = [
 			}
 			u = r;
 		}
-		u || (d = this.canvasFactory.create(r, i), qn(d.context, t));
+		u || (d = this.canvasFactory.create(r, i), Yn(d.context, t));
 		let f = Q.transform(s, [
 			1 / r,
 			0,
@@ -7051,33 +7239,33 @@ var Zn = [
 			0,
 			-i
 		]);
-		let p = x.slice();
+		let p = C.slice();
 		Q.axialAlignedBoundingBox([
 			0,
 			0,
 			r,
 			i
 		], f, p);
-		let [m, h, g, _] = p, v = Math.round(g - m) || 1, y = Math.round(_ - h) || 1, b = this.canvasFactory.create(v, y), S = b.context, C = m, w = h;
-		S.translate(-C, -w), S.transform(...f);
+		let [m, h, g, _] = p, v = Math.round(g - m) || 1, y = Math.round(_ - h) || 1, b = this.canvasFactory.create(v, y), x = b.context, S = m, w = h;
+		x.translate(-S, -w), x.transform(...f);
 		let T = null;
 		if (!u) {
-			let e = this._scaleImage(d.canvas, Ve(S));
+			let e = this._scaleImage(d.canvas, Ue(x));
 			u = e.img, T = e.tmpCanvas, u !== d.canvas && (this.canvasFactory.destroy(d), d = null), c && o && (c.set(l, u), T = null, d = null);
 		}
-		S.imageSmoothingEnabled = Xn(Be(S), t.interpolate), Wn(S, u, 0, 0, u.width, u.height, 0, 0, r, i), T && this.canvasFactory.destroy(T), d && this.canvasFactory.destroy(d), S.globalCompositeOperation = "source-in";
-		let E = Q.transform(Ve(S), [
+		x.imageSmoothingEnabled = Qn(He(x), t.interpolate), Kn(x, u, 0, 0, u.width, u.height, 0, 0, r, i), T && this.canvasFactory.destroy(T), d && this.canvasFactory.destroy(d), x.globalCompositeOperation = "source-in";
+		let E = Q.transform(Ue(x), [
 			1,
 			0,
 			0,
 			1,
-			-C,
+			-S,
 			-w
 		]);
-		return S.fillStyle = o ? a.getPattern(n, this, E, En.FILL, e) : a, S.fillRect(0, 0, r, i), c && !o && c.set(l, b.canvas), this.dependencyTracker?.recordDependencies(e, It.transformAndFill), {
+		return x.fillStyle = o ? a.getPattern(n, this, E, On.FILL, e) : a, x.fillRect(0, 0, r, i), c && !o && c.set(l, b.canvas), this.dependencyTracker?.recordDependencies(e, Rt.transformAndFill), {
 			canvas: b.canvas,
 			canvasEntry: c && !o ? null : b,
-			offsetX: Math.round(C),
+			offsetX: Math.round(S),
 			offsetY: Math.round(w)
 		};
 	}
@@ -7085,10 +7273,10 @@ var Zn = [
 		this.dependencyTracker?.recordSimpleData("lineWidth", e), t !== this.current.lineWidth && (this._cachedScaleForStroking[0] = -1), this.current.lineWidth = t, this.ctx.lineWidth = t;
 	}
 	setLineCap(e, t) {
-		this.dependencyTracker?.recordSimpleData("lineCap", e), this.ctx.lineCap = Zn[t];
+		this.dependencyTracker?.recordSimpleData("lineCap", e), this.ctx.lineCap = $n[t];
 	}
 	setLineJoin(e, t) {
-		this.dependencyTracker?.recordSimpleData("lineJoin", e), this.ctx.lineJoin = Qn[t];
+		this.dependencyTracker?.recordSimpleData("lineJoin", e), this.ctx.lineJoin = er[t];
 	}
 	setMiterLimit(e, t) {
 		this.dependencyTracker?.recordSimpleData("miterLimit", e), this.ctx.miterLimit = t;
@@ -7162,7 +7350,7 @@ var Zn = [
 		}
 		let o;
 		if (n === "Luminosity" && r) {
-			let [e, t, n] = Le(r), a = Math.round(.3 * e + .59 * t + .11 * n);
+			let [e, t, n] = ze(r), a = Math.round(.3 * e + .59 * t + .11 * n);
 			o = i?.[a] ?? a;
 		} else o = i?.[0] ?? 0;
 		let { width: s, height: c } = this.ctx.canvas, l = t.width * t.height, u = s * c < 4 * l, d = a ? {
@@ -7173,7 +7361,7 @@ var Zn = [
 		u ? (p = this._bakeSMaskCanvas(t, e.offsetX, e.offsetY, s, c, f, d), m = 0, h = 0) : (p = this._bakeSMaskCanvas(t, 0, 0, t.width, t.height, f, d), m = e.offsetX, h = e.offsetY), this.smaskPreparedEntry = p, this.smaskPreparedFor = e, this.smaskPreparedOffsetX = m, this.smaskPreparedOffsetY = h, this.smaskPreparedOOBAlpha = !u && o !== 0 ? o : null;
 	}
 	_bakeSMaskCanvas(e, t, n, r, i, a, o) {
-		!a && !o && W("_bakeSMaskCanvas with neither backdrop nor filter");
+		!a && !o && ne("_bakeSMaskCanvas with neither backdrop nor filter");
 		let s = this.canvasFactory.create(r, i), c = s.context;
 		if (c.drawImage(e, t, n), a && (c.globalCompositeOperation = "destination-atop", c.fillStyle = a, c.fillRect(0, 0, r, i)), !o) return s;
 		let l = this.canvasFactory.create(r, i), u = l.context;
@@ -7195,11 +7383,11 @@ var Zn = [
 		let { width: t, height: n } = this.ctx.canvas, r = this.canvasFactory.create(t, n);
 		this.smaskScratchCanvas = r, this.suspendedCtx = this.ctx;
 		let i = this.ctx = r.context;
-		i.setTransform(this.suspendedCtx.getTransform()), Jn(this.suspendedCtx, i), Un(i, this.suspendedCtx), this._ensurePreparedSMask(this.current.activeSMask), this.setGState(e, [["BM", "source-over"]]);
+		i.setTransform(this.suspendedCtx.getTransform()), Xn(this.suspendedCtx, i), Gn(i, this.suspendedCtx), this._ensurePreparedSMask(this.current.activeSMask), this.setGState(e, [["BM", "source-over"]]);
 	}
 	endSMaskMode() {
 		if (!this.inSMaskMode) throw Error("endSMaskMode called while not in smask mode");
-		this.ctx._removeMirroring(), Jn(this.ctx, this.suspendedCtx), this.ctx = this.suspendedCtx, this.suspendedCtx = null, this.canvasFactory.destroy(this.smaskScratchCanvas), this.smaskScratchCanvas = null, this._clearPreparedSMask();
+		this.ctx._removeMirroring(), Xn(this.ctx, this.suspendedCtx), this.ctx = this.suspendedCtx, this.suspendedCtx = null, this.canvasFactory.destroy(this.smaskScratchCanvas), this.smaskScratchCanvas = null, this._clearPreparedSMask();
 	}
 	#f(e, t = null, n = 1) {
 		let { width: r, height: i } = e, a = t ?? this.canvasFactory.create(r, i), o = a.context;
@@ -7239,12 +7427,12 @@ var Zn = [
 		let t = this.#l.at(-1), { canvas: n } = this.ctx, r = this.#p(t, "knockoutTempEntry", n.width, n.height);
 		this.#n = r;
 		let i = r.context;
-		return i.save(), i.setTransform(this.ctx.getTransform()), Jn(this.ctx, i), this.#a = i.globalCompositeOperation, i.globalCompositeOperation = "source-over", Un(i, this.ctx), this.#c = t, this.#r = this.ctx, this.#i = this.suspendedCtx, this.ctx = i, this.inSMaskMode && (this.suspendedCtx = i), !0;
+		return i.save(), i.setTransform(this.ctx.getTransform()), Xn(this.ctx, i), this.#a = i.globalCompositeOperation, i.globalCompositeOperation = "source-over", Gn(i, this.ctx), this.#c = t, this.#r = this.ctx, this.#i = this.suspendedCtx, this.ctx = i, this.inSMaskMode && (this.suspendedCtx = i), !0;
 	}
 	#g(e) {
 		if (!e) return;
 		let t = this.#n, n = this.#r, r = this.#i, i = t.context;
-		this.#n = null, this.#r = null, this.#i = null, this.inSMaskMode && this.suspendedCtx === i && this.ctx !== i && this.endSMaskMode(), this.inSMaskMode && (this.suspendedCtx = r), this.ctx._removeMirroring(), this.ctx.globalCompositeOperation = this.#a, this.#a = null, Jn(this.ctx, n), this.ctx = n;
+		this.#n = null, this.#r = null, this.#i = null, this.inSMaskMode && this.suspendedCtx === i && this.ctx !== i && this.endSMaskMode(), this.inSMaskMode && (this.suspendedCtx = r), this.ctx._removeMirroring(), this.ctx.globalCompositeOperation = this.#a, this.#a = null, Xn(this.ctx, n), this.ctx = n;
 		let a = this.#c;
 		this.#c = null;
 		let o = this.#o;
@@ -7311,7 +7499,7 @@ var Zn = [
 		l.rect(i, a, n, r), t.clip(l), t.globalCompositeOperation = "destination-in", t.drawImage(o.canvas, i - s, a - c, n, r, i, a, n, r), t.restore();
 	}
 	save(e) {
-		this.inSMaskMode && Jn(this.ctx, this.suspendedCtx), this.ctx.save();
+		this.inSMaskMode && Xn(this.ctx, this.suspendedCtx), this.ctx.save();
 		let t = this.current;
 		this.stateStack.push(t), this.current = t.clone(), this.dependencyTracker?.save(e);
 	}
@@ -7320,7 +7508,7 @@ var Zn = [
 			this.inSMaskMode && this.endSMaskMode();
 			return;
 		}
-		this.current = this.stateStack.pop(), this.ctx.restore(), this.inSMaskMode && (Jn(this.suspendedCtx, this.ctx), this.ctx.setTransform(this.suspendedCtx.getTransform())), this.checkSMaskState(e), this.pendingClip = null, this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null;
+		this.current = this.stateStack.pop(), this.ctx.restore(), this.inSMaskMode && (Xn(this.suspendedCtx, this.ctx), this.ctx.setTransform(this.suspendedCtx.getTransform())), this.checkSMaskState(e), this.pendingClip = null, this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null;
 	}
 	transform(e, t, n, r, i, a, o) {
 		this.dependencyTracker?.recordIncrementalData("transform", e), this.ctx.transform(t, n, r, i, a, o), this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null;
@@ -7328,16 +7516,16 @@ var Zn = [
 	constructPath(e, t, n, r) {
 		let [i] = n;
 		if (!r) {
-			i ||= n[0] = new Path2D(), t !== I.stroke && t !== I.closeStroke && (this.current.tilingPatternDims = null), this[t](e, i);
+			i ||= n[0] = new Path2D(), t !== R.stroke && t !== R.closeStroke && (this.current.tilingPatternDims = null), this[t](e, i);
 			return;
 		}
 		if (this.dependencyTracker !== null) {
-			let n = t === I.stroke ? this.current.lineWidth / 2 : 0;
+			let n = t === R.stroke ? this.current.lineWidth / 2 : 0;
 			this.dependencyTracker.resetBBox(e).recordBBox(e, this.ctx, r[0] - n, r[2] + n, r[1] - n, r[3] + n).recordDependencies(e, ["transform"]);
 		}
-		i instanceof Path2D || (i = n[0] = tt(i)), Q.axialAlignedBoundingBox(r, Be(this.ctx), this.current.minMax);
+		i instanceof Path2D || (i = n[0] = rt(i)), Q.axialAlignedBoundingBox(r, He(this.ctx), this.current.minMax);
 		let a = this.current.tilingPatternDims;
-		if (a && t !== I.stroke && t !== I.closeStroke && this.current.fillColor instanceof Fn) {
+		if (a && t !== R.stroke && t !== R.closeStroke && this.current.fillColor instanceof Ln) {
 			let e = Q.intersect(this.current.clipBox, this.current.minMax);
 			e ? this.current.fillColor.updatePatternDims(e, a) : this.current.tilingPatternDims = null;
 		}
@@ -7350,27 +7538,27 @@ var Zn = [
 		let r = n && this.#h(this.current.strokeAlpha), i = this.ctx, a = this.current.strokeColor;
 		if (i.globalAlpha = this.current.strokeAlpha, this.contentVisible) if (typeof a == "object" && a?.getPattern) {
 			let n = a.isModifyingCurrentTransform() ? i.getTransform() : null;
-			if (i.save(), i.strokeStyle = a.getPattern(i, this, Ve(i), En.STROKE, e), n) {
+			if (i.save(), i.strokeStyle = a.getPattern(i, this, Ue(i), On.STROKE, e), n) {
 				let e = new Path2D();
 				e.addPath(t, i.getTransform().invertSelf().multiplySelf(n)), t = e;
 			}
 			this.rescaleAndStroke(t, !1), i.restore();
 		} else this.rescaleAndStroke(t, !0);
-		this.dependencyTracker?.recordDependencies(e, It.stroke), n && this.consumePath(e, t, this.current.getClippedPathBoundingBox(En.STROKE, Be(this.ctx))), i.globalAlpha = this.current.fillAlpha, this.#g(r);
+		this.dependencyTracker?.recordDependencies(e, Rt.stroke), n && this.consumePath(e, t, this.current.getClippedPathBoundingBox(On.STROKE, He(this.ctx))), i.globalAlpha = this.current.fillAlpha, this.#g(r);
 	}
 	closeStroke(e, t) {
 		this.stroke(e, t);
 	}
 	fill(e, t, n = !0) {
 		let r = n && this.#h(this.current.fillAlpha), i = this.ctx, a = this.current.fillColor, o = this.current.patternFill, s = !1, c = this.current.getClippedPathBoundingBox();
-		if (this.dependencyTracker?.recordDependencies(e, It.fill), o) {
+		if (this.dependencyTracker?.recordDependencies(e, Rt.fill), o) {
 			let o = this.current.tilingPatternDims, l = o && a.canSkipPatternCanvas(o);
 			if (l) {
 				a.drawPattern(this, t, this.pendingEOFill, l, e), this.pendingEOFill = !1, n && this.consumePath(e, t, c), this.current.tilingPatternDims = null, this.#g(r);
 				return;
 			}
 			let u = a.isModifyingCurrentTransform() ? i.getTransform() : null;
-			if (this.dependencyTracker?.save(e), i.save(), i.fillStyle = a.getPattern(i, this, Ve(i), En.FILL, e), u) {
+			if (this.dependencyTracker?.save(e), i.save(), i.fillStyle = a.getPattern(i, this, Ue(i), On.FILL, e), u) {
 				let e = new Path2D();
 				e.addPath(t, i.getTransform().invertSelf().multiplySelf(u)), t = e;
 			}
@@ -7399,13 +7587,13 @@ var Zn = [
 	}
 	rawFillPath(e, t) {
 		let n = this.#h(this.current.fillAlpha);
-		this.ctx.fill(t), this.dependencyTracker?.recordDependencies(e, It.rawFillPath).recordOperation(e), this.#g(n);
+		this.ctx.fill(t), this.dependencyTracker?.recordDependencies(e, Rt.rawFillPath).recordOperation(e), this.#g(n);
 	}
 	clip(e) {
-		this.dependencyTracker?.recordFutureForcedDependency("clipMode", e), this.pendingClip = $n;
+		this.dependencyTracker?.recordFutureForcedDependency("clipMode", e), this.pendingClip = tr;
 	}
 	eoClip(e) {
-		this.dependencyTracker?.recordFutureForcedDependency("clipMode", e), this.pendingClip = er;
+		this.dependencyTracker?.recordFutureForcedDependency("clipMode", e), this.pendingClip = nr;
 	}
 	beginText(e) {
 		this.current.textMatrix = null, this.current.textMatrixScale = 1, this.current.x = this.current.lineX = 0, this.current.y = this.current.lineY = 0, this.dependencyTracker?.recordOpenMarker(e).resetIncrementalData("sameLineText").resetIncrementalData("moveText", e);
@@ -7439,10 +7627,10 @@ var Zn = [
 		this.dependencyTracker?.recordSimpleData("font", e).recordSimpleDataFromNamed("fontObj", t, e);
 		let r = this.commonObjs.get(t), i = this.current;
 		if (!r) throw Error(`Can't find font for ${t}`);
-		if (i.fontMatrix = r.fontMatrix || S, (i.fontMatrix[0] === 0 || i.fontMatrix[3] === 0) && U("Invalid font matrix for font " + t), n < 0 ? (n = -n, i.fontDirection = -1) : i.fontDirection = 1, this.current.font = r, this.current.fontSize = n, r.isType3Font) return;
+		if (i.fontMatrix = r.fontMatrix || w, (i.fontMatrix[0] === 0 || i.fontMatrix[3] === 0) && U("Invalid font matrix for font " + t), n < 0 ? (n = -n, i.fontDirection = -1) : i.fontDirection = 1, this.current.font = r, this.current.fontSize = n, r.isType3Font) return;
 		let a = r.loadedName || "sans-serif", o = r.systemFontInfo?.css || `"${a}", ${r.fallbackName}`, s = "normal";
 		r.black ? s = "900" : r.bold && (s = "bold");
-		let c = r.italic ? "italic" : "normal", l = ye(n, In, Ln);
+		let c = r.italic ? "italic" : "normal", l = xe(n, Rn, zn);
 		this.current.fontSizeScale = n / l, this.ctx.font = `${c} ${s} ${l}px ${o}`;
 	}
 	setTextRenderingMode(e, t) {
@@ -7470,16 +7658,16 @@ var Zn = [
 		return r.addPath(e, new DOMMatrix(n).invertSelf().multiplySelf(t)), r;
 	}
 	paintChar(e, t, n, r, i, a) {
-		let o = this.ctx, s = this.current, c = s.font, l = s.textRenderingMode, u = s.fontSize / s.fontSizeScale, d = l & j.FILL_STROKE_MASK, f = !!(l & j.ADD_TO_PATH_FLAG), p = s.patternFill && !c.missingFile, m = s.patternStroke && !c.missingFile, h;
+		let o = this.ctx, s = this.current, c = s.font, l = s.textRenderingMode, u = s.fontSize / s.fontSizeScale, d = l & N.FILL_STROKE_MASK, f = !!(l & N.ADD_TO_PATH_FLAG), p = s.patternFill && !c.missingFile, m = s.patternStroke && !c.missingFile, h;
 		if ((c.disableFontFace || f || p || m) && !c.missingFile && (h = c.getPathGenerator(this.commonObjs, t)), h && (c.disableFontFace || p || m)) {
 			o.save(), o.translate(n, r), o.scale(u, -u), this.dependencyTracker?.recordCharacterBBox(e, o, c);
 			let t;
-			if (d === j.FILL || d === j.FILL_STROKE) if (i) {
+			if (d === N.FILL || d === N.FILL_STROKE) if (i) {
 				t = o.getTransform(), o.setTransform(...i);
 				let e = this.#_(h, t, i);
 				o.fill(e);
 			} else o.fill(h);
-			if (d === j.STROKE || d === j.FILL_STROKE) if (a) {
+			if (d === N.STROKE || d === N.FILL_STROKE) if (a) {
 				t ||= o.getTransform(), o.setTransform(...a);
 				let { a: e, b: n, c: r, d: i } = t, s = Q.inverseTransform(a), c = Q.transform([
 					e,
@@ -7489,12 +7677,12 @@ var Zn = [
 					0,
 					0
 				], s);
-				Q.singularValueDecompose2dScale(c, Hn), o.lineWidth *= Math.max(Hn[0], Hn[1]) / u, o.stroke(this.#_(h, t, a));
+				Q.singularValueDecompose2dScale(c, Wn), o.lineWidth *= Math.max(Wn[0], Wn[1]) / u, o.stroke(this.#_(h, t, a));
 			} else o.lineWidth /= u, o.stroke(h);
 			o.restore();
-		} else (d === j.FILL || d === j.FILL_STROKE) && (o.fillText(t, n, r), this.dependencyTracker?.recordCharacterBBox(e, o, c, u, n, r, () => o.measureText(t))), (d === j.STROKE || d === j.FILL_STROKE) && (this.dependencyTracker && this.dependencyTracker?.recordCharacterBBox(e, o, c, u, n, r, () => o.measureText(t)).recordDependencies(e, It.stroke), o.strokeText(t, n, r));
+		} else (d === N.FILL || d === N.FILL_STROKE) && (o.fillText(t, n, r), this.dependencyTracker?.recordCharacterBBox(e, o, c, u, n, r, () => o.measureText(t))), (d === N.STROKE || d === N.FILL_STROKE) && (this.dependencyTracker && this.dependencyTracker?.recordCharacterBBox(e, o, c, u, n, r, () => o.measureText(t)).recordDependencies(e, Rt.stroke), o.strokeText(t, n, r));
 		f && ((this.pendingTextPaths ||= []).push({
-			transform: Be(o),
+			transform: He(o),
 			x: n,
 			y: r,
 			fontSize: u,
@@ -7514,7 +7702,7 @@ var Zn = [
 		return J(this, "isFontSubpixelAAEnabled", r);
 	}
 	showText(e, t) {
-		this.dependencyTracker && (this.dependencyTracker.recordDependencies(e, It.showText).resetBBox(e), this.current.textRenderingMode & j.ADD_TO_PATH_FLAG && this.dependencyTracker.recordFutureForcedDependency("textClip", e).inheritPendingDependenciesAsFutureForcedDependencies());
+		this.dependencyTracker && (this.dependencyTracker.recordDependencies(e, Rt.showText).resetBBox(e), this.current.textRenderingMode & N.ADD_TO_PATH_FLAG && this.dependencyTracker.recordFutureForcedDependency("textClip", e).inheritPendingDependenciesAsFutureForcedDependencies());
 		let n = this.current, r = n.font;
 		if (r.isType3Font) {
 			let r = this.#h(n.fillAlpha);
@@ -7526,18 +7714,18 @@ var Zn = [
 			this.dependencyTracker?.recordOperation(e);
 			return;
 		}
-		let a = this.#h(n.fillAlpha), o = this.ctx, s = n.fontSizeScale, c = n.charSpacing, l = n.wordSpacing, u = n.fontDirection, d = n.textHScale * u, f = t.length, p = r.vertical, m = p ? 1 : -1, h = r.defaultVMetrics, g = i * n.fontMatrix[0], _ = n.textRenderingMode === j.FILL && !r.disableFontFace && !n.patternFill;
+		let a = this.#h(n.fillAlpha), o = this.ctx, s = n.fontSizeScale, c = n.charSpacing, l = n.wordSpacing, u = n.fontDirection, d = n.textHScale * u, f = t.length, p = r.vertical, m = p ? 1 : -1, h = r.defaultVMetrics, g = i * n.fontMatrix[0], _ = n.textRenderingMode === N.FILL && !r.disableFontFace && !n.patternFill;
 		o.save(), n.textMatrix && o.transform(...n.textMatrix), o.translate(n.x, n.y + n.textRise), u > 0 ? o.scale(d, -1) : o.scale(d, 1);
-		let v, y, b = n.textRenderingMode & j.FILL_STROKE_MASK, x = b === j.FILL || b === j.FILL_STROKE, S = b === j.STROKE || b === j.FILL_STROKE, C = n.lineWidth, w = n.textMatrixScale;
+		let v, y, b = n.textRenderingMode & N.FILL_STROKE_MASK, x = b === N.FILL || b === N.FILL_STROKE, S = b === N.STROKE || b === N.FILL_STROKE, C = n.lineWidth, w = n.textMatrixScale;
 		if (w === 0 || C === 0 ? S && (C = this.getSinglePixelWidth()) : C /= w, s !== 1 && (o.scale(s, s), C /= s), o.lineWidth = C, x && n.patternFill) {
 			o.save();
-			let t = n.fillColor.getPattern(o, this, Ve(o), En.FILL, e);
-			v = Be(o), o.restore(), o.fillStyle = t;
+			let t = n.fillColor.getPattern(o, this, Ue(o), On.FILL, e);
+			v = He(o), o.restore(), o.fillStyle = t;
 		}
 		if (S && n.patternStroke) {
 			o.save();
-			let t = n.strokeColor.getPattern(o, this, Ve(o), En.STROKE, e);
-			y = Be(o), o.restore(), o.strokeStyle = t;
+			let t = n.strokeColor.getPattern(o, this, Ue(o), On.STROKE, e);
+			y = He(o), o.restore(), o.strokeStyle = t;
 		}
 		if (r.isInvalidPDFjsFont) {
 			let r = [], i = 0;
@@ -7584,17 +7772,17 @@ var Zn = [
 		p ? n.y -= T : n.x += T * d, o.restore(), this.compose(), this.dependencyTracker?.recordShowTextOperation(e), this.#g(a);
 	}
 	showType3Text(e, t) {
-		let n = this.ctx, r = this.current, i = r.font, a = r.fontSize, o = r.fontDirection, s = i.vertical ? 1 : -1, c = r.charSpacing, l = r.wordSpacing, u = r.textHScale * o, d = r.fontMatrix || S, f = t.length, p = r.textRenderingMode === j.INVISIBLE, m, h, g, _;
+		let n = this.ctx, r = this.current, i = r.font, a = r.fontSize, o = r.fontDirection, s = i.vertical ? 1 : -1, c = r.charSpacing, l = r.wordSpacing, u = r.textHScale * o, d = r.fontMatrix || w, f = t.length, p = r.textRenderingMode === N.INVISIBLE, m, h, g, _;
 		if (p || a === 0) return;
 		this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null, n.save(), r.textMatrix && n.transform(...r.textMatrix), n.translate(r.x, r.y + r.textRise), n.scale(u, o);
 		let v = this.dependencyTracker;
-		for (this.dependencyTracker = v ? new Ft(v, e) : null, m = 0; m < f; ++m) {
+		for (this.dependencyTracker = v ? new Lt(v, e) : null, m = 0; m < f; ++m) {
 			if (h = t[m], typeof h == "number") {
 				_ = s * h * a / 1e3, this.ctx.translate(_, 0), r.x += _ * u;
 				continue;
 			}
 			let e = (h.isSpace ? l : 0) + c, o = i.charProcOperatorList[h.operatorListId];
-			o ? this.contentVisible && (this.save(), o.fnArray[0] === I.setCharWidth && (r.fillAlpha = r.strokeAlpha = 1, n.globalAlpha = 1), n.scale(a, a), n.transform(...d), this.executeOperatorList(o), this.restore()) : U(`Type3 character "${h.operatorListId}" is not available.`);
+			o ? this.contentVisible && (this.save(), o.fnArray[0] === R.setCharWidth && (r.fillAlpha = r.strokeAlpha = 1, n.globalAlpha = 1), n.scale(a, a), n.transform(...d), this.executeOperatorList(o), this.restore()) : U(`Type3 character "${h.operatorListId}" is not available.`);
 			let f = [h.width, 0];
 			Q.applyTransform(f, d), g = f[0] * a + e, n.translate(g, 0), r.x += g * u;
 		}
@@ -7608,11 +7796,11 @@ var Zn = [
 	getColorN_Pattern(t, n) {
 		let r;
 		if (n[0] === "TilingPattern") {
-			let t = this.baseTransform || Be(this.ctx);
-			r = new Fn(n, this.ctx, { createCanvasGraphics: (t, n) => new e(t, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
+			let t = this.baseTransform || He(this.ctx);
+			r = new Ln(n, this.ctx, { createCanvasGraphics: (t, n) => new e(t, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
 				optionalContentConfig: this.optionalContentConfig,
 				markedContentStack: this.markedContentStack
-			}, void 0, void 0, this.dependencyTracker ? new Ft(this.dependencyTracker, n, !0) : null) }, t);
+			}, void 0, void 0, this.dependencyTracker ? new Lt(this.dependencyTracker, n, !0) : null) }, t);
 		} else r = this._getPattern(t, n[1], n[2]);
 		return r;
 	}
@@ -7622,7 +7810,7 @@ var Zn = [
 	setFillColorN(e, ...t) {
 		this.dependencyTracker?.recordSimpleData("fillColor", e);
 		let n = this.current.fillColor = this.getColorN_Pattern(e, t);
-		this.current.patternFill = !0, this.current.tilingPatternDims = n instanceof Fn ? [
+		this.current.patternFill = !0, this.current.tilingPatternDims = n instanceof Ln ? [
 			0,
 			0,
 			0,
@@ -7642,16 +7830,16 @@ var Zn = [
 		this.dependencyTracker?.recordSimpleData("fillColor", e), this.ctx.fillStyle = this.current.fillColor = "transparent", this.current.patternFill = !1, this.current.tilingPatternDims = null;
 	}
 	_getPattern(e, t, n = null) {
-		let r = this.cachedPatterns.getOrInsertComputed(t, () => Nn(this.getObject(e, t)));
+		let r = this.cachedPatterns.getOrInsertComputed(t, () => Fn(this.getObject(e, t)));
 		return n && (r.matrix = n), r;
 	}
 	shadingFill(e, t) {
 		if (!this.contentVisible) return;
 		let n = this.#h(this.current.fillAlpha), r = this.ctx;
-		this.save(e), r.fillStyle = this._getPattern(e, t).getPattern(r, this, Ve(r), En.SHADING, e);
-		let i = Ve(r);
+		this.save(e), r.fillStyle = this._getPattern(e, t).getPattern(r, this, Ue(r), On.SHADING, e);
+		let i = Ue(r);
 		if (i) {
-			let { width: e, height: t } = r.canvas, n = x.slice();
+			let { width: e, height: t } = r.canvas, n = C.slice();
 			Q.axialAlignedBoundingBox([
 				0,
 				0,
@@ -7661,16 +7849,16 @@ var Zn = [
 			let [a, o, s, c] = n;
 			this.ctx.fillRect(a, o, s - a, c - o);
 		} else this.ctx.fillRect(-1e10, -1e10, 2e10, 2e10);
-		this.dependencyTracker?.resetBBox(e).recordFullPageBBox(e).recordDependencies(e, It.transform).recordDependencies(e, It.fill).recordOperation(e), this.compose(this.current.getClippedPathBoundingBox()), this.restore(e), this.#g(n);
+		this.dependencyTracker?.resetBBox(e).recordFullPageBBox(e).recordDependencies(e, Rt.transform).recordDependencies(e, Rt.fill).recordOperation(e), this.compose(this.current.getClippedPathBoundingBox()), this.restore(e), this.#g(n);
 	}
 	beginInlineImage() {
-		W("Should not call beginInlineImage");
+		ne("Should not call beginInlineImage");
 	}
 	beginImageData() {
-		W("Should not call beginImageData");
+		ne("Should not call beginImageData");
 	}
 	paintFormXObjectBegin(e, t, n) {
-		if (this.contentVisible && (this.save(e), this.baseTransformStack.push(this.baseTransform), t && this.transform(e, ...t), this.baseTransform = Be(this.ctx), n)) {
+		if (this.contentVisible && (this.save(e), this.baseTransformStack.push(this.baseTransform), t && this.transform(e, ...t), this.baseTransform = He(this.ctx), n)) {
 			Q.axialAlignedBoundingBox(n, this.baseTransform, this.current.minMax);
 			let [t, r, i, a] = n, o = new Path2D();
 			o.rect(t, r, i - t, a - r), this.ctx.clip(o), this.dependencyTracker?.recordClipBox(e, this.ctx, t, i, r, a), this.endPath(e);
@@ -7698,7 +7886,7 @@ var Zn = [
 			return;
 		}
 		!t.isolated && !t.knockout && this.#e === 0 && H("TODO: Fully support non-isolated non-knockout groups.");
-		let i = Be(r);
+		let i = He(r);
 		t.matrix && r.transform(...t.matrix);
 		let a = [
 			0,
@@ -7706,7 +7894,7 @@ var Zn = [
 			r.canvas.width,
 			r.canvas.height
 		], o;
-		t.bbox ? (o = x.slice(), Q.axialAlignedBoundingBox(t.bbox, Be(r), o), o = Q.intersect(o, a) || [
+		t.bbox ? (o = C.slice(), Q.axialAlignedBoundingBox(t.bbox, He(r), o), o = Q.intersect(o, a) || [
 			0,
 			0,
 			0,
@@ -7740,7 +7928,7 @@ var Zn = [
 			subtype: t.smask.subtype,
 			backdrop: t.smask.backdrop,
 			transferMap: t.smask.transferMap || null
-		}), (!t.smask || this.dependencyTracker) && (r.setTransform(1, 0, 0, 1, 0, 0), r.translate(s, c), r.save()), Jn(r, f), this.ctx = f, this.dependencyTracker?.inheritSimpleDataAsFutureForcedDependencies([
+		}), (!t.smask || this.dependencyTracker) && (r.setTransform(1, 0, 0, 1, 0, 0), r.translate(s, c), r.save()), Xn(r, f), this.ctx = f, this.dependencyTracker?.inheritSimpleDataAsFutureForcedDependencies([
 			"fillAlpha",
 			"strokeAlpha",
 			"globalCompositeOperation"
@@ -7772,9 +7960,9 @@ var Zn = [
 		if (t.isGray && this.#v(n), this.ctx = r, this.ctx.imageSmoothingEnabled = !1, this.dependencyTracker?.popBaseTransform(), t.smask) this.tempSMask = this.smaskStack.pop(), this.restore(e), this.dependencyTracker && (this.ctx.restore(), this.inSMaskMode && this.ctx.setTransform(this.suspendedCtx.getTransform())), this.#y(i);
 		else {
 			this.ctx.restore();
-			let t = Be(this.ctx);
+			let t = He(this.ctx);
 			this.restore(e), this.ctx.save(), this.ctx.setTransform(...t);
-			let a = x.slice();
+			let a = C.slice();
 			Q.axialAlignedBoundingBox([
 				0,
 				0,
@@ -7829,27 +8017,27 @@ var Zn = [
 		e && (e.knockoutMaskEntry &&= (this.canvasFactory.destroy(e.knockoutMaskEntry), null), e.knockoutTempEntry &&= (this.canvasFactory.destroy(e.knockoutTempEntry), null), e.knockoutBackdropEntry &&= (this.canvasFactory.destroy(e.knockoutBackdropEntry), null));
 	}
 	beginAnnotation(e, t, n, r, i, a, o) {
-		if (this.#u(), Yn(this.ctx), this.ctx.save(), this.save(e), this.baseTransform && this.ctx.setTransform(...this.baseTransform), n) {
+		if (this.#u(), Zn(this.ctx), this.ctx.save(), this.save(e), this.baseTransform && this.ctx.setTransform(...this.baseTransform), n) {
 			let i = n[2] - n[0], s = n[3] - n[1];
 			if (a && this.annotationCanvasMap) {
-				r = r.slice(), r[4] -= n[0], r[5] -= n[1], n = n.slice(), n[0] = n[1] = 0, n[2] = i, n[3] = s, Q.singularValueDecompose2dScale(Be(this.ctx), Hn);
+				r = r.slice(), r[4] -= n[0], r[5] -= n[1], n = n.slice(), n[0] = n[1] = 0, n[2] = i, n[3] = s, Q.singularValueDecompose2dScale(He(this.ctx), Wn);
 				let { viewportScale: e } = this, a = Math.ceil(i * this.outputScaleX * e), c = Math.ceil(s * this.outputScaleY * e);
 				this.annotationCanvas = this.canvasFactory.create(a, c);
 				let { canvas: l, context: u } = this.annotationCanvas;
 				if (o) {
-					let e = this.annotationCanvasMap.getOrInsertComputed(t, he);
+					let e = this.annotationCanvasMap.getOrInsertComputed(t, _e);
 					l.setAttribute("data-canvas-name", o);
 					let n = e.findIndex((e) => e.getAttribute("data-canvas-name") === o);
 					n === -1 ? e.push(l) : e[n] = l;
 				} else this.annotationCanvasMap.set(t, l);
-				this.annotationCanvas.savedCtx = this.ctx, this.ctx = u, this.ctx.save(), this.ctx.setTransform(Hn[0], 0, 0, -Hn[1], 0, s * Hn[1]), Yn(this.ctx);
+				this.annotationCanvas.savedCtx = this.ctx, this.ctx = u, this.ctx.save(), this.ctx.setTransform(Wn[0], 0, 0, -Wn[1], 0, s * Wn[1]), Zn(this.ctx);
 			} else {
-				Yn(this.ctx), this.endPath(e);
+				Zn(this.ctx), this.endPath(e);
 				let t = new Path2D();
 				t.rect(n[0], n[1], i, s), this.ctx.clip(t);
 			}
 		}
-		this.current = new Gn(this.ctx.canvas.width, this.ctx.canvas.height), this.baseTransformStack.push(this.baseTransform), this.transform(e, ...r), this.transform(e, ...i), this.baseTransform = Be(this.ctx);
+		this.current = new qn(this.ctx.canvas.width, this.ctx.canvas.height), this.baseTransformStack.push(this.baseTransform), this.transform(e, ...r), this.transform(e, ...i), this.baseTransform = He(this.ctx);
 	}
 	endAnnotation(e) {
 		this.annotationCanvas && (this.ctx.restore(), this.#d(), this.ctx = this.annotationCanvas.savedCtx, delete this.annotationCanvas.savedCtx, delete this.annotationCanvas), this.baseTransform = this.baseTransformStack.pop();
@@ -7866,7 +8054,7 @@ var Zn = [
 		t = this.getObject(e, t.data, t);
 		let s = this.#h(this.current.fillAlpha), c = this.ctx;
 		c.save();
-		let l = Be(c);
+		let l = He(c);
 		c.transform(n, r, i, a, 0, 0);
 		let u = this._createMaskCanvas(e, t);
 		c.setTransform(1, 0, 0, 1, u.offsetX - l[4], u.offsetY - l[5]), this.dependencyTracker?.resetBBox(e);
@@ -7886,10 +8074,10 @@ var Zn = [
 	paintImageMaskXObjectGroup(e, t) {
 		if (!this.contentVisible) return;
 		let n = this.#h(this.current.fillAlpha), r = this.ctx, i = this.current.fillColor, a = this.current.patternFill;
-		this.dependencyTracker?.resetBBox(e).recordDependencies(e, It.transformAndFill);
+		this.dependencyTracker?.resetBBox(e).recordDependencies(e, Rt.transformAndFill);
 		for (let n of t) {
 			let { data: t, width: o, height: s, transform: c } = n, l = this.canvasFactory.create(o, s), u = l.context;
-			u.save(), qn(u, this.getObject(e, t, n)), u.globalCompositeOperation = "source-in", u.fillStyle = a ? i.getPattern(u, this, Ve(r), En.FILL, e) : i, u.fillRect(0, 0, o, s), u.restore(), r.save(), r.transform(...c), r.scale(1, -1), Wn(r, l.canvas, 0, 0, o, s, 0, -1, 1, 1), this.canvasFactory.destroy(l), this.dependencyTracker?.recordBBox(e, r, 0, o, 0, s), r.restore();
+			u.save(), Yn(u, this.getObject(e, t, n)), u.globalCompositeOperation = "source-in", u.fillStyle = a ? i.getPattern(u, this, Ue(r), On.FILL, e) : i, u.fillRect(0, 0, o, s), u.restore(), r.save(), r.transform(...c), r.scale(1, -1), Kn(r, l.canvas, 0, 0, o, s, 0, -1, 1, 1), this.canvasFactory.destroy(l), this.dependencyTracker?.recordBBox(e, r, 0, o, 0, s), r.restore();
 		}
 		this.compose(), this.dependencyTracker?.recordOperation(e), this.#g(n);
 	}
@@ -7952,10 +8140,10 @@ var Zn = [
 			s = e.img, c = e.canvasEntry;
 		} else {
 			let e = this.canvasFactory.create(n, r);
-			Kn(e.context, t), s = this.applyTransferMapsToCanvas(e.context), c = e;
+			Jn(e.context, t), s = this.applyTransferMapsToCanvas(e.context), c = e;
 		}
-		let l = this._scaleImage(s, Ve(a));
-		a.imageSmoothingEnabled = Xn(Be(a), t.interpolate), this.dependencyTracker && (this.dependencyTracker.resetBBox(e).recordBBox(e, a, 0, n, -r, 0).recordDependencies(e, It.imageXObject).recordOperation(e), this.imagesTracker?.record(a, n, r, this.dependencyTracker.clipBox)), Wn(a, l.img, 0, 0, l.paintWidth, l.paintHeight, 0, -r, n, r), l.tmpCanvas && this.canvasFactory.destroy(l.tmpCanvas), c && this.canvasFactory.destroy(c), this.compose(), this.restore(e), this.#g(i);
+		let l = this._scaleImage(s, Ue(a));
+		a.imageSmoothingEnabled = Qn(He(a), t.interpolate), this.dependencyTracker && (this.dependencyTracker.resetBBox(e).recordBBox(e, a, 0, n, -r, 0).recordDependencies(e, Rt.imageXObject).recordOperation(e), this.imagesTracker?.record(a, n, r, this.dependencyTracker.clipBox)), Kn(a, l.img, 0, 0, l.paintWidth, l.paintHeight, 0, -r, n, r), l.tmpCanvas && this.canvasFactory.destroy(l.tmpCanvas), c && this.canvasFactory.destroy(c), this.compose(), this.restore(e), this.#g(i);
 	}
 	paintInlineImageXObjectGroup(e, t, n) {
 		if (!this.contentVisible) return;
@@ -7963,16 +8151,16 @@ var Zn = [
 		if (t.bitmap) a = t.bitmap;
 		else {
 			let e = t.width, n = t.height, r = this.canvasFactory.create(e, n);
-			Kn(r.context, t), a = this.applyTransferMapsToCanvas(r.context), o = r;
+			Jn(r.context, t), a = this.applyTransferMapsToCanvas(r.context), o = r;
 		}
 		this.dependencyTracker?.resetBBox(e);
-		for (let t of n) i.save(), i.transform(...t.transform), i.scale(1, -1), Wn(i, a, t.x, t.y, t.w, t.h, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(e, i, 0, 1, -1, 0), i.restore();
+		for (let t of n) i.save(), i.transform(...t.transform), i.scale(1, -1), Kn(i, a, t.x, t.y, t.w, t.h, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(e, i, 0, 1, -1, 0), i.restore();
 		o && this.canvasFactory.destroy(o), this.dependencyTracker?.recordOperation(e), this.compose(), this.#g(r);
 	}
 	paintSolidColorImageMask(e) {
 		if (!this.contentVisible) return;
 		let t = this.#h(this.current.fillAlpha);
-		this.dependencyTracker?.resetBBox(e).recordBBox(e, this.ctx, 0, 1, 0, 1).recordDependencies(e, It.fill).recordOperation(e), this.ctx.fillRect(0, 0, 1, 1), this.compose(), this.#g(t);
+		this.dependencyTracker?.resetBBox(e).recordBBox(e, this.ctx, 0, 1, 0, 1).recordDependencies(e, Rt.fill).recordOperation(e), this.ctx.fillRect(0, 0, 1, 1), this.compose(), this.#g(t);
 	}
 	markPoint(e, t) {}
 	markPointProps(e, t, n) {}
@@ -7991,11 +8179,11 @@ var Zn = [
 		let r = this.current.isEmptyClip();
 		this.pendingClip && this.current.updateClipFromPath(), this.pendingClip || this.compose(n);
 		let i = this.ctx;
-		this.pendingClip ? (r || (this.pendingClip === er ? i.clip(t, "evenodd") : i.clip(t)), this.pendingClip = null, this.dependencyTracker?.bboxToClipBoxDropOperation(e).recordFutureForcedDependency("clipPath", e)) : this.dependencyTracker?.recordOperation(e), this.current.startNewPathAndClipBox(this.current.clipBox);
+		this.pendingClip ? (r || (this.pendingClip === nr ? i.clip(t, "evenodd") : i.clip(t)), this.pendingClip = null, this.dependencyTracker?.bboxToClipBoxDropOperation(e).recordFutureForcedDependency("clipPath", e)) : this.dependencyTracker?.recordOperation(e), this.current.startNewPathAndClipBox(this.current.clipBox);
 	}
 	getSinglePixelWidth() {
 		if (!this._cachedGetSinglePixelWidth) {
-			let e = Be(this.ctx);
+			let e = He(this.ctx);
 			if (e[1] === 0 && e[2] === 0) this._cachedGetSinglePixelWidth = 1 / Math.min(Math.abs(e[0]), Math.abs(e[3]));
 			else {
 				let t = Math.abs(e[0] * e[3] - e[2] * e[1]), n = Math.hypot(e[0], e[2]), r = Math.hypot(e[1], e[3]);
@@ -8038,9 +8226,9 @@ var Zn = [
 			return;
 		}
 		let o = n.getLineDash();
-		t && n.save(), n.scale(i, a), Vn.a = 1 / i, Vn.d = 1 / a;
+		t && n.save(), n.scale(i, a), Un.a = 1 / i, Un.d = 1 / a;
 		let s = new Path2D();
-		if (s.addPath(e, Vn), o.length > 0) {
+		if (s.addPath(e, Un), o.length > 0) {
 			let e = Math.max(i, a);
 			n.setLineDash(o.map((t) => t / e)), n.lineDashOffset /= e;
 		}
@@ -8051,8 +8239,8 @@ var Zn = [
 		return !0;
 	}
 };
-for (let e in I) tr.prototype[e] !== void 0 && (tr.prototype[I[e]] = tr.prototype[e]);
-var nr = class {
+for (let e in R) rr.prototype[e] !== void 0 && (rr.prototype[R[e]] = rr.prototype[e]);
+var ir = class {
 	#e = null;
 	#t = null;
 	_fullReader = null;
@@ -8065,7 +8253,7 @@ var nr = class {
 		return this._fullReader?._loaded ?? 0;
 	}
 	getFullReader() {
-		return G(!this._fullReader, "BasePDFStream.getFullReader can only be called once."), this._fullReader = new this.#e(this);
+		return W(!this._fullReader, "BasePDFStream.getFullReader can only be called once."), this._fullReader = new this.#e(this);
 	}
 	getRangeReader(e, t) {
 		if (t <= this._progressiveDataLength) return null;
@@ -8076,7 +8264,7 @@ var nr = class {
 		this._fullReader?.cancel(e);
 		for (let t of new Set(this._rangeReaders)) t.cancel(e);
 	}
-}, rr = class {
+}, ar = class {
 	onProgress = null;
 	_contentLength = 0;
 	_filename = null;
@@ -8110,24 +8298,24 @@ var nr = class {
 		return this._isStreamingSupported;
 	}
 	async read() {
-		W("Abstract method `read` called");
+		ne("Abstract method `read` called");
 	}
 	cancel(e) {
-		W("Abstract method `cancel` called");
+		ne("Abstract method `cancel` called");
 	}
-}, ir = class {
+}, or = class {
 	_stream = null;
 	constructor(e, t, n) {
 		this._stream = e;
 	}
 	async read() {
-		W("Abstract method `read` called");
+		ne("Abstract method `read` called");
 	}
 	cancel(e) {
-		W("Abstract method `cancel` called");
+		ne("Abstract method `cancel` called");
 	}
 };
-function ar(e) {
+function sr(e) {
 	let t = !0, n = r("filename\\*", "i").exec(e);
 	if (n) {
 		n = n[1];
@@ -8147,7 +8335,7 @@ function ar(e) {
 		if (e) {
 			if (!/^[\x00-\xFF]+$/.test(n)) return n;
 			try {
-				let r = new TextDecoder(e, { fatal: !0 }), i = ce(n);
+				let r = new TextDecoder(e, { fatal: !0 }), i = ue(n);
 				n = r.decode(i), t = !1;
 			} catch {}
 		}
@@ -8201,7 +8389,7 @@ function ar(e) {
 	}
 	return "";
 }
-function or(e, t) {
+function cr(e, t) {
 	let n = new Headers();
 	if (!e || !t || typeof t != "object") return n;
 	for (let e in t) {
@@ -8210,34 +8398,34 @@ function or(e, t) {
 	}
 	return n;
 }
-function sr(e) {
+function lr(e) {
 	return URL.parse(e)?.origin ?? null;
 }
-function cr({ responseHeaders: e, isHttp: t, rangeChunkSize: n, disableRange: r }) {
+function ur({ responseHeaders: e, isHttp: t, rangeChunkSize: n, disableRange: r }) {
 	let i = {
 		contentLength: 0,
 		isRangeSupported: !1
 	}, a = parseInt(e.get("Content-Length"), 10);
 	return !Number.isInteger(a) || (i.contentLength = a, a <= 2 * n) || r || !t || e.get("Accept-Ranges") !== "bytes" || (e.get("Content-Encoding") || "identity") === "identity" && (i.isRangeSupported = !0), i;
 }
-function lr(e) {
+function dr(e) {
 	let t = e.get("Content-Disposition");
 	if (t) {
-		let e = ar(t);
+		let e = sr(t);
 		if (e.includes("%")) try {
 			e = decodeURIComponent(e);
 		} catch {}
-		if (ke(e)) return e;
+		if (je(e)) return e;
 	}
 	return null;
 }
-function ur(e, t) {
-	return new ae(`Unexpected server response (${e}) while retrieving PDF "${t.href}".`, e, e === 404 || e === 0 && t.protocol === "file:");
+function fr(e, t) {
+	return new ce(`Unexpected server response (${e}) while retrieving PDF "${t.href}".`, e, e === 404 || e === 0 && t.protocol === "file:");
 }
-function dr(e, t) {
+function pr(e, t) {
 	if (e !== t) throw Error(`Expected range response-origin "${e}" to match "${t}".`);
 }
-function fr(e, t, n, r) {
+function mr(e, t, n, r) {
 	return fetch(e, {
 		method: "GET",
 		headers: t,
@@ -8247,36 +8435,36 @@ function fr(e, t, n, r) {
 		redirect: "follow"
 	});
 }
-function pr(e, t) {
-	if (e !== 200 && e !== 206) throw ur(e, t);
+function hr(e, t) {
+	if (e !== 200 && e !== 206) throw fr(e, t);
 }
-function mr(e) {
+function gr(e) {
 	if (e instanceof Uint8Array) return e.buffer;
 	if (e instanceof ArrayBuffer) return e;
 	throw Error(`getArrayBuffer - unexpected data: ${e}`);
 }
-var hr = class extends nr {
+var _r = class extends ir {
 	_responseOrigin = null;
 	constructor(e) {
-		super(e, gr, _r);
+		super(e, vr, yr);
 		let { httpHeaders: t, url: n } = e;
-		G(/https?:/.test(n.protocol), "PDFFetchStream only supports http(s):// URLs."), this.headers = or(!0, t);
+		W(/https?:/.test(n.protocol), "PDFFetchStream only supports http(s):// URLs."), this.headers = cr(!0, t);
 	}
-}, gr = class extends rr {
+}, vr = class extends ar {
 	_abortController = new AbortController();
 	_reader = null;
 	constructor(e) {
 		super(e);
 		let { disableRange: t, disableStream: n, rangeChunkSize: r, url: i, withCredentials: a } = e._source;
-		this._isStreamingSupported = !n, fr(i, new Headers(e.headers), a, this._abortController).then((n) => {
-			e._responseOrigin = sr(n.url), pr(n.status, i), this._reader = n.body.getReader();
-			let a = n.headers, { contentLength: o, isRangeSupported: s } = cr({
+		this._isStreamingSupported = !n, mr(i, new Headers(e.headers), a, this._abortController).then((n) => {
+			e._responseOrigin = lr(n.url), hr(n.status, i), this._reader = n.body.getReader();
+			let a = n.headers, { contentLength: o, isRangeSupported: s } = ur({
 				responseHeaders: a,
 				isHttp: !0,
 				rangeChunkSize: r,
 				disableRange: t
 			});
-			this._contentLength = o, this._isRangeSupported = s, this._filename = lr(a), !this._isStreamingSupported && this._isRangeSupported && this.cancel(new X("Streaming is disabled.")), this._headersCapability.resolve();
+			this._contentLength = o, this._isRangeSupported = s, this._filename = dr(a), !this._isStreamingSupported && this._isRangeSupported && this.cancel(new Y("Streaming is disabled.")), this._headersCapability.resolve();
 		}).catch(this._headersCapability.reject);
 	}
 	async read() {
@@ -8286,22 +8474,22 @@ var hr = class extends nr {
 			value: e,
 			done: t
 		} : (this._loaded += e.byteLength, this._callOnProgress(), {
-			value: mr(e),
+			value: gr(e),
 			done: !1
 		});
 	}
 	cancel(e) {
 		this._reader?.cancel(e), this._abortController.abort();
 	}
-}, _r = class extends ir {
+}, yr = class extends or {
 	_abortController = new AbortController();
 	_readCapability = Promise.withResolvers();
 	_reader = null;
 	constructor(e, t, n) {
 		super(e, t, n);
 		let { url: r, withCredentials: i } = e._source, a = new Headers(e.headers);
-		a.append("Range", `bytes=${t}-${n - 1}`), fr(r, a, i, this._abortController).then((t) => {
-			dr(sr(t.url), e._responseOrigin), pr(t.status, r), this._reader = t.body.getReader(), this._readCapability.resolve();
+		a.append("Range", `bytes=${t}-${n - 1}`), mr(r, a, i, this._abortController).then((t) => {
+			pr(lr(t.url), e._responseOrigin), hr(t.status, r), this._reader = t.body.getReader(), this._readCapability.resolve();
 		}).catch(this._readCapability.reject);
 	}
 	async read() {
@@ -8311,7 +8499,7 @@ var hr = class extends nr {
 			value: e,
 			done: t
 		} : {
-			value: mr(e),
+			value: gr(e),
 			done: !1
 		};
 	}
@@ -8319,24 +8507,24 @@ var hr = class extends nr {
 		this._reader?.cancel(e), this._abortController.abort();
 	}
 };
-function vr(e) {
+function br(e) {
 	return e instanceof Uint8Array && e.byteLength === e.buffer.byteLength ? e.buffer : new Uint8Array(e).buffer;
 }
-function yr() {
+function xr() {
 	for (let e of this._requests) e.resolve({
 		value: void 0,
 		done: !0
 	});
 	this._requests.length = 0;
 }
-var br = class extends nr {
+var Sr = class extends ir {
 	_progressiveDone = !1;
 	_queuedChunks = [];
 	constructor(e) {
-		super(e, xr, Sr);
+		super(e, Cr, wr);
 		let { pdfDataRangeTransport: t } = e, { initialData: n, progressiveDone: r } = t;
 		if (n?.length > 0) {
-			let e = vr(n);
+			let e = br(n);
 			this._queuedChunks.push(e);
 		}
 		this._progressiveDone = r, t.transportReady((e) => {
@@ -8350,11 +8538,11 @@ var br = class extends nr {
 		});
 	}
 	#e(e, t) {
-		let n = vr(t);
+		let n = br(t);
 		if (e === void 0) this._fullReader ? this._fullReader._enqueue(n) : this._queuedChunks.push(n);
 		else {
 			let t = this._rangeReaders.keys().find((t) => t._begin === e);
-			G(t, "#onReceiveData - no `PDFDataTransportStreamRangeReader` instance found."), t._enqueue(n);
+			W(t, "#onReceiveData - no `PDFDataTransportStreamRangeReader` instance found."), t._enqueue(n);
 		}
 	}
 	getFullReader() {
@@ -8368,8 +8556,8 @@ var br = class extends nr {
 	cancelAllRequests(e) {
 		super.cancelAllRequests(e), this._source.pdfDataRangeTransport.abort();
 	}
-}, xr = class extends rr {
-	#e = yr.bind(this);
+}, Cr = class extends ar {
+	#e = xr.bind(this);
 	_done = !1;
 	_queuedChunks = null;
 	_requests = [];
@@ -8378,7 +8566,7 @@ var br = class extends nr {
 		let { pdfDataRangeTransport: t, disableRange: n, disableStream: r } = e._source, { length: i, contentDispositionFilename: a } = t;
 		this._queuedChunks = e._queuedChunks || [];
 		for (let e of this._queuedChunks) this._loaded += e.byteLength;
-		this._done = e._progressiveDone, this._contentLength = i, this._isStreamingSupported = !r, this._isRangeSupported = !n, ke(a) && (this._filename = a), this._headersCapability.resolve();
+		this._done = e._progressiveDone, this._contentLength = i, this._isStreamingSupported = !r, this._isRangeSupported = !n, je(a) && (this._filename = a), this._headersCapability.resolve();
 		let o = this._loaded;
 		Promise.resolve().then(() => {
 			o > 0 && this._loaded === o && this._callOnProgress();
@@ -8408,8 +8596,8 @@ var br = class extends nr {
 	progressiveDone() {
 		this._done ||= !0, this._queuedChunks.length === 0 && this.#e();
 	}
-}, Sr = class extends ir {
-	#e = yr.bind(this);
+}, wr = class extends or {
+	#e = xr.bind(this);
 	onDone = null;
 	_begin = -1;
 	_done = !1;
@@ -8442,17 +8630,17 @@ var br = class extends nr {
 	cancel(e) {
 		this._done = !0, this.#e(), this.onDone?.();
 	}
-}, Cr = 200, wr = 206;
-function Tr(e) {
-	return typeof e == "string" ? ce(e).buffer : e;
+}, Tr = 200, Er = 206;
+function Dr(e) {
+	return typeof e == "string" ? ue(e).buffer : e;
 }
-var Er = class extends nr {
+var Or = class extends ir {
 	#e = /* @__PURE__ */ new WeakMap();
 	_responseOrigin = null;
 	constructor(e) {
-		super(e, Dr, Or);
+		super(e, kr, Ar);
 		let { httpHeaders: t, url: n } = e;
-		this.url = n, this.isHttp = /https?:/.test(n.protocol), this.headers = or(this.isHttp, t);
+		this.url = n, this.isHttp = /https?:/.test(n.protocol), this.headers = cr(this.isHttp, t);
 	}
 	_request(e) {
 		let t = new XMLHttpRequest(), n = {
@@ -8464,7 +8652,7 @@ var Er = class extends nr {
 		};
 		this.#e.set(t, n), t.open("GET", this.url), t.withCredentials = this._source.withCredentials;
 		for (let [e, n] of this.headers) t.setRequestHeader(e, n);
-		return this.isHttp && "begin" in e && "end" in e ? (t.setRequestHeader("Range", `bytes=${e.begin}-${e.end - 1}`), n.validateStatus = (e) => e === wr || e === Cr) : n.validateStatus = (e) => e === Cr, t.responseType = "arraybuffer", G(e.onError, "Expected `onError` callback to be provided."), t.onerror = () => e.onError(t.status), t.onreadystatechange = this.#n.bind(this, t), t.onprogress = this.#t.bind(this, t), t.send(null), t;
+		return this.isHttp && "begin" in e && "end" in e ? (t.setRequestHeader("Range", `bytes=${e.begin}-${e.end - 1}`), n.validateStatus = (e) => e === Er || e === Tr) : n.validateStatus = (e) => e === Tr, t.responseType = "arraybuffer", W(e.onError, "Expected `onError` callback to be provided."), t.onerror = () => e.onError(t.status), t.onreadystatechange = this.#n.bind(this, t), t.onprogress = this.#t.bind(this, t), t.send(null), t;
 	}
 	#t(e, t) {
 		this.#e.get(e)?.onProgress?.(t);
@@ -8476,13 +8664,13 @@ var Er = class extends nr {
 			n.onError(e.status);
 			return;
 		}
-		let r = e.status || Cr;
+		let r = e.status || Tr;
 		if (!n.validateStatus(r)) {
 			n.onError(e.status);
 			return;
 		}
-		let i = Tr(e.response);
-		if (r === wr) {
+		let i = Dr(e.response);
+		if (r === Er) {
 			let t = e.getResponseHeader("Content-Range");
 			/bytes \d+-\d+\/\d+/.test(t) ? n.onDone(i) : (U("Missing or invalid \"Content-Range\" header."), n.onError(0));
 		} else i ? n.onDone(i) : n.onError(e.status);
@@ -8494,8 +8682,8 @@ var Er = class extends nr {
 		let n = super.getRangeReader(e, t);
 		return n && (n.onClosed = () => this._rangeReaders.delete(n)), n;
 	}
-}, Dr = class extends rr {
-	#e = yr.bind(this);
+}, kr = class extends ar {
+	#e = xr.bind(this);
 	_cachedChunks = [];
 	_done = !1;
 	_requests = [];
@@ -8510,17 +8698,17 @@ var Er = class extends nr {
 	}
 	#t() {
 		let e = this._stream, { disableRange: t, rangeChunkSize: n } = e._source, r = this._fullRequestXhr;
-		e._responseOrigin = sr(r.responseURL);
+		e._responseOrigin = lr(r.responseURL);
 		let i = r.getAllResponseHeaders(), a = new Headers(i ? i.trimStart().replace(/[^\S ]+$/, "").split(/[\r\n]+/).map((e) => {
 			let [t, ...n] = e.split(": ");
 			return [t, n.join(": ")];
-		}) : []), { contentLength: o, isRangeSupported: s } = cr({
+		}) : []), { contentLength: o, isRangeSupported: s } = ur({
 			responseHeaders: a,
 			isHttp: e.isHttp,
 			rangeChunkSize: n,
 			disableRange: t
 		});
-		this._contentLength = o, this._isRangeSupported = s, this._filename = lr(a), this._isRangeSupported && e._abortRequest(r), this._headersCapability.resolve();
+		this._contentLength = o, this._isRangeSupported = s, this._filename = dr(a), this._isRangeSupported && e._abortRequest(r), this._headersCapability.resolve();
 	}
 	#n(e) {
 		this._requests.length > 0 ? this._requests.shift().resolve({
@@ -8529,7 +8717,7 @@ var Er = class extends nr {
 		}) : this._cachedChunks.push(e), this._done = !0, this._cachedChunks.length === 0 && this.#e();
 	}
 	#r(e) {
-		this._storedError = ur(e, this._stream.url), this._headersCapability.reject(this._storedError);
+		this._storedError = fr(e, this._stream.url), this._headersCapability.reject(this._storedError);
 		for (let e of this._requests) e.reject(this._storedError);
 		this._requests.length = 0, this._cachedChunks.length = 0;
 	}
@@ -8555,8 +8743,8 @@ var Er = class extends nr {
 	cancel(e) {
 		this._done = !0, this._headersCapability.reject(e), this.#e(), this._stream._abortRequest(this._fullRequestXhr), this._fullRequestXhr = null;
 	}
-}, Or = class extends ir {
-	#e = yr.bind(this);
+}, Ar = class extends or {
+	#e = xr.bind(this);
 	onClosed = null;
 	_done = !1;
 	_queuedChunk = null;
@@ -8573,9 +8761,9 @@ var Er = class extends nr {
 		});
 	}
 	#t() {
-		let e = sr(this._requestXhr?.responseURL);
+		let e = lr(this._requestXhr?.responseURL);
 		try {
-			dr(e, this._stream._responseOrigin);
+			pr(e, this._stream._responseOrigin);
 		} catch (e) {
 			this._storedError = e, this.#r(0);
 		}
@@ -8587,7 +8775,7 @@ var Er = class extends nr {
 		}) : this._queuedChunk = e, this._done = !0, this.#e(), this.onClosed?.();
 	}
 	#r(e) {
-		this._storedError ??= ur(e, this._stream.url);
+		this._storedError ??= fr(e, this._stream.url);
 		for (let e of this._requests) e.reject(this._storedError);
 		this._requests.length = 0, this._queuedChunk = null;
 	}
@@ -8611,28 +8799,28 @@ var Er = class extends nr {
 		this._done = !0, this.#e(), this._stream._abortRequest(this._requestXhr), this.onClosed?.();
 	}
 };
-function kr(e, t = null) {
+function jr(e, t = null) {
 	let n = process.getBuiltinModule("fs"), { Readable: r } = process.getBuiltinModule("stream"), i = n.createReadStream(e, t);
 	return r.toWeb(i);
 }
-var Ar = class extends nr {
+var Mr = class extends ir {
 	constructor(e) {
-		super(e, jr, Mr);
+		super(e, Nr, Pr);
 		let { url: t } = e;
-		G(t.protocol === "file:", "PDFNodeStream only supports file:// URLs.");
+		W(t.protocol === "file:", "PDFNodeStream only supports file:// URLs.");
 	}
-}, jr = class extends rr {
+}, Nr = class extends ar {
 	_reader = null;
 	constructor(e) {
 		super(e);
 		let { disableRange: t, disableStream: n, rangeChunkSize: r, url: i } = e._source;
 		this._isStreamingSupported = !n, process.getBuiltinModule("fs/promises").lstat(i).then((e) => {
-			let n = kr(i);
+			let n = jr(i);
 			this._reader = n.getReader();
 			let { size: a } = e;
-			this._contentLength = a, this._isRangeSupported = !t && a > 2 * r, !this._isStreamingSupported && this._isRangeSupported && this.cancel(new X("Streaming is disabled.")), this._headersCapability.resolve();
+			this._contentLength = a, this._isRangeSupported = !t && a > 2 * r, !this._isStreamingSupported && this._isRangeSupported && this.cancel(new Y("Streaming is disabled.")), this._headersCapability.resolve();
 		}).catch((e) => {
-			e.code === "ENOENT" && (e = ur(0, i)), this._headersCapability.reject(e);
+			e.code === "ENOENT" && (e = fr(0, i)), this._headersCapability.reject(e);
 		});
 	}
 	async read() {
@@ -8642,21 +8830,21 @@ var Ar = class extends nr {
 			value: e,
 			done: t
 		} : (this._loaded += e.byteLength, this._callOnProgress(), {
-			value: mr(e),
+			value: gr(e),
 			done: !1
 		});
 	}
 	cancel(e) {
 		this._reader?.cancel(e);
 	}
-}, Mr = class extends ir {
+}, Pr = class extends or {
 	_readCapability = Promise.withResolvers();
 	_reader = null;
 	constructor(e, t, n) {
 		super(e, t, n);
 		let { url: r } = e._source;
 		try {
-			let e = kr(r, {
+			let e = jr(r, {
 				start: t,
 				end: n - 1
 			});
@@ -8672,7 +8860,7 @@ var Ar = class extends nr {
 			value: e,
 			done: t
 		} : {
-			value: mr(e),
+			value: gr(e),
 			done: !1
 		};
 	}
@@ -8680,10 +8868,10 @@ var Ar = class extends nr {
 		this._reader?.cancel(e);
 	}
 };
-function Nr(e) {
-	return Ne(e) ? hr : y ? Ar : Er;
+function Fr(e) {
+	return Fe(e) ? _r : x ? Mr : Or;
 }
-var Pr = class {
+var Ir = class {
 	static #e = null;
 	static #t = "";
 	static get workerPort() {
@@ -8700,7 +8888,7 @@ var Pr = class {
 		if (typeof e != "string") throw Error("Invalid `workerSrc` type.");
 		this.#t = e;
 	}
-}, Fr = class {
+}, Lr = class {
 	#e;
 	#t;
 	constructor({ parsedData: e, rawData: t }) {
@@ -8715,13 +8903,13 @@ var Pr = class {
 	[Symbol.iterator]() {
 		return this.#e.entries();
 	}
-}, Ir = Symbol("INTERNAL"), Lr = class {
+}, Rr = Symbol("INTERNAL"), zr = class {
 	#e = !1;
 	#t = !1;
 	#n = !1;
 	#r = !0;
 	constructor(e, { name: t, intent: n, usage: r, rbGroups: i }) {
-		this.#e = !!(e & w.DISPLAY), this.#t = !!(e & w.PRINT), this.name = t, this.intent = n, this.usage = r, this.rbGroups = i;
+		this.#e = !!(e & E.DISPLAY), this.#t = !!(e & E.PRINT), this.name = t, this.intent = n, this.usage = r, this.rbGroups = i;
 	}
 	get visible() {
 		if (this.#n) return this.#r;
@@ -8730,7 +8918,7 @@ var Pr = class {
 		return this.#e ? t?.viewState !== "OFF" : !this.#t || e?.printState !== "OFF";
 	}
 	_setVisible(e, t, n = !1) {
-		e !== Ir && W("Internal method `_setVisible` called."), this.#n = n, this.#r = t;
+		e !== Rr && ne("Internal method `_setVisible` called."), this.#n = n, this.#r = t;
 	}
 	get serializable() {
 		return {
@@ -8738,7 +8926,7 @@ var Pr = class {
 			visible: this.#r
 		};
 	}
-}, Rr = class e {
+}, Br = class e {
 	#e = null;
 	#t = /* @__PURE__ */ new Map();
 	#n = null;
@@ -8746,17 +8934,17 @@ var Pr = class {
 	#i;
 	creator = null;
 	name = null;
-	constructor(e, t = w.DISPLAY, n = null) {
+	constructor(e, t = E.DISPLAY, n = null) {
 		if (this.#i = e, this.renderingIntent = t, e !== null) {
 			this.name = e.name, this.creator = e.creator, this.#r = e.order;
-			for (let n of e.groups) this.#t.set(n.id, new Lr(t, n));
+			for (let n of e.groups) this.#t.set(n.id, new zr(t, n));
 			if (n) {
-				n.size !== this.#t.size && W("Incorrect serialized groupState.");
-				for (let [e, t] of n) this.#t.get(e)._setVisible(Ir, t.visible, t.userSet);
+				n.size !== this.#t.size && ne("Incorrect serialized groupState.");
+				for (let [e, t] of n) this.#t.get(e)._setVisible(Rr, t.visible, t.userSet);
 			} else {
-				if (e.baseState === "OFF") for (let e of this.#t.values()) e._setVisible(Ir, !1);
-				for (let t of e.on) this.#t.get(t)._setVisible(Ir, !0);
-				for (let t of e.off) this.#t.get(t)._setVisible(Ir, !1);
+				if (e.baseState === "OFF") for (let e of this.#t.values()) e._setVisible(Rr, !1);
+				for (let t of e.on) this.#t.get(t)._setVisible(Rr, !0);
+				for (let t of e.off) this.#t.get(t)._setVisible(Rr, !1);
 			}
 			this.#n = this.getHash();
 		}
@@ -8827,8 +9015,8 @@ var Pr = class {
 			U(`Optional content group not found: ${e}`);
 			return;
 		}
-		if (n && t && r.rbGroups.length) for (let t of r.rbGroups) for (let n of t) n !== e && this.#t.get(n)?._setVisible(Ir, !1, !0);
-		r._setVisible(Ir, !!t, !0), this.#e = null;
+		if (n && t && r.rbGroups.length) for (let t of r.rbGroups) for (let n of t) n !== e && this.#t.get(n)?._setVisible(Rr, !1, !0);
+		r._setVisible(Rr, !!t, !0), this.#e = null;
 	}
 	setOCGState({ state: e, preserveRB: t }) {
 		let n;
@@ -8864,7 +9052,7 @@ var Pr = class {
 	}
 	getHash() {
 		if (this.#e !== null) return this.#e;
-		let e = new xt();
+		let e = new Ct();
 		for (let [t, n] of this.#t) e.update(`${t}:${n.visible}`);
 		return this.#e = e.hexdigest();
 	}
@@ -8883,7 +9071,7 @@ var Pr = class {
 	static fromSerializable({ data: t, renderingIntent: n, groupState: r }) {
 		return new e(t, n, r);
 	}
-}, zr = class {
+}, Vr = class {
 	#e = null;
 	#t = null;
 	#n = 0;
@@ -8916,7 +9104,7 @@ var Pr = class {
 			let i = t[e] - 1;
 			o[e] = r[i], i < n && s++;
 		}
-		let c = this.#n, l = c - a, u = ye(n - s, 0, l);
+		let c = this.#n, l = c - a, u = xe(n - s, 0, l);
 		for (let t = 0, n = 0; t < c; t++) e.has(t + 1) || (r[n++] = r[t]);
 		r.copyWithin(u + a, u, l), r.set(o, u), this.#s(i), r.every((e, t) => e === t + 1) && (this.#e = null);
 	}
@@ -8998,7 +9186,7 @@ var Pr = class {
 		let t = /* @__PURE__ */ new Map();
 		for (let n = 0, r = e.length; n < r; n++) {
 			let r = this.getPageId(e[n]);
-			t.getOrInsertComputed(r, he).push(n + 1);
+			t.getOrInsertComputed(r, _e).push(n + 1);
 		}
 		return this.getPageMappingForSaving(t);
 	}
@@ -9017,31 +9205,31 @@ var Pr = class {
 	getMapping() {
 		return this.#e?.subarray(0, this.pagesNumber);
 	}
-}, Br = Symbol("INITIAL_DATA"), Vr = () => ({
+}, Hr = Symbol("INITIAL_DATA"), Ur = () => ({
 	...Promise.withResolvers(),
-	data: Br
-}), Hr = class {
+	data: Hr
+}), Wr = class {
 	#e = /* @__PURE__ */ new Map();
 	get(e, t = null) {
 		if (t) {
-			let n = this.#e.getOrInsertComputed(e, Vr);
+			let n = this.#e.getOrInsertComputed(e, Ur);
 			return n.promise.then(() => t(n.data)), null;
 		}
 		let n = this.#e.get(e);
-		if (!n || n.data === Br) throw Error(`Requesting object that isn't resolved yet ${e}.`);
+		if (!n || n.data === Hr) throw Error(`Requesting object that isn't resolved yet ${e}.`);
 		return n.data;
 	}
 	has(e) {
 		let t = this.#e.get(e);
-		return !!t && t.data !== Br;
+		return !!t && t.data !== Hr;
 	}
 	delete(e) {
 		let t = this.#e.get(e);
-		return !t || t.data === Br ? !1 : (this.#e.delete(e), !0);
+		return !t || t.data === Hr ? !1 : (this.#e.delete(e), !0);
 	}
 	resolve(e, t = null) {
-		let n = this.#e.getOrInsertComputed(e, Vr);
-		if (n.data !== Br) throw Error(`Object already resolved ${e}.`);
+		let n = this.#e.getOrInsertComputed(e, Ur);
+		if (n.data !== Hr) throw Error(`Object already resolved ${e}.`);
 		n.data = t, n.resolve();
 	}
 	clear() {
@@ -9049,9 +9237,9 @@ var Pr = class {
 		this.#e.clear();
 	}
 	*[Symbol.iterator]() {
-		for (let [e, { data: t }] of this.#e) t !== Br && (yield [e, t]);
+		for (let [e, { data: t }] of this.#e) t !== Hr && (yield [e, t]);
 	}
-}, Ur = 1e5, Wr = 30, Gr = class e {
+}, Gr = 1e5, Kr = 30, qr = class e {
 	#e = Promise.withResolvers();
 	#t = null;
 	#n = !1;
@@ -9082,7 +9270,7 @@ var Pr = class {
 			e.enqueue(t), e.close();
 		} });
 		else throw Error("No \"textContentSource\" parameter specified.");
-		this.#t = this.#u = r, this.#i = n, this.#f = i.scale * Ue.pixelRatio, this.#d = i.rotation, this.#o = {
+		this.#t = this.#u = r, this.#i = n, this.#f = i.scale * Ge.pixelRatio, this.#d = i.rotation, this.#o = {
 			div: null,
 			properties: null,
 			ctx: null
@@ -9095,7 +9283,7 @@ var Pr = class {
 			-1,
 			-s,
 			c + o
-		], this.#c = a, this.#s = o, e.#k(), r.style.setProperty("--min-font-size", e.#S), He(r, i), this.#e.promise.finally(() => {
+		], this.#c = a, this.#s = o, e.#k(), r.style.setProperty("--min-font-size", e.#S), We(r, i), this.#e.promise.finally(() => {
 			e.#C.delete(this), this.#o = null, this.#p = null;
 		}).catch(() => {});
 	}
@@ -9117,8 +9305,8 @@ var Pr = class {
 		return this.#l = this.#h.getReader(), e.#C.add(this), t(), this.#e.promise;
 	}
 	update({ viewport: t, onBefore: n = null }) {
-		let r = t.scale * Ue.pixelRatio, i = t.rotation;
-		if (i !== this.#d && (n?.(), this.#d = i, He(this.#u, { rotation: i })), r !== this.#f) {
+		let r = t.scale * Ge.pixelRatio, i = t.rotation;
+		if (i !== this.#d && (n?.(), this.#d = i, We(this.#u, { rotation: i })), r !== this.#f) {
 			n?.(), this.#f = r;
 			let t = {
 				div: null,
@@ -9129,7 +9317,7 @@ var Pr = class {
 		}
 	}
 	cancel() {
-		let e = new X("TextLayer task cancelled.");
+		let e = new Y("TextLayer task cancelled.");
 		this.#l?.cancel(e).catch(() => {}), this.#l = null, this.#e.reject(e);
 	}
 	get textDivs() {
@@ -9143,7 +9331,7 @@ var Pr = class {
 		this.#o.ctx ??= e.#D(this.#a);
 		let n = this.#g, r = this.#m;
 		for (let e of t) {
-			if (n.length > Ur) {
+			if (n.length > Gr) {
 				U("Ignoring additional textDivs for performance reasons."), this.#n = !0;
 				return;
 			}
@@ -9229,17 +9417,17 @@ var Pr = class {
 		let r = this.#y.get(e);
 		if (r) return r;
 		let i = this.#D(n);
-		i.canvas.width = i.canvas.height = Wr, this.#O(i, Wr, e);
+		i.canvas.width = i.canvas.height = Kr, this.#O(i, Kr, e);
 		let a = i.measureText(""), o = a.fontBoundingBoxAscent, s = Math.abs(a.fontBoundingBoxDescent);
 		i.canvas.width = i.canvas.height = 0;
 		let c = .8;
 		return o ? c = o / (o + s) : (Z.platform.isFirefox && U("Enable the `dom.textMetrics.fontBoundingBox.enabled` preference in `about:config` to improve TextLayer rendering."), t.ascent ? c = t.ascent : t.descent && (c = 1 + t.descent)), this.#y.set(e, c), c;
 	}
-}, Kr = 100;
-function qr(e = {}) {
-	let t = new Jr(), { docId: n } = t, r = e.url ? Yt(e.url) : null, i = e.data ? Xt(e.data) : null, a = e.httpHeaders || null, o = e.withCredentials === !0, s = e.password ?? null, c = e.range instanceof Yr ? e.range : null, l = Number.isInteger(e.rangeChunkSize) && e.rangeChunkSize > 0 ? e.rangeChunkSize : 2 ** 16, u = e.worker instanceof Qr ? e.worker : null, d = e.verbosity, f = typeof e.docBaseUrl == "string" && !Oe(e.docBaseUrl) ? e.docBaseUrl : null, p = Zt(e.cMapUrl), m = e.cMapPacked !== !1, h = Zt(e.iccUrl), g = Zt(e.standardFontDataUrl), _ = Zt(e.wasmUrl), v = e.stopAtErrors !== !0, b = Number.isInteger(e.maxImageSize) && e.maxImageSize > -1 ? e.maxImageSize : -1, x = typeof e.isOffscreenCanvasSupported == "boolean" ? e.isOffscreenCanvasSupported : !y, S = typeof e.isImageDecoderSupported == "boolean" ? e.isImageDecoderSupported : !y, C = Number.isInteger(e.canvasMaxAreaInBytes) ? e.canvasMaxAreaInBytes : -1, w = typeof e.disableFontFace == "boolean" ? e.disableFontFace : y, T = e.fontExtraProperties === !0, E = e.enableXfa === !0, D = e.ownerDocument || globalThis.document, O = e.disableRange === !0, k = e.disableStream === !0, A = e.disableAutoFetch === !0, j = e.pdfBug === !0, M = e.CanvasFactory || (y ? gn : un), N = e.FilterFactory || (y ? hn : fn), P = e.BinaryDataFactory || (y ? _n : cn), F = e.enableHWA === !0, I = e.enableWebGPU === !0 ? Sn() : Promise.resolve(!1), L = e.useWasm !== !1, R = e.pagesMapper || new zr(), z = typeof e.useSystemFonts == "boolean" ? e.useSystemFonts : !y && !w, V = typeof e.useWorkerFetch == "boolean" ? e.useWorkerFetch : !!(P === cn && p && m && g && _ && Ne(p, document.baseURI) && Ne(g, document.baseURI) && Ne(_, document.baseURI));
-	B(d);
-	let H = {
+}, Jr = 100;
+function Yr(e = {}) {
+	let t = new Xr(), { docId: n } = t, r = e.url ? Zt(e.url) : null, i = e.data ? Qt(e.data) : null, a = e.httpHeaders || null, o = e.withCredentials === !0, s = e.password ?? null, c = e.range instanceof Zr ? e.range : null, l = Number.isInteger(e.rangeChunkSize) && e.rangeChunkSize > 0 ? e.rangeChunkSize : 2 ** 16, u = e.worker instanceof ei ? e.worker : null, d = e.verbosity, f = typeof e.docBaseUrl == "string" && !Ae(e.docBaseUrl) ? e.docBaseUrl : null, p = $t(e.cMapUrl), m = e.cMapPacked !== !1, h = $t(e.iccUrl), g = $t(e.standardFontDataUrl), _ = $t(e.wasmUrl), v = e.stopAtErrors !== !0, y = Number.isInteger(e.maxImageSize) && e.maxImageSize > -1 ? e.maxImageSize : -1, b = typeof e.isOffscreenCanvasSupported == "boolean" ? e.isOffscreenCanvasSupported : !x, S = typeof e.isImageDecoderSupported == "boolean" ? e.isImageDecoderSupported : !x, C = Number.isInteger(e.canvasMaxAreaInBytes) ? e.canvasMaxAreaInBytes : -1, w = typeof e.disableFontFace == "boolean" ? e.disableFontFace : x, T = e.fontExtraProperties === !0, E = e.enableXfa === !0, D = e.ownerDocument || globalThis.document, O = e.disableRange === !0, k = e.disableStream === !0, A = e.disableAutoFetch === !0, j = e.pdfBug === !0, M = e.CanvasFactory || (x ? vn : fn), N = e.FilterFactory || (x ? _n : mn), P = e.BinaryDataFactory || (x ? yn : un), F = e.enableHWA === !0, I = e.enableWebGPU === !0 ? wn() : Promise.resolve(!1), L = e.useWasm !== !1, R = e.pagesMapper || new Vr(), z = typeof e.useSystemFonts == "boolean" ? e.useSystemFonts : !x && !w, B = typeof e.useWorkerFetch == "boolean" ? e.useWorkerFetch : !!(P === un && p && m && g && _ && Fe(p, document.baseURI) && Fe(g, document.baseURI) && Fe(_, document.baseURI));
+	ee(d);
+	let V = {
 		canvasFactory: new M({
 			ownerDocument: D,
 			enableHWA: F
@@ -9248,17 +9436,17 @@ function qr(e = {}) {
 			docId: n,
 			ownerDocument: D
 		}),
-		binaryDataFactory: V ? null : new P({
+		binaryDataFactory: B ? null : new P({
 			cMapUrl: p,
 			standardFontDataUrl: g,
 			wasmUrl: _
 		})
 	};
-	u || (u = Qr.create({
+	u || (u = ei.create({
 		verbosity: d,
-		port: Pr.workerPort
+		port: Ir.workerPort
 	}), t._worker = u);
-	let U = {
+	let te = {
 		docId: n,
 		apiVersion: "6.2.108",
 		data: i,
@@ -9268,16 +9456,16 @@ function qr(e = {}) {
 		docBaseUrl: f,
 		enableXfa: E,
 		evaluatorOptions: {
-			maxImageSize: b,
+			maxImageSize: y,
 			disableFontFace: w,
 			ignoreErrors: v,
-			isOffscreenCanvasSupported: x,
+			isOffscreenCanvasSupported: b,
 			isImageDecoderSupported: S,
 			canvasMaxAreaInBytes: C,
 			fontExtraProperties: T,
 			useSystemFonts: z,
 			useWasm: L,
-			useWorkerFetch: V,
+			useWorkerFetch: B,
 			cMapUrl: p,
 			cMapPacked: m,
 			iccUrl: h,
@@ -9285,7 +9473,7 @@ function qr(e = {}) {
 			wasmUrl: _,
 			hasGPU: !1
 		}
-	}, W = {
+	}, H = {
 		ownerDocument: D,
 		pdfBug: j,
 		styleElement: null,
@@ -9297,14 +9485,14 @@ function qr(e = {}) {
 	};
 	return Promise.all([u.promise, I]).then(function([, e]) {
 		if (u.destroyed) throw Error("Worker was destroyed");
-		U.evaluatorOptions.hasGPU = e;
-		let s = u.messageHandler.sendWithPromise("GetDocRequest", U, i ? [i.buffer] : null), d;
-		if (!i) if (c) d = new br({
+		te.evaluatorOptions.hasGPU = e;
+		let s = u.messageHandler.sendWithPromise("GetDocRequest", te, i ? [i.buffer] : null), d;
+		if (!i) if (c) d = new Sr({
 			pdfDataRangeTransport: c,
 			disableRange: O,
 			disableStream: k
 		});
-		else if (r) d = new (Nr(r))({
+		else if (r) d = new (Fr(r))({
 			url: r,
 			httpHeaders: a,
 			withCredentials: o,
@@ -9315,13 +9503,13 @@ function qr(e = {}) {
 		else throw Error("getDocument - expected either `data`, `range`, or `url` parameter.");
 		return s.then((e) => {
 			if (u.destroyed) throw Error("Worker was destroyed");
-			let r = new on(n, e, u.port), i = new $r(r, t, d, W, H, R);
+			let r = new cn(n, e, u.port), i = new ti(r, t, d, H, V, R);
 			if (t._transport = i, t.destroyed) throw Error("Loading aborted");
 			r.send("Ready", null);
 		});
 	}).catch(t._capability.reject).finally(t._setupCapability.resolve), t;
 }
-var Jr = class e {
+var Xr = class e {
 	static #e = 0;
 	_capability = Promise.withResolvers();
 	_setupCapability = Promise.withResolvers();
@@ -9346,7 +9534,7 @@ var Jr = class e {
 	async getData() {
 		return this._transport.getData();
 	}
-}, Yr = class {
+}, Zr = class {
 	#e = Promise.withResolvers();
 	#t = null;
 	constructor(e, t, n = !1, r = null) {
@@ -9376,10 +9564,10 @@ var Jr = class e {
 		this.#t = e, this.#e.resolve();
 	}
 	requestDataRange(e, t) {
-		W("Abstract method PDFDataRangeTransport.requestDataRange");
+		ne("Abstract method PDFDataRangeTransport.requestDataRange");
 	}
 	abort() {}
-}, Xr = class {
+}, Qr = class {
 	constructor(e, t) {
 		this._pdfInfo = e, this._transport = t;
 	}
@@ -9504,11 +9692,11 @@ var Jr = class e {
 	getCalculationOrderIds() {
 		return this._transport.getCalculationOrderIds();
 	}
-}, Zr = class e {
+}, $r = class e {
 	#e = !1;
 	#t = null;
 	constructor(e, t, n, r, i = !1) {
-		this._pageIndex = e, this._pageInfo = t, this._transport = n, this._stats = i ? new Me() : null, this._pdfBug = i, this.commonObjs = n.commonObjs, this.objs = new Hr(), this._intentStates = /* @__PURE__ */ new Map(), this.destroyed = !1, this.recordedBBoxes = null, this.#t = r, this.imageCoordinates = null;
+		this._pageIndex = e, this._pageInfo = t, this._transport = n, this._stats = i ? new Pe() : null, this._pdfBug = i, this.commonObjs = n.commonObjs, this.objs = new Wr(), this._intentStates = /* @__PURE__ */ new Map(), this.destroyed = !1, this.recordedBBoxes = null, this.#t = r, this.imageCoordinates = null;
 	}
 	clone(t) {
 		let n = new e(t, this._pageInfo, this._transport, this.#t, this._pdfBug);
@@ -9533,7 +9721,7 @@ var Jr = class e {
 		return this._pageInfo.view;
 	}
 	getViewport({ scale: e, rotation: t = this.rotate, offsetX: n = 0, offsetY: r = 0, dontFlip: i = !1 } = {}) {
-		return new be({
+		return new Se({
 			viewBox: this.view,
 			userUnit: this.userUnit,
 			scale: e,
@@ -9559,13 +9747,13 @@ var Jr = class e {
 	async getXfa() {
 		return this._transport._htmlForXfa?.children[this._pageIndex] || null;
 	}
-	render({ canvasContext: e, canvas: t = e.canvas, viewport: n, intent: r = "display", annotationMode: i = T.ENABLE, transform: a = null, background: o = null, optionalContentConfigPromise: s = null, annotationCanvasMap: c = null, pageColors: l = null, printAnnotationStorage: u = null, isEditing: d = !1, recordImages: f = !1, recordOperations: p = !1, operationsFilter: m = null }) {
+	render({ canvasContext: e, canvas: t = e.canvas, viewport: n, intent: r = "display", annotationMode: i = D.ENABLE, transform: a = null, background: o = null, optionalContentConfigPromise: s = null, annotationCanvasMap: c = null, pageColors: l = null, printAnnotationStorage: u = null, isEditing: d = !1, recordImages: f = !1, recordOperations: p = !1, operationsFilter: m = null }) {
 		this._stats?.time("Overall");
 		let h = this._transport.getRenderingIntent(r, i, u, d), { renderingIntent: g, cacheKey: _ } = h;
 		this.#e = !1, s ||= this._transport.getOptionalContentConfig(g);
-		let v = this._intentStates.getOrInsertComputed(_, _e);
+		let v = this._intentStates.getOrInsertComputed(_, ye);
 		v.streamReaderCancelTimeout &&= (clearTimeout(v.streamReaderCancelTimeout), null);
-		let y = !!(g & w.PRINT);
+		let y = !!(g & E.PRINT);
 		v.displayReadyCapability || (v.displayReadyCapability = Promise.withResolvers(), v.operatorList = {
 			fnArray: [],
 			argsArray: [],
@@ -9581,15 +9769,15 @@ var Jr = class e {
 				intentState: v,
 				reason: e instanceof Error ? e : Error(e)
 			})) : O.capability.resolve(), this._stats && (this._stats.timeEnd("Rendering"), this._stats.timeEnd("Overall"), globalThis.Stats?.enabled && globalThis.Stats.add(this.pageNumber, this._stats));
-		}, E = null, D = null;
-		(x || S) && (D = new Nt(t, v.operatorList.length)), x && (E = new Pt(D, b));
-		let O = new ti({
+		}, w = null, T = null;
+		(x || S) && (T = new Ft(t, v.operatorList.length)), x && (w = new It(T, b));
+		let O = new ri({
 			callback: C,
 			params: {
 				canvas: t,
 				canvasContext: e,
-				dependencyTracker: E ?? D,
-				imagesTracker: S ? new Lt(t) : null,
+				dependencyTracker: w ?? T,
+				imagesTracker: S ? new zt(t) : null,
 				viewport: n,
 				transform: a,
 				background: o
@@ -9621,11 +9809,11 @@ var Jr = class e {
 			}), O.operatorListChanged();
 		}).catch(C), k;
 	}
-	getOperatorList({ intent: e = "display", annotationMode: t = T.ENABLE, printAnnotationStorage: n = null, isEditing: r = !1 } = {}) {
+	getOperatorList({ intent: e = "display", annotationMode: t = D.ENABLE, printAnnotationStorage: n = null, isEditing: r = !1 } = {}) {
 		function i() {
 			o.operatorList.lastChunk && (o.opListReadCapability.resolve(o.operatorList), o.renderTasks.delete(s));
 		}
-		let a = this._transport.getRenderingIntent(e, t, n, r, !0), o = this._intentStates.getOrInsertComputed(a.cacheKey, _e), s;
+		let a = this._transport.getRenderingIntent(e, t, n, r, !0), o = this._intentStates.getOrInsertComputed(a.cacheKey, ye), s;
 		return o.opListReadCapability || (s = Object.create(null), s.operatorListChanged = i, o.opListReadCapability = Promise.withResolvers(), (o.renderTasks ||= /* @__PURE__ */ new Set()).add(s), o.operatorList = {
 			fnArray: [],
 			argsArray: [],
@@ -9647,7 +9835,7 @@ var Jr = class e {
 		});
 	}
 	async getTextContent(e = {}) {
-		if (this._transport._htmlForXfa) return this.getXfa().then((e) => xe.textContent(e));
+		if (this._transport._htmlForXfa) return this.getXfa().then((e) => Ce.textContent(e));
 		let t = this.streamTextContent(e), n = {
 			items: [],
 			styles: Object.create(null),
@@ -9672,7 +9860,7 @@ var Jr = class e {
 	cleanup(e = !1) {
 		this.#e = !0;
 		let t = this.#n();
-		return e && t && (this._stats &&= new Me()), t;
+		return e && t && (this._stats &&= new Pe()), t;
 	}
 	#n() {
 		if (!this.#e || this.destroyed) return !1;
@@ -9725,8 +9913,8 @@ var Jr = class e {
 		if (e.streamReader) {
 			if (e.streamReaderCancelTimeout &&= (clearTimeout(e.streamReaderCancelTimeout), null), !n) {
 				if (e.renderTasks.size > 0) return;
-				if (t instanceof De) {
-					let n = Kr;
+				if (t instanceof ke) {
+					let n = Jr;
 					t.extraDelay > 0 && t.extraDelay < 1e3 && (n += t.extraDelay), e.streamReaderCancelTimeout = setTimeout(() => {
 						e.streamReaderCancelTimeout = null, this._abortOperatorList({
 							intentState: e,
@@ -9737,7 +9925,7 @@ var Jr = class e {
 					return;
 				}
 			}
-			if (e.streamReader.cancel(new X(t.message)).catch(() => {}), e.streamReader = null, !this._transport.destroyed) {
+			if (e.streamReader.cancel(new Y(t.message)).catch(() => {}), e.streamReader = null, !this._transport.destroyed) {
 				for (let [t, n] of this._intentStates) if (n === e) {
 					this._intentStates.delete(t);
 					break;
@@ -9749,7 +9937,7 @@ var Jr = class e {
 	get stats() {
 		return this._stats;
 	}
-}, Qr = class e {
+}, ei = class e {
 	#e = Promise.withResolvers();
 	#t = null;
 	#n = null;
@@ -9758,7 +9946,7 @@ var Jr = class e {
 	static #a = !1;
 	static #o = /* @__PURE__ */ new WeakMap();
 	static {
-		y && (this.#a = !0, Pr.workerSrc ||= "./pdf.worker.mjs"), this._isSameOrigin = (e, t) => {
+		x && (this.#a = !0, Ir.workerSrc ||= "./pdf.worker.mjs"), this._isSameOrigin = (e, t) => {
 			let n = URL.parse(e);
 			if (!n?.origin || n.origin === "null") return !1;
 			let r = new URL(t, n);
@@ -9768,7 +9956,7 @@ var Jr = class e {
 			return URL.createObjectURL(new Blob([t], { type: "text/javascript" }));
 		};
 	}
-	constructor({ name: t = null, port: n = null, verbosity: r = V() } = {}) {
+	constructor({ name: t = null, port: n = null, verbosity: r = te() } = {}) {
 		if (this.name = t, this.destroyed = !1, this.verbosity = r, n) {
 			if (e.#o.has(n)) throw Error("Cannot use more than one PDFWorker per port.");
 			e.#o.set(n, this), this.#c(n);
@@ -9787,7 +9975,7 @@ var Jr = class e {
 		return this.#t;
 	}
 	#c(e) {
-		this.#n = e, this.#t = new on("main", "worker", e), this.#t.on("ready", () => {}), this.#s();
+		this.#n = e, this.#t = new cn("main", "worker", e), this.#t.on("ready", () => {}), this.#s();
 	}
 	#l() {
 		if (e.#a || e.#d) {
@@ -9797,7 +9985,7 @@ var Jr = class e {
 		let { workerSrc: t } = e;
 		try {
 			e._isSameOrigin(window.location, t) || (t = e._createCDNWrapper(new URL(t, window.location).href));
-			let n = new Worker(t, { type: "module" }), r = new on("main", "worker", n), i = () => {
+			let n = new Worker(t, { type: "module" }), r = new cn("main", "worker", n), i = () => {
 				a.abort(), r.destroy(), n.terminate(), this.destroyed ? this.#e.reject(/* @__PURE__ */ Error("Worker was destroyed")) : this.#u();
 			}, a = new AbortController();
 			n.addEventListener("error", () => {
@@ -9836,10 +10024,10 @@ var Jr = class e {
 				this.#e.reject(/* @__PURE__ */ Error("Worker was destroyed"));
 				return;
 			}
-			let n = new en();
+			let n = new nn();
 			this.#n = n;
-			let r = `fake${e.#i++}`, i = new on(r + "_worker", r, n);
-			t.setup(i, n), this.#t = new on(r, r + "_worker", n), this.#s();
+			let r = `fake${e.#i++}`, i = new cn(r + "_worker", r, n);
+			t.setup(i, n), this.#t = new cn(r, r + "_worker", n), this.#s();
 		}).catch((e) => {
 			this.#e.reject(/* @__PURE__ */ Error(`Setting up fake worker failed: "${e.message}".`));
 		});
@@ -9856,7 +10044,7 @@ var Jr = class e {
 		return new e(t);
 	}
 	static get workerSrc() {
-		if (Pr.workerSrc) return Pr.workerSrc;
+		if (Ir.workerSrc) return Ir.workerSrc;
 		throw Error("No \"GlobalWorkerOptions.workerSrc\" specified.");
 	}
 	static get #d() {
@@ -9873,7 +10061,7 @@ var Jr = class e {
 			this.workerSrc
 )).WorkerMessageHandler)());
 	}
-}, $r = class {
+}, ti = class {
 	downloadInfoCapability = Promise.withResolvers();
 	#e = null;
 	#t = /* @__PURE__ */ new Map();
@@ -9883,7 +10071,7 @@ var Jr = class e {
 	#a = /* @__PURE__ */ new Map();
 	#o = null;
 	constructor(e, t, n, r, i, a) {
-		this.messageHandler = e, this.loadingTask = t, this.#n = n, this.commonObjs = new Hr(), this.fontLoader = new Rt({
+		this.messageHandler = e, this.loadingTask = t, this.#n = n, this.commonObjs = new Wr(), this.fontLoader = new Bt({
 			ownerDocument: r.ownerDocument,
 			styleElement: r.styleElement
 		}), this.enableHWA = r.enableHWA, this.loadingParams = r.loadingParams, this._params = r, this.canvasFactory = i.canvasFactory, this.filterFactory = i.filterFactory, this.binaryDataFactory = i.binaryDataFactory, this.pagesMapper = a, this.destroyed = !1, this.destroyCapability = null, this.setupMessageHandler();
@@ -9899,39 +10087,39 @@ var Jr = class e {
 		this.loadingTask.onProgress?.({
 			loaded: e,
 			total: t,
-			percent: t ? ye(Math.round(e / t * 100), 0, 100) : NaN
+			percent: t ? xe(Math.round(e / t * 100), 0, 100) : NaN
 		});
 	}
 	get annotationStorage() {
-		return J(this, "annotationStorage", new Ct());
+		return J(this, "annotationStorage", new Tt());
 	}
-	getRenderingIntent(e, t = T.ENABLE, n = null, r = !1, i = !1) {
-		let a = w.DISPLAY, o = St;
+	getRenderingIntent(e, t = D.ENABLE, n = null, r = !1, i = !1) {
+		let a = E.DISPLAY, o = wt;
 		switch (e) {
 			case "any":
-				a = w.ANY;
+				a = E.ANY;
 				break;
 			case "display": break;
 			case "print":
-				a = w.PRINT;
+				a = E.PRINT;
 				break;
 			default: U(`getRenderingIntent - invalid intent: ${e}`);
 		}
-		let s = a & w.PRINT && n instanceof wt ? n : this.annotationStorage;
+		let s = a & E.PRINT && n instanceof Et ? n : this.annotationStorage;
 		switch (t) {
-			case T.DISABLE:
-				a += w.ANNOTATIONS_DISABLE;
+			case D.DISABLE:
+				a += E.ANNOTATIONS_DISABLE;
 				break;
-			case T.ENABLE: break;
-			case T.ENABLE_FORMS:
-				a += w.ANNOTATIONS_FORMS;
+			case D.ENABLE: break;
+			case D.ENABLE_FORMS:
+				a += E.ANNOTATIONS_FORMS;
 				break;
-			case T.ENABLE_STORAGE:
-				a += w.ANNOTATIONS_STORAGE, o = s.serializable;
+			case D.ENABLE_STORAGE:
+				a += E.ANNOTATIONS_STORAGE, o = s.serializable;
 				break;
 			default: U(`getRenderingIntent - invalid annotationMode: ${t}`);
 		}
-		r && (a += w.IS_EDITING), i && (a += w.OPLIST);
+		r && (a += E.IS_EDITING), i && (a += E.OPLIST);
 		let { ids: c, hash: l } = s.modifiedIds, u = [
 			a,
 			o.hash,
@@ -9952,19 +10140,19 @@ var Jr = class e {
 		this.#r.clear(), this.#i.clear(), this.#a.clear(), Object.hasOwn(this, "annotationStorage") && this.annotationStorage.resetModified();
 		let t = this.messageHandler.sendWithPromise("Terminate", null);
 		return e.push(t), Promise.all(e).then(() => {
-			this.commonObjs.clear(), this.fontLoader.clear(), this.#t.clear(), this.filterFactory.destroy(), Gr.cleanup(), this.#n?.cancelAllRequests(new X("Worker was terminated.")), this.messageHandler?.destroy(), this.messageHandler = null, this.destroyCapability.resolve();
+			this.commonObjs.clear(), this.fontLoader.clear(), this.#t.clear(), this.filterFactory.destroy(), qr.cleanup(), this.#n?.cancelAllRequests(new Y("Worker was terminated.")), this.messageHandler?.destroy(), this.messageHandler = null, this.destroyCapability.resolve();
 		}, this.destroyCapability.reject), this.destroyCapability.promise;
 	}
 	setupMessageHandler() {
 		let { messageHandler: e, loadingTask: t } = this;
 		e.on("GetReader", (e, t) => {
-			G(this.#n, "GetReader - no `BasePDFStream` instance available."), this.#e = this.#n.getFullReader(), this.#e.onProgress = (e) => this.#c(e), t.onPull = () => {
+			W(this.#n, "GetReader - no `BasePDFStream` instance available."), this.#e = this.#n.getFullReader(), this.#e.onProgress = (e) => this.#c(e), t.onPull = () => {
 				this.#e.read().then(function({ value: e, done: n }) {
 					if (n) {
 						t.close();
 						return;
 					}
-					G(e instanceof ArrayBuffer, "GetReader - expected an ArrayBuffer."), t.enqueue(new Uint8Array(e), 1, [e]);
+					W(e instanceof ArrayBuffer, "GetReader - expected an ArrayBuffer."), t.enqueue(new Uint8Array(e), 1, [e]);
 				}).catch((e) => {
 					t.error(e);
 				});
@@ -9982,7 +10170,7 @@ var Jr = class e {
 				contentLength: r
 			};
 		}), e.on("GetRangeReader", (e, t) => {
-			G(this.#n, "GetRangeReader - no `BasePDFStream` instance available.");
+			W(this.#n, "GetRangeReader - no `BasePDFStream` instance available.");
 			let n = this.#n.getRangeReader(e.begin, e.end);
 			if (!n) {
 				t.close();
@@ -9994,7 +10182,7 @@ var Jr = class e {
 						t.close();
 						return;
 					}
-					G(e instanceof ArrayBuffer, "GetRangeReader - expected an ArrayBuffer."), t.enqueue(new Uint8Array(e), 1, [e]);
+					W(e instanceof ArrayBuffer, "GetRangeReader - expected an ArrayBuffer."), t.enqueue(new Uint8Array(e), 1, [e]);
 				}).catch((e) => {
 					t.error(e);
 				});
@@ -10004,13 +10192,13 @@ var Jr = class e {
 				});
 			};
 		}), e.on("GetDoc", ({ pdfInfo: e }) => {
-			this.pagesMapper.pagesNumber = e.numPages, this._numPages = e.numPages, this._htmlForXfa = e.htmlForXfa, delete e.htmlForXfa, t._capability.resolve(new Xr(e, this));
+			this.pagesMapper.pagesNumber = e.numPages, this._numPages = e.numPages, this._htmlForXfa = e.htmlForXfa, delete e.htmlForXfa, t._capability.resolve(new Qr(e, this));
 		}), e.on("DocException", (e) => {
-			t._capability.reject(an(e));
+			t._capability.reject(sn(e));
 		}), e.on("PasswordRequest", (e) => {
 			this.#o = Promise.withResolvers();
 			try {
-				if (!t.onPassword) throw an(e);
+				if (!t.onPassword) throw sn(e);
 				t.onPassword((e) => {
 					e instanceof Error ? this.#o.reject(e) : this.#o.resolve({ password: e });
 				}, e.code);
@@ -10034,14 +10222,14 @@ var Jr = class e {
 						U(`Error during font loading: ${e}`), this.commonObjs.resolve(t, e);
 						break;
 					}
-					let i = new zt(new Kt(r), this._params.pdfBug && globalThis.FontInspector?.enabled ? (e, t) => globalThis.FontInspector.fontAdded(e, t) : null, r.charProcOperatorList, r.extra);
+					let i = new Vt(new Jt(r), this._params.pdfBug && globalThis.FontInspector?.enabled ? (e, t) => globalThis.FontInspector.fontAdded(e, t) : null, r.charProcOperatorList, r.extra);
 					this.fontLoader.bind(i).catch(() => e.sendWithPromise("FontFallback", { id: t })).finally(() => {
 						i.fontExtraProperties || i.clearData(), this.commonObjs.resolve(t, i);
 					});
 					break;
 				case "CopyLocalImage":
 					let { imageRef: a } = r;
-					G(a, "The imageRef must be defined.");
+					W(a, "The imageRef must be defined.");
 					for (let e of this.#r.values()) for (let [, n] of e.objs) {
 						if (n?.ref !== a) continue;
 						if (!n.dataLen) return null;
@@ -10050,13 +10238,13 @@ var Jr = class e {
 					}
 					break;
 				case "FontPath":
-					this.commonObjs.resolve(t, new Jt(r));
+					this.commonObjs.resolve(t, new Xt(r));
 					break;
 				case "Image":
 					this.commonObjs.resolve(t, r);
 					break;
 				case "Pattern":
-					let o = new qt(r);
+					let o = new Yt(r);
 					this.commonObjs.resolve(t, o.getIR());
 					break;
 				default: throw Error(`Got unknown common object type ${n}`);
@@ -10141,13 +10329,13 @@ var Jr = class e {
 		let i = this.messageHandler.sendWithPromise("GetPage", { pageIndex: n }).then((e) => {
 			if (this.destroyed) throw Error("Transport destroyed");
 			e.refStr && this.#a.set(e.refStr, n);
-			let r = new Zr(t, e, this, this.pagesMapper, this._params.pdfBug);
+			let r = new $r(t, e, this, this.pagesMapper, this._params.pdfBug);
 			return this.#r.set(t, r), r;
 		});
 		return this.#i.set(t, i), i;
 	}
 	async getPageIndex(e) {
-		if (!Qt(e)) throw Error("Invalid pageIndex request.");
+		if (!en(e)) throw Error("Invalid pageIndex request.");
 		let t = await this.messageHandler.sendWithPromise("GetPageIndex", {
 			num: e.num,
 			gen: e.gen
@@ -10222,7 +10410,7 @@ var Jr = class e {
 		return this.messageHandler.sendWithPromise("GetOutline", null);
 	}
 	getOptionalContentConfig(e) {
-		return this.#s("GetOptionalContentConfig").then((t) => new Rr(t, e));
+		return this.#s("GetOptionalContentConfig").then((t) => new Br(t, e));
 	}
 	getPermissions() {
 		return this.messageHandler.sendWithPromise("GetPermissions", null);
@@ -10231,7 +10419,7 @@ var Jr = class e {
 		let e = "GetMetadata";
 		return this.#t.getOrInsertComputed(e, () => this.messageHandler.sendWithPromise(e, null).then((e) => ({
 			info: e[0],
-			metadata: e[1] ? new Fr(e[1]) : null,
+			metadata: e[1] ? new Lr(e[1]) : null,
 			contentDispositionFilename: this.#e?.filename ?? null,
 			contentLength: this.#e?.contentLength ?? null,
 			hasStructTree: e[2]
@@ -10247,11 +10435,11 @@ var Jr = class e {
 		if (!this.destroyed) {
 			await this.messageHandler.sendWithPromise("Cleanup", null);
 			for (let e of this.#r.values()) if (!e.cleanup()) throw Error(`startCleanup: Page ${e.pageNumber} is currently rendering.`);
-			this.commonObjs.clear(), e || this.fontLoader.clear(), this.#t.clear(), this.filterFactory.destroy(!0), Gr.cleanup();
+			this.commonObjs.clear(), e || this.fontLoader.clear(), this.#t.clear(), this.filterFactory.destroy(!0), qr.cleanup();
 		}
 	}
 	cachedPageNumber(e) {
-		if (!Qt(e)) return null;
+		if (!en(e)) return null;
 		let t = e.gen === 0 ? `${e.num}R` : `${e.num}R${e.gen}`, n = this.#a.get(t);
 		if (n >= 0) {
 			let e = this.pagesMapper.getPageNumber(n + 1);
@@ -10259,7 +10447,7 @@ var Jr = class e {
 		}
 		return null;
 	}
-}, ei = class {
+}, ni = class {
 	_internalRenderTask = null;
 	onContinue = null;
 	onError = null;
@@ -10281,11 +10469,11 @@ var Jr = class e {
 	get imageCoordinates() {
 		return this._internalRenderTask.imageCoordinates || null;
 	}
-}, ti = class e {
+}, ri = class e {
 	#e = null;
 	static #t = /* @__PURE__ */ new WeakSet();
 	constructor({ callback: e, params: t, objs: n, commonObjs: r, annotationCanvasMap: i, operatorList: a, pageIndex: o, canvasFactory: s, filterFactory: c, useRequestAnimationFrame: l = !1, pdfBug: u = !1, pageColors: d = null, enableHWA: f = !1, operationsFilter: p = null }) {
-		this.callback = e, this.params = t, this.objs = n, this.commonObjs = r, this.annotationCanvasMap = i, this.operatorListIdx = null, this.operatorList = a, this._pageIndex = o, this.canvasFactory = s, this.filterFactory = c, this._pdfBug = u, this.pageColors = d, this.running = !1, this.graphicsReadyCallback = null, this.graphicsReady = !1, this._useRequestAnimationFrame = l === !0 && typeof window < "u", this.cancelled = !1, this.capability = Promise.withResolvers(), this.task = new ei(this), this._cancelBound = this.cancel.bind(this), this._continueBound = this._continue.bind(this), this._scheduleNextBound = this._scheduleNext.bind(this), this._nextBound = this._next.bind(this), this._canvas = t.canvas, this._canvasContext = t.canvas ? null : t.canvasContext, this._enableHWA = f, this._dependencyTracker = t.dependencyTracker, this._imagesTracker = t.imagesTracker, this._operationsFilter = p;
+		this.callback = e, this.params = t, this.objs = n, this.commonObjs = r, this.annotationCanvasMap = i, this.operatorListIdx = null, this.operatorList = a, this._pageIndex = o, this.canvasFactory = s, this.filterFactory = c, this._pdfBug = u, this.pageColors = d, this.running = !1, this.graphicsReadyCallback = null, this.graphicsReady = !1, this._useRequestAnimationFrame = l === !0 && typeof window < "u", this.cancelled = !1, this.capability = Promise.withResolvers(), this.task = new ni(this), this._cancelBound = this.cancel.bind(this), this._continueBound = this._continue.bind(this), this._scheduleNextBound = this._scheduleNext.bind(this), this._nextBound = this._next.bind(this), this._canvas = t.canvas, this._canvasContext = t.canvas ? null : t.canvasContext, this._enableHWA = f, this._dependencyTracker = t.dependencyTracker, this._imagesTracker = t.imagesTracker, this._operationsFilter = p;
 	}
 	get completed() {
 		return this.capability.promise.catch(function() {});
@@ -10301,7 +10489,7 @@ var Jr = class e {
 			alpha: !1,
 			willReadFrequently: !this._enableHWA
 		});
-		this.gfx = new tr(c, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: n }, this.annotationCanvasMap, this.pageColors, o, s), this.gfx.beginDrawing({
+		this.gfx = new rr(c, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: n }, this.annotationCanvasMap, this.pageColors, o, s), this.gfx.beginDrawing({
 			transform: i,
 			viewport: r,
 			transparency: t,
@@ -10309,7 +10497,7 @@ var Jr = class e {
 		}), this.operatorListIdx = 0, this.graphicsReady = !0, this.graphicsReadyCallback?.();
 	}
 	cancel(t = null, n = 0) {
-		this.running = !1, this.cancelled = !0, this.gfx?.endDrawing(), this.#e &&= (window.cancelAnimationFrame(this.#e), null), e.#t.delete(this._canvas), t ||= new De(`Rendering cancelled, page ${this._pageIndex + 1}`, n), this.callback(t), this.task.onError?.(t);
+		this.running = !1, this.cancelled = !0, this.gfx?.endDrawing(), this.#e &&= (window.cancelAnimationFrame(this.#e), null), e.#t.delete(this._canvas), t ||= new ke(`Rendering cancelled, page ${this._pageIndex + 1}`, n), this.callback(t), this.task.onError?.(t);
 	}
 	operatorListChanged() {
 		if (!this.graphicsReady) {
@@ -10329,7 +10517,7 @@ var Jr = class e {
 	async _next() {
 		this.cancelled || (this.operatorListIdx = this.gfx.executeOperatorList(this.operatorList, this.operatorListIdx, this._continueBound, this.stepper, this._operationsFilter), this.operatorListIdx === this.operatorList.argsArray.length && (this.running = !1, this.operatorList.lastChunk && (this.gfx.endDrawing(), e.#t.delete(this._canvas), this.callback())));
 	}
-}, ni = "6.2.108", ri = "0365cbde0", ii = class e {
+}, ii = "6.2.108", ai = "0365cbde0", oi = class e {
 	#e = null;
 	#t = null;
 	#n;
@@ -10342,7 +10530,7 @@ var Jr = class e {
 	#l = null;
 	static #u = null;
 	static get _keyboardManager() {
-		return J(this, "_keyboardManager", new ut([
+		return J(this, "_keyboardManager", new ft([
 			[["Escape"], e.prototype._hideDropdownFromKeyboard],
 			[["Space"], e.prototype._colorSelectFromKeyboard],
 			[["ArrowDown", "ArrowRight"], e.prototype._moveToNext],
@@ -10374,7 +10562,7 @@ var Jr = class e {
 	}
 	#d() {
 		let t = document.createElement("div"), n = this.#l._signal;
-		t.addEventListener("contextmenu", Pe, { signal: n }), t.className = "dropdown", t.role = "listbox", t.ariaMultiSelectable = "false", t.ariaOrientation = "vertical", t.setAttribute("data-l10n-id", "pdfjs-editor-colorpicker-dropdown"), this.#o && (t.id = `${this.#o.id}_colorpicker_dropdown`);
+		t.addEventListener("contextmenu", Ie, { signal: n }), t.className = "dropdown", t.role = "listbox", t.ariaMultiSelectable = "false", t.ariaOrientation = "vertical", t.setAttribute("data-l10n-id", "pdfjs-editor-colorpicker-dropdown"), this.#o && (t.id = `${this.#o.id}_colorpicker_dropdown`);
 		for (let [r, i] of this.#l.highlightColors) {
 			let a = document.createElement("button");
 			a.tabIndex = "0", a.role = "option", a.setAttribute("data-color", i), a.title = r, a.setAttribute("data-l10n-id", e.#u[r]);
@@ -10386,7 +10574,7 @@ var Jr = class e {
 	#f(e, t) {
 		t.stopPropagation(), this.#s.dispatch("switchannotationeditorparams", {
 			source: this,
-			type: k.HIGHLIGHT_COLOR,
+			type: j.HIGHLIGHT_COLOR,
 			value: e
 		}), this.updateColor(e);
 	}
@@ -10474,7 +10662,7 @@ var Jr = class e {
 	destroy() {
 		this.#e?.remove(), this.#e = null, this.#t = null, this.#r?.remove(), this.#r = null;
 	}
-}, ai = class e {
+}, si = class e {
 	#e = null;
 	#t = !1;
 	#n = null;
@@ -10496,7 +10684,7 @@ var Jr = class e {
 		} else c.value = a || "#000000";
 		return c.className = "basicColorPicker", c.tabIndex = 0, c.setAttribute("data-l10n-id", e.#i[t]), c.addEventListener("input", () => {
 			if (s) {
-				let e = Le(c.value);
+				let e = ze(c.value);
 				if (!e) return;
 				let [t, a, o, s] = e, l = Q.makeHexColor(t, a, o);
 				r === void 0 ? (this.#r.updateParams(n, l), this.#r.updateParams(i, s)) : this.#r.updateParams(r, {
@@ -10522,13 +10710,13 @@ var Jr = class e {
 	}
 	hideDropdown() {}
 };
-function oi(e) {
-	return Math.floor(ye(e, 0, 1) * 255).toString(16).padStart(2, "0");
+function ci(e) {
+	return Math.floor(xe(e, 0, 1) * 255).toString(16).padStart(2, "0");
 }
-function si(e) {
-	return ye(e, 0, 1) * 255;
+function li(e) {
+	return xe(e, 0, 1) * 255;
 }
-var ci = class {
+var ui = class {
 	static CMYK_G([e, t, n, r]) {
 		return ["G", 1 - Math.min(1, .3 * e + .59 * n + .11 * t + r)];
 	}
@@ -10550,24 +10738,24 @@ var ci = class {
 		];
 	}
 	static G_rgb([e]) {
-		return e = si(e), [
+		return e = li(e), [
 			e,
 			e,
 			e
 		];
 	}
 	static G_HTML([e]) {
-		let t = oi(e);
+		let t = ci(e);
 		return `#${t}${t}${t}`;
 	}
 	static RGB_G([e, t, n]) {
 		return ["G", .3 * e + .59 * t + .11 * n];
 	}
 	static RGB_rgb(e) {
-		return e.map(si);
+		return e.map(li);
 	}
 	static RGB_HTML(e) {
-		return `#${e.map(oi).join("")}`;
+		return `#${e.map(ci).join("")}`;
 	}
 	static T_HTML() {
 		return "#00000000";
@@ -10585,9 +10773,9 @@ var ci = class {
 	}
 	static CMYK_rgb([e, t, n, r]) {
 		return [
-			si(1 - Math.min(1, e + r)),
-			si(1 - Math.min(1, n + r)),
-			si(1 - Math.min(1, t + r))
+			li(1 - Math.min(1, e + r)),
+			li(1 - Math.min(1, n + r)),
+			li(1 - Math.min(1, t + r))
 		];
 	}
 	static CMYK_HTML(e) {
@@ -10604,7 +10792,7 @@ var ci = class {
 			Math.min(r, i, a)
 		];
 	}
-}, li = class {
+}, di = class {
 	create(e, t, n = !1) {
 		if (e <= 0 || t <= 0) throw Error("Invalid SVG dimensions");
 		let r = this._createSVG("svg:svg");
@@ -10615,47 +10803,47 @@ var ci = class {
 		return this._createSVG(e);
 	}
 	_createSVG(e) {
-		W("Abstract method `_createSVG` called.");
+		ne("Abstract method `_createSVG` called.");
 	}
-}, ui = class extends li {
+}, fi = class extends di {
 	_createSVG(e) {
-		return document.createElementNS(C, e);
+		return document.createElementNS(T, e);
 	}
-}, di = 9, fi = /* @__PURE__ */ new WeakSet(), pi = (/* @__PURE__ */ new Date()).getTimezoneOffset() * 60 * 1e3, mi = class {
+}, pi = 9, mi = /* @__PURE__ */ new WeakSet(), hi = (/* @__PURE__ */ new Date()).getTimezoneOffset() * 60 * 1e3, gi = class {
 	static create(e) {
 		switch (e.data.annotationType) {
-			case N.LINK: return new _i(e);
-			case N.TEXT: return new vi(e);
-			case N.WIDGET:
+			case F.LINK: return new yi(e);
+			case F.TEXT: return new bi(e);
+			case F.WIDGET:
 				switch (e.data.fieldType) {
-					case "Tx": return new bi(e);
-					case "Btn": return e.data.radioButton ? new Ci(e) : e.data.checkBox ? new Si(e) : new wi(e);
-					case "Ch": return new Ti(e);
-					case "Sig": return new xi(e);
+					case "Tx": return new Si(e);
+					case "Btn": return e.data.radioButton ? new Ti(e) : e.data.checkBox ? new wi(e) : new Ei(e);
+					case "Ch": return new Di(e);
+					case "Sig": return new Ci(e);
 				}
-				return new yi(e);
-			case N.POPUP: return new Ei(e);
-			case N.FREETEXT: return new Oi(e);
-			case N.LINE: return new ki(e);
-			case N.SQUARE: return new Ai(e);
-			case N.CIRCLE: return new ji(e);
-			case N.POLYLINE: return new Mi(e);
-			case N.CARET: return new Pi(e);
-			case N.INK: return new Fi(e);
-			case N.POLYGON: return new Ni(e);
-			case N.HIGHLIGHT: return new Ii(e);
-			case N.UNDERLINE: return new Li(e);
-			case N.SQUIGGLY: return new Ri(e);
-			case N.STRIKEOUT: return new zi(e);
-			case N.STAMP: return new Bi(e);
-			case N.FILEATTACHMENT: return new Vi(e);
-			case N.RICHMEDIA:
-			case N.SCREEN:
-			case N.SOUND: return new Hi(e);
-			default: return new hi(e);
+				return new xi(e);
+			case F.POPUP: return new Oi(e);
+			case F.FREETEXT: return new Ai(e);
+			case F.LINE: return new ji(e);
+			case F.SQUARE: return new Mi(e);
+			case F.CIRCLE: return new Ni(e);
+			case F.POLYLINE: return new Pi(e);
+			case F.CARET: return new Ii(e);
+			case F.INK: return new Li(e);
+			case F.POLYGON: return new Fi(e);
+			case F.HIGHLIGHT: return new Ri(e);
+			case F.UNDERLINE: return new zi(e);
+			case F.SQUIGGLY: return new Bi(e);
+			case F.STRIKEOUT: return new Vi(e);
+			case F.STAMP: return new Hi(e);
+			case F.FILEATTACHMENT: return new Ui(e);
+			case F.RICHMEDIA:
+			case F.SCREEN:
+			case F.SOUND: return new Wi(e);
+			default: return new _i(e);
 		}
 	}
-}, hi = class e {
+}, _i = class e {
 	#e = null;
 	#t = !1;
 	#n = null;
@@ -10698,14 +10886,14 @@ var ci = class {
 	}
 	get commentText() {
 		let { data: e } = this;
-		return this.annotationStorage.getRawValue(`${D}${e.id}`)?.popup?.contents || e.contentsObj?.str || "";
+		return this.annotationStorage.getRawValue(`${k}${e.id}`)?.popup?.contents || e.contentsObj?.str || "";
 	}
 	set commentText(e) {
 		let { data: t } = this, n = {
 			deleted: !e,
 			contents: e || ""
 		};
-		this.annotationStorage.updateEditor(t.id, { popup: n }) || this.annotationStorage.setValue(`${D}${t.id}`, {
+		this.annotationStorage.updateEditor(t.id, { popup: n }) || this.annotationStorage.setValue(`${k}${t.id}`, {
 			id: t.id,
 			annotationType: t.annotationType,
 			page: this.parent.page,
@@ -10734,9 +10922,9 @@ var ci = class {
 	}
 	_createContainer(e) {
 		let { data: t, parent: { page: n, viewport: r } } = this, i = document.createElement("section");
-		i.setAttribute("data-annotation-id", t.id), !(this instanceof yi) && !(this instanceof _i) && !(this instanceof Hi) && (i.tabIndex = 0);
+		i.setAttribute("data-annotation-id", t.id), !(this instanceof xi) && !(this instanceof yi) && !(this instanceof Wi) && (i.tabIndex = 0);
 		let { style: a } = i;
-		if (a.zIndex = this.parent.zIndex, this.parent.zIndex += 2, t.alternativeText && (i.title = t.alternativeText), t.noRotate && i.classList.add("norotate"), !t.rect || this instanceof Ei) {
+		if (a.zIndex = this.parent.zIndex, this.parent.zIndex += 2, t.alternativeText && (i.title = t.alternativeText), t.noRotate && i.classList.add("norotate"), !t.rect || this instanceof Oi) {
 			let { rotation: e } = t;
 			return !t.hasOwnCanvas && e !== 0 && this.setRotation(e, i), i;
 		}
@@ -10745,19 +10933,19 @@ var ci = class {
 			a.borderWidth = `${t.borderStyle.width}px`;
 			let e = t.borderStyle.horizontalCornerRadius, n = t.borderStyle.verticalCornerRadius;
 			switch ((e > 0 || n > 0) && (a.borderRadius = `calc(${e}px * var(--total-scale-factor)) / calc(${n}px * var(--total-scale-factor))`), t.borderStyle.style) {
-				case P.SOLID:
+				case I.SOLID:
 					a.borderStyle = "solid";
 					break;
-				case P.DASHED:
+				case I.DASHED:
 					a.borderStyle = "dashed";
 					break;
-				case P.BEVELED:
+				case I.BEVELED:
 					U("Unimplemented border style: beveled");
 					break;
-				case P.INSET:
+				case I.INSET:
 					U("Unimplemented border style: inset");
 					break;
-				case P.UNDERLINE: a.borderBottomStyle = "solid";
+				case I.UNDERLINE: a.borderBottomStyle = "solid";
 			}
 			let r = t.borderColor || null;
 			r ? (this.#t = !0, a.borderColor = Q.makeHexColor(...r)) : a.borderWidth = 0;
@@ -10780,7 +10968,7 @@ var ci = class {
 	get _commonActions() {
 		let e = (e, t, n) => {
 			let r = n.detail[e], i = r[0], a = r.slice(1);
-			n.target.style[t] = ci[`${i}_HTML`](a), this.annotationStorage.setValue(this.data.id, { [t]: ci[`${i}_rgb`](a) });
+			n.target.style[t] = ui[`${i}_HTML`](a), this.annotationStorage.setValue(this.data.id, { [t]: ui[`${i}_rgb`](a) });
 		};
 		return J(this, "_commonActions", {
 			display: (e) => {
@@ -10867,7 +11055,7 @@ var ci = class {
 			let { borderColor: e, borderWidth: t } = a;
 			a.borderWidth = 0, o = [
 				"url('data:image/svg+xml;utf8,",
-				`<svg xmlns="${C}" preserveAspectRatio="none" viewBox="0 0 1 1">`,
+				`<svg xmlns="${T}" preserveAspectRatio="none" viewBox="0 0 1 1">`,
 				`<g fill="transparent" stroke="${e}" stroke-width="${t}">`
 			], this.container.classList.add("hasBorder");
 		}
@@ -10885,7 +11073,7 @@ var ci = class {
 	}
 	_createPopup(e = null) {
 		let { data: t } = this, n, r;
-		e ? (n = { str: e.text }, r = e.date) : (n = t.contentsObj, r = t.modificationDate), this.#n = new Ei({
+		e ? (n = { str: e.text }, r = e.date) : (n = t.contentsObj, r = t.modificationDate), this.#n = new Oi({
 			data: {
 				color: t.color,
 				titleObj: t.titleObj,
@@ -10910,7 +11098,7 @@ var ci = class {
 		return this.#n;
 	}
 	render() {
-		W("Abstract method `AnnotationElement.render` called");
+		ne("Abstract method `AnnotationElement.render` called");
 	}
 	_getElementsByName(e, t = null) {
 		let n = [];
@@ -10919,7 +11107,7 @@ var ci = class {
 			for (let { page: e, id: i, exportValues: a } of r) {
 				if (e === -1 || i === t) continue;
 				let r = typeof a == "string" ? a : null, o = document.querySelector(`[data-element-id="${i}"]`);
-				if (o && !fi.has(o)) {
+				if (o && !mi.has(o)) {
 					U(`_getElementsByName - element not allowed: ${i}`);
 					continue;
 				}
@@ -10933,7 +11121,7 @@ var ci = class {
 		}
 		for (let r of document.getElementsByName(e)) {
 			let { exportValue: e } = r, i = r.getAttribute("data-element-id");
-			i !== t && fi.has(r) && n.push({
+			i !== t && mi.has(r) && n.push({
 				id: i,
 				exportValue: e,
 				domElement: r
@@ -10980,7 +11168,7 @@ var ci = class {
 		let t = this.data.backgroundColor || null;
 		e.style.backgroundColor = t === null ? "transparent" : Q.makeHexColor(...t);
 	}
-}, gi = class extends hi {
+}, vi = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
@@ -11012,7 +11200,7 @@ var ci = class {
 	remove() {
 		this.parent.removeAnnotation(this.data.id), this.container.remove(), this.container = null, this.removePopup();
 	}
-}, _i = class extends hi {
+}, yi = class extends _i {
 	constructor(e, t = null) {
 		super(e, {
 			isRenderable: !0,
@@ -11107,7 +11295,7 @@ var ci = class {
 				}
 				let n = document.querySelector(`[data-element-id="${t}"]`);
 				if (n) {
-					if (!fi.has(n)) {
+					if (!mi.has(n)) {
 						U(`_bindResetFormAction - element not allowed: ${t}`);
 						continue;
 					}
@@ -11124,7 +11312,7 @@ var ci = class {
 			}), !1;
 		};
 	}
-}, vi = class extends hi {
+}, bi = class extends _i {
 	constructor(e) {
 		super(e, { isRenderable: !0 });
 	}
@@ -11133,7 +11321,7 @@ var ci = class {
 		let e = document.createElement("img");
 		return e.src = this.imageResourcesPath + "annotation-" + this.data.name.toLowerCase() + ".svg", e.setAttribute("data-l10n-id", "pdfjs-text-annotation-type"), e.setAttribute("data-l10n-args", JSON.stringify({ type: this.data.name })), !this.data.popupRef && this.hasPopupData && (this.hasOwnCommentButton = !0, this._createPopup()), this.container.append(e), this.container;
 	}
-}, yi = class extends hi {
+}, xi = class extends _i {
 	render() {
 		return this.container;
 	}
@@ -11178,7 +11366,7 @@ var ci = class {
 			"left",
 			"center",
 			"right"
-		], { fontColor: n } = this.data.defaultAppearanceData, r = this.data.defaultAppearanceData.fontSize || di, i = e.style, a, o = (e) => Math.round(10 * e) / 10;
+		], { fontColor: n } = this.data.defaultAppearanceData, r = this.data.defaultAppearanceData.fontSize || pi, i = e.style, a, o = (e) => Math.round(10 * e) / 10;
 		if (this.data.multiLine) {
 			let e = Math.abs(this.data.rect[3] - this.data.rect[1] - 2), t = e / (Math.round(e / (1.35 * r)) || 1);
 			a = Math.min(r, o(t / 1.35));
@@ -11191,7 +11379,7 @@ var ci = class {
 	_setRequired(e, t) {
 		t ? e.setAttribute("required", !0) : e.removeAttribute("required"), e.setAttribute("aria-required", t);
 	}
-}, bi = class extends yi {
+}, Si = class extends xi {
 	constructor(e) {
 		let t = e.renderForms || e.data.hasOwnCanvas || !e.data.hasAppearance && !!e.data.fieldValue;
 		super(e, { isRenderable: t });
@@ -11216,7 +11404,7 @@ var ci = class {
 				commitKey: 1,
 				focused: !1
 			};
-			this.data.multiLine ? (n = document.createElement("textarea"), n.textContent = o ?? i, this.data.doNotScroll && (n.style.overflowY = "hidden")) : (n = document.createElement("input"), n.type = this.data.password ? "password" : "text", n.setAttribute("value", o ?? i), this.data.doNotScroll && (n.style.overflowX = "hidden")), this.data.hasOwnCanvas && (this.container.classList.add("hasOwnCanvas"), e.has(t) && this.container.classList.add("sandboxModified")), fi.add(n), this.contentElement = n, n.setAttribute("data-element-id", t), n.disabled = this.data.readOnly, n.name = this.data.fieldName, n.tabIndex = 0;
+			this.data.multiLine ? (n = document.createElement("textarea"), n.textContent = o ?? i, this.data.doNotScroll && (n.style.overflowY = "hidden")) : (n = document.createElement("input"), n.type = this.data.password ? "password" : "text", n.setAttribute("value", o ?? i), this.data.doNotScroll && (n.style.overflowX = "hidden")), this.data.hasOwnCanvas && (this.container.classList.add("hasOwnCanvas"), e.has(t) && this.container.classList.add("sandboxModified")), mi.add(n), this.contentElement = n, n.setAttribute("data-element-id", t), n.disabled = this.data.readOnly, n.name = this.data.fieldName, n.tabIndex = 0;
 			let { datetimeFormat: c, datetimeType: l, timeStep: u } = this.data, d = !!l && this.enableScripting;
 			c && (n.title = c), this._setRequired(n, this.data.required), a && (n.maxLength = a), n.addEventListener("input", (r) => {
 				e.setValue(t, { value: r.target.value }), this.setPropertyOnSiblings(n, "value", r.target.value, "value"), s.formattedValue = null;
@@ -11241,7 +11429,7 @@ var ci = class {
 								n.getMinutes(),
 								n.getSeconds()
 							].map((e) => e.toString().padStart(2, "0")).join(":");
-						} else t.value = new Date(e - pi).toISOString().split(l === "date" ? "T" : ".", 1)[0];
+						} else t.value = new Date(e - hi).toISOString().split(l === "date" ? "T" : ".", 1)[0];
 						else t.value = e;
 					}
 					s.lastCommittedValue = t.value, s.commitKey = 1, this.data.actions?.Focus || (s.focused = !0);
@@ -11384,11 +11572,11 @@ var ci = class {
 		} else n = document.createElement("div"), n.textContent = this.data.fieldValue, n.style.verticalAlign = "middle", n.style.display = "table-cell", this.data.hasOwnCanvas && (n.hidden = !0);
 		return this._setTextStyle(n), this._setBackgroundColor(n), this._setDefaultPropertiesFromJS(n), this.container.append(n), this.container;
 	}
-}, xi = class extends yi {
+}, Ci = class extends xi {
 	constructor(e) {
 		super(e, { isRenderable: !!e.data.hasOwnCanvas });
 	}
-}, Si = class extends yi {
+}, wi = class extends xi {
 	constructor(e) {
 		super(e, { isRenderable: e.renderForms });
 	}
@@ -11396,7 +11584,7 @@ var ci = class {
 		let e = this.annotationStorage, t = this.data, n = t.id, r = e.getValue(n, { value: t.exportValue === t.fieldValue }).value;
 		typeof r == "string" && (r = r !== "Off", e.setValue(n, { value: r })), this.container.classList.add("buttonWidgetAnnotation", "checkBox");
 		let i = document.createElement("input");
-		return fi.add(i), i.setAttribute("data-element-id", n), i.disabled = t.readOnly, this._setRequired(i, this.data.required), i.type = "checkbox", i.name = t.fieldName, r && i.setAttribute("checked", !0), i.setAttribute("exportValue", t.exportValue), i.tabIndex = 0, i.addEventListener("change", (r) => {
+		return mi.add(i), i.setAttribute("data-element-id", n), i.disabled = t.readOnly, this._setRequired(i, this.data.required), i.type = "checkbox", i.name = t.fieldName, r && i.setAttribute("checked", !0), i.setAttribute("exportValue", t.exportValue), i.tabIndex = 0, i.addEventListener("change", (r) => {
 			let { name: i, checked: a } = r.target;
 			for (let r of this._getElementsByName(i, n)) {
 				let n = a && r.exportValue === t.exportValue;
@@ -11421,7 +11609,7 @@ var ci = class {
 			["mouseup", "Mouse Up"]
 		], (e) => e.target.checked)), this._setDefaultPropertiesFromJS(i), this.container.append(i), this.container;
 	}
-}, Ci = class extends yi {
+}, Ti = class extends xi {
 	constructor(e) {
 		super(e, { isRenderable: e.renderForms });
 	}
@@ -11430,7 +11618,7 @@ var ci = class {
 		let e = this.annotationStorage, t = this.data, n = t.id, r = e.getValue(n, { value: t.buttonValue !== null && t.fieldValue === t.buttonValue }).value;
 		if (typeof r == "string" && (r = r !== t.buttonValue, e.setValue(n, { value: r })), r) for (let r of this._getElementsByName(t.fieldName, n)) e.setValue(r.id, { value: !1 });
 		let i = document.createElement("input");
-		if (fi.add(i), i.setAttribute("data-element-id", n), i.disabled = t.readOnly, this._setRequired(i, this.data.required), i.type = "radio", i.name = t.fieldName, r && i.setAttribute("checked", !0), i.tabIndex = 0, i.addEventListener("change", (t) => {
+		if (mi.add(i), i.setAttribute("data-element-id", n), i.disabled = t.readOnly, this._setRequired(i, this.data.required), i.type = "radio", i.name = t.fieldName, r && i.setAttribute("checked", !0), i.tabIndex = 0, i.addEventListener("change", (t) => {
 			let { name: r, checked: i } = t.target;
 			for (let t of this._getElementsByName(r, n)) e.setValue(t.id, { value: !1 });
 			e.setValue(n, { value: i });
@@ -11460,7 +11648,7 @@ var ci = class {
 		}
 		return this._setDefaultPropertiesFromJS(i), this.container.append(i), this.container;
 	}
-}, wi = class extends _i {
+}, Ei = class extends yi {
 	constructor(e) {
 		super(e, { ignoreBorder: e.data.hasAppearance });
 	}
@@ -11472,14 +11660,14 @@ var ci = class {
 			this._dispatchEventFromSandbox({}, e);
 		})), e;
 	}
-}, Ti = class extends yi {
+}, Di = class extends xi {
 	constructor(e) {
 		super(e, { isRenderable: e.renderForms });
 	}
 	render() {
 		this.container.classList.add("choiceWidgetAnnotation");
 		let e = this.annotationStorage, t = this.data.id, n = e.getValue(t, { value: this.data.fieldValue }), r = document.createElement("select");
-		fi.add(r), r.setAttribute("data-element-id", t), r.disabled = this.data.readOnly, this._setRequired(r, this.data.required), r.name = this.data.fieldName, r.tabIndex = 0;
+		mi.add(r), r.setAttribute("data-element-id", t), r.disabled = this.data.readOnly, this._setRequired(r, this.data.required), r.name = this.data.fieldName, r.tabIndex = 0;
 		let i = this.data.combo && this.data.options.length > 0;
 		this.data.combo || (r.size = this.data.options.length, this.data.multiSelect && (r.multiple = !0)), r.addEventListener("resetform", (e) => {
 			let t = this.data.defaultFieldValue;
@@ -11591,16 +11779,16 @@ var ci = class {
 			e.setValue(t, { value: s(!0) });
 		}), this.data.combo && this._setTextStyle(r), this._setBackgroundColor(r), this._setDefaultPropertiesFromJS(r), this.container.append(r), this.container;
 	}
-}, Ei = class extends hi {
+}, Oi = class extends _i {
 	constructor(e) {
 		let { data: t, elements: n, parent: r } = e, i = !!r._commentManager;
-		if (super(e, { isRenderable: !i && hi._hasPopupData(t) }), this.elements = n, i && hi._hasPopupData(t)) {
+		if (super(e, { isRenderable: !i && _i._hasPopupData(t) }), this.elements = n, i && _i._hasPopupData(t)) {
 			let e = this.popup = this.#e();
 			for (let t of n) t.popup = e;
 		} else this.popup = null;
 	}
 	#e() {
-		return new Di({
+		return new ki({
 			container: this.container,
 			color: this.data.color,
 			titleObj: this.data.titleObj,
@@ -11620,9 +11808,9 @@ var ci = class {
 		e.classList.add("popupAnnotation"), e.role = "comment";
 		let t = this.popup = this.#e(), n = [];
 		for (let e of this.elements) e.popup = t, e.container.ariaHasPopup = "dialog", n.push(e.data.id), e.addHighlightArea();
-		return this.container.setAttribute("aria-controls", n.map((e) => `${E}${e}`).join(",")), this.container;
+		return this.container.setAttribute("aria-controls", n.map((e) => `${O}${e}`).join(",")), this.container;
 	}
-}, Di = class {
+}, ki = class {
 	#e = null;
 	#t = this.#P.bind(this);
 	#n = this.#R.bind(this);
@@ -11650,7 +11838,7 @@ var ci = class {
 	#w = null;
 	#T = null;
 	constructor({ container: e, color: t, elements: n, titleObj: r, modificationDate: i, contentsObj: a, richText: o, parent: s, rect: c, parentRect: l, open: u, commentManager: d = null }) {
-		this.#o = e, this.#x = r, this.#s = a, this.#b = o, this.#u = s, this.#a = t, this.#y = c, this.#d = l, this.#l = n, this.#e = d, this.#w = n[0], this.#c = Ie.toDateObject(i), this.trigger = n.flatMap((e) => e.getElementsToTriggerPopup()), d || (this.#E(), this.#o.hidden = !0, u && this.#I());
+		this.#o = e, this.#x = r, this.#s = a, this.#b = o, this.#u = s, this.#a = t, this.#y = c, this.#d = l, this.#l = n, this.#e = d, this.#w = n[0], this.#c = Re.toDateObject(i), this.trigger = n.flatMap((e) => e.getElementsToTriggerPopup()), d || (this.#E(), this.#o.hidden = !0, u && this.#I());
 	}
 	#E() {
 		if (this.#m) return;
@@ -11776,7 +11964,7 @@ var ci = class {
 			let e = document.createElement("time");
 			e.className = "popupDate", e.setAttribute("data-l10n-id", "pdfjs-annotation-date-time-string"), e.setAttribute("data-l10n-args", JSON.stringify({ dateObj: this.#c.valueOf() })), e.dateTime = this.#c.toISOString(), t.append(e);
 		}
-		et({
+		nt({
 			html: this.#A || this.#s.str,
 			dir: this.#s?.dir,
 			className: "popupContent"
@@ -11829,7 +12017,7 @@ var ci = class {
 		this.#E(), this.#S ||= {
 			contentsObj: this.#s,
 			richText: this.#b
-		}, e && (this.#h = null), t && t.text && (this.#b = this.#N(t.text), this.#c = Ie.toDateObject(t.date), this.#s = null), this.#p?.remove(), this.#p = null;
+		}, e && (this.#h = null), t && t.text && (this.#b = this.#N(t.text), this.#c = Re.toDateObject(t.date), this.#s = null), this.#p?.remove(), this.#p = null;
 	}
 	resetEdited() {
 		this.#S && ({contentsObj: this.#s, richText: this.#b} = this.#S, this.#S = null, this.#p?.remove(), this.#p = null, this.#h = null);
@@ -11876,12 +12064,12 @@ var ci = class {
 	get isVisible() {
 		return !this.#e && this.#o.hidden === !1;
 	}
-}, Oi = class extends hi {
+}, Ai = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
 			ignoreBorder: !0
-		}), this.textContent = e.data.textContent, this.textPosition = e.data.textPosition, this.annotationEditorType = O.FREETEXT;
+		}), this.textContent = e.data.textContent, this.textPosition = e.data.textPosition, this.annotationEditorType = A.FREETEXT;
 	}
 	render() {
 		if (this.container.classList.add("freeTextAnnotation"), this.textContent) {
@@ -11895,7 +12083,7 @@ var ci = class {
 		}
 		return !this.data.popupRef && this.hasPopupData && (this.hasOwnCommentButton = !0, this._createPopup()), this._editOnDoubleClick(), this.container;
 	}
-}, ki = class extends hi {
+}, ji = class extends _i {
 	#e = null;
 	constructor(e) {
 		super(e, {
@@ -11914,7 +12102,7 @@ var ci = class {
 	addHighlightArea() {
 		this.container.classList.add("highlightArea");
 	}
-}, Ai = class extends hi {
+}, Mi = class extends _i {
 	#e = null;
 	constructor(e) {
 		super(e, {
@@ -11933,7 +12121,7 @@ var ci = class {
 	addHighlightArea() {
 		this.container.classList.add("highlightArea");
 	}
-}, ji = class extends hi {
+}, Ni = class extends _i {
 	#e = null;
 	constructor(e) {
 		super(e, {
@@ -11952,7 +12140,7 @@ var ci = class {
 	addHighlightArea() {
 		this.container.classList.add("highlightArea");
 	}
-}, Mi = class extends hi {
+}, Pi = class extends _i {
 	#e = null;
 	constructor(e) {
 		super(e, {
@@ -11979,11 +12167,11 @@ var ci = class {
 	addHighlightArea() {
 		this.container.classList.add("highlightArea");
 	}
-}, Ni = class extends Mi {
+}, Fi = class extends Pi {
 	constructor(e) {
 		super(e), this.containerClassName = "polygonAnnotation", this.svgElementName = "svg:polygon";
 	}
-}, Pi = class extends hi {
+}, Ii = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
@@ -11993,14 +12181,14 @@ var ci = class {
 	render() {
 		return this.container.classList.add("caretAnnotation"), !this.data.popupRef && this.hasPopupData && (this.hasOwnCommentButton = !0, this._createPopup()), this.container;
 	}
-}, Fi = class extends hi {
+}, Li = class extends _i {
 	#e = null;
 	#t = [];
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
 			ignoreBorder: !0
-		}), this.containerClassName = "inkAnnotation", this.svgElementName = "svg:polyline", this.annotationEditorType = this.data.it === "InkHighlight" ? O.HIGHLIGHT : O.INK;
+		}), this.containerClassName = "inkAnnotation", this.svgElementName = "svg:polyline", this.annotationEditorType = this.data.it === "InkHighlight" ? A.HIGHLIGHT : A.INK;
 	}
 	#n(e, t) {
 		switch (e) {
@@ -12051,13 +12239,13 @@ var ci = class {
 	addHighlightArea() {
 		this.container.classList.add("highlightArea");
 	}
-}, Ii = class extends hi {
+}, Ri = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
 			ignoreBorder: !0,
 			createQuadrilaterals: !0
-		}), this.annotationEditorType = O.HIGHLIGHT;
+		}), this.annotationEditorType = A.HIGHLIGHT;
 	}
 	render() {
 		let { data: { overlaidText: e, popupRef: t } } = this;
@@ -12067,7 +12255,7 @@ var ci = class {
 		}
 		return this.container;
 	}
-}, Li = class extends hi {
+}, zi = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
@@ -12083,7 +12271,7 @@ var ci = class {
 		}
 		return this.container;
 	}
-}, Ri = class extends hi {
+}, Bi = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
@@ -12099,7 +12287,7 @@ var ci = class {
 		}
 		return this.container;
 	}
-}, zi = class extends hi {
+}, Vi = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
@@ -12115,17 +12303,17 @@ var ci = class {
 		}
 		return this.container;
 	}
-}, Bi = class extends hi {
+}, Hi = class extends _i {
 	constructor(e) {
 		super(e, {
 			isRenderable: !0,
 			ignoreBorder: !0
-		}), this.annotationEditorType = O.STAMP;
+		}), this.annotationEditorType = A.STAMP;
 	}
 	render() {
 		return this.container.classList.add("stampAnnotation"), this.container.setAttribute("role", "img"), !this.data.popupRef && this.hasPopupData && (this.hasOwnCommentButton = !0, this._createPopup()), this._editOnDoubleClick(), this.container;
 	}
-}, Vi = class extends hi {
+}, Ui = class extends _i {
 	#e = null;
 	constructor(e) {
 		super(e, { isRenderable: !0 });
@@ -12155,7 +12343,7 @@ var ci = class {
 		let { fileId: e, filename: t, content: n } = this, r = await this.linkService.getAttachmentContent(e) || n;
 		r && this.downloadManager?.openOrDownloadData(r, t);
 	}
-}, Hi = class extends hi {
+}, Wi = class extends _i {
 	#e = new AbortController();
 	#t = null;
 	#n = null;
@@ -12207,7 +12395,7 @@ var ci = class {
 	destroy() {
 		this.#e.abort(), this.#n &&= (this.#n.pause(), this.#n.removeAttribute("src"), this.#n.load(), null), this.#i();
 	}
-}, Ui = class e {
+}, Gi = class e {
 	#e = null;
 	#t = null;
 	#n = null;
@@ -12218,14 +12406,14 @@ var ci = class {
 	#s = !1;
 	zIndex = 0;
 	constructor({ div: e, accessibilityManager: t, annotationCanvasMap: n, annotationEditorUIManager: r, page: i, viewport: a, structTreeLayer: o, commentManager: s, linkService: c, annotationStorage: l }) {
-		this.div = e, this.#e = t, this.#t = n, this.#i = o || null, this.#a = c || null, this.#n = l || new Ct(), this.page = i, this.viewport = a, this._annotationEditorUIManager = r, this._commentManager = s || null;
+		this.div = e, this.#e = t, this.#t = n, this.#i = o || null, this.#a = c || null, this.#n = l || new Tt(), this.page = i, this.viewport = a, this._annotationEditorUIManager = r, this._commentManager = s || null;
 	}
 	hasEditableAnnotations() {
 		return this.#r.size > 0;
 	}
 	async render(e) {
 		let { annotations: t, optionalContentConfig: n } = e, r = this.div;
-		He(r, this.viewport);
+		We(r, this.viewport);
 		let i = /* @__PURE__ */ new Map(), a = [], o = {
 			data: null,
 			layer: r,
@@ -12233,7 +12421,7 @@ var ci = class {
 			downloadManager: e.downloadManager,
 			imageResourcesPath: e.imageResourcesPath || "",
 			renderForms: e.renderForms !== !1,
-			svgFactory: new ui(),
+			svgFactory: new fi(),
 			annotationStorage: this.#n,
 			enableComment: e.enableComment === !0,
 			enableScripting: e.enableScripting === !0,
@@ -12244,7 +12432,7 @@ var ci = class {
 		};
 		for (let e of t) {
 			if (e.noHTML) continue;
-			let t = e.annotationType === N.POPUP;
+			let t = e.annotationType === F.POPUP;
 			if (t) {
 				let t = i.get(e.id);
 				if (!t) continue;
@@ -12255,9 +12443,9 @@ var ci = class {
 				o.elements = t;
 			} else if (e.rect[2] === e.rect[0] || e.rect[3] === e.rect[1]) continue;
 			o.data = e;
-			let r = mi.create(o);
+			let r = gi.create(o);
 			if (!r.isRenderable) continue;
-			t || (this.#o.push(r), e.popupRef && i.getOrInsertComputed(e.popupRef, he).push(r));
+			t || (this.#o.push(r), e.popupRef && i.getOrInsertComputed(e.popupRef, _e).push(r));
 			let s = r.render();
 			e.hidden && (s.style.visibility = "hidden"), r.updateOC(n), r._isEditable && (this.#r.set(r.data.id, r), this._annotationEditorUIManager?.renderAnnotationElement(r));
 		}
@@ -12265,10 +12453,10 @@ var ci = class {
 		for (let e of a) {
 			let t = o.elements = i.get(e.id);
 			o.data = e;
-			let n = mi.create(o);
+			let n = gi.create(o);
 			if (!n.isRenderable) continue;
 			let r = n.render();
-			n.contentElement.id = `${E}${e.id}`, e.hidden && (r.style.visibility = "hidden"), t.at(-1).container.after(r);
+			n.contentElement.id = `${O}${e.id}`, e.hidden && (r.style.visibility = "hidden"), t.at(-1).container.after(r);
 		}
 		this.#l();
 	}
@@ -12279,7 +12467,7 @@ var ci = class {
 		if (!this.#s) {
 			this.#s = !0;
 			for (let { contentElement: t, data: { id: n } } of this.#o) {
-				let r = t.id = `${E}${n}`;
+				let r = t.id = `${O}${n}`;
 				e.push(this.#i?.getAriaAttributes(r).then((e) => {
 					if (e) for (let [n, r] of e) t.setAttribute(n, r);
 				}));
@@ -12300,19 +12488,19 @@ var ci = class {
 			data: null,
 			layer: this.div,
 			linkService: this.#a,
-			svgFactory: new ui(),
+			svgFactory: new fi(),
 			parent: this
 		};
 		for (let r of t) {
 			r.borderStyle ||= e._defaultBorderStyle, n.data = r;
-			let t = mi.create(n);
-			t.isRenderable && (t.render(), t.contentElement.id = `${E}${r.id}`, this.#o.push(t));
+			let t = gi.create(n);
+			t.isRenderable && (t.render(), t.contentElement.id = `${O}${r.id}`, this.#o.push(t));
 		}
 		await this.#c();
 	}
 	update({ viewport: e, optionalContentConfig: t }) {
 		let n = this.div;
-		this.viewport = e, He(n, { rotation: e.rotation });
+		this.viewport = e, We(n, { rotation: e.rotation });
 		for (let e of this.#o) e.updateOC(t);
 		this.#l(), n.hidden = !1;
 	}
@@ -12351,7 +12539,7 @@ var ci = class {
 		return this.#r.get(e);
 	}
 	addFakeAnnotation(e) {
-		let { div: t } = this, { id: n, rotation: r } = e, i = new gi({
+		let { div: t } = this, { id: n, rotation: r } = e, i = new vi({
 			data: {
 				id: n,
 				rect: e.getPDFRect(),
@@ -12364,7 +12552,7 @@ var ci = class {
 			linkService: this.#a,
 			annotationStorage: this.#n
 		});
-		return i.render(), i.contentElement.id = `${E}${n}`, i.createOrUpdatePopup(), this.#o.push(i), i;
+		return i.render(), i.contentElement.id = `${O}${n}`, i.createOrUpdatePopup(), this.#o.push(i), i;
 	}
 	removeAnnotation(e) {
 		let t = this.#o.findIndex((t) => t.data.id === e);
@@ -12385,13 +12573,13 @@ var ci = class {
 		return J(this, "_defaultBorderStyle", Object.freeze({
 			width: 1,
 			rawWidth: 1,
-			style: P.SOLID,
+			style: I.SOLID,
 			dashArray: [3],
 			horizontalCornerRadius: 0,
 			verticalCornerRadius: 0
 		}));
 	}
-}, Wi = /\r\n?|\n/g, Gi = class e extends gt {
+}, Ki = /\r\n?|\n/g, qi = class e extends vt {
 	#e = "";
 	#t = `${this.id}-editor`;
 	#n = null;
@@ -12402,8 +12590,8 @@ var ci = class {
 	static _defaultColor = null;
 	static _defaultFontSize = 10;
 	static get _keyboardManager() {
-		let t = e.prototype, n = (e) => e.isEmpty(), r = ft.TRANSLATE_SMALL, i = ft.TRANSLATE_BIG;
-		return J(this, "_keyboardManager", new ut([
+		let t = e.prototype, n = (e) => e.isEmpty(), r = mt.TRANSLATE_SMALL, i = mt.TRANSLATE_BIG;
+		return J(this, "_keyboardManager", new ft([
 			[
 				[
 					"ctrl+s",
@@ -12483,45 +12671,45 @@ var ci = class {
 		]));
 	}
 	static _type = "freetext";
-	static _editorType = O.FREETEXT;
+	static _editorType = A.FREETEXT;
 	constructor(t) {
 		super({
 			...t,
 			name: "freeTextEditor"
-		}), this.color = t.color || e._defaultColor || gt._defaultLineColor, this.#r = t.fontSize || e._defaultFontSize, this.annotationElementId || this._uiManager.a11yAlert(gt._l10nAlert.freetext), this.canAddComment = !1;
+		}), this.color = t.color || e._defaultColor || vt._defaultLineColor, this.#r = t.fontSize || e._defaultFontSize, this.annotationElementId || this._uiManager.a11yAlert(vt._l10nAlert.freetext), this.canAddComment = !1;
 	}
 	static initialize(e, t) {
-		gt.initialize(e, t);
+		vt.initialize(e, t);
 		let n = getComputedStyle(document.documentElement);
 		this._internalPadding = parseFloat(n.getPropertyValue("--freetext-padding"));
 	}
 	static updateDefaultParams(t, n) {
 		switch (t) {
-			case k.FREETEXT_SIZE:
+			case j.FREETEXT_SIZE:
 				e._defaultFontSize = n;
 				break;
-			case k.FREETEXT_COLOR: e._defaultColor = n;
+			case j.FREETEXT_COLOR: e._defaultColor = n;
 		}
 	}
 	updateParams(e, t) {
 		switch (e) {
-			case k.FREETEXT_SIZE:
+			case j.FREETEXT_SIZE:
 				this.#i(t);
 				break;
-			case k.FREETEXT_COLOR: this.#a(t);
+			case j.FREETEXT_COLOR: this.#a(t);
 		}
 	}
 	static get defaultPropertiesToUpdate() {
-		return [[k.FREETEXT_SIZE, e._defaultFontSize], [k.FREETEXT_COLOR, e._defaultColor || gt._defaultLineColor]];
+		return [[j.FREETEXT_SIZE, e._defaultFontSize], [j.FREETEXT_COLOR, e._defaultColor || vt._defaultLineColor]];
 	}
 	get propertiesToUpdate() {
-		return [[k.FREETEXT_SIZE, this.#r], [k.FREETEXT_COLOR, this.color]];
+		return [[j.FREETEXT_SIZE, this.#r], [j.FREETEXT_COLOR, this.color]];
 	}
 	get toolbarButtons() {
-		return this._colorPicker ||= new ai(this), [["colorPicker", this._colorPicker]];
+		return this._colorPicker ||= new si(this), [["colorPicker", this._colorPicker]];
 	}
 	get colorType() {
-		return k.FREETEXT_COLOR;
+		return j.FREETEXT_COLOR;
 	}
 	#i(e) {
 		let t = (e) => {
@@ -12532,7 +12720,7 @@ var ci = class {
 			undo: t.bind(this, n),
 			post: this._uiManager.updateUI.bind(this._uiManager, this),
 			mustExec: !0,
-			type: k.FREETEXT_SIZE,
+			type: j.FREETEXT_SIZE,
 			overwriteIfSameType: !0,
 			keepUndo: !0
 		});
@@ -12549,7 +12737,7 @@ var ci = class {
 			undo: t.bind(this, n),
 			post: this._uiManager.updateUI.bind(this._uiManager, this),
 			mustExec: !0,
-			type: k.FREETEXT_COLOR,
+			type: j.FREETEXT_COLOR,
 			overwriteIfSameType: !0,
 			keepUndo: !0
 		});
@@ -12683,13 +12871,13 @@ var ci = class {
 		return this.div;
 	}
 	static #c(e) {
-		return (e.nodeType === Node.TEXT_NODE ? e.nodeValue : e.innerText).replaceAll(Wi, "");
+		return (e.nodeType === Node.TEXT_NODE ? e.nodeValue : e.innerText).replaceAll(Ki, "");
 	}
 	editorDivPaste(t) {
 		let n = t.clipboardData || window.clipboardData, { types: r } = n;
 		if (r.length === 1 && r[0] === "text/plain") return;
 		t.preventDefault();
-		let i = e.#d(n.getData("text") || "").replaceAll(Wi, "\n");
+		let i = e.#d(n.getData("text") || "").replaceAll(Ki, "\n");
 		if (!i) return;
 		let a = window.getSelection();
 		if (!a.rangeCount) return;
@@ -12702,7 +12890,7 @@ var ci = class {
 		let { startContainer: s, startOffset: c } = o, l = [], u = [];
 		if (s.nodeType === Node.TEXT_NODE) {
 			let t = s.parentElement;
-			if (u.push(s.nodeValue.slice(c).replaceAll(Wi, "")), t !== this.editorDiv) {
+			if (u.push(s.nodeValue.slice(c).replaceAll(Ki, "")), t !== this.editorDiv) {
 				let n = l;
 				for (let r of this.editorDiv.childNodes) {
 					if (r === t) {
@@ -12712,7 +12900,7 @@ var ci = class {
 					n.push(e.#c(r));
 				}
 			}
-			l.push(s.nodeValue.slice(0, c).replaceAll(Wi, ""));
+			l.push(s.nodeValue.slice(0, c).replaceAll(Ki, ""));
 		} else if (s === this.editorDiv) {
 			let t = l, n = 0;
 			for (let r of this.editorDiv.childNodes) n++ === c && (t = u), t.push(e.#c(r));
@@ -12750,11 +12938,11 @@ var ci = class {
 	}
 	static async deserialize(t, n, r) {
 		let i = null;
-		if (t instanceof Oi) {
+		if (t instanceof Ai) {
 			let { data: { defaultAppearanceData: { fontSize: e, fontColor: n }, rect: r, rotation: a, id: o, popupRef: s, richText: c, contentsObj: l, creationDate: u, modificationDate: d }, textContent: f, textPosition: p, parent: { page: { pageNumber: m } } } = t;
 			if (!f?.length) return null;
 			i = t = {
-				annotationType: O.FREETEXT,
+				annotationType: A.FREETEXT,
 				color: Array.from(n),
 				fontSize: e,
 				value: f.join("\n"),
@@ -12778,7 +12966,7 @@ var ci = class {
 	serialize(e = !1) {
 		if (this.isEmpty()) return null;
 		if (this.deleted) return this.serializeDeleted();
-		let t = gt._colorManager.convert(this.isAttachedToDOM ? getComputedStyle(this.editorDiv).color : this.color), n = Object.assign(super.serialize(e), {
+		let t = vt._colorManager.convert(this.isAttachedToDOM ? getComputedStyle(this.editorDiv).color : this.color), n = Object.assign(super.serialize(e), {
 			color: t,
 			fontSize: this.#r,
 			value: this.#u()
@@ -12809,13 +12997,13 @@ var ci = class {
 }, $ = class {
 	static PRECISION = 1e-4;
 	toSVGPath() {
-		W("Abstract method `toSVGPath` must be implemented.");
+		ne("Abstract method `toSVGPath` must be implemented.");
 	}
 	get box() {
-		W("Abstract getter `box` must be implemented.");
+		ne("Abstract getter `box` must be implemented.");
 	}
 	serialize(e, t) {
-		W("Abstract method `serialize` must be implemented.");
+		ne("Abstract method `serialize` must be implemented.");
 	}
 	static _rescale(e, t, n, r, i, a) {
 		a ||= new Float32Array(e.length);
@@ -12853,7 +13041,7 @@ var ci = class {
 			(r + a) / 2
 		];
 	}
-}, Ki = class e {
+}, Ji = class e {
 	#e;
 	#t = [];
 	#n;
@@ -12939,7 +13127,7 @@ var ci = class {
 		e.push(`L${(a[0] - t) / r} ${(a[1] - n) / i} L${s} ${c} L${l} ${u} L${(o[0] - t) / r} ${(o[1] - n) / i}`);
 	}
 	newFreeDrawOutline(e, t, n, r, i, a) {
-		return new qi(e, t, n, r, i, a);
+		return new Yi(e, t, n, r, i, a);
 	}
 	getOutlines() {
 		let e = this.#i, t = this.#t, n = this.#a, [r, i, a, o] = this.#e, s = new Float32Array((this.#f?.length ?? 0) + 2);
@@ -13044,7 +13232,7 @@ var ci = class {
 			(r[1] - a) / s
 		], t), t += 24;
 	}
-}, qi = class extends $ {
+}, Yi = class extends $ {
 	#e;
 	#t = /* @__PURE__ */ new Float32Array(4);
 	#n;
@@ -13097,7 +13285,7 @@ var ci = class {
 		], a = n, o = r, s = n, c = r, l = e ? Math.max : Math.min, u = /* @__PURE__ */ new Float32Array(4);
 		for (let e = 6, d = t.length; e < d; e += 6) {
 			let d = t[e + 4], f = t[e + 5];
-			isNaN(t[e]) ? (Q.pointBoundingBox(d, f, i), o > f ? (a = d, o = f) : o === f && (a = l(a, d)), c < f ? (s = d, c = f) : c === f && (s = l(s, d))) : (u.set(b, 0), Q.bezierBoundingBox(n, r, ...t.slice(e, e + 6), u), Q.rectBoundingBox(...u, i), o > u[1] ? (a = u[0], o = u[1]) : o === u[1] && (a = l(a, u[0])), c < u[3] ? (s = u[2], c = u[3]) : c === u[3] && (s = l(s, u[2]))), n = d, r = f;
+			isNaN(t[e]) ? (Q.pointBoundingBox(d, f, i), o > f ? (a = d, o = f) : o === f && (a = l(a, d)), c < f ? (s = d, c = f) : c === f && (s = l(s, d))) : (u.set(S, 0), Q.bezierBoundingBox(n, r, ...t.slice(e, e + 6), u), Q.rectBoundingBox(...u, i), o > u[1] ? (a = u[0], o = u[1]) : o === u[1] && (a = l(a, u[0])), c < u[3] ? (s = u[2], c = u[3]) : c === u[3] && (s = l(s, u[2]))), n = d, r = f;
 		}
 		let d = this.#t;
 		d[0] = i[0] - this.#n, d[1] = i[1] - this.#n, d[2] = i[2] - i[0] + 2 * this.#n, d[3] = i[3] - i[1] + 2 * this.#n, this.firstPoint = [a, o], this.lastPoint = [s, c];
@@ -13106,7 +13294,7 @@ var ci = class {
 		return this.#t;
 	}
 	newOutliner(e, t, n, r, i, a = 0) {
-		return new Ki(e, t, n, r, i, a);
+		return new Ji(e, t, n, r, i, a);
 	}
 	getNewOutline(e, t) {
 		let [n, r, i, a] = this.#t, [o, s, c, l] = this.#e, u = i * c, d = a * l, f = n * c + o, p = r * l + s, m = this.newOutliner({
@@ -13119,14 +13307,14 @@ var ci = class {
 		});
 		return m.getOutlines();
 	}
-}, Ji = class {
+}, Xi = class {
 	#e;
 	#t;
 	#n;
 	#r = [];
 	#i = [];
 	constructor(e, t = 0, n = 0, r = !0) {
-		let i = b.slice(), a = 10 ** -4;
+		let i = S.slice(), a = 10 ** -4;
 		for (let { x: n, y: r, width: o, height: s } of e) {
 			let e = Math.floor((n - t) / a) * a, c = Math.ceil((n + o + t) / a) * a, l = Math.floor((r - t) / a) * a, u = Math.ceil((r + s + t) / a) * a, d = [
 				e,
@@ -13192,7 +13380,7 @@ var ci = class {
 			}
 			i.push(l, u);
 		}
-		return new Yi(r, this.#e, this.#t, this.#n);
+		return new Zi(r, this.#e, this.#t, this.#n);
 	}
 	#o(e) {
 		let t = this.#i, n = 0, r = t.length - 1;
@@ -13255,7 +13443,7 @@ var ci = class {
 		}
 		return i;
 	}
-}, Yi = class extends $ {
+}, Zi = class extends $ {
 	#e;
 	#t;
 	constructor(e, t, n, r) {
@@ -13286,15 +13474,15 @@ var ci = class {
 	get box() {
 		return this.#e;
 	}
-}, Xi = class extends Ki {
+}, Qi = class extends Ji {
 	newFreeDrawOutline(e, t, n, r, i, a) {
-		return new Zi(e, t, n, r, i, a);
+		return new $i(e, t, n, r, i, a);
 	}
-}, Zi = class extends qi {
+}, $i = class extends Yi {
 	newOutliner(e, t, n, r, i, a = 0) {
-		return new Xi(e, t, n, r, i, a);
+		return new Qi(e, t, n, r, i, a);
 	}
-}, Qi = class e extends gt {
+}, ea = class e extends vt {
 	#e = null;
 	#t = 0;
 	#n;
@@ -13317,13 +13505,13 @@ var ci = class {
 	static _defaultOpacity = 1;
 	static _defaultThickness = 12;
 	static _type = "highlight";
-	static _editorType = O.HIGHLIGHT;
+	static _editorType = A.HIGHLIGHT;
 	static _freeHighlightId = -1;
 	static _freeHighlight = null;
 	static _freeHighlightClipId = "";
 	static get _keyboardManager() {
 		let t = e.prototype;
-		return J(this, "_keyboardManager", new ut([
+		return J(this, "_keyboardManager", new ft([
 			[
 				["ArrowLeft"],
 				t._moveCaret,
@@ -13350,7 +13538,7 @@ var ci = class {
 		super({
 			...t,
 			name: "highlightEditor"
-		}), this.color = t.color || e._defaultColor, this.#g = t.thickness || e._defaultThickness, this.opacity = t.opacity || e._defaultOpacity, this.#n = t.boxes || null, this.#_ = t.methodOfCreation || "", this.#h = t.text || "", this._isDraggable = !1, this.defaultL10nId = "pdfjs-editor-highlight-editor", t.highlightId > -1 ? (this.#d = !0, this.#y(t), this.#w()) : this.#n && (this.#e = t.anchorNode, this.#t = t.anchorOffset, this.#o = t.focusNode, this.#s = t.focusOffset, this.#v(), this.#w(), this.rotate(this.rotation)), this.annotationElementId || this._uiManager.a11yAlert(gt._l10nAlert.highlight);
+		}), this.color = t.color || e._defaultColor, this.#g = t.thickness || e._defaultThickness, this.opacity = t.opacity || e._defaultOpacity, this.#n = t.boxes || null, this.#_ = t.methodOfCreation || "", this.#h = t.text || "", this._isDraggable = !1, this.defaultL10nId = "pdfjs-editor-highlight-editor", t.highlightId > -1 ? (this.#d = !0, this.#y(t), this.#w()) : this.#n && (this.#e = t.anchorNode, this.#t = t.anchorOffset, this.#o = t.focusNode, this.#s = t.focusOffset, this.#v(), this.#w(), this.rotate(this.rotation)), this.annotationElementId || this._uiManager.a11yAlert(vt._l10nAlert.highlight);
 	}
 	get telemetryInitialData() {
 		return {
@@ -13371,9 +13559,9 @@ var ci = class {
 		return { numberOfColors: e.get("color").size };
 	}
 	#v() {
-		let e = new Ji(this.#n, .001);
+		let e = new Xi(this.#n, .001);
 		this.#l = e.getOutlines(), [this.x, this.y, this.width, this.height] = this.#l.box;
-		let t = new Ji(this.#n, .0025, .001, this._uiManager.direction === "ltr");
+		let t = new Xi(this.#n, .0025, .001, this._uiManager.direction === "ltr");
 		this.#a = t.getOutlines();
 		let { firstPoint: n } = this.#l;
 		this.#f = [(n[0] - this.x) / this.width, (n[1] - this.y) / this.height];
@@ -13427,14 +13615,14 @@ var ci = class {
 		this.#p = [(l[0] - i) / o, (l[1] - a) / s];
 	}
 	static initialize(t, n) {
-		gt.initialize(t, n), e._defaultColor ||= n.highlightColors?.values().next().value || "#fff066";
+		vt.initialize(t, n), e._defaultColor ||= n.highlightColors?.values().next().value || "#fff066";
 	}
 	static updateDefaultParams(t, n) {
 		switch (t) {
-			case k.HIGHLIGHT_COLOR:
+			case j.HIGHLIGHT_COLOR:
 				e._defaultColor = n;
 				break;
-			case k.HIGHLIGHT_THICKNESS: e._defaultThickness = n;
+			case j.HIGHLIGHT_THICKNESS: e._defaultThickness = n;
 		}
 	}
 	translateInPage(e, t) {}
@@ -13446,20 +13634,20 @@ var ci = class {
 	}
 	updateParams(e, t) {
 		switch (e) {
-			case k.HIGHLIGHT_COLOR:
+			case j.HIGHLIGHT_COLOR:
 				this.#b(t);
 				break;
-			case k.HIGHLIGHT_THICKNESS: this.#x(t);
+			case j.HIGHLIGHT_THICKNESS: this.#x(t);
 		}
 	}
 	static get defaultPropertiesToUpdate() {
-		return [[k.HIGHLIGHT_COLOR, e._defaultColor], [k.HIGHLIGHT_THICKNESS, e._defaultThickness]];
+		return [[j.HIGHLIGHT_COLOR, e._defaultColor], [j.HIGHLIGHT_THICKNESS, e._defaultThickness]];
 	}
 	get propertiesToUpdate() {
 		return [
-			[k.HIGHLIGHT_COLOR, this.color || e._defaultColor],
-			[k.HIGHLIGHT_THICKNESS, this.#g || e._defaultThickness],
-			[k.HIGHLIGHT_FREE, this.#d]
+			[j.HIGHLIGHT_COLOR, this.color || e._defaultColor],
+			[j.HIGHLIGHT_THICKNESS, this.#g || e._defaultThickness],
+			[j.HIGHLIGHT_FREE, this.#d]
 		];
 	}
 	onUpdatedColor() {
@@ -13477,7 +13665,7 @@ var ci = class {
 			undo: n.bind(this, r, i),
 			post: this._uiManager.updateUI.bind(this._uiManager, this),
 			mustExec: !0,
-			type: k.HIGHLIGHT_COLOR,
+			type: j.HIGHLIGHT_COLOR,
 			overwriteIfSameType: !0,
 			keepUndo: !0
 		}), this._reportTelemetry({
@@ -13494,7 +13682,7 @@ var ci = class {
 			undo: n.bind(this, t),
 			post: this._uiManager.updateUI.bind(this._uiManager, this),
 			mustExec: !0,
-			type: k.INK_THICKNESS,
+			type: j.INK_THICKNESS,
 			overwriteIfSameType: !0,
 			keepUndo: !0
 		}), this._reportTelemetry({
@@ -13503,7 +13691,7 @@ var ci = class {
 		}, !0);
 	}
 	get toolbarButtons() {
-		return this._uiManager.highlightColors ? [["colorPicker", this.#i = new ii({ editor: this })]] : super.toolbarButtons;
+		return this._uiManager.highlightColors ? [["colorPicker", this.#i = new oi({ editor: this })]] : super.toolbarButtons;
 	}
 	disableEditing() {
 		super.disableEditing(), this.div.classList.toggle("disabled", !0);
@@ -13609,7 +13797,7 @@ var ci = class {
 		let e = super.render();
 		this.#h && (e.setAttribute("aria-label", this.#h), e.setAttribute("role", "mark")), this.#d ? e.classList.add("free") : this.div.addEventListener("keydown", this.#E.bind(this), { signal: this._uiManager._signal });
 		let t = this.#c = document.createElement("div");
-		return e.append(t), t.setAttribute("aria-hidden", "true"), t.className = "internal", t.style.clipPath = this.#r, this.setDims(), at(this, this.#c, ["pointerover", "pointerleave"]), this.enableEditing(), e;
+		return e.append(t), t.setAttribute("aria-hidden", "true"), t.className = "internal", t.style.clipPath = this.#r, this.setDims(), st(this, this.#c, ["pointerover", "pointerleave"]), this.enableEditing(), e;
 	}
 	pointerover() {
 		this.isSelected || this.parent?.drawLayer.updateProperties(this.#m, { rootClass: { hovered: !0 } });
@@ -13669,11 +13857,11 @@ var ci = class {
 		let { x: a, y: o, width: s, height: c } = n.getBoundingClientRect(), l = new AbortController(), u = e.combinedSignal(l), d = (t) => {
 			l.abort(), this.#M(e, t);
 		};
-		window.addEventListener("blur", d, { signal: u }), window.addEventListener("pointerup", d, { signal: u }), window.addEventListener("pointerdown", Fe, {
+		window.addEventListener("blur", d, { signal: u }), window.addEventListener("pointerup", d, { signal: u }), window.addEventListener("pointerdown", Le, {
 			capture: !0,
 			passive: !1,
 			signal: u
-		}), window.addEventListener("contextmenu", Pe, { signal: u }), n.addEventListener("pointermove", this.#j.bind(this, e), { signal: u }), this._freeHighlight = new Xi({
+		}), window.addEventListener("contextmenu", Ie, { signal: u }), n.addEventListener("pointermove", this.#j.bind(this, e), { signal: u }), this._freeHighlight = new Qi({
 			x: r,
 			y: i
 		}, [
@@ -13713,10 +13901,10 @@ var ci = class {
 	}
 	static async deserialize(e, t, n) {
 		let r = null;
-		if (e instanceof Ii) {
+		if (e instanceof Ri) {
 			let { data: { quadPoints: t, rect: n, rotation: i, id: a, color: o, opacity: s, popupRef: c, richText: l, contentsObj: u, creationDate: d, modificationDate: f }, parent: { page: { pageNumber: p } } } = e;
 			r = e = {
-				annotationType: O.HIGHLIGHT,
+				annotationType: A.HIGHLIGHT,
 				color: Array.from(o),
 				opacity: s,
 				quadPoints: t,
@@ -13733,10 +13921,10 @@ var ci = class {
 				creationDate: d,
 				modificationDate: f
 			};
-		} else if (e instanceof Fi) {
+		} else if (e instanceof Li) {
 			let { data: { inkLists: t, rect: n, rotation: i, id: a, color: o, borderStyle: { rawWidth: s }, popupRef: c, richText: l, contentsObj: u, creationDate: d, modificationDate: f }, parent: { page: { pageNumber: p } } } = e;
 			r = e = {
-				annotationType: O.HIGHLIGHT,
+				annotationType: A.HIGHLIGHT,
 				color: Array.from(o),
 				thickness: s,
 				inkLists: t,
@@ -13771,7 +13959,7 @@ var ci = class {
 			let e = (o || s.points)[0], n = {
 				x: e[0] - f,
 				y: d - (e[1] - p)
-			}, r = new Xi(n, [
+			}, r = new Qi(n, [
 				0,
 				0,
 				u,
@@ -13807,7 +13995,7 @@ var ci = class {
 	serialize(e = !1) {
 		if (this.isEmpty() || e) return null;
 		if (this.deleted) return this.serializeDeleted();
-		let t = gt._colorManager.convert(this._uiManager.getNonHCMColor(this.color)), n = super.serialize(e);
+		let t = vt._colorManager.convert(this._uiManager.getNonHCMColor(this.color)), n = super.serialize(e);
 		return Object.assign(n, {
 			color: t,
 			opacity: this.opacity,
@@ -13829,7 +14017,7 @@ var ci = class {
 	static canCreateNewEmptyEditor() {
 		return !1;
 	}
-}, $i = class {
+}, ta = class {
 	#e = Object.create(null);
 	updateProperty(e, t) {
 		this[e] = t, this.updateSVGProperty(e, t);
@@ -13851,9 +14039,9 @@ var ci = class {
 		this.updateProperties(e);
 	}
 	clone() {
-		W("Not implemented");
+		ne("Not implemented");
 	}
-}, ea = class e extends gt {
+}, na = class e extends vt {
 	#e = null;
 	#t;
 	_colorPicker = null;
@@ -13877,7 +14065,7 @@ var ci = class {
 		e.drawOutlines && (this.#a(e), this.#c());
 	}
 	#a({ drawOutlines: e, drawId: t, drawingOptions: n }) {
-		this.#e = e, this._drawingOptions ||= n, this.annotationElementId || this._uiManager.a11yAlert(gt._l10nAlert[this.editorType]), t >= 0 ? (this._drawId = t, this.parent.drawLayer.finalizeDraw(t, e.defaultProperties)) : this._drawId = this.#o(e, this.parent), this.#d(e.box);
+		this.#e = e, this._drawingOptions ||= n, this.annotationElementId || this._uiManager.a11yAlert(vt._l10nAlert[this.editorType]), t >= 0 ? (this._drawId = t, this.parent.drawLayer.finalizeDraw(t, e.defaultProperties)) : this._drawId = this.#o(e, this.parent), this.#d(e.box);
 	}
 	#o(t, n) {
 		let { id: r } = n.drawLayer.draw(e._mergeSVGProperties(this._drawingOptions.toSVGProperties(), t.defaultSVGProperties), !1, !1);
@@ -13889,10 +14077,10 @@ var ci = class {
 		return e;
 	}
 	static getDefaultDrawingOptions(e) {
-		W("Not implemented");
+		ne("Not implemented");
 	}
 	static get typesMap() {
-		W("Not implemented");
+		ne("Not implemented");
 	}
 	static get isDrawer() {
 		return !0;
@@ -13943,7 +14131,7 @@ var ci = class {
 			undo: s.bind(this, a, o),
 			post: this._uiManager.updateUI.bind(this._uiManager, this),
 			mustExec: !0,
-			type: k.INK_COLOR_AND_OPACITY,
+			type: j.INK_COLOR_AND_OPACITY,
 			overwriteIfSameType: !0,
 			keepUndo: !0
 		});
@@ -14185,24 +14373,24 @@ var ci = class {
 		return n.append(r), r.setAttribute("aria-hidden", "true"), r.className = "internal", this.setDims(), this._uiManager.addShouldRescale(this), this.disableEditing(), this._isCopy && this._moveAfterPaste(e, t), n;
 	}
 	static createDrawerInstance(e, t, n, r, i) {
-		W("Not implemented");
+		ne("Not implemented");
 	}
 	static startDrawing(t, n, r, i) {
 		let { target: a, offsetX: o, offsetY: s, pointerId: c, pointerType: l } = i;
-		if (ot.isInitializedAndDifferentPointerType(l)) return;
+		if (ct.isInitializedAndDifferentPointerType(l)) return;
 		let { viewport: { rotation: u } } = t, { width: d, height: f } = a.getBoundingClientRect(), p = e.#r = new AbortController(), m = t.combinedSignal(p);
-		if (ot.setPointer(l, c), window.addEventListener("pointerup", (e) => {
-			ot.isSamePointerIdOrRemove(e.pointerId) && this._endDraw(e);
+		if (ct.setPointer(l, c), window.addEventListener("pointerup", (e) => {
+			ct.isSamePointerIdOrRemove(e.pointerId) && this._endDraw(e);
 		}, { signal: m }), window.addEventListener("pointercancel", (e) => {
-			ot.isSamePointerIdOrRemove(e.pointerId) && this._currentParent.endDrawingSession();
+			ct.isSamePointerIdOrRemove(e.pointerId) && this._currentParent.endDrawingSession();
 		}, { signal: m }), window.addEventListener("pointerdown", (t) => {
-			ot.isSamePointerType(t.pointerType) && (ot.initializeAndAddPointerId(t.pointerId), e.#n.isCancellable() && (e.#n.removeLastElement(), e.#n.isEmpty() ? this._currentParent.endDrawingSession(!0) : this._endDraw(null)));
+			ct.isSamePointerType(t.pointerType) && (ct.initializeAndAddPointerId(t.pointerId), e.#n.isCancellable() && (e.#n.removeLastElement(), e.#n.isEmpty() ? this._currentParent.endDrawingSession(!0) : this._endDraw(null)));
 		}, {
 			capture: !0,
 			passive: !1,
 			signal: m
-		}), window.addEventListener("contextmenu", Pe, { signal: m }), a.addEventListener("pointermove", this._drawMove.bind(this), { signal: m }), a.addEventListener("touchmove", (e) => {
-			ot.isSameTimeStamp(e.timeStamp) && Fe(e);
+		}), window.addEventListener("contextmenu", Ie, { signal: m }), a.addEventListener("pointermove", this._drawMove.bind(this), { signal: m }), a.addEventListener("touchmove", (e) => {
+			ct.isSameTimeStamp(e.timeStamp) && Le(e);
 		}, { signal: m }), t.toggleDrawing(), n._editorUndoBar?.hide(), e.#n) {
 			t.drawLayer.updateProperties(this._currentDrawId, e.#n.startNew(o, s, d, f, u));
 			return;
@@ -14210,18 +14398,18 @@ var ci = class {
 		n.updateUIForDefaultProperties(this), e.#n = this.createDrawerInstance(o, s, d, f, u), e.#i = this.getDefaultDrawingOptions(), this._currentParent = t, {id: this._currentDrawId} = t.drawLayer.draw(this._mergeSVGProperties(e.#i.toSVGProperties(), e.#n.defaultSVGProperties), !0, !1);
 	}
 	static _drawMove(t) {
-		if (ot.isSameTimeStamp(t.timeStamp), !e.#n) return;
+		if (ct.isSameTimeStamp(t.timeStamp), !e.#n) return;
 		let { offsetX: n, offsetY: r, pointerId: i } = t;
-		if (ot.isSamePointerId(i)) {
-			if (ot.isUsingMultiplePointers()) {
+		if (ct.isSamePointerId(i)) {
+			if (ct.isUsingMultiplePointers()) {
 				this._endDraw(t);
 				return;
 			}
-			this._currentParent.drawLayer.updateProperties(this._currentDrawId, e.#n.add(n, r)), ot.setTimeStamp(t.timeStamp), Fe(t);
+			this._currentParent.drawLayer.updateProperties(this._currentDrawId, e.#n.add(n, r)), ct.setTimeStamp(t.timeStamp), Le(t);
 		}
 	}
 	static _cleanup(t) {
-		t && (this._currentDrawId = -1, this._currentParent = null, e.#n = null, e.#i = null, ot.clearTimeStamp()), e.#r && (e.#r.abort(), e.#r = null, ot.clearPointerIds());
+		t && (this._currentDrawId = -1, this._currentParent = null, e.#n = null, e.#i = null, ct.clearTimeStamp()), e.#r && (e.#r.abort(), e.#r = null, ct.clearPointerIds());
 	}
 	static _endDraw(t) {
 		let n = this._currentParent;
@@ -14236,7 +14424,7 @@ var ci = class {
 						n.drawLayer.updateProperties(r, t.removeLastElement());
 					},
 					mustExec: !1,
-					type: k.DRAW_STEP
+					type: j.DRAW_STEP
 				});
 				return;
 			}
@@ -14246,7 +14434,7 @@ var ci = class {
 	static endDrawing(t) {
 		let n = this._currentParent;
 		if (!n) return null;
-		if (n.toggleDrawing(!0), n.cleanUndoStack(k.DRAW_STEP), !e.#n.isEmpty()) {
+		if (n.toggleDrawing(!0), n.cleanUndoStack(j.DRAW_STEP), !e.#n.isEmpty()) {
 			let { pageDimensions: [r, i], scale: a } = n, o = n.createAndAddNewEditor({
 				offsetX: 0,
 				offsetY: 0
@@ -14262,7 +14450,7 @@ var ci = class {
 	}
 	createDrawingOptions(e) {}
 	static deserializeDraw(e, t, n, r, i, a) {
-		W("Not implemented");
+		ne("Not implemented");
 	}
 	static async deserialize(e, t, n) {
 		let { rawDims: { pageWidth: r, pageHeight: i, pageX: a, pageY: o } } = t.viewport, s = this.deserializeDraw(a, o, r, i, this._INNER_MARGIN, e), c = await super.deserialize(e, t, n);
@@ -14283,7 +14471,7 @@ var ci = class {
 	static canCreateNewEmptyEditor() {
 		return !1;
 	}
-}, ta = class {
+}, ra = class {
 	#e = /* @__PURE__ */ new Float64Array(6);
 	#t;
 	#n;
@@ -14292,7 +14480,7 @@ var ci = class {
 	#a;
 	#o = "";
 	#s = 0;
-	#c = new na();
+	#c = new ia();
 	#l;
 	#u;
 	constructor(e, t, n, r, i, a) {
@@ -14409,7 +14597,7 @@ var ci = class {
 			]
 		};
 	}
-}, na = class extends $ {
+}, ia = class extends $ {
 	#e;
 	#t = 0;
 	#n;
@@ -14564,7 +14752,7 @@ var ci = class {
 		];
 	}
 	#d() {
-		let e = this.#e = x.slice();
+		let e = this.#e = C.slice();
 		for (let { line: t } of this.#r) {
 			if (t.length <= 12) {
 				for (let n = 4, r = t.length; n < r; n += 6) Q.pointBoundingBox(t[n], t[n + 1], e);
@@ -14577,7 +14765,7 @@ var ci = class {
 			}
 		}
 		let [t, n] = this.#l();
-		e[0] = ye(e[0] - t, 0, 1), e[1] = ye(e[1] - n, 0, 1), e[2] = ye(e[2] + t, 0, 1), e[3] = ye(e[3] + n, 0, 1), e[2] -= e[0], e[3] -= e[1];
+		e[0] = xe(e[0] - t, 0, 1), e[1] = xe(e[1] - n, 0, 1), e[2] = xe(e[2] + t, 0, 1), e[3] = xe(e[3] + n, 0, 1), e[2] -= e[0], e[3] -= e[1];
 	}
 	get box() {
 		return this.#e;
@@ -14696,11 +14884,11 @@ var ci = class {
 			bbox: e
 		};
 	}
-}, ra = class e extends $i {
+}, aa = class e extends ta {
 	constructor(e) {
 		super(), this._viewParameters = e, super.updateProperties({
 			fill: "none",
-			stroke: gt._defaultLineColor,
+			stroke: vt._defaultLineColor,
 			"stroke-opacity": 1,
 			"stroke-width": 1,
 			"stroke-linecap": "round",
@@ -14715,9 +14903,9 @@ var ci = class {
 		let t = new e(this._viewParameters);
 		return t.updateAll(this), t;
 	}
-}, ia = class e extends ea {
+}, oa = class e extends na {
 	static _type = "ink";
-	static _editorType = O.INK;
+	static _editorType = A.INK;
 	static _defaultDrawingOptions = null;
 	constructor(e) {
 		super({
@@ -14726,7 +14914,7 @@ var ci = class {
 		}), this._willKeepAspectRatio = !0, this.defaultL10nId = "pdfjs-editor-ink-editor";
 	}
 	static initialize(e, t) {
-		gt.initialize(e, t), this._defaultDrawingOptions = new ra(t.viewParameters);
+		vt.initialize(e, t), this._defaultDrawingOptions = new aa(t.viewParameters);
 	}
 	static getDefaultDrawingOptions(e) {
 		let t = this._defaultDrawingOptions.clone();
@@ -14737,23 +14925,23 @@ var ci = class {
 	}
 	static get typesMap() {
 		return J(this, "typesMap", /* @__PURE__ */ new Map([
-			[k.INK_THICKNESS, "stroke-width"],
-			[k.INK_COLOR, "stroke"],
-			[k.INK_OPACITY, "stroke-opacity"]
+			[j.INK_THICKNESS, "stroke-width"],
+			[j.INK_COLOR, "stroke"],
+			[j.INK_OPACITY, "stroke-opacity"]
 		]));
 	}
 	static createDrawerInstance(e, t, n, r, i) {
-		return new ta(e, t, n, r, i, this._defaultDrawingOptions["stroke-width"]);
+		return new ra(e, t, n, r, i, this._defaultDrawingOptions["stroke-width"]);
 	}
 	static deserializeDraw(e, t, n, r, i, a) {
-		return na.deserialize(e, t, n, r, i, a);
+		return ia.deserialize(e, t, n, r, i, a);
 	}
 	static async deserialize(e, t, n) {
 		let r = null;
-		if (e instanceof Fi) {
+		if (e instanceof Li) {
 			let { data: { inkLists: t, rect: n, rotation: i, id: a, color: o, opacity: s, borderStyle: { rawWidth: c }, popupRef: l, richText: u, contentsObj: d, creationDate: f, modificationDate: p }, parent: { page: { pageNumber: m } } } = e;
 			r = e = {
-				annotationType: O.INK,
+				annotationType: A.INK,
 				color: Array.from(o),
 				thickness: c,
 				opacity: s,
@@ -14776,27 +14964,27 @@ var ci = class {
 		return i._initialData = r, e.comment && i.setCommentData(e), i;
 	}
 	get toolbarButtons() {
-		return this._colorPicker ||= new ai(this), [["colorPicker", this._colorPicker]];
+		return this._colorPicker ||= new si(this), [["colorPicker", this._colorPicker]];
 	}
 	get colorType() {
-		return k.INK_COLOR;
+		return j.INK_COLOR;
 	}
 	get colorAndOpacityType() {
-		return k.INK_COLOR_AND_OPACITY;
+		return j.INK_COLOR_AND_OPACITY;
 	}
 	get opacityType() {
-		return k.INK_OPACITY;
+		return j.INK_OPACITY;
 	}
 	updateParams(e, t) {
-		if (e === k.INK_COLOR_AND_OPACITY) {
+		if (e === j.INK_COLOR_AND_OPACITY) {
 			this._updateColorAndOpacity(t.color, t.opacity);
 			return;
 		}
 		super.updateParams(e, t);
 	}
 	static updateDefaultParams(e, t) {
-		if (e === k.INK_COLOR_AND_OPACITY) {
-			super.updateDefaultParams(k.INK_COLOR, t.color), super.updateDefaultParams(k.INK_OPACITY, t.opacity);
+		if (e === j.INK_COLOR_AND_OPACITY) {
+			super.updateDefaultParams(j.INK_COLOR, t.color), super.updateDefaultParams(j.INK_OPACITY, t.opacity);
 			return;
 		}
 		super.updateDefaultParams(e, t);
@@ -14828,7 +15016,7 @@ var ci = class {
 		if (this.isEmpty()) return null;
 		if (this.deleted) return this.serializeDeleted();
 		let { lines: t, points: n } = this.serializeDraw(e), { _drawingOptions: { stroke: r, "stroke-opacity": i, "stroke-width": a } } = this, o = Object.assign(super.serialize(e), {
-			color: gt._colorManager.convert(r),
+			color: vt._colorManager.convert(r),
 			opacity: i,
 			thickness: a,
 			paths: {
@@ -14852,12 +15040,12 @@ var ci = class {
 			popup: this.comment
 		}), null;
 	}
-}, aa = class extends na {
+}, sa = class extends ia {
 	toSVGPath() {
 		let e = super.toSVGPath();
 		return e.endsWith("Z") || (e += "Z"), e;
 	}
-}, oa = 8, sa = 3, ca = class {
+}, ca = 8, la = 3, ua = class {
 	static #e = {
 		maxDim: 512,
 		sigmaSFactor: .02,
@@ -15127,7 +15315,7 @@ var ci = class {
 			}
 		}
 		if (d.length === 0) return null;
-		let g = o ? new aa() : new na();
+		let g = o ? new sa() : new ia();
 		return g.build(d, t, n, 1, r, o ? 0 : u, i), {
 			outline: g,
 			newCurves: h,
@@ -15148,7 +15336,7 @@ var ci = class {
 		}
 		let c;
 		c = a >= -128 && o <= 127 ? Int8Array : a >= -32768 && o <= 32767 ? Int16Array : Int32Array;
-		let l = e.length, u = oa + sa * l, d = new Uint32Array(u), f = 0;
+		let l = e.length, u = ca + la * l, d = new Uint32Array(u), f = 0;
 		d[f++] = u * Uint32Array.BYTES_PER_ELEMENT + (s - 2 * l) * c.BYTES_PER_ELEMENT, d[f++] = 0, d[f++] = r, d[f++] = i, d[f++] = +!t, d[f++] = Math.max(0, Math.floor(n ?? 0)), d[f++] = l, d[f++] = c.BYTES_PER_ELEMENT;
 		for (let t of e) d[f++] = t.length - 2, d[f++] = t[0], d[f++] = t[1];
 		let p = new CompressionStream("deflate-raw"), m = p.writable.getWriter();
@@ -15171,7 +15359,7 @@ var ci = class {
 			for await (let e of n) a ||= new Uint8Array(new Uint32Array(e.buffer, 0, 4)[0]), a.set(e, o), o += e.length;
 			let s = new Uint32Array(a.buffer, 0, a.length >> 2), c = s[1];
 			if (c !== 0) throw Error(`Invalid version: ${c}`);
-			let l = s[2], u = s[3], d = s[4] === 0, f = s[5], p = s[6], m = s[7], h = [], g = (oa + sa * p) * Uint32Array.BYTES_PER_ELEMENT, _;
+			let l = s[2], u = s[3], d = s[4] === 0, f = s[5], p = s[6], m = s[7], h = [], g = (ca + la * p) * Uint32Array.BYTES_PER_ELEMENT, _;
 			switch (m) {
 				case Int8Array.BYTES_PER_ELEMENT:
 					_ = new Int8Array(a.buffer, g);
@@ -15183,9 +15371,9 @@ var ci = class {
 			}
 			o = 0;
 			for (let e = 0; e < p; e++) {
-				let t = s[sa * e + oa], n = new Float32Array(t + 2);
+				let t = s[la * e + ca], n = new Float32Array(t + 2);
 				h.push(n);
-				for (let t = 0; t < 2; t++) n[t] = s[sa * e + oa + t + 1];
+				for (let t = 0; t < 2; t++) n[t] = s[la * e + ca + t + 1];
 				for (let e = 0; e < t; e++) n[e + 2] = n[e] + _[o++];
 			}
 			return {
@@ -15199,10 +15387,10 @@ var ci = class {
 			return U(`decompressSignature: ${e}`), null;
 		}
 	}
-}, la = class e extends $i {
+}, da = class e extends ta {
 	constructor() {
 		super(), super.updateProperties({
-			fill: gt._defaultLineColor,
+			fill: vt._defaultLineColor,
 			"stroke-width": 0
 		});
 	}
@@ -15210,10 +15398,10 @@ var ci = class {
 		let t = new e();
 		return t.updateAll(this), t;
 	}
-}, ua = class e extends ra {
+}, fa = class e extends aa {
 	constructor(e) {
 		super(e), super.updateProperties({
-			stroke: gt._defaultLineColor,
+			stroke: vt._defaultLineColor,
 			"stroke-width": 1
 		});
 	}
@@ -15221,13 +15409,13 @@ var ci = class {
 		let t = new e(this._viewParameters);
 		return t.updateAll(this), t;
 	}
-}, da = class e extends ea {
+}, pa = class e extends na {
 	#e = !1;
 	#t = null;
 	#n = null;
 	#r = null;
 	static _type = "signature";
-	static _editorType = O.SIGNATURE;
+	static _editorType = A.SIGNATURE;
 	static _defaultDrawingOptions = null;
 	constructor(e) {
 		super({
@@ -15237,7 +15425,7 @@ var ci = class {
 		}), this._willKeepAspectRatio = !0, this.#n = e.signatureData || null, this.#t = null, this.defaultL10nId = "pdfjs-editor-signature-editor1";
 	}
 	static initialize(e, t) {
-		gt.initialize(e, t), this._defaultDrawingOptions = new la(), this._defaultDrawnSignatureOptions = new ua(t.viewParameters);
+		vt.initialize(e, t), this._defaultDrawingOptions = new da(), this._defaultDrawnSignatureOptions = new fa(t.viewParameters);
 	}
 	static getDefaultDrawingOptions(e) {
 		let t = this._defaultDrawingOptions.clone();
@@ -15275,7 +15463,7 @@ var ci = class {
 		if (this.div) return this.div;
 		let t, n, { _isCopy: r } = this;
 		if (r && (this._isCopy = !1, t = this.x, n = this.y), super.render(), this._drawId === null) if (this.#n) {
-			let { lines: t, mustSmooth: n, areContours: r, description: i, uuid: a, heightInPage: o } = this.#n, { rawDims: { pageWidth: s, pageHeight: c }, rotation: l } = this.parent.viewport, u = ca.processDrawnLines({
+			let { lines: t, mustSmooth: n, areContours: r, description: i, uuid: a, heightInPage: o } = this.#n, { rawDims: { pageWidth: s, pageHeight: c }, rotation: l } = this.parent.viewport, u = ua.processDrawnLines({
 				lines: t,
 				pageWidth: s,
 				pageHeight: c,
@@ -15307,7 +15495,7 @@ var ci = class {
 		let { newCurves: e, areContours: t, thickness: n, width: r, height: i } = this.#n, a = Math.max(r, i);
 		return {
 			areContours: t,
-			outline: ca.processDrawnLines({
+			outline: ua.processDrawnLines({
 				lines: {
 					curves: e.map((e) => ({ points: e })),
 					thickness: n,
@@ -15328,7 +15516,7 @@ var ci = class {
 	}
 	addSignature(t, n, r, i) {
 		let { x: a, y: o } = this, { outline: s } = this.#n = t;
-		this.#e = s instanceof aa, this.description = r;
+		this.#e = s instanceof sa, this.description = r;
 		let c;
 		this.#e ? c = e.getDefaultDrawingOptions() : (c = e._defaultDrawnSignatureOptions.clone(), c.updateProperties({ "stroke-width": s.thickness })), this._addOutlines({
 			drawOutlines: s,
@@ -15345,15 +15533,15 @@ var ci = class {
 	}
 	getFromImage(t) {
 		let { rawDims: { pageWidth: n, pageHeight: r }, rotation: i } = this.parent.viewport;
-		return ca.process(t, n, r, i, e._INNER_MARGIN);
+		return ua.process(t, n, r, i, e._INNER_MARGIN);
 	}
 	getFromText(t, n) {
 		let { rawDims: { pageWidth: r, pageHeight: i }, rotation: a } = this.parent.viewport;
-		return ca.extractContoursFromText(t, n, r, i, a, e._INNER_MARGIN);
+		return ua.extractContoursFromText(t, n, r, i, a, e._INNER_MARGIN);
 	}
 	getDrawnSignature(t) {
 		let { rawDims: { pageWidth: n, pageHeight: r }, rotation: i } = this.parent.viewport;
-		return ca.processDrawnLines({
+		return ua.processDrawnLines({
 			lines: t,
 			pageWidth: n,
 			pageHeight: r,
@@ -15387,13 +15575,13 @@ var ci = class {
 		}), i;
 	}
 	static deserializeDraw(e, t, n, r, i, a) {
-		return a.areContours ? aa.deserialize(e, t, n, r, i, a) : na.deserialize(e, t, n, r, i, a);
+		return a.areContours ? sa.deserialize(e, t, n, r, i, a) : ia.deserialize(e, t, n, r, i, a);
 	}
 	static async deserialize(e, t, n) {
 		let r = await super.deserialize(e, t, n);
 		return r.#e = e.areContours, r.description = e.accessibilityData?.alt || "", r.#r = e.uuid, r;
 	}
-}, fa = class extends gt {
+}, ma = class extends vt {
 	#e = null;
 	#t = null;
 	#n = null;
@@ -15406,7 +15594,7 @@ var ci = class {
 	#l = !1;
 	#u = !1;
 	static _type = "stamp";
-	static _editorType = O.STAMP;
+	static _editorType = A.STAMP;
 	constructor(e) {
 		super({
 			...e,
@@ -15414,13 +15602,13 @@ var ci = class {
 		}), this.#r = e.bitmapUrl, this.#i = e.bitmapFile, this.defaultL10nId = "pdfjs-editor-stamp-editor";
 	}
 	static initialize(e, t) {
-		gt.initialize(e, t);
+		vt.initialize(e, t);
 	}
 	static isHandlingMimeForPasting(e) {
-		return We.includes(e);
+		return Ke.includes(e);
 	}
 	static paste(e, t) {
-		t.pasteEditor({ mode: O.STAMP }, { bitmapFile: e.getAsFile() });
+		t.pasteEditor({ mode: A.STAMP }, { bitmapFile: e.getAsFile() });
 	}
 	altTextFinish() {
 		this._uiManager.useNewAltTextFlow && (this.div.hidden = !1), super.altTextFinish();
@@ -15508,7 +15696,7 @@ var ci = class {
 			return;
 		}
 		let e = document.createElement("input");
-		e.type = "file", e.accept = We.join(",");
+		e.type = "file", e.accept = Ke.join(",");
 		let t = this._uiManager._signal;
 		this.#n = new Promise((n) => {
 			e.addEventListener("change", async () => {
@@ -15575,11 +15763,11 @@ var ci = class {
 		}
 		this._uiManager.enableWaiting(!1);
 		let o = this.#o = document.createElement("canvas");
-		o.setAttribute("role", "img"), this.addContainer(o), this.width = t / r, this.height = n / i, this.setDims(), this._initialOptions?.isCentered ? this.center() : this.fixAndSetPosition(), this._initialOptions = null, (!this._uiManager.useNewAltTextWhenAddingImage || !this._uiManager.useNewAltTextFlow || this.annotationElementId) && (e.hidden = !1), this.#g(), this.#u ||= (this.parent.addUndoableEditor(this), !0), this._reportTelemetry({ action: "inserted_image" }), this.#a && this.div.setAttribute("aria-description", this.#a), this.annotationElementId || this._uiManager.a11yAlert(gt._l10nAlert.stamp);
+		o.setAttribute("role", "img"), this.addContainer(o), this.width = t / r, this.height = n / i, this.setDims(), this._initialOptions?.isCentered ? this.center() : this.fixAndSetPosition(), this._initialOptions = null, (!this._uiManager.useNewAltTextWhenAddingImage || !this._uiManager.useNewAltTextFlow || this.annotationElementId) && (e.hidden = !1), this.#g(), this.#u ||= (this.parent.addUndoableEditor(this), !0), this._reportTelemetry({ action: "inserted_image" }), this.#a && this.div.setAttribute("aria-description", this.#a), this.annotationElementId || this._uiManager.a11yAlert(vt._l10nAlert.stamp);
 	}
 	copyCanvas(e, t, n = !1) {
 		e ||= 224;
-		let { width: r, height: i } = this.#e, a = new Ue(), o = this.#e, s = r, c = i, l = null;
+		let { width: r, height: i } = this.#e, a = new Ge(), o = this.#e, s = r, c = i, l = null;
 		if (t) {
 			if (r > t || i > t) {
 				let e = Math.min(t / r, t / i);
@@ -15591,7 +15779,7 @@ var ci = class {
 			let u = l.getContext("2d");
 			u.filter = this._uiManager.hcmFilter;
 			let d = "white", f = "#cfcfd8";
-			this._uiManager.hcmFilter === "none" ? Ge.isDarkMode && (d = "#8f8f9d", f = "#42414d") : f = "black";
+			this._uiManager.hcmFilter === "none" ? qe.isDarkMode && (d = "#8f8f9d", f = "#42414d") : f = "black";
 			let p = 15 * a.sx, m = 15 * a.sy, h = new OffscreenCanvas(p * 2, m * 2), g = h.getContext("2d");
 			g.fillStyle = d, g.fillRect(0, 0, p * 2, m * 2), g.fillStyle = f, g.fillRect(0, 0, p, m), g.fillRect(p, m, p, m), u.fillStyle = u.createPattern(h, "repeat"), u.fillRect(0, 0, e, n), u.drawImage(o, 0, 0, o.width, o.height, 0, 0, e, n);
 		}
@@ -15628,7 +15816,7 @@ var ci = class {
 		return o;
 	}
 	#g() {
-		let [e, t] = this.parentDimensions, { width: n, height: r } = this, i = new Ue(), a = Math.ceil(n * e * i.sx), o = Math.ceil(r * t * i.sy), s = this.#o;
+		let [e, t] = this.parentDimensions, { width: n, height: r } = this, i = new Ge(), a = Math.ceil(n * e * i.sx), o = Math.ceil(r * t * i.sy), s = this.#o;
 		if (!s || s.width === a && s.height === o) return;
 		s.width = a, s.height = o;
 		let c = this.#l ? this.#e : this.#h(a, o), l = s.getContext("2d");
@@ -15644,19 +15832,19 @@ var ci = class {
 			return {width: e.width, height: e.height} = this.#e, e.getContext("2d").drawImage(this.#e, 0, 0), e.toDataURL();
 		}
 		if (this.#l) {
-			let [e, t] = this.pageDimensions, n = Math.round(this.width * e * Te.PDF_TO_CSS_UNITS), r = Math.round(this.height * t * Te.PDF_TO_CSS_UNITS), i = new OffscreenCanvas(n, r);
+			let [e, t] = this.pageDimensions, n = Math.round(this.width * e * De.PDF_TO_CSS_UNITS), r = Math.round(this.height * t * De.PDF_TO_CSS_UNITS), i = new OffscreenCanvas(n, r);
 			return i.getContext("2d").drawImage(this.#e, 0, 0, this.#e.width, this.#e.height, 0, 0, n, r), i.transferToImageBitmap();
 		}
 		return structuredClone(this.#e);
 	}
 	static async deserialize(e, t, n) {
 		let r = null, i = !1;
-		if (e instanceof Bi) {
+		if (e instanceof Hi) {
 			let { data: { rect: a, rotation: o, id: s, structParent: c, popupRef: l, richText: u, contentsObj: d, creationDate: f, modificationDate: p }, container: m, parent: { page: { pageNumber: h } }, canvas: g } = e, _, v;
 			g ? (delete e.canvas, {id: _, bitmap: v} = n.imageManager.getFromCanvas(m.id, g), g.remove()) : (i = !0, e._hasNoCanvas = !0);
-			let y = (await t._structTree.getAriaAttributes(`${E}${s}`))?.get("aria-label") || "";
+			let y = (await t._structTree.getAriaAttributes(`${O}${s}`))?.get("aria-label") || "";
 			r = e = {
-				annotationType: O.STAMP,
+				annotationType: A.STAMP,
 				bitmapId: _,
 				bitmap: v,
 				pageIndex: h - 1,
@@ -15725,7 +15913,7 @@ var ci = class {
 			popup: this.comment
 		}), null);
 	}
-}, pa = class e {
+}, ha = class e {
 	#e;
 	#t = !1;
 	#n = null;
@@ -15744,11 +15932,11 @@ var ci = class {
 	#h;
 	static _initialized = !1;
 	static #g = new Map([
-		Gi,
-		ia,
-		fa,
-		Qi,
-		da
+		qi,
+		oa,
+		ma,
+		ea,
+		pa
 	].map((e) => [e._editorType, e]));
 	constructor({ uiManager: t, pageIndex: n, div: r, structTreeLayer: i, accessibilityManager: a, annotationLayer: o, drawLayer: s, textLayer: c, viewport: l, l10n: u }) {
 		let d = [...e.#g.values()];
@@ -15762,27 +15950,27 @@ var ci = class {
 		return this.#a.size === 0;
 	}
 	get isInvisible() {
-		return this.isEmpty && this.#h.getMode() === O.NONE;
+		return this.isEmpty && this.#h.getMode() === A.NONE;
 	}
 	updateToolbar(e) {
 		this.#h.updateToolbar(e);
 	}
 	updateMode(t = this.#h.getMode()) {
 		switch (this.#S(), t) {
-			case O.NONE:
+			case A.NONE:
 				this.div.classList.toggle("nonEditing", !0), this.disableTextSelection(), this.togglePointerEvents(!1), this.toggleAnnotationLayerPointerEvents(!0), this.disableClick();
 				return;
-			case O.INK:
+			case A.INK:
 				this.disableTextSelection(), this.togglePointerEvents(!0), this.enableClick();
 				break;
-			case O.HIGHLIGHT:
+			case A.HIGHLIGHT:
 				this.enableTextSelection(), this.togglePointerEvents(!1), this.disableClick();
 				break;
 			default: this.disableTextSelection(), this.togglePointerEvents(!0), this.enableClick();
 		}
 		this.toggleAnnotationLayerPointerEvents(!1);
 		let { classList: n } = this.div;
-		if (n.toggle("nonEditing", !1), t === O.POPUP) n.toggle("commentEditing", !0);
+		if (n.toggle("nonEditing", !1), t === A.POPUP) n.toggle("commentEditing", !0);
 		else {
 			n.toggle("commentEditing", !1);
 			for (let r of e.#g.values()) n.toggle(`${r._type}Editing`, t === r._editorType);
@@ -15843,14 +16031,14 @@ var ci = class {
 				i.toggle("getElements", !0);
 				let a = document.elementsFromPoint(t, n);
 				if (i.toggle("getElements", !1), !this.div.contains(a[0])) return;
-				let o, s = RegExp(`^${D}[0-9]+$`);
+				let o, s = RegExp(`^${k}[0-9]+$`);
 				for (let e of a) if (s.test(e.id)) {
 					o = e.id;
 					break;
 				}
 				if (!o) return;
 				let c = this.#a.get(o);
-				c?.annotationElementId === null && (Fe(e), c.dblclick(e));
+				c?.annotationElementId === null && (Le(e), c.dblclick(e));
 			}, {
 				signal: e,
 				capture: !0
@@ -15911,7 +16099,7 @@ var ci = class {
 		if (t === this.#d.div || (t.getAttribute("role") === "img" || t.classList.contains("endOfContent") || t.classList.contains("textLayerImages") || t.classList.contains("textLayerImagePlaceholder")) && this.#d.div.contains(t)) {
 			let { isMac: t } = Z.platform;
 			if (e.button !== 0 || e.ctrlKey && t) return;
-			this.#h.showAllEditors("highlight", !0, !0), this.#d.div.classList.add("free"), this.toggleDrawing(), Qi.startHighlighting(this, this.#h.direction === "ltr", {
+			this.#h.showAllEditors("highlight", !0, !0), this.#d.div.classList.add("free"), this.toggleDrawing(), ea.startHighlighting(this, this.#h.direction === "ltr", {
 				target: this.#d.div,
 				x: e.x,
 				y: e.y
@@ -15946,7 +16134,7 @@ var ci = class {
 		this.detach(e), this.#h.removeEditor(e), e.div.remove(), e.isAttachedToDOM = !1;
 	}
 	changeParent(e) {
-		e.parent !== this && (e.parent && e.annotationElementId && (this.#h.addDeletedAnnotationElement(e), gt.deleteAnnotationElement(e), e.annotationElementId = null), this.attach(e), e.parent?.detach(e), e.setParent(this), e.div && e.isAttachedToDOM && (e.div.remove(), this.div.append(e.div)));
+		e.parent !== this && (e.parent && e.annotationElementId && (this.#h.addDeletedAnnotationElement(e), vt.deleteAnnotationElement(e), e.annotationElementId = null), this.attach(e), e.parent?.detach(e), e.setParent(this), e.div && e.isAttachedToDOM && (e.div.remove(), this.div.append(e.div)));
 	}
 	add(e) {
 		if (!(e.parent === this && e.isAttachedToDOM)) {
@@ -16056,14 +16244,14 @@ var ci = class {
 			return;
 		}
 		let n = this.#h.getMode();
-		if (n === O.STAMP || n === O.POPUP || n === O.SIGNATURE) {
+		if (n === A.STAMP || n === A.POPUP || n === A.SIGNATURE) {
 			this.#h.unselectAll();
 			return;
 		}
 		this.createAndAddNewEditor(e, !1);
 	}
 	pointerdown(e) {
-		if (this.#h.getMode() === O.HIGHLIGHT && this.enableTextSelection(), this.#o) {
+		if (this.#h.getMode() === A.HIGHLIGHT && this.enableTextSelection(), this.#o) {
 			this.#o = !1;
 			return;
 		}
@@ -16119,14 +16307,14 @@ var ci = class {
 		for (let e of this.#a.values()) e.isEmpty() && e.remove();
 	}
 	async render({ viewport: e }) {
-		this.viewport = e, He(this.div, e);
+		this.viewport = e, We(this.div, e);
 		for (let e of this.#h.getEditors(this.pageIndex)) this.add(e), e.rebuild();
 		await this.#h.findClonesForPage(this), this.div.hidden = this.isEmpty, this.updateMode();
 	}
 	update({ viewport: e }) {
 		this.#h.commitOrRemove(), this.#S();
 		let t = this.viewport.rotation, n = e.rotation;
-		if (this.viewport = e, He(this.div, { rotation: n }), t !== n) for (let e of this.#a.values()) e.rotate(n);
+		if (this.viewport = e, We(this.div, { rotation: n }), t !== n) for (let e of this.#a.values()) e.rotate(n);
 	}
 	get pageDimensions() {
 		let { pageWidth: e, pageHeight: t } = this.viewport.rawDims;
@@ -16136,18 +16324,18 @@ var ci = class {
 		return this.#h.viewParameters.realScale;
 	}
 };
-function ma(e, t) {
+function ga(e, t) {
 	return e === t ? 0 : e.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }
-function ha(e) {
+function _a(e) {
 	return e ? e.nodeType === Node.ELEMENT_NODE ? e.closest(".textLayer") : e.parentElement?.closest(".textLayer") || null : null;
 }
-function ga(e, t, n, r) {
+function va(e, t, n, r) {
 	if (e === n) return t <= r;
 	let i = e.compareDocumentPosition(n);
 	return i & Node.DOCUMENT_POSITION_FOLLOWING ? !0 : i & Node.DOCUMENT_POSITION_PRECEDING ? !1 : null;
 }
-function _a(e, t, n) {
+function ya(e, t, n) {
 	if (e.nodeType !== Node.ELEMENT_NODE || !e.classList.contains("textLayer") || t !== e.childNodes.length) return {
 		container: e,
 		offset: t
@@ -16161,7 +16349,7 @@ function _a(e, t, n) {
 		offset: r.childNodes.length
 	};
 }
-var va = class e {
+var ba = class e {
 	#e = null;
 	#t = /* @__PURE__ */ new Map();
 	#n = null;
@@ -16218,7 +16406,7 @@ var va = class e {
 		return !!e && !e.isCollapsed;
 	}
 	static #g() {
-		return this.#f.keys().filter((e) => e.isConnected).toArray().sort(ma);
+		return this.#f.keys().filter((e) => e.isConnected).toArray().sort(ga);
 	}
 	static #_() {
 		let t = document.getSelection();
@@ -16231,10 +16419,10 @@ var va = class e {
 		for (let e = 0, n = t.rangeCount; e < n; e++) {
 			let n = t.getRangeAt(e);
 			if (n.collapsed) continue;
-			let { startContainer: a, startOffset: o, endContainer: s, endOffset: c } = n, l = ha(a), u = ha(s), d = l === null, f = u === null;
+			let { startContainer: a, startOffset: o, endContainer: s, endOffset: c } = n, l = _a(a), u = _a(s), d = l === null, f = u === null;
 			if (this.#d && d !== f) return;
 			if (t.rangeCount === 1) {
-				let { anchorNode: e, anchorOffset: n, focusNode: r, focusOffset: i } = t, d = ha(e), f = ha(r), p = ga(e, n, r, i);
+				let { anchorNode: e, anchorOffset: n, focusNode: r, focusOffset: i } = t, d = _a(e), f = _a(r), p = va(e, n, r, i);
 				d && f && p !== null && (p ? (a = e, o = n, l = d, s = r, c = i, u = f) : (a = r, o = i, l = f, s = e, c = n, u = d));
 			}
 			let p = r.filter((e) => n.intersectsNode(e));
@@ -16246,13 +16434,13 @@ var va = class e {
 					if (!e) continue;
 					s = e, c = e.nodeType === Node.TEXT_NODE ? e.textContent.length : e.childNodes.length;
 				} else if (s.classList.contains("textLayer") && s.childNodes.length === c) {
-					let e = _a(s, c, u);
+					let e = ya(s, c, u);
 					if (!e) continue;
 					s = e.container, c = e.offset;
 				}
 			}
 			if (a.nodeType === Node.ELEMENT_NODE) {
-				let e = _a(a, o, l);
+				let e = ya(a, o, l);
 				if (!e) continue;
 				a = e.container, o = e.offset;
 			}
@@ -16310,7 +16498,7 @@ var va = class e {
 		}
 	}
 	static get _svgFactory() {
-		return J(this, "_svgFactory", new ui());
+		return J(this, "_svgFactory", new fi());
 	}
 	static #v(e, [t, n, r, i]) {
 		let { style: a } = e;
@@ -16396,10 +16584,10 @@ var va = class e {
 		this.#t.clear(), this.#o.clear(), this.#a?.disconnect(), this.#a = null, this.#n &&= (e.#p.get(this.#n)?.drawLayer === this && (e.#m(this.#n), e.#p.delete(this.#n), e.#f.delete(this.#n), e.#f.size === 0 && (e.#l?.abort(), e.#l = null, e.#d = !1)), null);
 	}
 };
-function ya(e) {
+function xa(e) {
 	return `${(e * 100).toFixed(2)}%`;
 }
-var ba = class e {
+var Sa = class e {
 	#e = [];
 	#t = /* @__PURE__ */ new Map();
 	#n = null;
@@ -16444,10 +16632,10 @@ var ba = class e {
 		return u.className = "textLayerImagePlaceholder", u.width = 0, u.height = 0, Object.assign(u.style, {
 			opacity: 0,
 			position: "absolute",
-			left: ya(e),
-			top: ya(t),
-			width: ya(o / this.#i),
-			height: ya(s / this.#a),
+			left: xa(e),
+			top: xa(t),
+			width: xa(o / this.#i),
+			height: xa(s / this.#a),
 			transformOrigin: "0% 0%",
 			transform: `matrix(${c.join(",")})`
 		}), this.#t.set(u, {
@@ -16461,74 +16649,74 @@ var ba = class e {
 };
 //#endregion
 //#region src/parsers/pdf-parser.js
-globalThis._pdfjsTestingUtils = { HighlightOutliner: Ji }, globalThis.pdfjsLib = {
-	AbortException: X,
-	AnnotationEditorLayer: pa,
-	AnnotationEditorParamsType: k,
-	AnnotationEditorType: O,
-	AnnotationEditorUIManager: ft,
-	AnnotationLayer: Ui,
-	AnnotationMode: T,
-	AnnotationType: N,
-	applyOpacity: qe,
-	build: ri,
-	ColorPicker: ii,
-	createValidAbsoluteUrl: K,
-	CSSConstants: Ke,
-	DOMSVGFactory: ui,
-	DrawLayer: va,
+globalThis._pdfjsTestingUtils = { HighlightOutliner: Xi }, globalThis.pdfjsLib = {
+	AbortException: Y,
+	AnnotationEditorLayer: ha,
+	AnnotationEditorParamsType: j,
+	AnnotationEditorType: A,
+	AnnotationEditorUIManager: mt,
+	AnnotationLayer: Gi,
+	AnnotationMode: D,
+	AnnotationType: F,
+	applyOpacity: Ye,
+	build: ai,
+	ColorPicker: oi,
+	createValidAbsoluteUrl: re,
+	CSSConstants: Je,
+	DOMSVGFactory: fi,
+	DrawLayer: ba,
 	FeatureTest: Z,
-	fetchData: Ee,
-	findContrastColor: $e,
-	getDocument: qr,
-	getFilenameFromUrl: Ae,
-	getPdfFilenameFromUrl: je,
-	getRGB: Re,
-	getRGBA: Le,
-	getUuid: pe,
-	GlobalWorkerOptions: Pr,
-	ImageKind: M,
-	InvalidPDFException: ie,
-	isDataScheme: Oe,
-	isPdfFile: ke,
-	isValidExplicitDest: $t,
-	makeArr: he,
-	makeMap: ge,
-	makeObj: _e,
-	makeSet: ve,
-	MathClamp: ye,
-	noContextMenu: Pe,
-	normalizeUnicode: fe,
-	OPS: I,
-	OutputScale: Ue,
-	PasswordException: ne,
-	PasswordResponses: R,
-	PDFDataRangeTransport: Yr,
-	PDFDateString: Ie,
-	PDFWorker: Qr,
-	PermissionFlag: A,
-	PixelsPerInch: Te,
-	RenderingCancelledException: De,
-	renderRichText: et,
-	ResponseException: ae,
-	setLayerDimensions: He,
+	fetchData: Oe,
+	findContrastColor: tt,
+	getDocument: Yr,
+	getFilenameFromUrl: Me,
+	getPdfFilenameFromUrl: Ne,
+	getRGB: Be,
+	getRGBA: ze,
+	getUuid: he,
+	GlobalWorkerOptions: Ir,
+	ImageKind: P,
+	InvalidPDFException: se,
+	isDataScheme: Ae,
+	isPdfFile: je,
+	isValidExplicitDest: tn,
+	makeArr: _e,
+	makeMap: ve,
+	makeObj: ye,
+	makeSet: be,
+	MathClamp: xe,
+	noContextMenu: Ie,
+	normalizeUnicode: me,
+	OPS: R,
+	OutputScale: Ge,
+	PasswordException: ae,
+	PasswordResponses: B,
+	PDFDataRangeTransport: Zr,
+	PDFDateString: Re,
+	PDFWorker: ei,
+	PermissionFlag: M,
+	PixelsPerInch: De,
+	RenderingCancelledException: ke,
+	renderRichText: nt,
+	ResponseException: ce,
+	setLayerDimensions: We,
 	shadow: J,
-	SignatureExtractor: ca,
-	stopEvent: Fe,
-	SupportedImageMimeTypes: We,
-	TextLayer: Gr,
-	TextLayerImages: ba,
-	TouchManager: ht,
-	updateUrlHash: q,
+	SignatureExtractor: ua,
+	stopEvent: Le,
+	SupportedImageMimeTypes: Ke,
+	TextLayer: qr,
+	TextLayerImages: Sa,
+	TouchManager: _t,
+	updateUrlHash: K,
 	Util: Q,
-	VerbosityLevel: F,
-	version: ni,
-	XfaLayer: we
-}, Pr.workerSrc = chrome.runtime.getURL("src/assets/pdf/pdf.worker.min.mjs");
-async function xa(e) {
+	VerbosityLevel: L,
+	version: ii,
+	XfaLayer: Ee
+}, Ir.workerSrc = chrome.runtime.getURL("src/assets/pdf/pdf.worker.min.mjs");
+async function Ca(e) {
 	console.log("================================="), console.log("PDF PARSER"), console.log(e.name), console.log("=================================");
 	try {
-		let t = await qr({ data: await e.arrayBuffer() }).promise, n = "";
+		let t = await Yr({ data: await e.arrayBuffer() }).promise, n = "";
 		for (let e = 1; e <= t.numPages; e++) {
 			let r = await (await t.getPage(e)).getTextContent();
 			n += r.items.map((e) => e.str).join(" "), n += "\n\n";
@@ -16564,19 +16752,19 @@ async function xa(e) {
 }
 //#endregion
 //#region node_modules/underscore/modules/_setup.js
-var Sa, Ca, wa, Ta, Ea, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, Ha = o((() => {
-	Sa = "1.13.8", Ca = typeof self == "object" && self.self === self && self || typeof global == "object" && global.global === global && global || Function("return this")() || {}, wa = Array.prototype, Ta = Object.prototype, Ea = typeof Symbol < "u" ? Symbol.prototype : null, Da = wa.push, Oa = wa.slice, ka = Ta.toString, Aa = Ta.hasOwnProperty, ja = typeof ArrayBuffer < "u", Ma = typeof DataView < "u", Na = Array.isArray, Pa = Object.keys, Fa = Object.create, Ia = ja && ArrayBuffer.isView, La = isNaN, Ra = isFinite, za = !{ toString: null }.propertyIsEnumerable("toString"), Ba = [
+var wa, Ta, Ea, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, Ha, Ua, Wa = o((() => {
+	wa = "1.13.8", Ta = typeof self == "object" && self.self === self && self || typeof global == "object" && global.global === global && global || Function("return this")() || {}, Ea = Array.prototype, Da = Object.prototype, Oa = typeof Symbol < "u" ? Symbol.prototype : null, ka = Ea.push, Aa = Ea.slice, ja = Da.toString, Ma = Da.hasOwnProperty, Na = typeof ArrayBuffer < "u", Pa = typeof DataView < "u", Fa = Array.isArray, Ia = Object.keys, La = Object.create, Ra = Na && ArrayBuffer.isView, za = isNaN, Ba = isFinite, Va = !{ toString: null }.propertyIsEnumerable("toString"), Ha = [
 		"valueOf",
 		"isPrototypeOf",
 		"toString",
 		"propertyIsEnumerable",
 		"hasOwnProperty",
 		"toLocaleString"
-	], Va = 2 ** 53 - 1;
+	], Ua = 2 ** 53 - 1;
 }));
 //#endregion
 //#region node_modules/underscore/modules/restArguments.js
-function Ua(e, t) {
+function Ga(e, t) {
 	return t = t == null ? e.length - 1 : +t, function() {
 		for (var n = Math.max(arguments.length - t, 0), r = Array(n), i = 0; i < n; i++) r[i] = arguments[i + t];
 		switch (t) {
@@ -16589,157 +16777,157 @@ function Ua(e, t) {
 		return a[t] = r, e.apply(this, a);
 	};
 }
-var Wa = o((() => {}));
+var Ka = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/isObject.js
-function Ga(e) {
+function qa(e) {
 	var t = typeof e;
 	return t === "function" || t === "object" && !!e;
 }
-var Ka = o((() => {}));
-//#endregion
-//#region node_modules/underscore/modules/isNull.js
-function qa(e) {
-	return e === null;
-}
 var Ja = o((() => {}));
 //#endregion
-//#region node_modules/underscore/modules/isUndefined.js
+//#region node_modules/underscore/modules/isNull.js
 function Ya(e) {
-	return e === void 0;
+	return e === null;
 }
 var Xa = o((() => {}));
 //#endregion
-//#region node_modules/underscore/modules/isBoolean.js
+//#region node_modules/underscore/modules/isUndefined.js
 function Za(e) {
-	return e === !0 || e === !1 || ka.call(e) === "[object Boolean]";
+	return e === void 0;
 }
-var Qa = o((() => {
-	Ha();
+var Qa = o((() => {}));
+//#endregion
+//#region node_modules/underscore/modules/isBoolean.js
+function $a(e) {
+	return e === !0 || e === !1 || ja.call(e) === "[object Boolean]";
+}
+var eo = o((() => {
+	Wa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/isElement.js
-function $a(e) {
+function to(e) {
 	return !!(e && e.nodeType === 1);
 }
-var eo = o((() => {}));
+var no = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/_tagTester.js
-function to(e) {
+function ro(e) {
 	var t = "[object " + e + "]";
 	return function(e) {
-		return ka.call(e) === t;
+		return ja.call(e) === t;
 	};
 }
-var no = o((() => {
-	Ha();
-})), ro, io = o((() => {
-	no(), ro = to("String");
+var io = o((() => {
+	Wa();
 })), ao, oo = o((() => {
-	no(), ao = to("Number");
+	io(), ao = ro("String");
 })), so, co = o((() => {
-	no(), so = to("Date");
+	io(), so = ro("Number");
 })), lo, uo = o((() => {
-	no(), lo = to("RegExp");
+	io(), lo = ro("Date");
 })), fo, po = o((() => {
-	no(), fo = to("Error");
+	io(), fo = ro("RegExp");
 })), mo, ho = o((() => {
-	no(), mo = to("Symbol");
+	io(), mo = ro("Error");
 })), go, _o = o((() => {
-	no(), go = to("ArrayBuffer");
-})), vo, yo, bo, xo = o((() => {
-	no(), Ha(), vo = to("Function"), yo = Ca.document && Ca.document.childNodes, typeof /./ != "function" && typeof Int8Array != "object" && typeof yo != "function" && (vo = function(e) {
+	io(), go = ro("Symbol");
+})), vo, yo = o((() => {
+	io(), vo = ro("ArrayBuffer");
+})), bo, xo, So, Co = o((() => {
+	io(), Wa(), bo = ro("Function"), xo = Ta.document && Ta.document.childNodes, typeof /./ != "function" && typeof Int8Array != "object" && typeof xo != "function" && (bo = function(e) {
 		return typeof e == "function" || !1;
-	}), bo = vo;
-})), So, Co = o((() => {
-	no(), So = to("Object");
-})), wo, To, Eo = o((() => {
-	Ha(), Co(), wo = Ma && (!/\[native code\]/.test(String(DataView)) || So(/* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(8)))), To = typeof Map < "u" && So(/* @__PURE__ */ new Map());
+	}), So = bo;
+})), wo, To = o((() => {
+	io(), wo = ro("Object");
+})), Eo, Do, Oo = o((() => {
+	Wa(), To(), Eo = Pa && (!/\[native code\]/.test(String(DataView)) || wo(/* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(8)))), Do = typeof Map < "u" && wo(/* @__PURE__ */ new Map());
 }));
 //#endregion
 //#region node_modules/underscore/modules/isDataView.js
-function Do(e) {
-	return e != null && bo(e.getInt8) && go(e.buffer);
+function ko(e) {
+	return e != null && So(e.getInt8) && vo(e.buffer);
 }
-var Oo, ko, Ao = o((() => {
-	no(), xo(), _o(), Eo(), Oo = to("DataView"), ko = wo ? Do : Oo;
-})), jo, Mo = o((() => {
-	Ha(), no(), jo = Na || to("Array");
+var Ao, jo, Mo = o((() => {
+	io(), Co(), yo(), Oo(), Ao = ro("DataView"), jo = Eo ? ko : Ao;
+})), No, Po = o((() => {
+	Wa(), io(), No = Fa || ro("Array");
 }));
 //#endregion
 //#region node_modules/underscore/modules/_has.js
-function No(e, t) {
-	return e != null && Aa.call(e, t);
+function Fo(e, t) {
+	return e != null && Ma.call(e, t);
 }
-var Po = o((() => {
-	Ha();
-})), Fo, Io, Lo = o((() => {
-	no(), Po(), Fo = to("Arguments"), (function() {
-		Fo(arguments) || (Fo = function(e) {
-			return No(e, "callee");
+var Io = o((() => {
+	Wa();
+})), Lo, Ro, zo = o((() => {
+	io(), Io(), Lo = ro("Arguments"), (function() {
+		Lo(arguments) || (Lo = function(e) {
+			return Fo(e, "callee");
 		});
-	})(), Io = Fo;
+	})(), Ro = Lo;
 }));
 //#endregion
 //#region node_modules/underscore/modules/isFinite.js
-function Ro(e) {
-	return !mo(e) && Ra(e) && !isNaN(parseFloat(e));
+function Bo(e) {
+	return !go(e) && Ba(e) && !isNaN(parseFloat(e));
 }
-var zo = o((() => {
-	Ha(), ho();
+var Vo = o((() => {
+	Wa(), _o();
 }));
 //#endregion
 //#region node_modules/underscore/modules/isNaN.js
-function Bo(e) {
-	return ao(e) && La(e);
+function Ho(e) {
+	return so(e) && za(e);
 }
-var Vo = o((() => {
-	Ha(), oo();
+var Uo = o((() => {
+	Wa(), co();
 }));
 //#endregion
 //#region node_modules/underscore/modules/constant.js
-function Ho(e) {
+function Wo(e) {
 	return function() {
 		return e;
 	};
 }
-var Uo = o((() => {}));
+var Go = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/_createSizePropertyCheck.js
-function Wo(e) {
+function Ko(e) {
 	return function(t) {
 		var n = e(t);
-		return typeof n == "number" && n >= 0 && n <= Va;
+		return typeof n == "number" && n >= 0 && n <= Ua;
 	};
 }
-var Go = o((() => {
-	Ha();
+var qo = o((() => {
+	Wa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_shallowProperty.js
-function Ko(e) {
+function Jo(e) {
 	return function(t) {
 		return t?.[e];
 	};
 }
-var qo = o((() => {})), Jo, Yo = o((() => {
-	qo(), Jo = Ko("byteLength");
-})), Xo, Zo = o((() => {
-	Go(), Yo(), Xo = Wo(Jo);
+var Yo = o((() => {})), Xo, Zo = o((() => {
+	Yo(), Xo = Jo("byteLength");
+})), Qo, $o = o((() => {
+	qo(), Zo(), Qo = Ko(Xo);
 }));
 //#endregion
 //#region node_modules/underscore/modules/isTypedArray.js
-function Qo(e) {
-	return Ia ? Ia(e) && !ko(e) : Xo(e) && $o.test(ka.call(e));
+function es(e) {
+	return Ra ? Ra(e) && !jo(e) : Qo(e) && ts.test(ja.call(e));
 }
-var $o, es, ts = o((() => {
-	Ha(), Ao(), Uo(), Zo(), $o = /\[object ((I|Ui)nt(8|16|32)|Float(32|64)|Uint8Clamped|Big(I|Ui)nt64)Array\]/, es = ja ? Qo : Ho(!1);
-})), ns, rs = o((() => {
-	qo(), ns = Ko("length");
+var ts, ns, rs = o((() => {
+	Wa(), Mo(), Go(), $o(), ts = /\[object ((I|Ui)nt(8|16|32)|Float(32|64)|Uint8Clamped|Big(I|Ui)nt64)Array\]/, ns = Na ? es : Wo(!1);
+})), is, as = o((() => {
+	Yo(), is = Jo("length");
 }));
 //#endregion
 //#region node_modules/underscore/modules/_collectNonEnumProps.js
-function is(e) {
+function os(e) {
 	for (var t = {}, n = e.length, r = 0; r < n; ++r) t[e[r]] = !0;
 	return {
 		contains: function(e) {
@@ -16750,40 +16938,40 @@ function is(e) {
 		}
 	};
 }
-function as(e, t) {
-	t = is(t);
-	var n = Ba.length, r = e.constructor, i = bo(r) && r.prototype || Ta, a = "constructor";
-	for (No(e, a) && !t.contains(a) && t.push(a); n--;) a = Ba[n], a in e && e[a] !== i[a] && !t.contains(a) && t.push(a);
+function ss(e, t) {
+	t = os(t);
+	var n = Ha.length, r = e.constructor, i = So(r) && r.prototype || Da, a = "constructor";
+	for (Fo(e, a) && !t.contains(a) && t.push(a); n--;) a = Ha[n], a in e && e[a] !== i[a] && !t.contains(a) && t.push(a);
 }
-var os = o((() => {
-	Ha(), xo(), Po();
+var cs = o((() => {
+	Wa(), Co(), Io();
 }));
 //#endregion
 //#region node_modules/underscore/modules/keys.js
-function ss(e) {
-	if (!Ga(e)) return [];
-	if (Pa) return Pa(e);
+function ls(e) {
+	if (!qa(e)) return [];
+	if (Ia) return Ia(e);
 	var t = [];
-	for (var n in e) No(e, n) && t.push(n);
-	return za && as(e, t), t;
+	for (var n in e) Fo(e, n) && t.push(n);
+	return Va && ss(e, t), t;
 }
-var cs = o((() => {
-	Ka(), Ha(), Po(), os();
+var us = o((() => {
+	Ja(), Wa(), Io(), cs();
 }));
 //#endregion
 //#region node_modules/underscore/modules/isEmpty.js
-function ls(e) {
+function ds(e) {
 	if (e == null) return !0;
-	var t = ns(e);
-	return typeof t == "number" && (jo(e) || ro(e) || Io(e)) ? t === 0 : ns(ss(e)) === 0;
+	var t = is(e);
+	return typeof t == "number" && (No(e) || ao(e) || Ro(e)) ? t === 0 : is(ls(e)) === 0;
 }
-var us = o((() => {
-	rs(), Mo(), io(), Lo(), cs();
+var fs = o((() => {
+	as(), Po(), oo(), zo(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/isMatch.js
-function ds(e, t) {
-	var n = ss(t), r = n.length;
+function ps(e, t) {
+	var n = ls(t), r = n.length;
 	if (e == null) return !r;
 	for (var i = Object(e), a = 0; a < r; a++) {
 		var o = n[a];
@@ -16791,34 +16979,34 @@ function ds(e, t) {
 	}
 	return !0;
 }
-var fs = o((() => {
-	cs();
+var ms = o((() => {
+	us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/underscore.js
-function ps(e) {
-	if (e instanceof ps) return e;
-	if (!(this instanceof ps)) return new ps(e);
+function hs(e) {
+	if (e instanceof hs) return e;
+	if (!(this instanceof hs)) return new hs(e);
 	this._wrapped = e;
 }
-var ms = o((() => {
-	Ha(), ps.VERSION = Sa, ps.prototype.value = function() {
+var gs = o((() => {
+	Wa(), hs.VERSION = wa, hs.prototype.value = function() {
 		return this._wrapped;
-	}, ps.prototype.valueOf = ps.prototype.toJSON = ps.prototype.value, ps.prototype.toString = function() {
+	}, hs.prototype.valueOf = hs.prototype.toJSON = hs.prototype.value, hs.prototype.toString = function() {
 		return String(this._wrapped);
 	};
 }));
 //#endregion
 //#region node_modules/underscore/modules/_toBufferView.js
-function hs(e) {
-	return new Uint8Array(e.buffer || e, e.byteOffset || 0, Jo(e));
+function _s(e) {
+	return new Uint8Array(e.buffer || e, e.byteOffset || 0, Xo(e));
 }
-var gs = o((() => {
-	Yo();
+var vs = o((() => {
+	Zo();
 }));
 //#endregion
 //#region node_modules/underscore/modules/isEqual.js
-function _s(e, t) {
+function ys(e, t) {
 	for (var n = [{
 		a: e,
 		b: t
@@ -16839,12 +17027,12 @@ function _s(e, t) {
 		}
 		var o = typeof e;
 		if (o !== "function" && o !== "object" && typeof t != "object") return !1;
-		e instanceof ps && (e = e._wrapped), t instanceof ps && (t = t._wrapped);
-		var s = ka.call(e);
-		if (s !== ka.call(t)) return !1;
-		if (wo && s == "[object Object]" && ko(e)) {
-			if (!ko(t)) return !1;
-			s = vs;
+		e instanceof hs && (e = e._wrapped), t instanceof hs && (t = t._wrapped);
+		var s = ja.call(e);
+		if (s !== ja.call(t)) return !1;
+		if (Eo && s == "[object Object]" && jo(e)) {
+			if (!jo(t)) return !1;
+			s = bs;
 		}
 		switch (s) {
 			case "[object RegExp]":
@@ -16862,26 +17050,26 @@ function _s(e, t) {
 				if (+e == +t) continue;
 				return !1;
 			case "[object Symbol]":
-				if (Ea.valueOf.call(e) === Ea.valueOf.call(t)) continue;
+				if (Oa.valueOf.call(e) === Oa.valueOf.call(t)) continue;
 				return !1;
 			case "[object ArrayBuffer]":
-			case vs:
+			case bs:
 				n.push({
-					a: hs(e),
-					b: hs(t)
+					a: _s(e),
+					b: _s(t)
 				});
 				continue;
 		}
 		var c = s === "[object Array]";
-		if (!c && es(e)) {
-			if (Jo(e) !== Jo(t)) return !1;
+		if (!c && ns(e)) {
+			if (Xo(e) !== Xo(t)) return !1;
 			if (e.buffer === t.buffer && e.byteOffset === t.byteOffset) continue;
 			c = !0;
 		}
 		if (!c) {
 			if (typeof e != "object" || typeof t != "object") return !1;
 			var l = e.constructor, u = t.constructor;
-			if (l !== u && !(bo(l) && l instanceof l && bo(u) && u instanceof u) && "constructor" in e && "constructor" in t) return !1;
+			if (l !== u && !(So(l) && l instanceof l && So(u) && u instanceof u) && "constructor" in e && "constructor" in t) return !1;
 		}
 		for (var d = r.length; d--;) if (r[d] === e) {
 			if (i[d] === t) break;
@@ -16894,10 +17082,10 @@ function _s(e, t) {
 				b: t[d]
 			});
 		} else {
-			var f = ss(e), p;
-			if (d = f.length, ss(t).length !== d) return !1;
+			var f = ls(e), p;
+			if (d = f.length, ls(t).length !== d) return !1;
 			for (; d--;) {
-				if (p = f[d], !No(t, p)) return !1;
+				if (p = f[d], !Fo(t, p)) return !1;
 				n.push({
 					a: e[p],
 					b: t[p]
@@ -16907,87 +17095,87 @@ function _s(e, t) {
 	}
 	return !0;
 }
-var vs, ys = o((() => {
-	ms(), Ha(), Yo(), ts(), xo(), Eo(), Ao(), cs(), Po(), gs(), vs = "[object DataView]";
+var bs, xs = o((() => {
+	gs(), Wa(), Zo(), rs(), Co(), Oo(), Mo(), us(), Io(), vs(), bs = "[object DataView]";
 }));
 //#endregion
 //#region node_modules/underscore/modules/allKeys.js
-function bs(e) {
-	if (!Ga(e)) return [];
+function Ss(e) {
+	if (!qa(e)) return [];
 	var t = [];
 	for (var n in e) t.push(n);
-	return za && as(e, t), t;
+	return Va && ss(e, t), t;
 }
-var xs = o((() => {
-	Ka(), Ha(), os();
+var Cs = o((() => {
+	Ja(), Wa(), cs();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_methodFingerprint.js
-function Ss(e) {
-	var t = ns(e);
+function ws(e) {
+	var t = is(e);
 	return function(n) {
 		if (n == null) return !1;
-		var r = bs(n);
-		if (ns(r)) return !1;
-		for (var i = 0; i < t; i++) if (!bo(n[e[i]])) return !1;
-		return e !== Os || !bo(n[Cs]);
+		var r = Ss(n);
+		if (is(r)) return !1;
+		for (var i = 0; i < t; i++) if (!So(n[e[i]])) return !1;
+		return e !== As || !So(n[Ts]);
 	};
 }
-var Cs, ws, Ts, Es, Ds, Os, ks, As = o((() => {
-	rs(), xo(), xs(), Cs = "forEach", ws = "has", Ts = ["clear", "delete"], Es = [
+var Ts, Es, Ds, Os, ks, As, js, Ms = o((() => {
+	as(), Co(), Cs(), Ts = "forEach", Es = "has", Ds = ["clear", "delete"], Os = [
 		"get",
-		ws,
+		Es,
 		"set"
-	], Ds = Ts.concat(Cs, Es), Os = Ts.concat(Es), ks = ["add"].concat(Ts, Cs, ws);
-})), js, Ms = o((() => {
-	no(), Eo(), As(), js = To ? Ss(Ds) : to("Map");
+	], ks = Ds.concat(Ts, Os), As = Ds.concat(Os), js = ["add"].concat(Ds, Ts, Es);
 })), Ns, Ps = o((() => {
-	no(), Eo(), As(), Ns = To ? Ss(Os) : to("WeakMap");
+	io(), Oo(), Ms(), Ns = Do ? ws(ks) : ro("Map");
 })), Fs, Is = o((() => {
-	no(), Eo(), As(), Fs = To ? Ss(ks) : to("Set");
+	io(), Oo(), Ms(), Fs = Do ? ws(As) : ro("WeakMap");
 })), Ls, Rs = o((() => {
-	no(), Ls = to("WeakSet");
+	io(), Oo(), Ms(), Ls = Do ? ws(js) : ro("Set");
+})), zs, Bs = o((() => {
+	io(), zs = ro("WeakSet");
 }));
 //#endregion
 //#region node_modules/underscore/modules/values.js
-function zs(e) {
-	for (var t = ss(e), n = t.length, r = Array(n), i = 0; i < n; i++) r[i] = e[t[i]];
-	return r;
-}
-var Bs = o((() => {
-	cs();
-}));
-//#endregion
-//#region node_modules/underscore/modules/pairs.js
 function Vs(e) {
-	for (var t = ss(e), n = t.length, r = Array(n), i = 0; i < n; i++) r[i] = [t[i], e[t[i]]];
+	for (var t = ls(e), n = t.length, r = Array(n), i = 0; i < n; i++) r[i] = e[t[i]];
 	return r;
 }
 var Hs = o((() => {
-	cs();
+	us();
+}));
+//#endregion
+//#region node_modules/underscore/modules/pairs.js
+function Us(e) {
+	for (var t = ls(e), n = t.length, r = Array(n), i = 0; i < n; i++) r[i] = [t[i], e[t[i]]];
+	return r;
+}
+var Ws = o((() => {
+	us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/invert.js
-function Us(e) {
-	for (var t = {}, n = ss(e), r = 0, i = n.length; r < i; r++) t[e[n[r]]] = n[r];
+function Gs(e) {
+	for (var t = {}, n = ls(e), r = 0, i = n.length; r < i; r++) t[e[n[r]]] = n[r];
 	return t;
 }
-var Ws = o((() => {
-	cs();
+var Ks = o((() => {
+	us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/functions.js
-function Gs(e) {
+function qs(e) {
 	var t = [];
-	for (var n in e) bo(e[n]) && t.push(n);
+	for (var n in e) So(e[n]) && t.push(n);
 	return t.sort();
 }
-var Ks = o((() => {
-	xo();
+var Js = o((() => {
+	Co();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_createAssigner.js
-function qs(e, t) {
+function Ys(e, t) {
 	return function(n) {
 		var r = arguments.length;
 		if (t && (n = Object(n)), r < 2 || n == null) return n;
@@ -16998,130 +17186,130 @@ function qs(e, t) {
 		return n;
 	};
 }
-var Js = o((() => {})), Ys, Xs = o((() => {
-	Js(), xs(), Ys = qs(bs);
-})), Zs, Qs = o((() => {
-	Js(), cs(), Zs = qs(ss);
+var Xs = o((() => {})), Zs, Qs = o((() => {
+	Xs(), Cs(), Zs = Ys(Ss);
 })), $s, ec = o((() => {
-	Js(), xs(), $s = qs(bs, !0);
+	Xs(), us(), $s = Ys(ls);
+})), tc, nc = o((() => {
+	Xs(), Cs(), tc = Ys(Ss, !0);
 }));
 //#endregion
 //#region node_modules/underscore/modules/_baseCreate.js
-function tc() {
+function rc() {
 	return function() {};
 }
-function nc(e) {
-	if (!Ga(e)) return {};
-	if (Fa) return Fa(e);
-	var t = tc();
+function ic(e) {
+	if (!qa(e)) return {};
+	if (La) return La(e);
+	var t = rc();
 	t.prototype = e;
 	var n = new t();
 	return t.prototype = null, n;
 }
-var rc = o((() => {
-	Ka(), Ha();
+var ac = o((() => {
+	Ja(), Wa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/create.js
-function ic(e, t) {
-	var n = nc(e);
-	return t && Zs(n, t), n;
+function oc(e, t) {
+	var n = ic(e);
+	return t && $s(n, t), n;
 }
-var ac = o((() => {
-	rc(), Qs();
+var sc = o((() => {
+	ac(), ec();
 }));
 //#endregion
 //#region node_modules/underscore/modules/clone.js
-function oc(e) {
-	return Ga(e) ? jo(e) ? e.slice() : Ys({}, e) : e;
+function cc(e) {
+	return qa(e) ? No(e) ? e.slice() : Zs({}, e) : e;
 }
-var sc = o((() => {
-	Ka(), Mo(), Xs();
+var lc = o((() => {
+	Ja(), Po(), Qs();
 }));
 //#endregion
 //#region node_modules/underscore/modules/tap.js
-function cc(e, t) {
+function uc(e, t) {
 	return t(e), e;
 }
-var lc = o((() => {}));
+var dc = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/toPath.js
-function uc(e) {
-	return jo(e) ? e : [e];
+function fc(e) {
+	return No(e) ? e : [e];
 }
-var dc = o((() => {
-	ms(), Mo(), ps.toPath = uc;
+var pc = o((() => {
+	gs(), Po(), hs.toPath = fc;
 }));
 //#endregion
 //#region node_modules/underscore/modules/_toPath.js
-function fc(e) {
-	return ps.toPath(e);
+function mc(e) {
+	return hs.toPath(e);
 }
-var pc = o((() => {
-	ms(), dc();
+var hc = o((() => {
+	gs(), pc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_deepGet.js
-function mc(e, t) {
+function gc(e, t) {
 	for (var n = t.length, r = 0; r < n; r++) {
 		if (e == null) return;
 		e = e[t[r]];
 	}
 	return n ? e : void 0;
 }
-var hc = o((() => {}));
+var _c = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/get.js
-function gc(e, t, n) {
-	var r = mc(e, fc(t));
-	return Ya(r) ? n : r;
+function vc(e, t, n) {
+	var r = gc(e, mc(t));
+	return Za(r) ? n : r;
 }
-var _c = o((() => {
-	pc(), hc(), Xa();
+var yc = o((() => {
+	hc(), _c(), Qa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/has.js
-function vc(e, t) {
-	t = fc(t);
+function bc(e, t) {
+	t = mc(t);
 	for (var n = t.length, r = 0; r < n; r++) {
 		var i = t[r];
-		if (!No(e, i)) return !1;
+		if (!Fo(e, i)) return !1;
 		e = e[i];
 	}
 	return !!n;
 }
-var yc = o((() => {
-	Po(), pc();
+var xc = o((() => {
+	Io(), hc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/identity.js
-function bc(e) {
+function Sc(e) {
 	return e;
 }
-var xc = o((() => {}));
+var Cc = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/matcher.js
-function Sc(e) {
-	return e = Zs({}, e), function(t) {
-		return ds(t, e);
-	};
-}
-var Cc = o((() => {
-	Qs(), fs();
-}));
-//#endregion
-//#region node_modules/underscore/modules/property.js
 function wc(e) {
-	return e = fc(e), function(t) {
-		return mc(t, e);
+	return e = $s({}, e), function(t) {
+		return ps(t, e);
 	};
 }
 var Tc = o((() => {
-	hc(), pc();
+	ec(), ms();
+}));
+//#endregion
+//#region node_modules/underscore/modules/property.js
+function Ec(e) {
+	return e = mc(e), function(t) {
+		return gc(t, e);
+	};
+}
+var Dc = o((() => {
+	_c(), hc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_optimizeCb.js
-function Ec(e, t, n) {
+function Oc(e, t, n) {
 	if (t === void 0) return e;
 	switch (n ?? 3) {
 		case 1: return function(n) {
@@ -17138,93 +17326,93 @@ function Ec(e, t, n) {
 		return e.apply(t, arguments);
 	};
 }
-var Dc = o((() => {}));
+var kc = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/_baseIteratee.js
-function Oc(e, t, n) {
-	return e == null ? bc : bo(e) ? Ec(e, t, n) : Ga(e) && !jo(e) ? Sc(e) : wc(e);
+function Ac(e, t, n) {
+	return e == null ? Sc : So(e) ? Oc(e, t, n) : qa(e) && !No(e) ? wc(e) : Ec(e);
 }
-var kc = o((() => {
-	xc(), xo(), Ka(), Mo(), Cc(), Tc(), Dc();
+var jc = o((() => {
+	Cc(), Co(), Ja(), Po(), Tc(), Dc(), kc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/iteratee.js
-function Ac(e, t) {
-	return Oc(e, t, Infinity);
+function Mc(e, t) {
+	return Ac(e, t, Infinity);
 }
-var jc = o((() => {
-	ms(), kc(), ps.iteratee = Ac;
+var Nc = o((() => {
+	gs(), jc(), hs.iteratee = Mc;
 }));
 //#endregion
 //#region node_modules/underscore/modules/_cb.js
-function Mc(e, t, n) {
-	return ps.iteratee === Ac ? Oc(e, t, n) : ps.iteratee(e, t);
+function Pc(e, t, n) {
+	return hs.iteratee === Mc ? Ac(e, t, n) : hs.iteratee(e, t);
 }
-var Nc = o((() => {
-	ms(), kc(), jc();
+var Fc = o((() => {
+	gs(), jc(), Nc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/mapObject.js
-function Pc(e, t, n) {
-	t = Mc(t, n);
-	for (var r = ss(e), i = r.length, a = {}, o = 0; o < i; o++) {
+function Ic(e, t, n) {
+	t = Pc(t, n);
+	for (var r = ls(e), i = r.length, a = {}, o = 0; o < i; o++) {
 		var s = r[o];
 		a[s] = t(e[s], s, e);
 	}
 	return a;
 }
-var Fc = o((() => {
-	Nc(), cs();
+var Lc = o((() => {
+	Fc(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/noop.js
-function Ic() {}
-var Lc = o((() => {}));
+function Rc() {}
+var zc = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/propertyOf.js
-function Rc(e) {
-	return e == null ? Ic : function(t) {
-		return gc(e, t);
+function Bc(e) {
+	return e == null ? Rc : function(t) {
+		return vc(e, t);
 	};
 }
-var zc = o((() => {
-	Lc(), _c();
+var Vc = o((() => {
+	zc(), yc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/times.js
-function Bc(e, t, n) {
+function Hc(e, t, n) {
 	var r = Array(Math.max(0, e));
-	t = Ec(t, n, 1);
+	t = Oc(t, n, 1);
 	for (var i = 0; i < e; i++) r[i] = t(i);
 	return r;
 }
-var Vc = o((() => {
-	Dc();
+var Uc = o((() => {
+	kc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/random.js
-function Hc(e, t) {
+function Wc(e, t) {
 	return t ?? (t = e, e = 0), e + Math.floor(Math.random() * (t - e + 1));
 }
-var Uc = o((() => {})), Wc, Gc = o((() => {
-	Wc = Date.now || function() {
+var Gc = o((() => {})), Kc, qc = o((() => {
+	Kc = Date.now || function() {
 		return (/* @__PURE__ */ new Date()).getTime();
 	};
 }));
 //#endregion
 //#region node_modules/underscore/modules/_createEscaper.js
-function Kc(e) {
+function Jc(e) {
 	var t = function(t) {
 		return e[t];
-	}, n = "(?:" + ss(e).join("|") + ")", r = RegExp(n), i = RegExp(n, "g");
+	}, n = "(?:" + ls(e).join("|") + ")", r = RegExp(n), i = RegExp(n, "g");
 	return function(e) {
 		return e = e == null ? "" : "" + e, r.test(e) ? e.replace(i, t) : e;
 	};
 }
-var qc = o((() => {
-	cs();
-})), Jc, Yc = o((() => {
-	Jc = {
+var Yc = o((() => {
+	us();
+})), Xc, Zc = o((() => {
+	Xc = {
 		"&": "&amp;",
 		"<": "&lt;",
 		">": "&gt;",
@@ -17232,14 +17420,14 @@ var qc = o((() => {
 		"'": "&#x27;",
 		"`": "&#x60;"
 	};
-})), Xc, Zc = o((() => {
-	qc(), Yc(), Xc = Kc(Jc);
 })), Qc, $c = o((() => {
-	Ws(), Yc(), Qc = Us(Jc);
+	Yc(), Zc(), Qc = Jc(Xc);
 })), el, tl = o((() => {
-	qc(), $c(), el = Kc(Qc);
+	Ks(), Zc(), el = Gs(Xc);
 })), nl, rl = o((() => {
-	ms(), nl = ps.templateSettings = {
+	Yc(), tl(), nl = Jc(el);
+})), il, al = o((() => {
+	gs(), il = hs.templateSettings = {
 		evaluate: /<%([\s\S]+?)%>/g,
 		interpolate: /<%=([\s\S]+?)%>/g,
 		escape: /<%-([\s\S]+?)%>/g
@@ -17247,22 +17435,22 @@ var qc = o((() => {
 }));
 //#endregion
 //#region node_modules/underscore/modules/template.js
-function il(e) {
-	return "\\" + sl[e];
+function ol(e) {
+	return "\\" + ll[e];
 }
-function al(e, t, n) {
-	!t && n && (t = n), t = $s({}, t, ps.templateSettings);
+function sl(e, t, n) {
+	!t && n && (t = n), t = tc({}, t, hs.templateSettings);
 	var r = RegExp([
-		(t.escape || ol).source,
-		(t.interpolate || ol).source,
-		(t.evaluate || ol).source
+		(t.escape || cl).source,
+		(t.interpolate || cl).source,
+		(t.evaluate || cl).source
 	].join("|") + "|$", "g"), i = 0, a = "__p+='";
 	e.replace(r, function(t, n, r, o, s) {
-		return a += e.slice(i, s).replace(cl, il), i = s + t.length, n ? a += "'+\n((__t=(" + n + "))==null?'':_.escape(__t))+\n'" : r ? a += "'+\n((__t=(" + r + "))==null?'':__t)+\n'" : o && (a += "';\n" + o + "\n__p+='"), t;
+		return a += e.slice(i, s).replace(ul, ol), i = s + t.length, n ? a += "'+\n((__t=(" + n + "))==null?'':_.escape(__t))+\n'" : r ? a += "'+\n((__t=(" + r + "))==null?'':__t)+\n'" : o && (a += "';\n" + o + "\n__p+='"), t;
 	}), a += "';\n";
 	var o = t.variable;
 	if (o) {
-		if (!ll.test(o)) throw Error("variable is not a bare identifier: " + o);
+		if (!dl.test(o)) throw Error("variable is not a bare identifier: " + o);
 	} else a = "with(obj||{}){\n" + a + "}\n", o = "obj";
 	a = "var __t,__p='',__j=Array.prototype.join,print=function(){__p+=__j.call(arguments,'');};\n" + a + "return __p;\n";
 	var s;
@@ -17272,144 +17460,144 @@ function al(e, t, n) {
 		throw e.source = a, e;
 	}
 	var c = function(e) {
-		return s.call(this, e, ps);
+		return s.call(this, e, hs);
 	};
 	return c.source = "function(" + o + "){\n" + a + "}", c;
 }
-var ol, sl, cl, ll, ul = o((() => {
-	ec(), ms(), rl(), ol = /(.)^/, sl = {
+var cl, ll, ul, dl, fl = o((() => {
+	nc(), gs(), al(), cl = /(.)^/, ll = {
 		"'": "'",
 		"\\": "\\",
 		"\r": "r",
 		"\n": "n",
 		"\u2028": "u2028",
 		"\u2029": "u2029"
-	}, cl = /\\|'|\r|\n|\u2028|\u2029/g, ll = /^\s*(\w|\$)+\s*$/;
+	}, ul = /\\|'|\r|\n|\u2028|\u2029/g, dl = /^\s*(\w|\$)+\s*$/;
 }));
 //#endregion
 //#region node_modules/underscore/modules/result.js
-function dl(e, t, n) {
-	t = fc(t);
+function pl(e, t, n) {
+	t = mc(t);
 	var r = t.length;
-	if (!r) return bo(n) ? n.call(e) : n;
+	if (!r) return So(n) ? n.call(e) : n;
 	for (var i = 0; i < r; i++) {
 		var a = e?.[t[i]];
-		a === void 0 && (a = n, i = r), e = bo(a) ? a.call(e) : a;
+		a === void 0 && (a = n, i = r), e = So(a) ? a.call(e) : a;
 	}
 	return e;
 }
-var fl = o((() => {
-	xo(), pc();
+var ml = o((() => {
+	Co(), hc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/uniqueId.js
-function pl(e) {
-	var t = ++ml + "";
+function hl(e) {
+	var t = ++gl + "";
 	return e ? e + t : t;
 }
-var ml, hl = o((() => {
-	ml = 0;
+var gl, _l = o((() => {
+	gl = 0;
 }));
 //#endregion
 //#region node_modules/underscore/modules/chain.js
-function gl(e) {
-	var t = ps(e);
+function vl(e) {
+	var t = hs(e);
 	return t._chain = !0, t;
 }
-var _l = o((() => {
-	ms();
+var yl = o((() => {
+	gs();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_executeBound.js
-function vl(e, t, n, r, i) {
+function bl(e, t, n, r, i) {
 	if (!(r instanceof t)) return e.apply(n, i);
-	var a = nc(e.prototype), o = e.apply(a, i);
-	return Ga(o) ? o : a;
+	var a = ic(e.prototype), o = e.apply(a, i);
+	return qa(o) ? o : a;
 }
-var yl = o((() => {
-	rc(), Ka();
-})), bl, xl = o((() => {
-	Wa(), yl(), ms(), bl = Ua(function(e, t) {
-		var n = bl.placeholder, r = function() {
+var xl = o((() => {
+	ac(), Ja();
+})), Sl, Cl = o((() => {
+	Ka(), xl(), gs(), Sl = Ga(function(e, t) {
+		var n = Sl.placeholder, r = function() {
 			for (var i = 0, a = t.length, o = Array(a), s = 0; s < a; s++) o[s] = t[s] === n ? arguments[i++] : t[s];
 			for (; i < arguments.length;) o.push(arguments[i++]);
-			return vl(e, r, this, this, o);
+			return bl(e, r, this, this, o);
 		};
 		return r;
-	}), bl.placeholder = ps;
-})), Sl, Cl = o((() => {
-	Wa(), xo(), yl(), Sl = Ua(function(e, t, n) {
-		if (!bo(e)) throw TypeError("Bind must be called on a function");
-		var r = Ua(function(i) {
-			return vl(e, r, t, this, n.concat(i));
+	}), Sl.placeholder = hs;
+})), wl, Tl = o((() => {
+	Ka(), Co(), xl(), wl = Ga(function(e, t, n) {
+		if (!So(e)) throw TypeError("Bind must be called on a function");
+		var r = Ga(function(i) {
+			return bl(e, r, t, this, n.concat(i));
 		});
 		return r;
 	});
-})), wl, Tl = o((() => {
-	Go(), rs(), wl = Wo(ns);
+})), El, Dl = o((() => {
+	qo(), as(), El = Ko(is);
 }));
 //#endregion
 //#region node_modules/underscore/modules/_flatten.js
-function El(e, t, n) {
+function Ol(e, t, n) {
 	!t && t !== 0 && (t = Infinity);
-	for (var r = [], i = 0, a = 0, o = ns(e) || 0, s = [];;) {
+	for (var r = [], i = 0, a = 0, o = is(e) || 0, s = [];;) {
 		if (a >= o) {
 			if (!s.length) break;
 			var c = s.pop();
-			a = c.i, e = c.v, o = ns(e);
+			a = c.i, e = c.v, o = is(e);
 			continue;
 		}
 		var l = e[a++];
-		s.length >= t ? r[i++] = l : wl(l) && (jo(l) || Io(l)) ? (s.push({
+		s.length >= t ? r[i++] = l : El(l) && (No(l) || Ro(l)) ? (s.push({
 			i: a,
 			v: e
-		}), a = 0, e = l, o = ns(e)) : n || (r[i++] = l);
+		}), a = 0, e = l, o = is(e)) : n || (r[i++] = l);
 	}
 	return r;
 }
-var Dl = o((() => {
-	rs(), Tl(), Mo(), Lo();
-})), Ol, kl = o((() => {
-	Wa(), Dl(), Cl(), Ol = Ua(function(e, t) {
-		t = El(t, !1, !1);
+var kl = o((() => {
+	as(), Dl(), Po(), zo();
+})), Al, jl = o((() => {
+	Ka(), kl(), Tl(), Al = Ga(function(e, t) {
+		t = Ol(t, !1, !1);
 		var n = t.length;
 		if (n < 1) throw Error("bindAll must be passed function names");
 		for (; n--;) {
 			var r = t[n];
-			e[r] = Sl(e[r], e);
+			e[r] = wl(e[r], e);
 		}
 		return e;
 	});
 }));
 //#endregion
 //#region node_modules/underscore/modules/memoize.js
-function Al(e, t) {
+function Ml(e, t) {
 	var n = function(r) {
 		var i = n.cache, a = "" + (t ? t.apply(this, arguments) : r);
-		return No(i, a) || (i[a] = e.apply(this, arguments)), i[a];
+		return Fo(i, a) || (i[a] = e.apply(this, arguments)), i[a];
 	};
 	return n.cache = {}, n;
 }
-var jl = o((() => {
-	Po();
-})), Ml, Nl = o((() => {
-	Wa(), Ml = Ua(function(e, t, n) {
+var Nl = o((() => {
+	Io();
+})), Pl, Fl = o((() => {
+	Ka(), Pl = Ga(function(e, t, n) {
 		return setTimeout(function() {
 			return e.apply(null, n);
 		}, t);
 	});
-})), Pl, Fl = o((() => {
-	xl(), Nl(), ms(), Pl = bl(Ml, ps, 1);
+})), Il, Ll = o((() => {
+	Cl(), Fl(), gs(), Il = Sl(Pl, hs, 1);
 }));
 //#endregion
 //#region node_modules/underscore/modules/throttle.js
-function Il(e, t, n) {
+function Rl(e, t, n) {
 	var r, i, a, o, s = 0;
 	n ||= {};
 	var c = function() {
-		s = n.leading === !1 ? 0 : Wc(), r = null, o = e.apply(i, a), r || (i = a = null);
+		s = n.leading === !1 ? 0 : Kc(), r = null, o = e.apply(i, a), r || (i = a = null);
 	}, l = function() {
-		var l = Wc();
+		var l = Kc();
 		!s && n.leading === !1 && (s = l);
 		var u = t - (l - s);
 		return i = this, a = arguments, u <= 0 || u > t ? (r &&= (clearTimeout(r), null), s = l, o = e.apply(i, a), r || (i = a = null)) : !r && n.trailing !== !1 && (r = setTimeout(c, u)), o;
@@ -17418,177 +17606,177 @@ function Il(e, t, n) {
 		clearTimeout(r), s = 0, r = i = a = null;
 	}, l;
 }
-var Ll = o((() => {
-	Gc();
+var zl = o((() => {
+	qc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/debounce.js
-function Rl(e, t, n) {
+function Bl(e, t, n) {
 	var r, i, a, o, s, c = function() {
-		var l = Wc() - i;
+		var l = Kc() - i;
 		t > l ? r = setTimeout(c, t - l) : (r = null, n || (o = e.apply(s, a)), r || (a = s = null));
-	}, l = Ua(function(l) {
-		return s = this, a = l, i = Wc(), r || (r = setTimeout(c, t), n && (o = e.apply(s, a))), o;
+	}, l = Ga(function(l) {
+		return s = this, a = l, i = Kc(), r || (r = setTimeout(c, t), n && (o = e.apply(s, a))), o;
 	});
 	return l.cancel = function() {
 		clearTimeout(r), r = a = s = null;
 	}, l;
 }
-var zl = o((() => {
-	Wa(), Gc();
+var Vl = o((() => {
+	Ka(), qc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/wrap.js
-function Bl(e, t) {
-	return bl(t, e);
+function Hl(e, t) {
+	return Sl(t, e);
 }
-var Vl = o((() => {
-	xl();
+var Ul = o((() => {
+	Cl();
 }));
 //#endregion
 //#region node_modules/underscore/modules/negate.js
-function Hl(e) {
+function Wl(e) {
 	return function() {
 		return !e.apply(this, arguments);
 	};
 }
-var Ul = o((() => {}));
+var Gl = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/compose.js
-function Wl() {
+function Kl() {
 	var e = arguments, t = e.length - 1;
 	return function() {
 		for (var n = t, r = e[t].apply(this, arguments); n--;) r = e[n].call(this, r);
 		return r;
 	};
 }
-var Gl = o((() => {}));
+var ql = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/after.js
-function Kl(e, t) {
+function Jl(e, t) {
 	return function() {
 		if (--e < 1) return t.apply(this, arguments);
 	};
 }
-var ql = o((() => {}));
+var Yl = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/before.js
-function Jl(e, t) {
+function Xl(e, t) {
 	var n;
 	return function() {
 		return --e > 0 && (n = t.apply(this, arguments)), e <= 1 && (t = null), n;
 	};
 }
-var Yl = o((() => {})), Xl, Zl = o((() => {
-	xl(), Yl(), Xl = bl(Jl, 2);
+var Zl = o((() => {})), Ql, $l = o((() => {
+	Cl(), Zl(), Ql = Sl(Xl, 2);
 }));
 //#endregion
 //#region node_modules/underscore/modules/findKey.js
-function Ql(e, t, n) {
-	t = Mc(t, n);
-	for (var r = ss(e), i, a = 0, o = r.length; a < o; a++) if (i = r[a], t(e[i], i, e)) return i;
+function eu(e, t, n) {
+	t = Pc(t, n);
+	for (var r = ls(e), i, a = 0, o = r.length; a < o; a++) if (i = r[a], t(e[i], i, e)) return i;
 }
-var $l = o((() => {
-	Nc(), cs();
+var tu = o((() => {
+	Fc(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_createPredicateIndexFinder.js
-function eu(e) {
+function nu(e) {
 	return function(t, n, r) {
-		n = Mc(n, r);
-		for (var i = ns(t), a = e > 0 ? 0 : i - 1; a >= 0 && a < i; a += e) if (n(t[a], a, t)) return a;
+		n = Pc(n, r);
+		for (var i = is(t), a = e > 0 ? 0 : i - 1; a >= 0 && a < i; a += e) if (n(t[a], a, t)) return a;
 		return -1;
 	};
 }
-var tu = o((() => {
-	Nc(), rs();
-})), nu, ru = o((() => {
-	tu(), nu = eu(1);
+var ru = o((() => {
+	Fc(), as();
 })), iu, au = o((() => {
-	tu(), iu = eu(-1);
+	ru(), iu = nu(1);
+})), ou, su = o((() => {
+	ru(), ou = nu(-1);
 }));
 //#endregion
 //#region node_modules/underscore/modules/sortedIndex.js
-function ou(e, t, n, r) {
-	n = Mc(n, r, 1);
-	for (var i = n(t), a = 0, o = ns(e); a < o;) {
+function cu(e, t, n, r) {
+	n = Pc(n, r, 1);
+	for (var i = n(t), a = 0, o = is(e); a < o;) {
 		var s = Math.floor((a + o) / 2);
 		n(e[s]) < i ? a = s + 1 : o = s;
 	}
 	return a;
 }
-var su = o((() => {
-	Nc(), rs();
+var lu = o((() => {
+	Fc(), as();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_createIndexFinder.js
-function cu(e, t, n) {
+function uu(e, t, n) {
 	return function(r, i, a) {
-		var o = 0, s = ns(r);
+		var o = 0, s = is(r);
 		if (typeof a == "number") e > 0 ? o = a >= 0 ? a : Math.max(a + s, o) : s = a >= 0 ? Math.min(a + 1, s) : a + s + 1;
 		else if (n && a && s) return a = n(r, i), r[a] === i ? a : -1;
-		if (i !== i) return a = t(Oa.call(r, o, s), Bo), a >= 0 ? a + o : -1;
+		if (i !== i) return a = t(Aa.call(r, o, s), Ho), a >= 0 ? a + o : -1;
 		for (a = e > 0 ? o : s - 1; a >= 0 && a < s; a += e) if (r[a] === i) return a;
 		return -1;
 	};
 }
-var lu = o((() => {
-	rs(), Ha(), Vo();
-})), uu, du = o((() => {
-	su(), ru(), lu(), uu = cu(1, nu, ou);
+var du = o((() => {
+	as(), Wa(), Uo();
 })), fu, pu = o((() => {
-	au(), lu(), fu = cu(-1, iu);
+	lu(), au(), du(), fu = uu(1, iu, cu);
+})), mu, hu = o((() => {
+	su(), du(), mu = uu(-1, ou);
 }));
 //#endregion
 //#region node_modules/underscore/modules/find.js
-function mu(e, t, n) {
-	var r = (wl(e) ? nu : Ql)(e, t, n);
+function gu(e, t, n) {
+	var r = (El(e) ? iu : eu)(e, t, n);
 	if (r !== void 0 && r !== -1) return e[r];
 }
-var hu = o((() => {
-	Tl(), ru(), $l();
+var _u = o((() => {
+	Dl(), au(), tu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/findWhere.js
-function gu(e, t) {
-	return mu(e, Sc(t));
+function vu(e, t) {
+	return gu(e, wc(t));
 }
-var _u = o((() => {
-	hu(), Cc();
+var yu = o((() => {
+	_u(), Tc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/each.js
-function vu(e, t, n) {
-	t = Ec(t, n);
+function bu(e, t, n) {
+	t = Oc(t, n);
 	var r, i;
-	if (wl(e)) for (r = 0, i = e.length; r < i; r++) t(e[r], r, e);
+	if (El(e)) for (r = 0, i = e.length; r < i; r++) t(e[r], r, e);
 	else {
-		var a = ss(e);
+		var a = ls(e);
 		for (r = 0, i = a.length; r < i; r++) t(e[a[r]], a[r], e);
 	}
 	return e;
 }
-var yu = o((() => {
-	Dc(), Tl(), cs();
+var xu = o((() => {
+	kc(), Dl(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/map.js
-function bu(e, t, n) {
-	t = Mc(t, n);
-	for (var r = !wl(e) && ss(e), i = (r || e).length, a = Array(i), o = 0; o < i; o++) {
+function Su(e, t, n) {
+	t = Pc(t, n);
+	for (var r = !El(e) && ls(e), i = (r || e).length, a = Array(i), o = 0; o < i; o++) {
 		var s = r ? r[o] : o;
 		a[o] = t(e[s], s, e);
 	}
 	return a;
 }
-var xu = o((() => {
-	Nc(), Tl(), cs();
+var Cu = o((() => {
+	Fc(), Dl(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_createReduce.js
-function Su(e) {
+function wu(e) {
 	var t = function(t, n, r, i) {
-		var a = !wl(t) && ss(t), o = (a || t).length, s = e > 0 ? 0 : o - 1;
+		var a = !El(t) && ls(t), o = (a || t).length, s = e > 0 ? 0 : o - 1;
 		for (i || (r = t[a ? a[s] : s], s += e); s >= 0 && s < o; s += e) {
 			var c = a ? a[s] : s;
 			r = n(r, t[c], c, t);
@@ -17597,75 +17785,75 @@ function Su(e) {
 	};
 	return function(e, n, r, i) {
 		var a = arguments.length >= 3;
-		return t(e, Ec(n, i, 4), r, a);
+		return t(e, Oc(n, i, 4), r, a);
 	};
 }
-var Cu = o((() => {
-	Tl(), cs(), Dc();
-})), wu, Tu = o((() => {
-	Cu(), wu = Su(1);
+var Tu = o((() => {
+	Dl(), us(), kc();
 })), Eu, Du = o((() => {
-	Cu(), Eu = Su(-1);
+	Tu(), Eu = wu(1);
+})), Ou, ku = o((() => {
+	Tu(), Ou = wu(-1);
 }));
 //#endregion
 //#region node_modules/underscore/modules/filter.js
-function Ou(e, t, n) {
+function Au(e, t, n) {
 	var r = [];
-	return t = Mc(t, n), vu(e, function(e, n, i) {
+	return t = Pc(t, n), bu(e, function(e, n, i) {
 		t(e, n, i) && r.push(e);
 	}), r;
 }
-var ku = o((() => {
-	Nc(), yu();
+var ju = o((() => {
+	Fc(), xu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/reject.js
-function Au(e, t, n) {
-	return Ou(e, Hl(Mc(t)), n);
+function Mu(e, t, n) {
+	return Au(e, Wl(Pc(t)), n);
 }
-var ju = o((() => {
-	ku(), Ul(), Nc();
+var Nu = o((() => {
+	ju(), Gl(), Fc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/every.js
-function Mu(e, t, n) {
-	t = Mc(t, n);
-	for (var r = !wl(e) && ss(e), i = (r || e).length, a = 0; a < i; a++) {
+function Pu(e, t, n) {
+	t = Pc(t, n);
+	for (var r = !El(e) && ls(e), i = (r || e).length, a = 0; a < i; a++) {
 		var o = r ? r[a] : a;
 		if (!t(e[o], o, e)) return !1;
 	}
 	return !0;
 }
-var Nu = o((() => {
-	Nc(), Tl(), cs();
+var Fu = o((() => {
+	Fc(), Dl(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/some.js
-function Pu(e, t, n) {
-	t = Mc(t, n);
-	for (var r = !wl(e) && ss(e), i = (r || e).length, a = 0; a < i; a++) {
+function Iu(e, t, n) {
+	t = Pc(t, n);
+	for (var r = !El(e) && ls(e), i = (r || e).length, a = 0; a < i; a++) {
 		var o = r ? r[a] : a;
 		if (t(e[o], o, e)) return !0;
 	}
 	return !1;
 }
-var Fu = o((() => {
-	Nc(), Tl(), cs();
+var Lu = o((() => {
+	Fc(), Dl(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/contains.js
-function Iu(e, t, n, r) {
-	return wl(e) || (e = zs(e)), (typeof n != "number" || r) && (n = 0), uu(e, t, n) >= 0;
+function Ru(e, t, n, r) {
+	return El(e) || (e = Vs(e)), (typeof n != "number" || r) && (n = 0), fu(e, t, n) >= 0;
 }
-var Lu = o((() => {
-	Tl(), Bs(), du();
-})), Ru, zu = o((() => {
-	Wa(), xo(), xu(), hc(), pc(), Ru = Ua(function(e, t, n) {
+var zu = o((() => {
+	Dl(), Hs(), pu();
+})), Bu, Vu = o((() => {
+	Ka(), Co(), Cu(), _c(), hc(), Bu = Ga(function(e, t, n) {
 		var r, i;
-		return bo(t) ? i = t : (t = fc(t), r = t.slice(0, -1), t = t[t.length - 1]), bu(e, function(e) {
+		return So(t) ? i = t : (t = mc(t), r = t.slice(0, -1), t = t[t.length - 1]), Su(e, function(e) {
 			var a = i;
 			if (!a) {
-				if (r && r.length && (e = mc(e, r)), e == null) return;
+				if (r && r.length && (e = gc(e, r)), e == null) return;
 				a = e[t];
 			}
 			return a == null ? a : a.apply(e, n);
@@ -17674,86 +17862,86 @@ var Lu = o((() => {
 }));
 //#endregion
 //#region node_modules/underscore/modules/pluck.js
-function Bu(e, t) {
-	return bu(e, wc(t));
+function Hu(e, t) {
+	return Su(e, Ec(t));
 }
-var Vu = o((() => {
-	xu(), Tc();
+var Uu = o((() => {
+	Cu(), Dc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/where.js
-function Hu(e, t) {
-	return Ou(e, Sc(t));
+function Wu(e, t) {
+	return Au(e, wc(t));
 }
-var Uu = o((() => {
-	ku(), Cc();
+var Gu = o((() => {
+	ju(), Tc();
 }));
 //#endregion
 //#region node_modules/underscore/modules/max.js
-function Wu(e, t, n) {
+function Ku(e, t, n) {
 	var r = -Infinity, i = -Infinity, a, o;
 	if (t == null || typeof t == "number" && typeof e[0] != "object" && e != null) {
-		e = wl(e) ? e : zs(e);
+		e = El(e) ? e : Vs(e);
 		for (var s = 0, c = e.length; s < c; s++) a = e[s], a != null && a > r && (r = a);
-	} else t = Mc(t, n), vu(e, function(e, n, a) {
+	} else t = Pc(t, n), bu(e, function(e, n, a) {
 		o = t(e, n, a), (o > i || o === -Infinity && r === -Infinity) && (r = e, i = o);
 	});
 	return r;
 }
-var Gu = o((() => {
-	Tl(), Bs(), Nc(), yu();
+var qu = o((() => {
+	Dl(), Hs(), Fc(), xu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/min.js
-function Ku(e, t, n) {
+function Ju(e, t, n) {
 	var r = Infinity, i = Infinity, a, o;
 	if (t == null || typeof t == "number" && typeof e[0] != "object" && e != null) {
-		e = wl(e) ? e : zs(e);
+		e = El(e) ? e : Vs(e);
 		for (var s = 0, c = e.length; s < c; s++) a = e[s], a != null && a < r && (r = a);
-	} else t = Mc(t, n), vu(e, function(e, n, a) {
+	} else t = Pc(t, n), bu(e, function(e, n, a) {
 		o = t(e, n, a), (o < i || o === Infinity && r === Infinity) && (r = e, i = o);
 	});
 	return r;
 }
-var qu = o((() => {
-	Tl(), Bs(), Nc(), yu();
+var Yu = o((() => {
+	Dl(), Hs(), Fc(), xu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/toArray.js
-function Ju(e) {
-	return e ? jo(e) ? Oa.call(e) : ro(e) ? e.match(Yu) : wl(e) ? bu(e, bc) : zs(e) : [];
+function Xu(e) {
+	return e ? No(e) ? Aa.call(e) : ao(e) ? e.match(Zu) : El(e) ? Su(e, Sc) : Vs(e) : [];
 }
-var Yu, Xu = o((() => {
-	Mo(), Ha(), io(), Tl(), xu(), xc(), Bs(), Yu = /[^\ud800-\udfff]|[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g;
+var Zu, Qu = o((() => {
+	Po(), Wa(), oo(), Dl(), Cu(), Cc(), Hs(), Zu = /[^\ud800-\udfff]|[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g;
 }));
 //#endregion
 //#region node_modules/underscore/modules/sample.js
-function Zu(e, t, n) {
-	if (t == null || n) return wl(e) || (e = zs(e)), e[Hc(e.length - 1)];
-	var r = Ju(e), i = ns(r);
+function $u(e, t, n) {
+	if (t == null || n) return El(e) || (e = Vs(e)), e[Wc(e.length - 1)];
+	var r = Xu(e), i = is(r);
 	t = Math.max(Math.min(t, i), 0);
 	for (var a = i - 1, o = 0; o < t; o++) {
-		var s = Hc(o, a), c = r[o];
+		var s = Wc(o, a), c = r[o];
 		r[o] = r[s], r[s] = c;
 	}
 	return r.slice(0, t);
 }
-var Qu = o((() => {
-	Tl(), Bs(), rs(), Uc(), Xu();
+var ed = o((() => {
+	Dl(), Hs(), as(), Gc(), Qu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/shuffle.js
-function $u(e) {
-	return Zu(e, Infinity);
+function td(e) {
+	return $u(e, Infinity);
 }
-var ed = o((() => {
-	Qu();
+var nd = o((() => {
+	ed();
 }));
 //#endregion
 //#region node_modules/underscore/modules/sortBy.js
-function td(e, t, n) {
+function rd(e, t, n) {
 	var r = 0;
-	return t = Mc(t, n), Bu(bu(e, function(e, n, i) {
+	return t = Pc(t, n), Hu(Su(e, function(e, n, i) {
 		return {
 			value: e,
 			index: r++,
@@ -17768,222 +17956,222 @@ function td(e, t, n) {
 		return e.index - t.index;
 	}), "value");
 }
-var nd = o((() => {
-	Nc(), Vu(), xu();
+var id = o((() => {
+	Fc(), Uu(), Cu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_group.js
-function rd(e, t) {
+function ad(e, t) {
 	return function(n, r, i) {
 		var a = t ? [[], []] : {};
-		return r = Mc(r, i), vu(n, function(t, i) {
+		return r = Pc(r, i), bu(n, function(t, i) {
 			e(a, t, r(t, i, n));
 		}), a;
 	};
 }
-var id = o((() => {
-	Nc(), yu();
-})), ad, od = o((() => {
-	id(), Po(), ad = rd(function(e, t, n) {
-		No(e, n) ? e[n].push(t) : e[n] = [t];
-	});
+var od = o((() => {
+	Fc(), xu();
 })), sd, cd = o((() => {
-	id(), sd = rd(function(e, t, n) {
-		e[n] = t;
+	od(), Io(), sd = ad(function(e, t, n) {
+		Fo(e, n) ? e[n].push(t) : e[n] = [t];
 	});
 })), ld, ud = o((() => {
-	id(), Po(), ld = rd(function(e, t, n) {
-		No(e, n) ? e[n]++ : e[n] = 1;
+	od(), ld = ad(function(e, t, n) {
+		e[n] = t;
 	});
 })), dd, fd = o((() => {
-	id(), dd = rd(function(e, t, n) {
+	od(), Io(), dd = ad(function(e, t, n) {
+		Fo(e, n) ? e[n]++ : e[n] = 1;
+	});
+})), pd, md = o((() => {
+	od(), pd = ad(function(e, t, n) {
 		e[+!n].push(t);
 	}, !0);
 }));
 //#endregion
 //#region node_modules/underscore/modules/size.js
-function pd(e) {
-	return e == null ? 0 : wl(e) ? e.length : ss(e).length;
+function hd(e) {
+	return e == null ? 0 : El(e) ? e.length : ls(e).length;
 }
-var md = o((() => {
-	Tl(), cs();
+var gd = o((() => {
+	Dl(), us();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_keyInObj.js
-function hd(e, t, n) {
+function _d(e, t, n) {
 	return t in n;
 }
-var gd = o((() => {})), _d, vd = o((() => {
-	Wa(), xo(), Dc(), xs(), gd(), Dl(), _d = Ua(function(e, t) {
+var vd = o((() => {})), yd, bd = o((() => {
+	Ka(), Co(), kc(), Cs(), vd(), kl(), yd = Ga(function(e, t) {
 		var n = {}, r = t[0];
 		if (e == null) return n;
-		bo(r) ? (t.length > 1 && (r = Ec(r, t[1])), t = bs(e)) : (r = hd, t = El(t, !1, !1), e = Object(e));
+		So(r) ? (t.length > 1 && (r = Oc(r, t[1])), t = Ss(e)) : (r = _d, t = Ol(t, !1, !1), e = Object(e));
 		for (var i = 0, a = t.length; i < a; i++) {
 			var o = t[i], s = e[o];
 			r(s, o, e) && (n[o] = s);
 		}
 		return n;
 	});
-})), yd, bd = o((() => {
-	Wa(), xo(), Ul(), xu(), Dl(), Lu(), vd(), yd = Ua(function(e, t) {
+})), xd, Sd = o((() => {
+	Ka(), Co(), Gl(), Cu(), kl(), zu(), bd(), xd = Ga(function(e, t) {
 		var n = t[0], r;
-		return bo(n) ? (n = Hl(n), t.length > 1 && (r = t[1])) : (t = bu(El(t, !1, !1), String), n = function(e, n) {
-			return !Iu(t, n);
-		}), _d(e, n, r);
+		return So(n) ? (n = Wl(n), t.length > 1 && (r = t[1])) : (t = Su(Ol(t, !1, !1), String), n = function(e, n) {
+			return !Ru(t, n);
+		}), yd(e, n, r);
 	});
 }));
 //#endregion
 //#region node_modules/underscore/modules/initial.js
-function xd(e, t, n) {
-	return Oa.call(e, 0, Math.max(0, e.length - (t == null || n ? 1 : t)));
+function Cd(e, t, n) {
+	return Aa.call(e, 0, Math.max(0, e.length - (t == null || n ? 1 : t)));
 }
-var Sd = o((() => {
-	Ha();
+var wd = o((() => {
+	Wa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/first.js
-function Cd(e, t, n) {
-	return e == null || e.length < 1 ? t == null || n ? void 0 : [] : t == null || n ? e[0] : xd(e, e.length - t);
+function Td(e, t, n) {
+	return e == null || e.length < 1 ? t == null || n ? void 0 : [] : t == null || n ? e[0] : Cd(e, e.length - t);
 }
-var wd = o((() => {
-	Sd();
+var Ed = o((() => {
+	wd();
 }));
 //#endregion
 //#region node_modules/underscore/modules/rest.js
-function Td(e, t, n) {
-	return Oa.call(e, t == null || n ? 1 : t);
+function Dd(e, t, n) {
+	return Aa.call(e, t == null || n ? 1 : t);
 }
-var Ed = o((() => {
-	Ha();
+var Od = o((() => {
+	Wa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/last.js
-function Dd(e, t, n) {
-	return e == null || e.length < 1 ? t == null || n ? void 0 : [] : t == null || n ? e[e.length - 1] : Td(e, Math.max(0, e.length - t));
+function kd(e, t, n) {
+	return e == null || e.length < 1 ? t == null || n ? void 0 : [] : t == null || n ? e[e.length - 1] : Dd(e, Math.max(0, e.length - t));
 }
-var Od = o((() => {
-	Ed();
+var Ad = o((() => {
+	Od();
 }));
 //#endregion
 //#region node_modules/underscore/modules/compact.js
-function kd(e) {
-	return Ou(e, Boolean);
+function jd(e) {
+	return Au(e, Boolean);
 }
-var Ad = o((() => {
-	ku();
+var Md = o((() => {
+	ju();
 }));
 //#endregion
 //#region node_modules/underscore/modules/flatten.js
-function jd(e, t) {
-	return El(e, t, !1);
+function Nd(e, t) {
+	return Ol(e, t, !1);
 }
-var Md = o((() => {
-	Dl();
-})), Nd, Pd = o((() => {
-	Wa(), Dl(), ku(), Lu(), Nd = Ua(function(e, t) {
-		return t = El(t, !0, !0), Ou(e, function(e) {
-			return !Iu(t, e);
+var Pd = o((() => {
+	kl();
+})), Fd, Id = o((() => {
+	Ka(), kl(), ju(), zu(), Fd = Ga(function(e, t) {
+		return t = Ol(t, !0, !0), Au(e, function(e) {
+			return !Ru(t, e);
 		});
 	});
-})), Fd, Id = o((() => {
-	Wa(), Pd(), Fd = Ua(function(e, t) {
-		return Nd(e, t);
+})), Ld, Rd = o((() => {
+	Ka(), Id(), Ld = Ga(function(e, t) {
+		return Fd(e, t);
 	});
 }));
 //#endregion
 //#region node_modules/underscore/modules/uniq.js
-function Ld(e, t, n, r) {
-	Za(t) || (r = n, n = t, t = !1), n != null && (n = Mc(n, r));
-	for (var i = [], a = [], o = 0, s = ns(e); o < s; o++) {
+function zd(e, t, n, r) {
+	$a(t) || (r = n, n = t, t = !1), n != null && (n = Pc(n, r));
+	for (var i = [], a = [], o = 0, s = is(e); o < s; o++) {
 		var c = e[o], l = n ? n(c, o, e) : c;
-		t && !n ? ((!o || a !== l) && i.push(c), a = l) : n ? Iu(a, l) || (a.push(l), i.push(c)) : Iu(i, c) || i.push(c);
+		t && !n ? ((!o || a !== l) && i.push(c), a = l) : n ? Ru(a, l) || (a.push(l), i.push(c)) : Ru(i, c) || i.push(c);
 	}
 	return i;
 }
-var Rd = o((() => {
-	Qa(), Nc(), rs(), Lu();
-})), zd, Bd = o((() => {
-	Wa(), Rd(), Dl(), zd = Ua(function(e) {
-		return Ld(El(e, !0, !0));
+var Bd = o((() => {
+	eo(), Fc(), as(), zu();
+})), Vd, Hd = o((() => {
+	Ka(), Bd(), kl(), Vd = Ga(function(e) {
+		return zd(Ol(e, !0, !0));
 	});
 }));
 //#endregion
 //#region node_modules/underscore/modules/intersection.js
-function Vd(e) {
-	for (var t = [], n = arguments.length, r = 0, i = ns(e); r < i; r++) {
+function Ud(e) {
+	for (var t = [], n = arguments.length, r = 0, i = is(e); r < i; r++) {
 		var a = e[r];
-		if (!Iu(t, a)) {
+		if (!Ru(t, a)) {
 			var o;
-			for (o = 1; o < n && Iu(arguments[o], a); o++);
+			for (o = 1; o < n && Ru(arguments[o], a); o++);
 			o === n && t.push(a);
 		}
 	}
 	return t;
 }
-var Hd = o((() => {
-	rs(), Lu();
+var Wd = o((() => {
+	as(), zu();
 }));
 //#endregion
 //#region node_modules/underscore/modules/unzip.js
-function Ud(e) {
-	for (var t = e && Wu(e, ns).length || 0, n = Array(t), r = 0; r < t; r++) n[r] = Bu(e, r);
+function Gd(e) {
+	for (var t = e && Ku(e, is).length || 0, n = Array(t), r = 0; r < t; r++) n[r] = Hu(e, r);
 	return n;
 }
-var Wd = o((() => {
-	Gu(), rs(), Vu();
-})), Gd, Kd = o((() => {
-	Wa(), Wd(), Gd = Ua(Ud);
+var Kd = o((() => {
+	qu(), as(), Uu();
+})), qd, Jd = o((() => {
+	Ka(), Kd(), qd = Ga(Gd);
 }));
 //#endregion
 //#region node_modules/underscore/modules/object.js
-function qd(e, t) {
-	for (var n = {}, r = 0, i = ns(e); r < i; r++) t ? n[e[r]] = t[r] : n[e[r][0]] = e[r][1];
+function Yd(e, t) {
+	for (var n = {}, r = 0, i = is(e); r < i; r++) t ? n[e[r]] = t[r] : n[e[r][0]] = e[r][1];
 	return n;
 }
-var Jd = o((() => {
-	rs();
+var Xd = o((() => {
+	as();
 }));
 //#endregion
 //#region node_modules/underscore/modules/range.js
-function Yd(e, t, n) {
+function Zd(e, t, n) {
 	t ?? (t = e || 0, e = 0), n ||= t < e ? -1 : 1;
 	for (var r = Math.max(Math.ceil((t - e) / n), 0), i = Array(r), a = 0; a < r; a++, e += n) i[a] = e;
 	return i;
 }
-var Xd = o((() => {}));
+var Qd = o((() => {}));
 //#endregion
 //#region node_modules/underscore/modules/chunk.js
-function Zd(e, t) {
+function $d(e, t) {
 	if (t == null || t < 1) return [];
-	for (var n = [], r = 0, i = e.length; r < i;) n.push(Oa.call(e, r, r += t));
+	for (var n = [], r = 0, i = e.length; r < i;) n.push(Aa.call(e, r, r += t));
 	return n;
 }
-var Qd = o((() => {
-	Ha();
+var ef = o((() => {
+	Wa();
 }));
 //#endregion
 //#region node_modules/underscore/modules/_chainResult.js
-function $d(e, t) {
-	return e._chain ? ps(t).chain() : t;
+function tf(e, t) {
+	return e._chain ? hs(t).chain() : t;
 }
-var ef = o((() => {
-	ms();
+var nf = o((() => {
+	gs();
 }));
 //#endregion
 //#region node_modules/underscore/modules/mixin.js
-function tf(e) {
-	return vu(Gs(e), function(t) {
-		var n = ps[t] = e[t];
-		ps.prototype[t] = function() {
+function rf(e) {
+	return bu(qs(e), function(t) {
+		var n = hs[t] = e[t];
+		hs.prototype[t] = function() {
 			var e = [this._wrapped];
-			return Da.apply(e, arguments), $d(this, n.apply(ps, e));
+			return ka.apply(e, arguments), tf(this, n.apply(hs, e));
 		};
-	}), ps;
+	}), hs;
 }
-var nf = o((() => {
-	ms(), yu(), Ks(), Ha(), ef();
-})), rf, af = o((() => {
-	ms(), yu(), Ha(), ef(), vu([
+var af = o((() => {
+	gs(), xu(), Js(), Wa(), nf();
+})), of, sf = o((() => {
+	gs(), xu(), Wa(), nf(), bu([
 		"pop",
 		"push",
 		"reverse",
@@ -17992,323 +18180,323 @@ var nf = o((() => {
 		"splice",
 		"unshift"
 	], function(e) {
-		var t = wa[e];
-		ps.prototype[e] = function() {
+		var t = Ea[e];
+		hs.prototype[e] = function() {
 			var n = this._wrapped;
-			return n != null && (t.apply(n, arguments), (e === "shift" || e === "splice") && n.length === 0 && delete n[0]), $d(this, n);
+			return n != null && (t.apply(n, arguments), (e === "shift" || e === "splice") && n.length === 0 && delete n[0]), tf(this, n);
 		};
-	}), vu([
+	}), bu([
 		"concat",
 		"join",
 		"slice"
 	], function(e) {
-		var t = wa[e];
-		ps.prototype[e] = function() {
+		var t = Ea[e];
+		hs.prototype[e] = function() {
 			var e = this._wrapped;
-			return e != null && (e = t.apply(e, arguments)), $d(this, e);
+			return e != null && (e = t.apply(e, arguments)), tf(this, e);
 		};
-	}), rf = ps;
-})), of = /* @__PURE__ */ c({
-	VERSION: () => Sa,
-	after: () => Kl,
-	all: () => Mu,
-	allKeys: () => bs,
-	any: () => Pu,
-	assign: () => Zs,
-	before: () => Jl,
-	bind: () => Sl,
-	bindAll: () => Ol,
-	chain: () => gl,
-	chunk: () => Zd,
-	clone: () => oc,
-	collect: () => bu,
-	compact: () => kd,
-	compose: () => Wl,
-	constant: () => Ho,
-	contains: () => Iu,
-	countBy: () => ld,
-	create: () => ic,
-	debounce: () => Rl,
-	default: () => rf,
-	defaults: () => $s,
-	defer: () => Pl,
-	delay: () => Ml,
-	detect: () => mu,
-	difference: () => Nd,
-	drop: () => Td,
-	each: () => vu,
-	escape: () => Xc,
-	every: () => Mu,
-	extend: () => Ys,
-	extendOwn: () => Zs,
-	filter: () => Ou,
-	find: () => mu,
-	findIndex: () => nu,
-	findKey: () => Ql,
-	findLastIndex: () => iu,
-	findWhere: () => gu,
-	first: () => Cd,
-	flatten: () => jd,
-	foldl: () => wu,
-	foldr: () => Eu,
-	forEach: () => vu,
-	functions: () => Gs,
-	get: () => gc,
-	groupBy: () => ad,
-	has: () => vc,
-	head: () => Cd,
-	identity: () => bc,
-	include: () => Iu,
-	includes: () => Iu,
-	indexBy: () => sd,
-	indexOf: () => uu,
-	initial: () => xd,
-	inject: () => wu,
-	intersection: () => Vd,
-	invert: () => Us,
-	invoke: () => Ru,
-	isArguments: () => Io,
-	isArray: () => jo,
-	isArrayBuffer: () => go,
-	isBoolean: () => Za,
-	isDataView: () => ko,
-	isDate: () => so,
-	isElement: () => $a,
-	isEmpty: () => ls,
-	isEqual: () => _s,
-	isError: () => fo,
-	isFinite: () => Ro,
-	isFunction: () => bo,
-	isMap: () => js,
-	isMatch: () => ds,
-	isNaN: () => Bo,
-	isNull: () => qa,
-	isNumber: () => ao,
-	isObject: () => Ga,
-	isRegExp: () => lo,
-	isSet: () => Fs,
-	isString: () => ro,
-	isSymbol: () => mo,
-	isTypedArray: () => es,
-	isUndefined: () => Ya,
-	isWeakMap: () => Ns,
-	isWeakSet: () => Ls,
-	iteratee: () => Ac,
-	keys: () => ss,
-	last: () => Dd,
-	lastIndexOf: () => fu,
-	map: () => bu,
-	mapObject: () => Pc,
-	matcher: () => Sc,
-	matches: () => Sc,
-	max: () => Wu,
-	memoize: () => Al,
-	methods: () => Gs,
-	min: () => Ku,
-	mixin: () => tf,
-	negate: () => Hl,
-	noop: () => Ic,
-	now: () => Wc,
-	object: () => qd,
-	omit: () => yd,
-	once: () => Xl,
-	pairs: () => Vs,
-	partial: () => bl,
-	partition: () => dd,
-	pick: () => _d,
-	pluck: () => Bu,
-	property: () => wc,
-	propertyOf: () => Rc,
-	random: () => Hc,
-	range: () => Yd,
-	reduce: () => wu,
-	reduceRight: () => Eu,
-	reject: () => Au,
-	rest: () => Td,
-	restArguments: () => Ua,
-	result: () => dl,
-	sample: () => Zu,
-	select: () => Ou,
-	shuffle: () => $u,
-	size: () => pd,
-	some: () => Pu,
-	sortBy: () => td,
-	sortedIndex: () => ou,
-	tail: () => Td,
-	take: () => Cd,
-	tap: () => cc,
-	template: () => al,
-	templateSettings: () => nl,
-	throttle: () => Il,
-	times: () => Bc,
-	toArray: () => Ju,
-	toPath: () => uc,
-	transpose: () => Ud,
-	unescape: () => el,
-	union: () => zd,
-	uniq: () => Ld,
-	unique: () => Ld,
-	uniqueId: () => pl,
-	unzip: () => Ud,
-	values: () => zs,
-	where: () => Hu,
-	without: () => Fd,
-	wrap: () => Bl,
-	zip: () => Gd
-}), sf = o((() => {
-	Ha(), Wa(), Ka(), Ja(), Xa(), Qa(), eo(), io(), oo(), co(), uo(), po(), ho(), _o(), Ao(), Mo(), xo(), Lo(), zo(), Vo(), ts(), us(), fs(), ys(), Ms(), Ps(), Is(), Rs(), cs(), xs(), Bs(), Hs(), Ws(), Ks(), Xs(), Qs(), ec(), ac(), sc(), lc(), _c(), yc(), Fc(), xc(), Uo(), Lc(), dc(), Tc(), zc(), Cc(), Vc(), Uc(), Gc(), Zc(), tl(), rl(), ul(), fl(), hl(), _l(), jc(), xl(), Cl(), kl(), jl(), Nl(), Fl(), Ll(), zl(), Vl(), Ul(), Gl(), ql(), Yl(), Zl(), $l(), ru(), au(), su(), du(), pu(), hu(), _u(), yu(), xu(), Tu(), Du(), ku(), ju(), Nu(), Fu(), Lu(), zu(), Vu(), Uu(), Gu(), qu(), ed(), Qu(), nd(), od(), cd(), ud(), fd(), Xu(), md(), vd(), bd(), wd(), Sd(), Od(), Ed(), Ad(), Md(), Id(), Rd(), Bd(), Hd(), Pd(), Wd(), Kd(), Jd(), Xd(), Qd(), nf(), af();
-})), cf, lf = o((() => {
-	sf(), cf = tf(of), cf._ = cf;
-})), uf = /* @__PURE__ */ c({
-	VERSION: () => Sa,
-	after: () => Kl,
-	all: () => Mu,
-	allKeys: () => bs,
-	any: () => Pu,
-	assign: () => Zs,
-	before: () => Jl,
-	bind: () => Sl,
-	bindAll: () => Ol,
-	chain: () => gl,
-	chunk: () => Zd,
-	clone: () => oc,
-	collect: () => bu,
-	compact: () => kd,
-	compose: () => Wl,
-	constant: () => Ho,
-	contains: () => Iu,
-	countBy: () => ld,
-	create: () => ic,
-	debounce: () => Rl,
-	default: () => cf,
-	defaults: () => $s,
-	defer: () => Pl,
-	delay: () => Ml,
-	detect: () => mu,
-	difference: () => Nd,
-	drop: () => Td,
-	each: () => vu,
-	escape: () => Xc,
-	every: () => Mu,
-	extend: () => Ys,
-	extendOwn: () => Zs,
-	filter: () => Ou,
-	find: () => mu,
-	findIndex: () => nu,
-	findKey: () => Ql,
-	findLastIndex: () => iu,
-	findWhere: () => gu,
-	first: () => Cd,
-	flatten: () => jd,
-	foldl: () => wu,
-	foldr: () => Eu,
-	forEach: () => vu,
-	functions: () => Gs,
-	get: () => gc,
-	groupBy: () => ad,
-	has: () => vc,
-	head: () => Cd,
-	identity: () => bc,
-	include: () => Iu,
-	includes: () => Iu,
-	indexBy: () => sd,
-	indexOf: () => uu,
-	initial: () => xd,
-	inject: () => wu,
-	intersection: () => Vd,
-	invert: () => Us,
-	invoke: () => Ru,
-	isArguments: () => Io,
-	isArray: () => jo,
-	isArrayBuffer: () => go,
-	isBoolean: () => Za,
-	isDataView: () => ko,
-	isDate: () => so,
-	isElement: () => $a,
-	isEmpty: () => ls,
-	isEqual: () => _s,
-	isError: () => fo,
-	isFinite: () => Ro,
-	isFunction: () => bo,
-	isMap: () => js,
-	isMatch: () => ds,
-	isNaN: () => Bo,
-	isNull: () => qa,
-	isNumber: () => ao,
-	isObject: () => Ga,
-	isRegExp: () => lo,
-	isSet: () => Fs,
-	isString: () => ro,
-	isSymbol: () => mo,
-	isTypedArray: () => es,
-	isUndefined: () => Ya,
-	isWeakMap: () => Ns,
-	isWeakSet: () => Ls,
-	iteratee: () => Ac,
-	keys: () => ss,
-	last: () => Dd,
-	lastIndexOf: () => fu,
-	map: () => bu,
-	mapObject: () => Pc,
-	matcher: () => Sc,
-	matches: () => Sc,
-	max: () => Wu,
-	memoize: () => Al,
-	methods: () => Gs,
-	min: () => Ku,
-	mixin: () => tf,
-	negate: () => Hl,
-	noop: () => Ic,
-	now: () => Wc,
-	object: () => qd,
-	omit: () => yd,
-	once: () => Xl,
-	pairs: () => Vs,
-	partial: () => bl,
-	partition: () => dd,
-	pick: () => _d,
-	pluck: () => Bu,
-	property: () => wc,
-	propertyOf: () => Rc,
-	random: () => Hc,
-	range: () => Yd,
-	reduce: () => wu,
-	reduceRight: () => Eu,
-	reject: () => Au,
-	rest: () => Td,
-	restArguments: () => Ua,
-	result: () => dl,
-	sample: () => Zu,
-	select: () => Ou,
-	shuffle: () => $u,
-	size: () => pd,
-	some: () => Pu,
-	sortBy: () => td,
-	sortedIndex: () => ou,
-	tail: () => Td,
-	take: () => Cd,
-	tap: () => cc,
-	template: () => al,
-	templateSettings: () => nl,
-	throttle: () => Il,
-	times: () => Bc,
-	toArray: () => Ju,
-	toPath: () => uc,
-	transpose: () => Ud,
-	unescape: () => el,
-	union: () => zd,
-	uniq: () => Ld,
-	unique: () => Ld,
-	uniqueId: () => pl,
-	unzip: () => Ud,
-	values: () => zs,
-	where: () => Hu,
-	without: () => Fd,
-	wrap: () => Bl,
-	zip: () => Gd
-}), df = o((() => {
-	lf(), sf();
-})), ff = /* @__PURE__ */ s(((e, t) => {
+	}), of = hs;
+})), cf = /* @__PURE__ */ c({
+	VERSION: () => wa,
+	after: () => Jl,
+	all: () => Pu,
+	allKeys: () => Ss,
+	any: () => Iu,
+	assign: () => $s,
+	before: () => Xl,
+	bind: () => wl,
+	bindAll: () => Al,
+	chain: () => vl,
+	chunk: () => $d,
+	clone: () => cc,
+	collect: () => Su,
+	compact: () => jd,
+	compose: () => Kl,
+	constant: () => Wo,
+	contains: () => Ru,
+	countBy: () => dd,
+	create: () => oc,
+	debounce: () => Bl,
+	default: () => of,
+	defaults: () => tc,
+	defer: () => Il,
+	delay: () => Pl,
+	detect: () => gu,
+	difference: () => Fd,
+	drop: () => Dd,
+	each: () => bu,
+	escape: () => Qc,
+	every: () => Pu,
+	extend: () => Zs,
+	extendOwn: () => $s,
+	filter: () => Au,
+	find: () => gu,
+	findIndex: () => iu,
+	findKey: () => eu,
+	findLastIndex: () => ou,
+	findWhere: () => vu,
+	first: () => Td,
+	flatten: () => Nd,
+	foldl: () => Eu,
+	foldr: () => Ou,
+	forEach: () => bu,
+	functions: () => qs,
+	get: () => vc,
+	groupBy: () => sd,
+	has: () => bc,
+	head: () => Td,
+	identity: () => Sc,
+	include: () => Ru,
+	includes: () => Ru,
+	indexBy: () => ld,
+	indexOf: () => fu,
+	initial: () => Cd,
+	inject: () => Eu,
+	intersection: () => Ud,
+	invert: () => Gs,
+	invoke: () => Bu,
+	isArguments: () => Ro,
+	isArray: () => No,
+	isArrayBuffer: () => vo,
+	isBoolean: () => $a,
+	isDataView: () => jo,
+	isDate: () => lo,
+	isElement: () => to,
+	isEmpty: () => ds,
+	isEqual: () => ys,
+	isError: () => mo,
+	isFinite: () => Bo,
+	isFunction: () => So,
+	isMap: () => Ns,
+	isMatch: () => ps,
+	isNaN: () => Ho,
+	isNull: () => Ya,
+	isNumber: () => so,
+	isObject: () => qa,
+	isRegExp: () => fo,
+	isSet: () => Ls,
+	isString: () => ao,
+	isSymbol: () => go,
+	isTypedArray: () => ns,
+	isUndefined: () => Za,
+	isWeakMap: () => Fs,
+	isWeakSet: () => zs,
+	iteratee: () => Mc,
+	keys: () => ls,
+	last: () => kd,
+	lastIndexOf: () => mu,
+	map: () => Su,
+	mapObject: () => Ic,
+	matcher: () => wc,
+	matches: () => wc,
+	max: () => Ku,
+	memoize: () => Ml,
+	methods: () => qs,
+	min: () => Ju,
+	mixin: () => rf,
+	negate: () => Wl,
+	noop: () => Rc,
+	now: () => Kc,
+	object: () => Yd,
+	omit: () => xd,
+	once: () => Ql,
+	pairs: () => Us,
+	partial: () => Sl,
+	partition: () => pd,
+	pick: () => yd,
+	pluck: () => Hu,
+	property: () => Ec,
+	propertyOf: () => Bc,
+	random: () => Wc,
+	range: () => Zd,
+	reduce: () => Eu,
+	reduceRight: () => Ou,
+	reject: () => Mu,
+	rest: () => Dd,
+	restArguments: () => Ga,
+	result: () => pl,
+	sample: () => $u,
+	select: () => Au,
+	shuffle: () => td,
+	size: () => hd,
+	some: () => Iu,
+	sortBy: () => rd,
+	sortedIndex: () => cu,
+	tail: () => Dd,
+	take: () => Td,
+	tap: () => uc,
+	template: () => sl,
+	templateSettings: () => il,
+	throttle: () => Rl,
+	times: () => Hc,
+	toArray: () => Xu,
+	toPath: () => fc,
+	transpose: () => Gd,
+	unescape: () => nl,
+	union: () => Vd,
+	uniq: () => zd,
+	unique: () => zd,
+	uniqueId: () => hl,
+	unzip: () => Gd,
+	values: () => Vs,
+	where: () => Wu,
+	without: () => Ld,
+	wrap: () => Hl,
+	zip: () => qd
+}), lf = o((() => {
+	Wa(), Ka(), Ja(), Xa(), Qa(), eo(), no(), oo(), co(), uo(), po(), ho(), _o(), yo(), Mo(), Po(), Co(), zo(), Vo(), Uo(), rs(), fs(), ms(), xs(), Ps(), Is(), Rs(), Bs(), us(), Cs(), Hs(), Ws(), Ks(), Js(), Qs(), ec(), nc(), sc(), lc(), dc(), yc(), xc(), Lc(), Cc(), Go(), zc(), pc(), Dc(), Vc(), Tc(), Uc(), Gc(), qc(), $c(), rl(), al(), fl(), ml(), _l(), yl(), Nc(), Cl(), Tl(), jl(), Nl(), Fl(), Ll(), zl(), Vl(), Ul(), Gl(), ql(), Yl(), Zl(), $l(), tu(), au(), su(), lu(), pu(), hu(), _u(), yu(), xu(), Cu(), Du(), ku(), ju(), Nu(), Fu(), Lu(), zu(), Vu(), Uu(), Gu(), qu(), Yu(), nd(), ed(), id(), cd(), ud(), fd(), md(), Qu(), gd(), bd(), Sd(), Ed(), wd(), Ad(), Od(), Md(), Pd(), Rd(), Bd(), Hd(), Wd(), Id(), Kd(), Jd(), Xd(), Qd(), ef(), af(), sf();
+})), uf, df = o((() => {
+	lf(), uf = rf(cf), uf._ = uf;
+})), ff = /* @__PURE__ */ c({
+	VERSION: () => wa,
+	after: () => Jl,
+	all: () => Pu,
+	allKeys: () => Ss,
+	any: () => Iu,
+	assign: () => $s,
+	before: () => Xl,
+	bind: () => wl,
+	bindAll: () => Al,
+	chain: () => vl,
+	chunk: () => $d,
+	clone: () => cc,
+	collect: () => Su,
+	compact: () => jd,
+	compose: () => Kl,
+	constant: () => Wo,
+	contains: () => Ru,
+	countBy: () => dd,
+	create: () => oc,
+	debounce: () => Bl,
+	default: () => uf,
+	defaults: () => tc,
+	defer: () => Il,
+	delay: () => Pl,
+	detect: () => gu,
+	difference: () => Fd,
+	drop: () => Dd,
+	each: () => bu,
+	escape: () => Qc,
+	every: () => Pu,
+	extend: () => Zs,
+	extendOwn: () => $s,
+	filter: () => Au,
+	find: () => gu,
+	findIndex: () => iu,
+	findKey: () => eu,
+	findLastIndex: () => ou,
+	findWhere: () => vu,
+	first: () => Td,
+	flatten: () => Nd,
+	foldl: () => Eu,
+	foldr: () => Ou,
+	forEach: () => bu,
+	functions: () => qs,
+	get: () => vc,
+	groupBy: () => sd,
+	has: () => bc,
+	head: () => Td,
+	identity: () => Sc,
+	include: () => Ru,
+	includes: () => Ru,
+	indexBy: () => ld,
+	indexOf: () => fu,
+	initial: () => Cd,
+	inject: () => Eu,
+	intersection: () => Ud,
+	invert: () => Gs,
+	invoke: () => Bu,
+	isArguments: () => Ro,
+	isArray: () => No,
+	isArrayBuffer: () => vo,
+	isBoolean: () => $a,
+	isDataView: () => jo,
+	isDate: () => lo,
+	isElement: () => to,
+	isEmpty: () => ds,
+	isEqual: () => ys,
+	isError: () => mo,
+	isFinite: () => Bo,
+	isFunction: () => So,
+	isMap: () => Ns,
+	isMatch: () => ps,
+	isNaN: () => Ho,
+	isNull: () => Ya,
+	isNumber: () => so,
+	isObject: () => qa,
+	isRegExp: () => fo,
+	isSet: () => Ls,
+	isString: () => ao,
+	isSymbol: () => go,
+	isTypedArray: () => ns,
+	isUndefined: () => Za,
+	isWeakMap: () => Fs,
+	isWeakSet: () => zs,
+	iteratee: () => Mc,
+	keys: () => ls,
+	last: () => kd,
+	lastIndexOf: () => mu,
+	map: () => Su,
+	mapObject: () => Ic,
+	matcher: () => wc,
+	matches: () => wc,
+	max: () => Ku,
+	memoize: () => Ml,
+	methods: () => qs,
+	min: () => Ju,
+	mixin: () => rf,
+	negate: () => Wl,
+	noop: () => Rc,
+	now: () => Kc,
+	object: () => Yd,
+	omit: () => xd,
+	once: () => Ql,
+	pairs: () => Us,
+	partial: () => Sl,
+	partition: () => pd,
+	pick: () => yd,
+	pluck: () => Hu,
+	property: () => Ec,
+	propertyOf: () => Bc,
+	random: () => Wc,
+	range: () => Zd,
+	reduce: () => Eu,
+	reduceRight: () => Ou,
+	reject: () => Mu,
+	rest: () => Dd,
+	restArguments: () => Ga,
+	result: () => pl,
+	sample: () => $u,
+	select: () => Au,
+	shuffle: () => td,
+	size: () => hd,
+	some: () => Iu,
+	sortBy: () => rd,
+	sortedIndex: () => cu,
+	tail: () => Dd,
+	take: () => Td,
+	tap: () => uc,
+	template: () => sl,
+	templateSettings: () => il,
+	throttle: () => Rl,
+	times: () => Hc,
+	toArray: () => Xu,
+	toPath: () => fc,
+	transpose: () => Gd,
+	unescape: () => nl,
+	union: () => Vd,
+	uniq: () => zd,
+	unique: () => zd,
+	uniqueId: () => hl,
+	unzip: () => Gd,
+	values: () => Vs,
+	where: () => Wu,
+	without: () => Ld,
+	wrap: () => Hl,
+	zip: () => qd
+}), pf = o((() => {
+	df(), lf();
+})), mf = /* @__PURE__ */ s(((e, t) => {
 	var n = (function() {
 		return this === void 0;
 	})();
@@ -18364,8 +18552,8 @@ var nf = o((() => {
 			}
 		};
 	}
-})), pf = /* @__PURE__ */ s(((e, t) => {
-	var n = ff(), r = typeof navigator > "u", i = { e: {} }, a, o = typeof self < "u" ? self : typeof window < "u" ? window : typeof global < "u" ? global : e === void 0 ? null : e;
+})), hf = /* @__PURE__ */ s(((e, t) => {
+	var n = mf(), r = typeof navigator > "u", i = { e: {} }, a, o = typeof self < "u" ? self : typeof window < "u" ? window : typeof global < "u" ? global : e === void 0 ? null : e;
 	function s() {
 		try {
 			var e = a;
@@ -18602,8 +18790,8 @@ var nf = o((() => {
 		z.lastLineError = e;
 	}
 	t.exports = z;
-})), mf = /* @__PURE__ */ s(((e, t) => {
-	var n = pf(), r, i = function() {
+})), gf = /* @__PURE__ */ s(((e, t) => {
+	var n = hf(), r, i = function() {
 		throw Error("No async scheduler available\n\n    See http://goo.gl/MqrFmX\n");
 	}, a = n.getNativePromise();
 	if (n.isNode && typeof MutationObserver > "u") {
@@ -18638,7 +18826,7 @@ var nf = o((() => {
 		setTimeout(e, 0);
 	} : i;
 	t.exports = r;
-})), hf = /* @__PURE__ */ s(((e, t) => {
+})), _f = /* @__PURE__ */ s(((e, t) => {
 	function n(e, t, n, r, i) {
 		for (var a = 0; a < i; ++a) n[a + r] = e[a + t], e[a + t] = void 0;
 	}
@@ -18675,14 +18863,14 @@ var nf = o((() => {
 		var r = this._front + this._length & t - 1;
 		n(this, 0, this, t, r);
 	}, t.exports = r;
-})), gf = /* @__PURE__ */ s(((e, t) => {
+})), vf = /* @__PURE__ */ s(((e, t) => {
 	var n;
 	try {
 		throw Error();
 	} catch (e) {
 		n = e;
 	}
-	var r = mf(), i = hf(), a = pf();
+	var r = gf(), i = _f(), a = hf();
 	function o() {
 		this._customScheduler = !1, this._isTickUsed = !1, this._lateQueue = new i(16), this._normalQueue = new i(16), this._haveDrainedQueues = !1, this._trampolineEnabled = !0;
 		var e = this;
@@ -18757,8 +18945,8 @@ var nf = o((() => {
 	}, o.prototype._reset = function() {
 		this._isTickUsed = !1;
 	}, t.exports = o, t.exports.firstLineError = n;
-})), _f = /* @__PURE__ */ s(((e, t) => {
-	var n = ff(), r = n.freeze, i = pf(), a = i.inherits, o = i.notEnumerableProp;
+})), yf = /* @__PURE__ */ s(((e, t) => {
+	var n = mf(), r = n.freeze, i = hf(), a = i.inherits, o = i.notEnumerableProp;
 	function s(e, t) {
 		function n(r) {
 			if (!(this instanceof n)) return new n(r);
@@ -18816,9 +19004,9 @@ var nf = o((() => {
 		AggregateError: v.AggregateError,
 		Warning: u
 	};
-})), vf = /* @__PURE__ */ s(((e, t) => {
+})), bf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
-		var n = pf(), r = n.errorObj, i = n.isObject;
+		var n = hf(), r = n.errorObj, i = n.isObject;
 		function a(n, a) {
 			if (i(n)) {
 				if (n instanceof e) return n;
@@ -18871,9 +19059,9 @@ var nf = o((() => {
 		}
 		return a;
 	};
-})), yf = /* @__PURE__ */ s(((e, t) => {
+})), xf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i) {
-		var a = pf();
+		var a = hf();
 		a.isArray;
 		function o(e) {
 			switch (e) {
@@ -18943,7 +19131,7 @@ var nf = o((() => {
 			return e;
 		}, s;
 	};
-})), bf = /* @__PURE__ */ s(((e, t) => {
+})), Sf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e) {
 		var t = !1, n = [];
 		e.prototype._promiseCreated = function() {}, e.prototype._pushContext = function() {}, e.prototype._popContext = function() {
@@ -18978,16 +19166,16 @@ var nf = o((() => {
 			};
 		}, r;
 	};
-})), xf = /* @__PURE__ */ s(((e, t) => {
+})), Cf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
-		var n = e._getDomain, r = e._async, i = _f().Warning, a = pf(), o = a.canAttachTrace, s, c, l = /[\\\/]bluebird[\\\/]js[\\\/](release|debug|instrumented)/, u = /\((?:timers\.js):\d+:\d+\)/, d = /[\/<\(](.+?):(\d+):(\d+)\)?\s*$/, f = null, p = null, m = !1, h, g = !!(a.env("BLUEBIRD_DEBUG") != 0 && (a.env("BLUEBIRD_DEBUG") || a.env("NODE_ENV") === "development")), _ = !!(a.env("BLUEBIRD_WARNINGS") != 0 && (g || a.env("BLUEBIRD_WARNINGS"))), v = !!(a.env("BLUEBIRD_LONG_STACK_TRACES") != 0 && (g || a.env("BLUEBIRD_LONG_STACK_TRACES"))), y = a.env("BLUEBIRD_W_FORGOTTEN_RETURN") != 0 && (_ || !!a.env("BLUEBIRD_W_FORGOTTEN_RETURN"));
+		var n = e._getDomain, r = e._async, i = yf().Warning, a = hf(), o = a.canAttachTrace, s, c, l = /[\\\/]bluebird[\\\/]js[\\\/](release|debug|instrumented)/, u = /\((?:timers\.js):\d+:\d+\)/, d = /[\/<\(](.+?):(\d+):(\d+)\)?\s*$/, f = null, p = null, m = !1, h, g = !!(a.env("BLUEBIRD_DEBUG") != 0 && (a.env("BLUEBIRD_DEBUG") || a.env("NODE_ENV") === "development")), _ = !!(a.env("BLUEBIRD_WARNINGS") != 0 && (g || a.env("BLUEBIRD_WARNINGS"))), v = !!(a.env("BLUEBIRD_LONG_STACK_TRACES") != 0 && (g || a.env("BLUEBIRD_LONG_STACK_TRACES"))), y = a.env("BLUEBIRD_W_FORGOTTEN_RETURN") != 0 && (_ || !!a.env("BLUEBIRD_W_FORGOTTEN_RETURN"));
 		e.prototype.suppressUnhandledRejections = function() {
 			var e = this._target();
 			e._bitField = e._bitField & -1048577 | 524288;
 		}, e.prototype._ensurePossibleRejectionHandled = function() {
 			this._bitField & 524288 || (this._setRejectionIsUnhandled(), r.invokeLater(this._notifyUnhandledRejection, this, void 0));
 		}, e.prototype._notifyUnhandledRejectionIsHandled = function() {
-			q("rejectionHandled", s, void 0, this);
+			G("rejectionHandled", s, void 0, this);
 		}, e.prototype._setReturnedNonUndefined = function() {
 			this._bitField |= 268435456;
 		}, e.prototype._returnedNonUndefined = function() {
@@ -18995,7 +19183,7 @@ var nf = o((() => {
 		}, e.prototype._notifyUnhandledRejection = function() {
 			if (this._isRejectionUnhandled()) {
 				var e = this._settledValue();
-				this._setUnhandledRejectionIsNotified(), q("unhandledRejection", c, e, this);
+				this._setUnhandledRejectionIsNotified(), G("unhandledRejection", c, e, this);
 			}
 		}, e.prototype._setUnhandledRejectionIsNotified = function() {
 			this._bitField |= 262144;
@@ -19020,16 +19208,16 @@ var nf = o((() => {
 		};
 		var b = function() {};
 		e.longStackTraces = function() {
-			if (r.haveItemsQueued() && !se.longStackTraces) throw Error("cannot enable long stack traces after promises have been created\n\n    See http://goo.gl/MqrFmX\n");
-			if (!se.longStackTraces && Y()) {
+			if (r.haveItemsQueued() && !le.longStackTraces) throw Error("cannot enable long stack traces after promises have been created\n\n    See http://goo.gl/MqrFmX\n");
+			if (!le.longStackTraces && q()) {
 				var n = e.prototype._captureStackTrace, i = e.prototype._attachExtraTrace;
-				se.longStackTraces = !0, b = function() {
-					if (r.haveItemsQueued() && !se.longStackTraces) throw Error("cannot enable long stack traces after promises have been created\n\n    See http://goo.gl/MqrFmX\n");
-					e.prototype._captureStackTrace = n, e.prototype._attachExtraTrace = i, t.deactivateLongStackTraces(), r.enableTrampoline(), se.longStackTraces = !1;
+				le.longStackTraces = !0, b = function() {
+					if (r.haveItemsQueued() && !le.longStackTraces) throw Error("cannot enable long stack traces after promises have been created\n\n    See http://goo.gl/MqrFmX\n");
+					e.prototype._captureStackTrace = n, e.prototype._attachExtraTrace = i, t.deactivateLongStackTraces(), r.enableTrampoline(), le.longStackTraces = !1;
 				}, e.prototype._captureStackTrace = I, e.prototype._attachExtraTrace = L, t.activateLongStackTraces(), r.disableTrampolineIfNecessary();
 			}
 		}, e.hasLongStackTraces = function() {
-			return se.longStackTraces && Y();
+			return le.longStackTraces && q();
 		};
 		var x = (function() {
 			try {
@@ -19112,13 +19300,13 @@ var nf = o((() => {
 		e.config = function(t) {
 			if (t = Object(t), "longStackTraces" in t && (t.longStackTraces ? e.longStackTraces() : !t.longStackTraces && e.hasLongStackTraces() && b()), "warnings" in t) {
 				var n = t.warnings;
-				se.warnings = !!n, y = se.warnings, a.isObject(n) && "wForgottenReturn" in n && (y = !!n.wForgottenReturn);
+				le.warnings = !!n, y = le.warnings, a.isObject(n) && "wForgottenReturn" in n && (y = !!n.wForgottenReturn);
 			}
-			if ("cancellation" in t && t.cancellation && !se.cancellation) {
+			if ("cancellation" in t && t.cancellation && !le.cancellation) {
 				if (r.haveItemsQueued()) throw Error("cannot enable cancellation after promises are in use");
-				e.prototype._clearCancellationData = j, e.prototype._propagateFrom = M, e.prototype._onCancel = k, e.prototype._setOnCancel = A, e.prototype._attachCancellationCallback = O, e.prototype._execute = D, P = M, se.cancellation = !0;
+				e.prototype._clearCancellationData = j, e.prototype._propagateFrom = M, e.prototype._onCancel = k, e.prototype._setOnCancel = A, e.prototype._attachCancellationCallback = O, e.prototype._execute = D, P = M, le.cancellation = !0;
 			}
-			return "monitoring" in t && (t.monitoring && !se.monitoring ? (se.monitoring = !0, e.prototype._fireEvent = T) : !t.monitoring && se.monitoring && (se.monitoring = !1, e.prototype._fireEvent = E)), e;
+			return "monitoring" in t && (t.monitoring && !le.monitoring ? (le.monitoring = !0, e.prototype._fireEvent = T) : !t.monitoring && le.monitoring && (le.monitoring = !1, e.prototype._fireEvent = E)), e;
 		};
 		function E() {
 			return !1;
@@ -19172,14 +19360,14 @@ var nf = o((() => {
 			return t !== void 0 && t instanceof e ? t.isFulfilled() ? t.value() : void 0 : t;
 		}
 		function I() {
-			this._trace = new oe(this._peekContext());
+			this._trace = new se(this._peekContext());
 		}
 		function L(e, t) {
 			if (o(e)) {
 				var n = this._trace;
 				if (n !== void 0 && t && (n = n._parent), n !== void 0) n.attachExtraTrace(e);
 				else if (!e.__stackCleaned__) {
-					var r = ee(e);
+					var r = ne(e);
 					a.notEnumerableProp(e, "stack", r.message + "\n" + r.stack.join("\n")), a.notEnumerableProp(e, "__stackCleaned__", !0);
 				}
 			}
@@ -19190,7 +19378,7 @@ var nf = o((() => {
 				n && (n += " ");
 				var a = "", o = "";
 				if (t._trace) {
-					for (var s = t._trace.stack.split("\n"), c = W(s), l = c.length - 1; l >= 0; --l) {
+					for (var s = t._trace.stack.split("\n"), c = H(s), l = c.length - 1; l >= 0; --l) {
 						var f = c[l];
 						if (!u.test(f)) {
 							var p = f.match(d);
@@ -19214,25 +19402,25 @@ var nf = o((() => {
 			return t && (n += " Use " + t + " instead."), B(n);
 		}
 		function B(t, n, r) {
-			if (se.warnings) {
+			if (le.warnings) {
 				var a = new i(t), o;
 				if (n) r._attachExtraTrace(a);
-				else if (se.longStackTraces && (o = e._peekContext())) o.attachExtraTrace(a);
+				else if (le.longStackTraces && (o = e._peekContext())) o.attachExtraTrace(a);
 				else {
-					var s = ee(a);
+					var s = ne(a);
 					a.stack = s.message + "\n" + s.stack.join("\n");
 				}
-				T("warning", a) || K(a, "", !0);
+				T("warning", a) || W(a, "", !0);
 			}
 		}
 		function V(e, t) {
 			for (var n = 0; n < t.length - 1; ++n) t[n].push("From previous event:"), t[n] = t[n].join("\n");
 			return n < t.length && (t[n] = t[n].join("\n")), e + "\n" + t.join("\n");
 		}
-		function H(e) {
+		function ee(e) {
 			for (var t = 0; t < e.length; ++t) (e[t].length === 0 || t + 1 < e.length && e[t][0] === e[t + 1][0]) && (e.splice(t, 1), t--);
 		}
-		function U(e) {
+		function te(e) {
 			for (var t = e[0], n = 1; n < e.length; ++n) {
 				for (var r = e[n], i = t.length - 1, a = t[i], o = -1, s = r.length - 1; s >= 0; --s) if (r[s] === a) {
 					o = s;
@@ -19246,28 +19434,28 @@ var nf = o((() => {
 				t = r;
 			}
 		}
-		function W(e) {
+		function H(e) {
 			for (var t = [], n = 0; n < e.length; ++n) {
-				var r = e[n], i = r === "    (No stack trace)" || f.test(r), a = i && ne(r);
+				var r = e[n], i = r === "    (No stack trace)" || f.test(r), a = i && J(r);
 				i && !a && (m && r.charAt(0) !== " " && (r = "    " + r), t.push(r));
 			}
 			return t;
 		}
-		function G(e) {
+		function U(e) {
 			for (var t = e.stack.replace(/\s+$/g, "").split("\n"), n = 0; n < t.length; ++n) {
 				var r = t[n];
 				if (r === "    (No stack trace)" || f.test(r)) break;
 			}
 			return n > 0 && e.name != "SyntaxError" && (t = t.slice(n)), t;
 		}
-		function ee(e) {
+		function ne(e) {
 			var t = e.stack, n = e.toString();
-			return t = typeof t == "string" && t.length > 0 ? G(e) : ["    (No stack trace)"], {
+			return t = typeof t == "string" && t.length > 0 ? U(e) : ["    (No stack trace)"], {
 				message: n,
-				stack: e.name == "SyntaxError" ? t : W(t)
+				stack: e.name == "SyntaxError" ? t : H(t)
 			};
 		}
-		function K(e, t, n) {
+		function W(e, t, n) {
 			if (typeof console < "u") {
 				var r;
 				if (a.isObject(e)) {
@@ -19277,16 +19465,16 @@ var nf = o((() => {
 				typeof h == "function" ? h(r, n) : (typeof console.log == "function" || typeof console.log == "object") && console.log(r);
 			}
 		}
-		function q(e, t, n, i) {
+		function G(e, t, n, i) {
 			var a = !1;
 			try {
 				typeof t == "function" && (a = !0, e === "rejectionHandled" ? t(i) : t(n, i));
 			} catch (e) {
 				r.throwLater(e);
 			}
-			e === "unhandledRejection" ? !T(e, n, i) && !a && K(n, "Unhandled rejection ") : T(e, i);
+			e === "unhandledRejection" ? !T(e, n, i) && !a && W(n, "Unhandled rejection ") : T(e, i);
 		}
-		function te(e) {
+		function re(e) {
 			var t;
 			if (typeof e == "function") t = "[function " + (e.name || "anonymous") + "]";
 			else {
@@ -19295,54 +19483,54 @@ var nf = o((() => {
 				} catch {}
 				t.length === 0 && (t = "(empty array)");
 			}
-			return "(<" + J(t) + ">, no stack trace)";
+			return "(<" + K(t) + ">, no stack trace)";
 		}
-		function J(e) {
+		function K(e) {
 			var t = 41;
 			return e.length < t ? e : e.substr(0, t - 3) + "...";
 		}
-		function Y() {
-			return typeof X == "function";
+		function q() {
+			return typeof ce == "function";
 		}
-		var ne = function() {
+		var J = function() {
 			return !1;
-		}, re = /[\/<\(]([^:\/]+):(\d+):(?:\d+)\)?\s*$/;
-		function ie(e) {
-			var t = e.match(re);
+		}, ie = /[\/<\(]([^:\/]+):(\d+):(?:\d+)\)?\s*$/;
+		function ae(e) {
+			var t = e.match(ie);
 			if (t) return {
 				fileName: t[1],
 				line: parseInt(t[2], 10)
 			};
 		}
-		function ae(e, t) {
-			if (Y()) {
+		function oe(e, t) {
+			if (q()) {
 				for (var n = e.stack.split("\n"), r = t.stack.split("\n"), i = -1, a = -1, o, s, c = 0; c < n.length; ++c) {
-					var u = ie(n[c]);
+					var u = ae(n[c]);
 					if (u) {
 						o = u.fileName, i = u.line;
 						break;
 					}
 				}
 				for (var c = 0; c < r.length; ++c) {
-					var u = ie(r[c]);
+					var u = ae(r[c]);
 					if (u) {
 						s = u.fileName, a = u.line;
 						break;
 					}
 				}
-				i < 0 || a < 0 || !o || !s || o !== s || i >= a || (ne = function(e) {
+				i < 0 || a < 0 || !o || !s || o !== s || i >= a || (J = function(e) {
 					if (l.test(e)) return !0;
-					var t = ie(e);
+					var t = ae(e);
 					return !!(t && t.fileName === o && i <= t.line && t.line <= a);
 				});
 			}
 		}
-		function oe(e) {
+		function se(e) {
 			this._parent = e, this._promisesCreated = 0;
 			var t = this._length = 1 + (e === void 0 ? 0 : e._length);
-			X(this, oe), t > 32 && this.uncycle();
+			ce(this, se), t > 32 && this.uncycle();
 		}
-		a.inherits(oe, Error), t.CapturedTrace = oe, oe.prototype.uncycle = function() {
+		a.inherits(se, Error), t.CapturedTrace = se, se.prototype.uncycle = function() {
 			var e = this._length;
 			if (!(e < 2)) {
 				for (var t = [], n = {}, r = 0, i = this; i !== void 0; ++r) t.push(i), i = i._parent;
@@ -19362,21 +19550,21 @@ var nf = o((() => {
 					}
 				}
 			}
-		}, oe.prototype.attachExtraTrace = function(e) {
+		}, se.prototype.attachExtraTrace = function(e) {
 			if (!e.__stackCleaned__) {
 				this.uncycle();
-				for (var t = ee(e), n = t.message, r = [t.stack], i = this; i !== void 0;) r.push(W(i.stack.split("\n"))), i = i._parent;
-				U(r), H(r), a.notEnumerableProp(e, "stack", V(n, r)), a.notEnumerableProp(e, "__stackCleaned__", !0);
+				for (var t = ne(e), n = t.message, r = [t.stack], i = this; i !== void 0;) r.push(H(i.stack.split("\n"))), i = i._parent;
+				te(r), ee(r), a.notEnumerableProp(e, "stack", V(n, r)), a.notEnumerableProp(e, "__stackCleaned__", !0);
 			}
 		};
-		var X = (function() {
+		var ce = (function() {
 			var e = /^\s*at\s*/, t = function(e, t) {
-				return typeof e == "string" ? e : t.name !== void 0 && t.message !== void 0 ? t.toString() : te(t);
+				return typeof e == "string" ? e : t.name !== void 0 && t.message !== void 0 ? t.toString() : re(t);
 			};
 			if (typeof Error.stackTraceLimit == "number" && typeof Error.captureStackTrace == "function") {
 				Error.stackTraceLimit += 6, f = e, p = t;
 				var n = Error.captureStackTrace;
-				return ne = function(e) {
+				return J = function(e) {
 					return l.test(e);
 				}, function(e, t) {
 					Error.stackTraceLimit += 6, n(e, t), Error.stackTraceLimit -= 6;
@@ -19401,7 +19589,7 @@ var nf = o((() => {
 				}
 				Error.stackTraceLimit -= 6;
 			}) : (p = function(e, t) {
-				return typeof e == "string" ? e : (typeof t == "object" || typeof t == "function") && t.name !== void 0 && t.message !== void 0 ? t.toString() : te(t);
+				return typeof e == "string" ? e : (typeof t == "object" || typeof t == "function") && t.name !== void 0 && t.message !== void 0 ? t.toString() : re(t);
 			}, null);
 		})([]);
 		typeof console < "u" && console.warn !== void 0 && (h = function(e) {
@@ -19411,7 +19599,7 @@ var nf = o((() => {
 		} : !a.isNode && typeof (/* @__PURE__ */ Error()).stack == "string" && (h = function(e, t) {
 			console.warn("%c" + e, t ? "color: darkorange" : "color: red");
 		}));
-		var se = {
+		var le = {
 			warnings: _,
 			longStackTraces: !1,
 			cancellation: !1,
@@ -19419,16 +19607,16 @@ var nf = o((() => {
 		};
 		return v && e.longStackTraces(), {
 			longStackTraces: function() {
-				return se.longStackTraces;
+				return le.longStackTraces;
 			},
 			warnings: function() {
-				return se.warnings;
+				return le.warnings;
 			},
 			cancellation: function() {
-				return se.cancellation;
+				return le.cancellation;
 			},
 			monitoring: function() {
-				return se.monitoring;
+				return le.monitoring;
 			},
 			propagateFromFunction: function() {
 				return P;
@@ -19437,17 +19625,17 @@ var nf = o((() => {
 				return F;
 			},
 			checkForgottenReturns: R,
-			setBounds: ae,
+			setBounds: oe,
 			warn: B,
 			deprecated: z,
-			CapturedTrace: oe,
+			CapturedTrace: se,
 			fireDomEvent: x,
 			fireGlobalEvent: S
 		};
 	};
-})), Sf = /* @__PURE__ */ s(((e, t) => {
+})), wf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
-		var n = pf(), r = e.CancellationError, i = n.errorObj;
+		var n = hf(), r = e.CancellationError, i = n.errorObj;
 		function a(e, t, n) {
 			this.promise = e, this.type = t, this.handler = n, this.called = !1, this.cancelPromise = null;
 		}
@@ -19499,9 +19687,9 @@ var nf = o((() => {
 			return this._passThrough(e, 1, u);
 		}, a;
 	};
-})), Cf = /* @__PURE__ */ s(((e, t) => {
+})), Tf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e) {
-		var t = pf(), n = ff().keys, r = t.tryCatch, i = t.errorObj;
+		var t = hf(), n = mf().keys, r = t.tryCatch, i = t.errorObj;
 		function a(a, o, s) {
 			return function(c) {
 				var l = s._boundValue();
@@ -19526,8 +19714,8 @@ var nf = o((() => {
 		}
 		return a;
 	};
-})), wf = /* @__PURE__ */ s(((e, t) => {
-	var n = pf(), r = n.maybeWrapAsError, i = _f().OperationalError, a = ff();
+})), Ef = /* @__PURE__ */ s(((e, t) => {
+	var n = hf(), r = n.maybeWrapAsError, i = yf().OperationalError, a = mf();
 	function o(e) {
 		return e instanceof Error && a.getPrototypeOf(e) === Error.prototype;
 	}
@@ -19560,9 +19748,9 @@ var nf = o((() => {
 		};
 	}
 	t.exports = l;
-})), Tf = /* @__PURE__ */ s(((e, t) => {
+})), Df = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i) {
-		var a = pf(), o = a.tryCatch;
+		var a = hf(), o = a.tryCatch;
 		e.method = function(n) {
 			if (typeof n != "function") throw new e.TypeError("expecting a function but got " + a.classString(n));
 			return function() {
@@ -19587,7 +19775,7 @@ var nf = o((() => {
 			e === a.errorObj ? this._rejectCallback(e.e, !1) : this._resolveCallback(e, !0);
 		};
 	};
-})), Ef = /* @__PURE__ */ s(((e, t) => {
+})), Of = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r) {
 		var i = !1, a = function(e, t) {
 			this._reject(t);
@@ -19621,9 +19809,9 @@ var nf = o((() => {
 			return e.resolve(n).bind(t);
 		};
 	};
-})), Df = /* @__PURE__ */ s(((e, t) => {
+})), kf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r) {
-		var i = pf(), a = i.tryCatch, o = i.errorObj, s = e._async;
+		var i = hf(), a = i.tryCatch, o = i.errorObj, s = e._async;
 		e.prototype.break = e.prototype.cancel = function() {
 			if (!r.cancellation()) return this._warn("cancellation is disabled");
 			for (var e = this, t = e; e._isCancellable();) {
@@ -19673,7 +19861,7 @@ var nf = o((() => {
 			this.cancel();
 		};
 	};
-})), Of = /* @__PURE__ */ s(((e, t) => {
+})), Af = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e) {
 		function t() {
 			return this.value;
@@ -19699,7 +19887,7 @@ var nf = o((() => {
 			});
 		};
 	};
-})), kf = /* @__PURE__ */ s(((e, t) => {
+})), jf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e) {
 		function t(e) {
 			e === void 0 ? (this._bitField = 0, this._settledValueField = void 0) : (e = e._target(), this._bitField = e._bitField, this._settledValueField = e._isFateSealed() ? e._settledValue() : void 0);
@@ -19749,9 +19937,9 @@ var nf = o((() => {
 			return this._unsetRejectionIsUnhandled(), this._settledValue();
 		}, e.PromiseInspection = t;
 	};
-})), Af = /* @__PURE__ */ s(((e, t) => {
+})), Mf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i, a) {
-		var o = pf(), s = o.canEvaluate, c = o.tryCatch, l = o.errorObj, u;
+		var o = hf(), s = o.canEvaluate, c = o.tryCatch, l = o.errorObj, u;
 		if (s) {
 			for (var d = function(e) {
 				return Function("value", "holder", "                             \n            'use strict';                                                    \n            holder.pIndex = value;                                           \n            holder.checkFulfillment(this);                                   \n            ".replace(/Index/g, e));
@@ -19796,9 +19984,9 @@ var nf = o((() => {
 			return c === void 0 ? l : l.spread(c);
 		};
 	};
-})), jf = /* @__PURE__ */ s(((e, t) => {
+})), Nf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i, a) {
-		var o = e._getDomain, s = pf(), c = s.tryCatch, l = s.errorObj, u = e._async;
+		var o = e._getDomain, s = hf(), c = s.tryCatch, l = s.errorObj, u = e._async;
 		function d(e, t, n, r) {
 			this.constructor$(e), this._promise._captureStackTrace();
 			var a = o();
@@ -19856,14 +20044,14 @@ var nf = o((() => {
 			return f(e, t, n, r);
 		};
 	};
-})), Mf = /* @__PURE__ */ s(((e, t) => {
+})), Pf = /* @__PURE__ */ s(((e, t) => {
 	var n = Object.create;
 	if (n) {
 		var r = n(null), i = n(null);
 		r[" size"] = i[" size"] = 0;
 	}
 	t.exports = function(e) {
-		var t = pf(), n = t.canEvaluate, a = t.isIdentifier, o, s, c = function(e) {
+		var t = hf(), n = t.canEvaluate, a = t.isIdentifier, o, s, c = function(e) {
 			return Function("ensureMethod", "                                    \n        return function(obj) {                                               \n            'use strict'                                                     \n            var len = this.length;                                           \n            ensureMethod(obj, 'methodName');                                 \n            switch(len) {                                                    \n                case 1: return obj.methodName(this[0]);                      \n                case 2: return obj.methodName(this[0], this[1]);             \n                case 3: return obj.methodName(this[0], this[1], this[2]);    \n                case 0: return obj.methodName();                             \n                default:                                                     \n                    return obj.methodName.apply(obj, this);                  \n            }                                                                \n        };                                                                   \n        ".replace(/methodName/g, e))(d);
 		}, l = function(e) {
 			return Function("obj", "                                             \n        'use strict';                                                        \n        return obj.propertyName;                                             \n        ".replace("propertyName", e));
@@ -19919,9 +20107,9 @@ var nf = o((() => {
 			return this._then(r, void 0, void 0, e, void 0);
 		};
 	};
-})), Nf = /* @__PURE__ */ s(((e, t) => {
+})), Ff = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i, a) {
-		var o = pf(), s = _f().TypeError, c = pf().inherits, l = o.errorObj, u = o.tryCatch, d = {};
+		var o = hf(), s = yf().TypeError, c = hf().inherits, l = o.errorObj, u = o.tryCatch, d = {};
 		function f(e) {
 			setTimeout(function() {
 				throw e;
@@ -20034,9 +20222,9 @@ var nf = o((() => {
 			throw new s();
 		};
 	};
-})), Pf = /* @__PURE__ */ s(((e, t) => {
+})), If = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n) {
-		var r = pf(), i = e.TimeoutError;
+		var r = hf(), i = e.TimeoutError;
 		function a(e) {
 			this.handle = e;
 		}
@@ -20072,9 +20260,9 @@ var nf = o((() => {
 			return n.cancellation() ? (i = this.then(), r = i._then(l, u, void 0, o, void 0), r._setOnCancel(o)) : r = this._then(l, u, void 0, o, void 0), r;
 		};
 	};
-})), Ff = /* @__PURE__ */ s(((e, t) => {
+})), Lf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i, a) {
-		var o = _f().TypeError, s = pf(), c = s.errorObj, l = s.tryCatch, u = [];
+		var o = yf().TypeError, s = hf(), c = s.errorObj, l = s.tryCatch, u = [];
 		function d(t, n, i) {
 			for (var a = 0; a < n.length; ++a) {
 				i._pushContext();
@@ -20158,9 +20346,9 @@ var nf = o((() => {
 			return r._run(e.spawn), i;
 		};
 	};
-})), If = /* @__PURE__ */ s(((e, t) => {
+})), Rf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e) {
-		var t = pf(), n = e._async, r = t.tryCatch, i = t.errorObj;
+		var t = hf(), n = e._async, r = t.tryCatch, i = t.errorObj;
 		function a(e, a) {
 			var s = this;
 			if (!t.isArray(e)) return o.call(s, e, a);
@@ -20188,9 +20376,9 @@ var nf = o((() => {
 			return this;
 		};
 	};
-})), Lf = /* @__PURE__ */ s(((e, t) => {
+})), zf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
-		var n = {}, r = pf(), i = wf(), a = r.withAppended, o = r.maybeWrapAsError, s = r.canEvaluate, c = _f().TypeError, l = "Async", u = { __isPromisified__: !0 }, d = RegExp("^(?:" + [
+		var n = {}, r = hf(), i = Ef(), a = r.withAppended, o = r.maybeWrapAsError, s = r.canEvaluate, c = yf().TypeError, l = "Async", u = { __isPromisified__: !0 }, d = RegExp("^(?:" + [
 			"arity",
 			"length",
 			"name",
@@ -20316,9 +20504,9 @@ var nf = o((() => {
 			return E(e, i, a, o, n);
 		};
 	};
-})), Rf = /* @__PURE__ */ s(((e, t) => {
+})), Bf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r) {
-		var i = pf(), a = i.isObject, o = ff(), s;
+		var i = hf(), a = i.isObject, o = mf(), s;
 		typeof Map == "function" && (s = Map);
 		var c = (function() {
 			var e = 0, t = 0;
@@ -20378,9 +20566,9 @@ var nf = o((() => {
 			return d(e);
 		};
 	};
-})), zf = /* @__PURE__ */ s(((e, t) => {
+})), Vf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r) {
-		var i = pf(), a = function(e) {
+		var i = hf(), a = function(e) {
 			return e.then(function(t) {
 				return o(t, e);
 			});
@@ -20403,9 +20591,9 @@ var nf = o((() => {
 			return o(this, void 0);
 		};
 	};
-})), Bf = /* @__PURE__ */ s(((e, t) => {
+})), Hf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n, r, i, a) {
-		var o = e._getDomain, s = pf(), c = s.tryCatch;
+		var o = e._getDomain, s = hf(), c = s.tryCatch;
 		function l(t, n, r, a) {
 			this.constructor$(t);
 			var c = o();
@@ -20463,9 +20651,9 @@ var nf = o((() => {
 			return a.checkForgottenReturns(o, s, n._eachValues === void 0 ? "Promise.reduce" : "Promise.each", r), o;
 		}
 	};
-})), Vf = /* @__PURE__ */ s(((e, t) => {
+})), Uf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n) {
-		var r = e.PromiseInspection, i = pf();
+		var r = e.PromiseInspection, i = hf();
 		function a(e) {
 			this.constructor$(e);
 		}
@@ -20483,9 +20671,9 @@ var nf = o((() => {
 			return e.settle(this);
 		};
 	};
-})), Hf = /* @__PURE__ */ s(((e, t) => {
+})), Wf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n) {
-		var r = pf(), i = _f().RangeError, a = _f().AggregateError, o = r.isArray, s = {};
+		var r = hf(), i = yf().RangeError, a = yf().AggregateError, o = r.isArray, s = {};
 		function c(e) {
 			this.constructor$(e), this._howMany = 0, this._unwrap = !1, this._initialized = !1;
 		}
@@ -20545,7 +20733,7 @@ var nf = o((() => {
 			return l(this, e);
 		}, e._SomePromiseArray = c;
 	};
-})), Uf = /* @__PURE__ */ s(((e, t) => {
+})), Gf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
 		var n = e.map;
 		e.prototype.filter = function(e, r) {
@@ -20554,7 +20742,7 @@ var nf = o((() => {
 			return n(e, r, i, t);
 		};
 	};
-})), Wf = /* @__PURE__ */ s(((e, t) => {
+})), Kf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
 		var n = e.reduce, r = e.all;
 		function i() {
@@ -20571,7 +20759,7 @@ var nf = o((() => {
 			return n(e, r, t, 0)._then(i, void 0, void 0, e, void 0);
 		}, e.mapSeries = a;
 	};
-})), Gf = /* @__PURE__ */ s(((e, t) => {
+})), qf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e) {
 		var t = e._SomePromiseArray;
 		function n(e) {
@@ -20584,7 +20772,7 @@ var nf = o((() => {
 			return n(this);
 		};
 	};
-})), Kf = /* @__PURE__ */ s(((e, t) => {
+})), Jf = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function() {
 		var e = function() {
 			return new f("circular promise resolution chain\n\n    See http://goo.gl/MqrFmX\n");
@@ -20594,22 +20782,22 @@ var nf = o((() => {
 			return O.reject(new f(e));
 		};
 		function i() {}
-		var a = {}, o = pf(), s = o.isNode ? function() {
+		var a = {}, o = hf(), s = o.isNode ? function() {
 			var e = process.domain;
 			return e === void 0 && (e = null), e;
 		} : function() {
 			return null;
 		};
 		o.notEnumerableProp(O, "_getDomain", s);
-		var c = ff(), l = gf(), u = new l();
+		var c = mf(), l = vf(), u = new l();
 		c.defineProperty(O, "_async", { value: u });
-		var d = _f(), f = O.TypeError = d.TypeError;
+		var d = yf(), f = O.TypeError = d.TypeError;
 		O.RangeError = d.RangeError;
 		var p = O.CancellationError = d.CancellationError;
 		O.TimeoutError = d.TimeoutError, O.OperationalError = d.OperationalError, O.RejectionError = d.OperationalError, O.AggregateError = d.AggregateError;
-		var m = function() {}, h = {}, g = {}, _ = vf()(O, m), v = yf()(O, m, _, r, i), y = bf()(O), b = y.create, x = xf()(O, y);
+		var m = function() {}, h = {}, g = {}, _ = bf()(O, m), v = xf()(O, m, _, r, i), y = Sf()(O), b = y.create, x = Cf()(O, y);
 		x.CapturedTrace;
-		var S = Sf()(O, _), C = Cf()(g), w = wf(), T = o.errorObj, E = o.tryCatch;
+		var S = wf()(O, _), C = Tf()(g), w = Ef(), T = o.errorObj, E = o.tryCatch;
 		function D(e, t) {
 			if (typeof t != "function") throw new f("expecting a function but got " + o.classString(t));
 			if (e.constructor !== O) throw new f("the promise constructor cannot be invoked directly\n\n    See http://goo.gl/MqrFmX\n");
@@ -20864,15 +21052,15 @@ var nf = o((() => {
 				resolve: k,
 				reject: A
 			};
-		}, o.notEnumerableProp(O, "_makeSelfResolutionError", e), Tf()(O, m, _, r, x), Ef()(O, m, _, x), Df()(O, v, r, x), Of()(O), kf()(O), Af()(O, v, _, m, u, s), O.Promise = O, O.version = "3.4.7", jf()(O, v, r, _, m, x), Mf()(O), Nf()(O, r, _, b, m, x), Pf()(O, m, x), Ff()(O, r, m, _, i, x), If()(O), Lf()(O, m), Rf()(O, v, _, r), zf()(O, m, _, r), Bf()(O, v, r, _, m, x), Vf()(O, v, x), Hf()(O, v, r), Uf()(O, m), Wf()(O, m), Gf()(O), o.toFastProperties(O), o.toFastProperties(O.prototype);
+		}, o.notEnumerableProp(O, "_makeSelfResolutionError", e), Df()(O, m, _, r, x), Of()(O, m, _, x), kf()(O, v, r, x), Af()(O), jf()(O), Mf()(O, v, _, m, u, s), O.Promise = O, O.version = "3.4.7", Nf()(O, v, r, _, m, x), Pf()(O), Ff()(O, r, _, b, m, x), If()(O, m, x), Lf()(O, r, m, _, i, x), Rf()(O), zf()(O, m), Bf()(O, v, _, r), Vf()(O, m, _, r), Hf()(O, v, r, _, m, x), Uf()(O, v, x), Wf()(O, v, r), Gf()(O, m), Kf()(O, m), qf()(O), o.toFastProperties(O), o.toFastProperties(O.prototype);
 		function j(e) {
 			var t = new O(m);
 			t._fulfillmentHandler0 = e, t._rejectionHandler0 = e, t._promise0 = e, t._receiver0 = e;
 		}
 		return j({ a: 1 }), j({ b: 2 }), j({ c: 3 }), j(1), j(function() {}), j(void 0), j(!1), j(new O(m)), x.setBounds(l.firstLineError, o.lastLineError), O;
 	};
-})), qf = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = Kf()();
+})), Yf = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = Jf()();
 	e.defer = r, e.when = n.resolve, e.resolve = n.resolve, e.all = n.all, e.props = n.props, e.reject = n.reject, e.promisify = n.promisify, e.mapSeries = n.mapSeries, e.attempt = n.attempt, e.nfcall = function(e) {
 		var t = Array.prototype.slice.call(arguments, 1);
 		return n.promisify(e).apply(null, t);
@@ -20892,8 +21080,8 @@ var nf = o((() => {
 			promise: r
 		};
 	}
-})), Jf = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = e.types = {
+})), Xf = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = e.types = {
 		document: "document",
 		paragraph: "paragraph",
 		run: "run",
@@ -21087,8 +21275,8 @@ var nf = o((() => {
 		};
 	}
 	e.document = e.Document = r, e.paragraph = e.Paragraph = i, e.run = e.Run = a, e.text = e.Text = s, e.tab = e.Tab = c, e.checkbox = e.Checkbox = l, e.Hyperlink = u, e.noteReference = e.NoteReference = f, e.Notes = p, e.Note = m, e.commentReference = h, e.comment = g, e.Image = v, e.Table = y, e.TableRow = b, e.TableCell = x, e.lineBreak = S("line"), e.pageBreak = S("page"), e.columnBreak = S("column"), e.BookmarkStart = C, e.verticalAlignment = o;
-})), Yf = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf));
+})), Zf = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff));
 	e.Result = n, e.success = r, e.warning = i, e.error = a;
 	function n(e, t) {
 		this.value = e, this.messages = t || [];
@@ -21134,7 +21322,7 @@ var nf = o((() => {
 	function c(e, t) {
 		return e.type === t.type && e.message === t.message;
 	}
-})), Xf = /* @__PURE__ */ s(((e) => {
+})), Qf = /* @__PURE__ */ s(((e) => {
 	e.byteLength = c, e.toByteArray = u, e.fromByteArray = p;
 	for (var t = [], n = [], r = typeof Uint8Array < "u" ? Uint8Array : Array, i = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", a = 0, o = i.length; a < o; ++a) t[a] = i[a], n[i.charCodeAt(a)] = a;
 	n[45] = 62, n[95] = 63;
@@ -21169,7 +21357,7 @@ var nf = o((() => {
 		for (var n, r = e.length, i = r % 3, a = [], o = 16383, s = 0, c = r - i; s < c; s += o) a.push(f(e, s, s + o > c ? c : s + o));
 		return i === 1 ? (n = e[r - 1], a.push(t[n >> 2] + t[n << 4 & 63] + "==")) : i === 2 && (n = (e[r - 2] << 8) + e[r - 1], a.push(t[n >> 10] + t[n >> 4 & 63] + t[n << 2 & 63] + "=")), a.join("");
 	}
-})), Zf = /* @__PURE__ */ s(((e, t) => {
+})), $f = /* @__PURE__ */ s(((e, t) => {
 	(function(n) {
 		typeof e == "object" && t !== void 0 ? t.exports = n() : typeof define == "function" && define.amd ? define([], n) : (typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : this).JSZip = n();
 	})(function() {
@@ -23030,7 +23218,7 @@ while (l[++a] === l[++n] && l[++a] === l[++n] && l[++a] === l[++n] && l[++a] ===
 					}
 					return e.insert = e.strstart < C - 1 ? e.strstart : C - 1, t === u ? (I(e, !0), e.strm.avail_out === 0 ? A : j) : e.last_lit && (I(e, !1), e.strm.avail_out === 0) ? O : k;
 				}
-				function H(e, t) {
+				function ee(e, t) {
 					for (var n, r, i;;) {
 						if (e.lookahead < T) {
 							if (B(e), e.lookahead < T && t === l) return O;
@@ -23045,32 +23233,32 @@ while (l[++a] === l[++n] && l[++a] === l[++n] && l[++a] === l[++n] && l[++a] ===
 					}
 					return e.match_available &&= (r = a._tr_tally(e, 0, e.window[e.strstart - 1]), 0), e.insert = e.strstart < C - 1 ? e.strstart : C - 1, t === u ? (I(e, !0), e.strm.avail_out === 0 ? A : j) : e.last_lit && (I(e, !1), e.strm.avail_out === 0) ? O : k;
 				}
-				function U(e, t, n, r, i) {
+				function te(e, t, n, r, i) {
 					this.good_length = e, this.max_lazy = t, this.nice_length = n, this.max_chain = r, this.func = i;
 				}
-				function W() {
+				function H() {
 					this.strm = null, this.status = 0, this.pending_buf = null, this.pending_buf_size = 0, this.pending_out = 0, this.pending = 0, this.wrap = 0, this.gzhead = null, this.gzindex = 0, this.method = g, this.last_flush = -1, this.w_size = 0, this.w_bits = 0, this.w_mask = 0, this.window = null, this.window_size = 0, this.prev = null, this.head = null, this.ins_h = 0, this.hash_size = 0, this.hash_bits = 0, this.hash_mask = 0, this.hash_shift = 0, this.block_start = 0, this.match_length = 0, this.prev_match = 0, this.match_available = 0, this.strstart = 0, this.match_start = 0, this.lookahead = 0, this.prev_length = 0, this.max_chain_length = 0, this.max_lazy_match = 0, this.level = 0, this.strategy = 0, this.good_match = 0, this.nice_match = 0, this.dyn_ltree = new i.Buf16(2 * x), this.dyn_dtree = new i.Buf16(2 * (2 * y + 1)), this.bl_tree = new i.Buf16(2 * (2 * b + 1)), P(this.dyn_ltree), P(this.dyn_dtree), P(this.bl_tree), this.l_desc = null, this.d_desc = null, this.bl_desc = null, this.bl_count = new i.Buf16(S + 1), this.heap = new i.Buf16(2 * v + 1), P(this.heap), this.heap_len = 0, this.heap_max = 0, this.depth = new i.Buf16(2 * v + 1), P(this.depth), this.l_buf = 0, this.lit_bufsize = 0, this.last_lit = 0, this.d_buf = 0, this.opt_len = 0, this.static_len = 0, this.matches = 0, this.insert = 0, this.bi_buf = 0, this.bi_valid = 0;
 				}
-				function G(e) {
+				function U(e) {
 					var t;
 					return e && e.state ? (e.total_in = e.total_out = 0, e.data_type = h, (t = e.state).pending = 0, t.pending_out = 0, t.wrap < 0 && (t.wrap = -t.wrap), t.status = t.wrap ? E : D, e.adler = t.wrap === 2 ? 0 : 1, t.last_flush = l, a._tr_init(t), d) : M(e, f);
 				}
-				function ee(e) {
-					var t = G(e);
+				function ne(e) {
+					var t = U(e);
 					return t === d && function(e) {
 						e.window_size = 2 * e.w_size, P(e.head), e.max_lazy_match = r[e.level].max_lazy, e.good_match = r[e.level].good_length, e.nice_match = r[e.level].nice_length, e.max_chain_length = r[e.level].max_chain, e.strstart = 0, e.block_start = 0, e.lookahead = 0, e.insert = 0, e.match_length = e.prev_length = C - 1, e.match_available = 0, e.ins_h = 0;
 					}(e.state), t;
 				}
-				function K(e, t, n, r, a, o) {
+				function W(e, t, n, r, a, o) {
 					if (!e) return f;
 					var s = 1;
 					if (t === p && (t = 6), r < 0 ? (s = 0, r = -r) : 15 < r && (s = 2, r -= 16), a < 1 || _ < a || n !== g || r < 8 || 15 < r || t < 0 || 9 < t || o < 0 || m < o) return M(e, f);
 					r === 8 && (r = 9);
-					var c = new W();
-					return (e.state = c).strm = e, c.wrap = s, c.gzhead = null, c.w_bits = r, c.w_size = 1 << c.w_bits, c.w_mask = c.w_size - 1, c.hash_bits = a + 7, c.hash_size = 1 << c.hash_bits, c.hash_mask = c.hash_size - 1, c.hash_shift = ~~((c.hash_bits + C - 1) / C), c.window = new i.Buf8(2 * c.w_size), c.head = new i.Buf16(c.hash_size), c.prev = new i.Buf16(c.w_size), c.lit_bufsize = 1 << a + 6, c.pending_buf_size = 4 * c.lit_bufsize, c.pending_buf = new i.Buf8(c.pending_buf_size), c.d_buf = 1 * c.lit_bufsize, c.l_buf = 3 * c.lit_bufsize, c.level = t, c.strategy = o, c.method = n, ee(e);
+					var c = new H();
+					return (e.state = c).strm = e, c.wrap = s, c.gzhead = null, c.w_bits = r, c.w_size = 1 << c.w_bits, c.w_mask = c.w_size - 1, c.hash_bits = a + 7, c.hash_size = 1 << c.hash_bits, c.hash_mask = c.hash_size - 1, c.hash_shift = ~~((c.hash_bits + C - 1) / C), c.window = new i.Buf8(2 * c.w_size), c.head = new i.Buf16(c.hash_size), c.prev = new i.Buf16(c.w_size), c.lit_bufsize = 1 << a + 6, c.pending_buf_size = 4 * c.lit_bufsize, c.pending_buf = new i.Buf8(c.pending_buf_size), c.d_buf = 1 * c.lit_bufsize, c.l_buf = 3 * c.lit_bufsize, c.level = t, c.strategy = o, c.method = n, ne(e);
 				}
 				r = [
-					new U(0, 0, 0, 0, function(e, t) {
+					new te(0, 0, 0, 0, function(e, t) {
 						var n = 65535;
 						for (n > e.pending_buf_size - 5 && (n = e.pending_buf_size - 5);;) {
 							if (e.lookahead <= 1) {
@@ -23083,18 +23271,18 @@ while (l[++a] === l[++n] && l[++a] === l[++n] && l[++a] === l[++n] && l[++a] ===
 						}
 						return e.insert = 0, t === u ? (I(e, !0), e.strm.avail_out === 0 ? A : j) : (e.strstart > e.block_start && (I(e, !1), e.strm.avail_out), O);
 					}),
-					new U(4, 4, 8, 4, V),
-					new U(4, 5, 16, 8, V),
-					new U(4, 6, 32, 32, V),
-					new U(4, 4, 16, 16, H),
-					new U(8, 16, 32, 32, H),
-					new U(8, 16, 128, 128, H),
-					new U(8, 32, 128, 256, H),
-					new U(32, 128, 258, 1024, H),
-					new U(32, 258, 258, 4096, H)
+					new te(4, 4, 8, 4, V),
+					new te(4, 5, 16, 8, V),
+					new te(4, 6, 32, 32, V),
+					new te(4, 4, 16, 16, ee),
+					new te(8, 16, 32, 32, ee),
+					new te(8, 16, 128, 128, ee),
+					new te(8, 32, 128, 256, ee),
+					new te(32, 128, 258, 1024, ee),
+					new te(32, 258, 258, 4096, ee)
 				], n.deflateInit = function(e, t) {
-					return K(e, t, g, 15, 8, 0);
-				}, n.deflateInit2 = K, n.deflateReset = ee, n.deflateResetKeep = G, n.deflateSetHeader = function(e, t) {
+					return W(e, t, g, 15, 8, 0);
+				}, n.deflateInit2 = W, n.deflateReset = ne, n.deflateResetKeep = U, n.deflateSetHeader = function(e, t) {
 					return e && e.state && e.state.wrap === 2 ? (e.state.gzhead = t, d) : f;
 				}, n.deflate = function(e, t) {
 					var n, i, o, c;
@@ -24012,35 +24200,35 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						s !== 0 && (e[2 * i] = B(a[s]++, s));
 					}
 				}
-				function H(e) {
+				function ee(e) {
 					var t;
 					for (t = 0; t < u; t++) e.dyn_ltree[2 * t] = 0;
 					for (t = 0; t < d; t++) e.dyn_dtree[2 * t] = 0;
 					for (t = 0; t < f; t++) e.bl_tree[2 * t] = 0;
 					e.dyn_ltree[2 * _] = 1, e.opt_len = e.static_len = 0, e.last_lit = e.matches = 0;
 				}
-				function U(e) {
+				function te(e) {
 					8 < e.bi_valid ? L(e, e.bi_buf) : 0 < e.bi_valid && (e.pending_buf[e.pending++] = e.bi_buf), e.bi_buf = 0, e.bi_valid = 0;
 				}
-				function W(e, t, n, r) {
+				function H(e, t, n, r) {
 					var i = 2 * t, a = 2 * n;
 					return e[i] < e[a] || e[i] === e[a] && r[t] <= r[n];
 				}
-				function G(e, t, n) {
-					for (var r = e.heap[n], i = n << 1; i <= e.heap_len && (i < e.heap_len && W(t, e.heap[i + 1], e.heap[i], e.depth) && i++, !W(t, r, e.heap[i], e.depth));) e.heap[n] = e.heap[i], n = i, i <<= 1;
+				function U(e, t, n) {
+					for (var r = e.heap[n], i = n << 1; i <= e.heap_len && (i < e.heap_len && H(t, e.heap[i + 1], e.heap[i], e.depth) && i++, !H(t, r, e.heap[i], e.depth));) e.heap[n] = e.heap[i], n = i, i <<= 1;
 					e.heap[n] = r;
 				}
-				function ee(e, t, n) {
+				function ne(e, t, n) {
 					var r, i, a, o, s = 0;
 					if (e.last_lit !== 0) for (; r = e.pending_buf[e.d_buf + 2 * s] << 8 | e.pending_buf[e.d_buf + 2 * s + 1], i = e.pending_buf[e.l_buf + s], s++, r === 0 ? z(e, i, t) : (z(e, (a = O[i]) + l + 1, t), (o = x[a]) !== 0 && R(e, i -= k[a], o), z(e, a = I(--r), n), (o = S[a]) !== 0 && R(e, r -= N[a], o)), s < e.last_lit;);
 					z(e, _, t);
 				}
-				function K(e, t) {
+				function W(e, t) {
 					var n, r, i, a = t.dyn_tree, o = t.stat_desc.static_tree, s = t.stat_desc.has_stree, c = t.stat_desc.elems, l = -1;
 					for (e.heap_len = 0, e.heap_max = p, n = 0; n < c; n++) a[2 * n] === 0 ? a[2 * n + 1] = 0 : (e.heap[++e.heap_len] = l = n, e.depth[n] = 0);
 					for (; e.heap_len < 2;) a[2 * (i = e.heap[++e.heap_len] = l < 2 ? ++l : 0)] = 1, e.depth[i] = 0, e.opt_len--, s && (e.static_len -= o[2 * i + 1]);
-					for (t.max_code = l, n = e.heap_len >> 1; 1 <= n; n--) G(e, a, n);
-					for (i = c; n = e.heap[1], e.heap[1] = e.heap[e.heap_len--], G(e, a, 1), r = e.heap[1], e.heap[--e.heap_max] = n, e.heap[--e.heap_max] = r, a[2 * i] = a[2 * n] + a[2 * r], e.depth[i] = (e.depth[n] >= e.depth[r] ? e.depth[n] : e.depth[r]) + 1, a[2 * n + 1] = a[2 * r + 1] = i, e.heap[1] = i++, G(e, a, 1), 2 <= e.heap_len;);
+					for (t.max_code = l, n = e.heap_len >> 1; 1 <= n; n--) U(e, a, n);
+					for (i = c; n = e.heap[1], e.heap[1] = e.heap[e.heap_len--], U(e, a, 1), r = e.heap[1], e.heap[--e.heap_max] = n, e.heap[--e.heap_max] = r, a[2 * i] = a[2 * n] + a[2 * r], e.depth[i] = (e.depth[n] >= e.depth[r] ? e.depth[n] : e.depth[r]) + 1, a[2 * n + 1] = a[2 * r + 1] = i, e.heap[1] = i++, U(e, a, 1), 2 <= e.heap_len;);
 					e.heap[--e.heap_max] = e.heap[1], function(e, t) {
 						var n, r, i, a, o, s, c = t.dyn_tree, l = t.max_code, u = t.stat_desc.static_tree, d = t.stat_desc.has_stree, f = t.stat_desc.extra_bits, h = t.stat_desc.extra_base, g = t.stat_desc.max_length, _ = 0;
 						for (a = 0; a <= m; a++) e.bl_count[a] = 0;
@@ -24054,11 +24242,11 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						}
 					}(e, t), V(a, l, e.bl_count);
 				}
-				function q(e, t, n) {
+				function G(e, t, n) {
 					var r, i, a = -1, o = t[1], s = 0, c = 7, l = 4;
 					for (o === 0 && (c = 138, l = 3), t[2 * (n + 1) + 1] = 65535, r = 0; r <= n; r++) i = o, o = t[2 * (r + 1) + 1], ++s < c && i === o || (s < l ? e.bl_tree[2 * i] += s : i === 0 ? s <= 10 ? e.bl_tree[2 * y]++ : e.bl_tree[2 * b]++ : (i !== a && e.bl_tree[2 * i]++, e.bl_tree[2 * v]++), a = i, l = (s = 0) === o ? (c = 138, 3) : i === o ? (c = 6, 3) : (c = 7, 4));
 				}
-				function te(e, t, n) {
+				function re(e, t, n) {
 					var r, i, a = -1, o = t[1], s = 0, c = 7, l = 4;
 					for (o === 0 && (c = 138, l = 3), r = 0; r <= n; r++) if (i = o, o = t[2 * (r + 1) + 1], !(++s < c && i === o)) {
 						if (s < l) for (; z(e, i, e.bl_tree), --s != 0;);
@@ -24067,14 +24255,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 					}
 				}
 				o(N);
-				var J = !1;
-				function Y(e, t, n, i) {
+				var K = !1;
+				function q(e, t, n, i) {
 					R(e, (s << 1) + +!!i, 3), function(e, t, n, i) {
-						U(e), i && (L(e, n), L(e, ~n)), r.arraySet(e.pending_buf, e.window, t, n, e.pending), e.pending += n;
+						te(e), i && (L(e, n), L(e, ~n)), r.arraySet(e.pending_buf, e.window, t, n, e.pending), e.pending += n;
 					}(e, t, n, !0);
 				}
 				n._tr_init = function(e) {
-					J ||= (function() {
+					K ||= (function() {
 						var e, t, n, r, i, a = Array(m + 1);
 						for (r = n = 0; r < c - 1; r++) for (k[r] = n, e = 0; e < 1 << x[r]; e++) O[n++] = r;
 						for (O[n - 1] = r, r = i = 0; r < 16; r++) for (N[r] = i, e = 0; e < 1 << S[r]; e++) D[i++] = r;
@@ -24086,8 +24274,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						for (; e <= 287;) T[2 * e + 1] = 8, e++, a[8]++;
 						for (V(T, u + 1, a), e = 0; e < d; e++) E[2 * e + 1] = 5, E[2 * e] = B(e, 5);
 						A = new P(T, x, l + 1, u, m), j = new P(E, S, 0, d, m), M = new P([], C, 0, f, g);
-					}(), !0), e.l_desc = new F(e.dyn_ltree, A), e.d_desc = new F(e.dyn_dtree, j), e.bl_desc = new F(e.bl_tree, M), e.bi_buf = 0, e.bi_valid = 0, H(e);
-				}, n._tr_stored_block = Y, n._tr_flush_block = function(e, t, n, r) {
+					}(), !0), e.l_desc = new F(e.dyn_ltree, A), e.d_desc = new F(e.dyn_dtree, j), e.bl_desc = new F(e.bl_tree, M), e.bi_buf = 0, e.bi_valid = 0, ee(e);
+				}, n._tr_stored_block = q, n._tr_flush_block = function(e, t, n, r) {
 					var o, s, c = 0;
 					0 < e.level ? (e.strm.data_type === 2 && (e.strm.data_type = function(e) {
 						var t, n = 4093624447;
@@ -24095,15 +24283,15 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						if (e.dyn_ltree[18] !== 0 || e.dyn_ltree[20] !== 0 || e.dyn_ltree[26] !== 0) return a;
 						for (t = 32; t < l; t++) if (e.dyn_ltree[2 * t] !== 0) return a;
 						return i;
-					}(e)), K(e, e.l_desc), K(e, e.d_desc), c = function(e) {
+					}(e)), W(e, e.l_desc), W(e, e.d_desc), c = function(e) {
 						var t;
-						for (q(e, e.dyn_ltree, e.l_desc.max_code), q(e, e.dyn_dtree, e.d_desc.max_code), K(e, e.bl_desc), t = f - 1; 3 <= t && e.bl_tree[2 * w[t] + 1] === 0; t--);
+						for (G(e, e.dyn_ltree, e.l_desc.max_code), G(e, e.dyn_dtree, e.d_desc.max_code), W(e, e.bl_desc), t = f - 1; 3 <= t && e.bl_tree[2 * w[t] + 1] === 0; t--);
 						return e.opt_len += 3 * (t + 1) + 5 + 5 + 4, t;
-					}(e), o = e.opt_len + 3 + 7 >>> 3, (s = e.static_len + 3 + 7 >>> 3) <= o && (o = s)) : o = s = n + 5, n + 4 <= o && t !== -1 ? Y(e, t, n, r) : e.strategy === 4 || s === o ? (R(e, 2 + +!!r, 3), ee(e, T, E)) : (R(e, 4 + +!!r, 3), function(e, t, n, r) {
+					}(e), o = e.opt_len + 3 + 7 >>> 3, (s = e.static_len + 3 + 7 >>> 3) <= o && (o = s)) : o = s = n + 5, n + 4 <= o && t !== -1 ? q(e, t, n, r) : e.strategy === 4 || s === o ? (R(e, 2 + +!!r, 3), ne(e, T, E)) : (R(e, 4 + +!!r, 3), function(e, t, n, r) {
 						var i;
 						for (R(e, t - 257, 5), R(e, n - 1, 5), R(e, r - 4, 4), i = 0; i < r; i++) R(e, e.bl_tree[2 * w[i] + 1], 3);
-						te(e, e.dyn_ltree, t - 1), te(e, e.dyn_dtree, n - 1);
-					}(e, e.l_desc.max_code + 1, e.d_desc.max_code + 1, c + 1), ee(e, e.dyn_ltree, e.dyn_dtree)), H(e), r && U(e);
+						re(e, e.dyn_ltree, t - 1), re(e, e.dyn_dtree, n - 1);
+					}(e, e.l_desc.max_code + 1, e.d_desc.max_code + 1, c + 1), ne(e, e.dyn_ltree, e.dyn_dtree)), ee(e), r && te(e);
 				}, n._tr_tally = function(e, t, n) {
 					return e.pending_buf[e.d_buf + 2 * e.last_lit] = t >>> 8 & 255, e.pending_buf[e.d_buf + 2 * e.last_lit + 1] = 255 & t, e.pending_buf[e.l_buf + e.last_lit] = 255 & n, e.last_lit++, t === 0 ? e.dyn_ltree[2 * n]++ : (e.matches++, t--, e.dyn_ltree[2 * (O[n] + l + 1)]++, e.dyn_dtree[2 * I(t)]++), e.last_lit === e.lit_bufsize - 1;
 				}, n._tr_align = function(e) {
@@ -24197,8 +24385,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, {}]
 		}, {}, [10])(10);
 	});
-})), Qf = /* @__PURE__ */ s(((e) => {
-	var t = Xf(), n = Zf();
+})), ep = /* @__PURE__ */ s(((e) => {
+	var t = Qf(), n = $f();
 	e.openArrayBuffer = r, e.splitPath = i, e.joinPath = a;
 	function r(e) {
 		return n.loadAsync(e).then(function(e) {
@@ -24242,8 +24430,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			/^\//.test(e) ? t = [e] : t.push(e);
 		}), t.join("/");
 	}
-})), $f = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf));
+})), tp = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff));
 	e.Element = r, e.element = function(e, t, n) {
 		return new r(e, t, n);
 	}, e.text = function(e) {
@@ -24288,7 +24476,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function a(e) {
 		return t.extend(e, i);
 	}
-})), ep = /* @__PURE__ */ s(((e) => {
+})), np = /* @__PURE__ */ s(((e) => {
 	function t(e, t, n) {
 		if (n === void 0 && (n = Array.prototype), e && typeof n.find == "function") return n.find.call(e, t);
 		for (var r = 0; r < e.length; r++) if (Object.prototype.hasOwnProperty.call(e, r)) {
@@ -24323,8 +24511,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		XMLNS: "http://www.w3.org/2000/xmlns/"
 	});
 	e.assign = r, e.find = t, e.freeze = n, e.MIME_TYPE = i, e.NAMESPACE = a;
-})), tp = /* @__PURE__ */ s(((e) => {
-	var t = ep(), n = t.find, r = t.NAMESPACE;
+})), rp = /* @__PURE__ */ s(((e) => {
+	var t = np(), n = t.find, r = t.NAMESPACE;
 	function i(e) {
 		return e !== "";
 	}
@@ -24410,7 +24598,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		if (r ? t[I(t, r)] = n : t[t.length++] = n, e) {
 			n.ownerElement = e;
 			var i = e.ownerDocument;
-			i && (r && ee(i, e, r), G(i, e, n));
+			i && (r && ne(i, e, r), U(i, e, n));
 		}
 	}
 	function R(e, t, n) {
@@ -24419,7 +24607,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			for (var i = t.length - 1; r < i;) t[r] = t[++r];
 			if (t.length = i, e) {
 				var a = e.ownerDocument;
-				a && (ee(a, e, n), n.ownerElement = null);
+				a && (ne(a, e, n), n.ownerElement = null);
 			}
 		} else throw new j(O, /* @__PURE__ */ Error(e.tagName + "@" + n));
 	}
@@ -24465,7 +24653,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return !0;
 		},
 		createDocument: function(e, t, n) {
-			var r = new W();
+			var r = new H();
 			if (r.implementation = this, r.childNodes = new M(), r.doctype = n || null, n && r.appendChild(n), t) {
 				var i = r.createElementNS(e, t);
 				r.appendChild(i);
@@ -24492,13 +24680,13 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		prefix: null,
 		localName: null,
 		insertBefore: function(e, t) {
-			return ce(this, e, t);
+			return Y(this, e, t);
 		},
 		replaceChild: function(e, t) {
-			ce(this, e, t, se), t && this.removeChild(t);
+			Y(this, e, t, le), t && this.removeChild(t);
 		},
 		removeChild: function(e) {
-			return q(this, e);
+			return G(this, e);
 		},
 		appendChild: function(e) {
 			return this.insertBefore(e, null);
@@ -24510,7 +24698,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return De(this.ownerDocument || this, this, e);
 		},
 		normalize: function() {
-			U(this, null, { enter: function(e) {
+			te(this, null, { enter: function(e) {
 				for (var t = e.firstChild; t;) {
 					var n = t.nextSibling;
 					n !== null && n.nodeType === m && t.nodeType === m ? (e.removeChild(n), t.appendData(n.data)) : t = n;
@@ -24550,45 +24738,45 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		return e == "<" && "&lt;" || e == ">" && "&gt;" || e == "&" && "&amp;" || e == "\"" && "&quot;" || "&#" + e.charCodeAt() + ";";
 	}
 	l(d, B), l(d, B.prototype);
-	function H(e, t) {
-		return U(e, null, { enter: function(e) {
-			return !t(e) || U.STOP;
-		} }) === U.STOP;
+	function ee(e, t) {
+		return te(e, null, { enter: function(e) {
+			return !t(e) || te.STOP;
+		} }) === te.STOP;
 	}
-	function U(e, t, n) {
+	function te(e, t, n) {
 		for (var r = [{
 			node: e,
 			context: t,
-			phase: U.ENTER
+			phase: te.ENTER
 		}]; r.length > 0;) {
 			var i = r.pop();
-			if (i.phase === U.ENTER) {
+			if (i.phase === te.ENTER) {
 				var a = n.enter(i.node, i.context);
-				if (a === U.STOP) return U.STOP;
+				if (a === te.STOP) return te.STOP;
 				if (r.push({
 					node: i.node,
 					context: a,
-					phase: U.EXIT
+					phase: te.EXIT
 				}), a == null) continue;
 				for (var o = i.node.lastChild; o;) r.push({
 					node: o,
 					context: a,
-					phase: U.ENTER
+					phase: te.ENTER
 				}), o = o.previousSibling;
 			} else n.exit && n.exit(i.node, i.context);
 		}
 	}
-	U.STOP = Symbol("walkDOM.STOP"), U.ENTER = 0, U.EXIT = 1;
-	function W() {
+	te.STOP = Symbol("walkDOM.STOP"), te.ENTER = 0, te.EXIT = 1;
+	function H() {
 		this.ownerDocument = this;
 	}
-	function G(e, t, n) {
+	function U(e, t, n) {
 		e && e._inc++, n.namespaceURI === r.XMLNS && (t._nsMap[n.prefix ? n.localName : ""] = n.value);
 	}
-	function ee(e, t, n, i) {
+	function ne(e, t, n, i) {
 		e && e._inc++, n.namespaceURI === r.XMLNS && delete t._nsMap[n.prefix ? n.localName : ""];
 	}
-	function K(e, t, n) {
+	function W(e, t, n) {
 		if (e && e._inc) {
 			e._inc++;
 			var r = t.childNodes;
@@ -24599,79 +24787,79 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 		}
 	}
-	function q(e, t) {
+	function G(e, t) {
 		var n = t.previousSibling, r = t.nextSibling;
-		return n ? n.nextSibling = r : e.firstChild = r, r ? r.previousSibling = n : e.lastChild = n, t.parentNode = null, t.previousSibling = null, t.nextSibling = null, K(e.ownerDocument, e), t;
-	}
-	function te(e) {
-		return e && (e.nodeType === B.DOCUMENT_NODE || e.nodeType === B.DOCUMENT_FRAGMENT_NODE || e.nodeType === B.ELEMENT_NODE);
-	}
-	function J(e) {
-		return e && (ne(e) || re(e) || Y(e) || e.nodeType === B.DOCUMENT_FRAGMENT_NODE || e.nodeType === B.COMMENT_NODE || e.nodeType === B.PROCESSING_INSTRUCTION_NODE);
-	}
-	function Y(e) {
-		return e && e.nodeType === B.DOCUMENT_TYPE_NODE;
-	}
-	function ne(e) {
-		return e && e.nodeType === B.ELEMENT_NODE;
+		return n ? n.nextSibling = r : e.firstChild = r, r ? r.previousSibling = n : e.lastChild = n, t.parentNode = null, t.previousSibling = null, t.nextSibling = null, W(e.ownerDocument, e), t;
 	}
 	function re(e) {
-		return e && e.nodeType === B.TEXT_NODE;
+		return e && (e.nodeType === B.DOCUMENT_NODE || e.nodeType === B.DOCUMENT_FRAGMENT_NODE || e.nodeType === B.ELEMENT_NODE);
 	}
-	function ie(e, t) {
-		var r = e.childNodes || [];
-		if (n(r, ne) || Y(t)) return !1;
-		var i = n(r, Y);
-		return !(t && i && r.indexOf(i) > r.indexOf(t));
+	function K(e) {
+		return e && (J(e) || ie(e) || q(e) || e.nodeType === B.DOCUMENT_FRAGMENT_NODE || e.nodeType === B.COMMENT_NODE || e.nodeType === B.PROCESSING_INSTRUCTION_NODE);
+	}
+	function q(e) {
+		return e && e.nodeType === B.DOCUMENT_TYPE_NODE;
+	}
+	function J(e) {
+		return e && e.nodeType === B.ELEMENT_NODE;
+	}
+	function ie(e) {
+		return e && e.nodeType === B.TEXT_NODE;
 	}
 	function ae(e, t) {
 		var r = e.childNodes || [];
+		if (n(r, J) || q(t)) return !1;
+		var i = n(r, q);
+		return !(t && i && r.indexOf(i) > r.indexOf(t));
+	}
+	function oe(e, t) {
+		var r = e.childNodes || [];
 		function i(e) {
-			return ne(e) && e !== t;
+			return J(e) && e !== t;
 		}
 		if (n(r, i)) return !1;
-		var a = n(r, Y);
+		var a = n(r, q);
 		return !(t && a && r.indexOf(a) > r.indexOf(t));
 	}
-	function oe(e, t, n) {
-		if (!te(e)) throw new j(E, "Unexpected parent node type " + e.nodeType);
+	function se(e, t, n) {
+		if (!re(e)) throw new j(E, "Unexpected parent node type " + e.nodeType);
 		if (n && n.parentNode !== e) throw new j(O, "child not in parent");
-		if (!J(t) || Y(t) && e.nodeType !== B.DOCUMENT_NODE) throw new j(E, "Unexpected node type " + t.nodeType + " for parent node type " + e.nodeType);
+		if (!K(t) || q(t) && e.nodeType !== B.DOCUMENT_NODE) throw new j(E, "Unexpected node type " + t.nodeType + " for parent node type " + e.nodeType);
 	}
-	function X(e, t, r) {
+	function ce(e, t, r) {
 		var i = e.childNodes || [], a = t.childNodes || [];
 		if (t.nodeType === B.DOCUMENT_FRAGMENT_NODE) {
-			var o = a.filter(ne);
-			if (o.length > 1 || n(a, re)) throw new j(E, "More than one element or text in fragment");
-			if (o.length === 1 && !ie(e, r)) throw new j(E, "Element in fragment can not be inserted before doctype");
+			var o = a.filter(J);
+			if (o.length > 1 || n(a, ie)) throw new j(E, "More than one element or text in fragment");
+			if (o.length === 1 && !ae(e, r)) throw new j(E, "Element in fragment can not be inserted before doctype");
 		}
-		if (ne(t) && !ie(e, r)) throw new j(E, "Only one element can be added and only after doctype");
-		if (Y(t)) {
-			if (n(i, Y)) throw new j(E, "Only one doctype is allowed");
-			var s = n(i, ne);
+		if (J(t) && !ae(e, r)) throw new j(E, "Only one element can be added and only after doctype");
+		if (q(t)) {
+			if (n(i, q)) throw new j(E, "Only one doctype is allowed");
+			var s = n(i, J);
 			if (r && i.indexOf(s) < i.indexOf(r)) throw new j(E, "Doctype can only be inserted before an element");
 			if (!r && s) throw new j(E, "Doctype can not be appended since element is present");
 		}
 	}
-	function se(e, t, r) {
+	function le(e, t, r) {
 		var i = e.childNodes || [], a = t.childNodes || [];
 		if (t.nodeType === B.DOCUMENT_FRAGMENT_NODE) {
-			var o = a.filter(ne);
-			if (o.length > 1 || n(a, re)) throw new j(E, "More than one element or text in fragment");
-			if (o.length === 1 && !ae(e, r)) throw new j(E, "Element in fragment can not be inserted before doctype");
+			var o = a.filter(J);
+			if (o.length > 1 || n(a, ie)) throw new j(E, "More than one element or text in fragment");
+			if (o.length === 1 && !oe(e, r)) throw new j(E, "Element in fragment can not be inserted before doctype");
 		}
-		if (ne(t) && !ae(e, r)) throw new j(E, "Only one element can be added and only after doctype");
-		if (Y(t)) {
+		if (J(t) && !oe(e, r)) throw new j(E, "Only one element can be added and only after doctype");
+		if (q(t)) {
 			function e(e) {
-				return Y(e) && e !== r;
+				return q(e) && e !== r;
 			}
 			if (n(i, e)) throw new j(E, "Only one doctype is allowed");
-			var s = n(i, ne);
+			var s = n(i, J);
 			if (r && i.indexOf(s) < i.indexOf(r)) throw new j(E, "Doctype can only be inserted before an element");
 		}
 	}
-	function ce(e, t, n, r) {
-		oe(e, t, n), e.nodeType === B.DOCUMENT_NODE && (r || X)(e, t, n);
+	function Y(e, t, n, r) {
+		se(e, t, n), e.nodeType === B.DOCUMENT_NODE && (r || ce)(e, t, n);
 		var i = t.parentNode;
 		if (i && i.removeChild(t), t.nodeType === S) {
 			var a = t.firstChild;
@@ -24683,23 +24871,23 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		do {
 			a.parentNode = e;
 			var c = e.ownerDocument || e;
-			Z(a, c);
+			X(a, c);
 		} while (a !== o && (a = a.nextSibling));
-		return K(e.ownerDocument || e, e), t.nodeType == S && (t.firstChild = t.lastChild = null), t;
+		return W(e.ownerDocument || e, e), t.nodeType == S && (t.firstChild = t.lastChild = null), t;
 	}
-	function Z(e, t) {
+	function X(e, t) {
 		if (e.ownerDocument !== t) {
 			if (e.ownerDocument = t, e.nodeType === f && e.attributes) for (var n = 0; n < e.attributes.length; n++) {
 				var r = e.attributes.item(n);
 				r && (r.ownerDocument = t);
 			}
-			for (var i = e.firstChild; i;) Z(i, t), i = i.nextSibling;
+			for (var i = e.firstChild; i;) X(i, t), i = i.nextSibling;
 		}
 	}
-	function Q(e, t) {
-		return t.parentNode && t.parentNode.removeChild(t), t.parentNode = e, t.previousSibling = e.lastChild, t.nextSibling = null, t.previousSibling ? t.previousSibling.nextSibling = t : e.firstChild = t, e.lastChild = t, K(e.ownerDocument, e, t), Z(t, e.ownerDocument || e), t;
+	function ue(e, t) {
+		return t.parentNode && t.parentNode.removeChild(t), t.parentNode = e, t.previousSibling = e.lastChild, t.nextSibling = null, t.previousSibling ? t.previousSibling.nextSibling = t : e.firstChild = t, e.lastChild = t, W(e.ownerDocument, e, t), X(t, e.ownerDocument || e), t;
 	}
-	W.prototype = {
+	H.prototype = {
 		nodeName: "#document",
 		nodeType: b,
 		doctype: null,
@@ -24713,20 +24901,20 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				}
 				return e;
 			}
-			return ce(this, e, t), Z(e, this), this.documentElement === null && e.nodeType === f && (this.documentElement = e), e;
+			return Y(this, e, t), X(e, this), this.documentElement === null && e.nodeType === f && (this.documentElement = e), e;
 		},
 		removeChild: function(e) {
-			return this.documentElement == e && (this.documentElement = null), q(this, e);
+			return this.documentElement == e && (this.documentElement = null), G(this, e);
 		},
 		replaceChild: function(e, t) {
-			ce(this, e, t, se), Z(e, this), t && this.removeChild(t), ne(e) && (this.documentElement = e);
+			Y(this, e, t, le), X(e, this), t && this.removeChild(t), J(e) && (this.documentElement = e);
 		},
 		importNode: function(e, t) {
 			return Ee(this, e, t);
 		},
 		getElementById: function(e) {
 			var t = null;
-			return H(this.documentElement, function(n) {
+			return ee(this.documentElement, function(n) {
 				if (n.nodeType == f && n.getAttribute("id") == e) return t = n, !0;
 			}), t;
 		},
@@ -24734,7 +24922,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			var t = s(e);
 			return new N(this, function(n) {
 				var r = [];
-				return t.length > 0 && H(n.documentElement, function(i) {
+				return t.length > 0 && ee(n.documentElement, function(i) {
 					if (i !== n && i.nodeType === f) {
 						var a = i.getAttribute("class");
 						if (a) {
@@ -24750,7 +24938,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			});
 		},
 		createElement: function(e) {
-			var t = new le();
+			var t = new Z();
 			t.ownerDocument = this, t.nodeName = e, t.tagName = e, t.localName = e, t.childNodes = new M();
 			var n = t.attributes = new F();
 			return n._ownerElement = t, t;
@@ -24777,7 +24965,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return n.ownerDocument = this, n.tagName = n.nodeName = n.target = e, n.nodeValue = n.data = t, n;
 		},
 		createAttribute: function(e) {
-			var t = new ue();
+			var t = new Q();
 			return t.ownerDocument = this, t.name = e, t.nodeName = e, t.localName = e, t.specified = !0, t;
 		},
 		createEntityReference: function(e) {
@@ -24785,18 +24973,18 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return t.ownerDocument = this, t.nodeName = e, t;
 		},
 		createElementNS: function(e, t) {
-			var n = new le(), r = t.split(":"), i = n.attributes = new F();
+			var n = new Z(), r = t.split(":"), i = n.attributes = new F();
 			return n.childNodes = new M(), n.ownerDocument = this, n.nodeName = t, n.tagName = t, n.namespaceURI = e, r.length == 2 ? (n.prefix = r[0], n.localName = r[1]) : n.localName = t, i._ownerElement = n, n;
 		},
 		createAttributeNS: function(e, t) {
-			var n = new ue(), r = t.split(":");
+			var n = new Q(), r = t.split(":");
 			return n.ownerDocument = this, n.nodeName = t, n.name = t, n.namespaceURI = e, n.specified = !0, r.length == 2 ? (n.prefix = r[0], n.localName = r[1]) : n.localName = t, n;
 		}
-	}, u(W, B);
-	function le() {
+	}, u(H, B);
+	function Z() {
 		this._nsMap = {};
 	}
-	le.prototype = {
+	Z.prototype = {
 		nodeType: f,
 		hasAttribute: function(e) {
 			return this.getAttributeNode(e) != null;
@@ -24817,7 +25005,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			t && this.removeAttributeNode(t);
 		},
 		appendChild: function(e) {
-			return e.nodeType === S ? this.insertBefore(e, null) : Q(this, e);
+			return e.nodeType === S ? this.insertBefore(e, null) : ue(this, e);
 		},
 		setAttributeNode: function(e) {
 			return this.attributes.setNamedItem(e);
@@ -24849,7 +25037,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		getElementsByTagName: function(e) {
 			return new N(this, function(t) {
 				var n = [];
-				return H(t, function(r) {
+				return ee(t, function(r) {
 					r !== t && r.nodeType == f && (e === "*" || r.tagName == e) && n.push(r);
 				}), n;
 			});
@@ -24857,14 +25045,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		getElementsByTagNameNS: function(e, t) {
 			return new N(this, function(n) {
 				var r = [];
-				return H(n, function(i) {
+				return ee(n, function(i) {
 					i !== n && i.nodeType === f && (e === "*" || i.namespaceURI === e) && (t === "*" || i.localName == t) && r.push(i);
 				}), r;
 			});
 		}
-	}, W.prototype.getElementsByTagName = le.prototype.getElementsByTagName, W.prototype.getElementsByTagNameNS = le.prototype.getElementsByTagNameNS, u(le, B);
-	function ue() {}
-	ue.prototype.nodeType = p, u(ue, B);
+	}, H.prototype.getElementsByTagName = Z.prototype.getElementsByTagName, H.prototype.getElementsByTagNameNS = Z.prototype.getElementsByTagNameNS, u(Z, B);
+	function Q() {}
+	Q.prototype.nodeType = p, u(Q, B);
 	function de() {}
 	de.prototype = {
 		data: "",
@@ -24949,7 +25137,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		e.push(" ", t, "=\"", n.replace(/[<>&"\t\n\r]/g, V), "\"");
 	}
 	function Te(e, t, n, i, a, o) {
-		a ||= [], U(e, {
+		a ||= [], te(e, {
 			ns: a,
 			isHTML: n
 		}, {
@@ -25068,14 +25256,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	}
 	function Ee(e, t, n) {
 		var r;
-		return U(t, null, { enter: function(t, i) {
+		return te(t, null, { enter: function(t, i) {
 			var a = t.cloneNode(!1);
 			return a.ownerDocument = e, a.parentNode = null, i === null ? r = a : i.appendChild(a), t.nodeType === p || n ? a : null;
 		} }), r;
 	}
 	function De(e, t, n) {
 		var r;
-		return U(t, null, { enter: function(t, i) {
+		return te(t, null, { enter: function(t, i) {
 			var a = new t.constructor();
 			for (var o in t) if (Object.prototype.hasOwnProperty.call(t, o)) {
 				var s = t[o];
@@ -25104,7 +25292,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			get: function() {
 				if (this.nodeType === f || this.nodeType === S) {
 					var e = [];
-					return U(this, null, { enter: function(t) {
+					return te(this, null, { enter: function(t) {
 						if (t.nodeType === f || t.nodeType === S) return !0;
 						if (t.nodeType === v || t.nodeType === y) return null;
 						e.push(t.nodeValue);
@@ -25126,9 +25314,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			e["$$" + t] = n;
 		});
 	} catch {}
-	e.DocumentType = he, e.DOMException = j, e.DOMImplementation = z, e.Element = le, e.Node = B, e.NodeList = M, e.walkDOM = U, e.XMLSerializer = xe;
-})), np = /* @__PURE__ */ s(((e) => {
-	var t = ep().freeze;
+	e.DocumentType = he, e.DOMException = j, e.DOMImplementation = z, e.Element = Z, e.Node = B, e.NodeList = M, e.walkDOM = te, e.XMLSerializer = xe;
+})), ip = /* @__PURE__ */ s(((e) => {
+	var t = np().freeze;
 	e.XML_ENTITIES = t({
 		amp: "&",
 		apos: "'",
@@ -27262,8 +27450,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		zwj: "‍",
 		zwnj: "‌"
 	}), e.entityMap = e.HTML_ENTITIES;
-})), rp = /* @__PURE__ */ s(((e) => {
-	var t = ep().NAMESPACE, n = /[A-Z_a-z\xC0-\xD6\xD8-\xF6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]/, r = RegExp("[\\-\\.0-9" + n.source.slice(1, -1) + "\\u00B7\\u0300-\\u036F\\u203F-\\u2040]"), i = RegExp("^" + n.source + r.source + "*(?::" + n.source + r.source + "*)?$"), a = 0, o = 1, s = 2, c = 3, l = 4, u = 5, d = 6, f = 7;
+})), ap = /* @__PURE__ */ s(((e) => {
+	var t = np().NAMESPACE, n = /[A-Z_a-z\xC0-\xD6\xD8-\xF6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]/, r = RegExp("[\\-\\.0-9" + n.source.slice(1, -1) + "\\u00B7\\u0300-\\u036F\\u203F-\\u2040]"), i = RegExp("^" + n.source + r.source + "*(?::" + n.source + r.source + "*)?$"), a = 0, o = 1, s = 2, c = 3, l = 4, u = 5, d = 6, f = 7;
 	function p(e, t) {
 		this.message = e, this.locator = t, Error.captureStackTrace && Error.captureStackTrace(this, p);
 	}
@@ -27525,8 +27713,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		for (i.lastIndex = t, i.exec(e); n = i.exec(e);) if (r.push(n), n[1]) return r;
 	}
 	e.XMLReader = m, e.ParseError = p;
-})), ip = /* @__PURE__ */ s(((e) => {
-	var t = ep(), n = tp(), r = np(), i = rp(), a = n.DOMImplementation, o = t.NAMESPACE, s = i.ParseError, c = i.XMLReader;
+})), op = /* @__PURE__ */ s(((e) => {
+	var t = np(), n = rp(), r = ip(), i = ap(), a = n.DOMImplementation, o = t.NAMESPACE, s = i.ParseError, c = i.XMLReader;
 	function l(e) {
 		return e.replace(/\r[\n\u0085]/g, "\n").replace(/[\r\u0085\u2028]/g, "\n");
 	}
@@ -27642,11 +27830,11 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		e.currentElement ? e.currentElement.appendChild(t) : e.doc.appendChild(t);
 	}
 	e.__DOMHandler = f, e.normalizeLineEndings = l, e.DOMParser = u;
-})), ap = /* @__PURE__ */ s(((e) => {
-	var t = tp();
-	e.DOMImplementation = t.DOMImplementation, e.XMLSerializer = t.XMLSerializer, e.DOMParser = ip().DOMParser;
-})), op = /* @__PURE__ */ s(((e) => {
-	var t = ap(), n = tp();
+})), sp = /* @__PURE__ */ s(((e) => {
+	var t = rp();
+	e.DOMImplementation = t.DOMImplementation, e.XMLSerializer = t.XMLSerializer, e.DOMParser = op().DOMParser;
+})), cp = /* @__PURE__ */ s(((e) => {
+	var t = sp(), n = rp();
 	function r(e) {
 		var n = null, r = new t.DOMParser({ errorHandler: function(e, t) {
 			n = {
@@ -27658,8 +27846,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		throw Error(n.level + ": " + n.message);
 	}
 	e.parseFromString = r, e.Node = n.Node;
-})), sp = /* @__PURE__ */ s(((e) => {
-	var t = qf(), n = (df(), d(uf)), r = op(), i = $f(), a = i.Element;
+})), lp = /* @__PURE__ */ s(((e) => {
+	var t = Yf(), n = (pf(), d(ff)), r = cp(), i = tp(), a = i.Element;
 	e.readString = s;
 	var o = r.Node;
 	function s(e, s) {
@@ -27696,7 +27884,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		return t.resolve(l(c.documentElement));
 	}
-})), cp = /* @__PURE__ */ s(((e, t) => {
+})), up = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s, c = [].slice, l = {}.hasOwnProperty;
 		e = function() {
@@ -27723,7 +27911,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return a(e.valueOf) ? e.valueOf() : e;
 		}, t.exports.assign = e, t.exports.isFunction = a, t.exports.isObject = o, t.exports.isArray = r, t.exports.isEmpty = i, t.exports.isPlainObject = s, t.exports.getValue = n;
 	}).call(e);
-})), lp = /* @__PURE__ */ s(((e, t) => {
+})), dp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		t.exports = (function() {
 			function e(e, t, n) {
@@ -27740,7 +27928,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, e;
 		})();
 	}).call(e);
-})), up = /* @__PURE__ */ s(((e, t) => {
+})), fp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s = function(e, t) {
 			for (var n in t) c.call(t, n) && (e[n] = t[n]);
@@ -27749,7 +27937,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, c = {}.hasOwnProperty;
-		o = cp(), a = o.isObject, i = o.isFunction, r = o.getValue, n = Cp(), e = lp(), t.exports = (function(t) {
+		o = up(), a = o.isObject, i = o.isFunction, r = o.getValue, n = Tp(), e = dp(), t.exports = (function(t) {
 			s(n, t);
 			function n(e, t, r) {
 				if (n.__super__.constructor.call(this, e), t == null) throw Error("Missing element name. " + this.debugInfo());
@@ -27782,7 +27970,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, n;
 		})(n);
 	}).call(e);
-})), dp = /* @__PURE__ */ s(((e, t) => {
+})), pp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -27791,7 +27979,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing CDATA text. " + this.debugInfo());
@@ -27804,7 +27992,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), fp = /* @__PURE__ */ s(((e, t) => {
+})), mp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -27813,7 +28001,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing comment text. " + this.debugInfo());
@@ -27826,7 +28014,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), pp = /* @__PURE__ */ s(((e, t) => {
+})), hp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r = function(e, t) {
 			for (var n in t) i.call(t, n) && (e[n] = t[n]);
@@ -27835,7 +28023,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, i = {}.hasOwnProperty;
-		n = cp().isObject, e = Cp(), t.exports = (function(e) {
+		n = up().isObject, e = Tp(), t.exports = (function(e) {
 			r(t, e);
 			function t(e, r, i, a) {
 				var o;
@@ -27846,7 +28034,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), mp = /* @__PURE__ */ s(((e, t) => {
+})), gp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -27855,7 +28043,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n, r, i, a, o) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing DTD element name. " + this.debugInfo());
@@ -27871,7 +28059,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), hp = /* @__PURE__ */ s(((e, t) => {
+})), _p = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r = function(e, t) {
 			for (var n in t) i.call(t, n) && (e[n] = t[n]);
@@ -27880,7 +28068,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, i = {}.hasOwnProperty;
-		n = cp().isObject, e = Cp(), t.exports = (function(e) {
+		n = up().isObject, e = Tp(), t.exports = (function(e) {
 			r(t, e);
 			function t(e, r, i, a) {
 				if (t.__super__.constructor.call(this, e), i == null) throw Error("Missing DTD entity name. " + this.debugInfo(i));
@@ -27897,7 +28085,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), gp = /* @__PURE__ */ s(((e, t) => {
+})), vp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -27906,7 +28094,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n, r) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing DTD element name. " + this.debugInfo());
@@ -27917,7 +28105,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), _p = /* @__PURE__ */ s(((e, t) => {
+})), yp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -27926,7 +28114,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n, r) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing DTD notation name. " + this.debugInfo(n));
@@ -27938,7 +28126,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), vp = /* @__PURE__ */ s(((e, t) => {
+})), bp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s = function(e, t) {
 			for (var n in t) c.call(t, n) && (e[n] = t[n]);
@@ -27947,7 +28135,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, c = {}.hasOwnProperty;
-		o = cp().isObject, a = Cp(), e = mp(), r = hp(), n = gp(), i = _p(), t.exports = (function(t) {
+		o = up().isObject, a = Tp(), e = gp(), r = _p(), n = vp(), i = yp(), t.exports = (function(t) {
 			s(a, t);
 			function a(e, t, n) {
 				var r, i;
@@ -27985,7 +28173,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, a;
 		})(a);
 	}).call(e);
-})), yp = /* @__PURE__ */ s(((e, t) => {
+})), xp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -27994,7 +28182,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing raw text. " + this.debugInfo());
@@ -28007,7 +28195,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), bp = /* @__PURE__ */ s(((e, t) => {
+})), Sp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -28016,7 +28204,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing element text. " + this.debugInfo());
@@ -28029,7 +28217,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), xp = /* @__PURE__ */ s(((e, t) => {
+})), Cp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -28038,7 +28226,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e, n, r) {
 				if (t.__super__.constructor.call(this, e), n == null) throw Error("Missing instruction target. " + this.debugInfo());
@@ -28051,7 +28239,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), Sp = /* @__PURE__ */ s(((e, t) => {
+})), wp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n = function(e, t) {
 			for (var n in t) r.call(t, n) && (e[n] = t[n]);
@@ -28060,7 +28248,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return i.prototype = t.prototype, e.prototype = new i(), e.__super__ = t.prototype, e;
 		}, r = {}.hasOwnProperty;
-		e = Cp(), t.exports = (function(e) {
+		e = Tp(), t.exports = (function(e) {
 			n(t, e);
 			function t(e) {
 				t.__super__.constructor.call(this, e), this.isDummy = !0;
@@ -28072,12 +28260,12 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), Cp = /* @__PURE__ */ s(((e, t) => {
+})), Tp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s, c, l, u, d, f, p, m, h = {}.hasOwnProperty;
-		m = cp(), p = m.isObject, f = m.isFunction, d = m.isEmpty, u = m.getValue, o = null, e = null, n = null, r = null, i = null, c = null, l = null, s = null, a = null, t.exports = (function() {
+		m = up(), p = m.isObject, f = m.isFunction, d = m.isEmpty, u = m.getValue, o = null, e = null, n = null, r = null, i = null, c = null, l = null, s = null, a = null, t.exports = (function() {
 			function t(t) {
-				this.parent = t, this.parent && (this.options = this.parent.options, this.stringify = this.parent.stringify), this.children = [], o || (o = up(), e = dp(), n = fp(), r = pp(), i = vp(), c = yp(), l = bp(), s = xp(), a = Sp());
+				this.parent = t, this.parent && (this.options = this.parent.options, this.stringify = this.parent.stringify), this.children = [], o || (o = fp(), e = pp(), n = mp(), r = hp(), i = bp(), c = xp(), l = Sp(), s = Cp(), a = wp());
 			}
 			return t.prototype.element = function(e, t, n) {
 				var r, i, a, o, s, c = null, l, m, g, _, v;
@@ -28210,7 +28398,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})();
 	}).call(e);
-})), wp = /* @__PURE__ */ s(((e, t) => {
+})), Ep = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e = function(e, t) {
 			return function() {
@@ -28278,7 +28466,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})();
 	}).call(e);
-})), Tp = /* @__PURE__ */ s(((e, t) => {
+})), Dp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e = {}.hasOwnProperty;
 		t.exports = (function() {
@@ -28296,7 +28484,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})();
 	}).call(e);
-})), Ep = /* @__PURE__ */ s(((e, t) => {
+})), Op = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s, c, l, u, d, f, p, m, h = function(e, t) {
 			for (var n in t) g.call(t, n) && (e[n] = t[n]);
@@ -28305,7 +28493,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, g = {}.hasOwnProperty;
-		s = pp(), c = vp(), e = dp(), n = fp(), u = up(), f = yp(), p = bp(), d = xp(), l = Sp(), r = mp(), i = gp(), a = hp(), o = _p(), m = Tp(), t.exports = (function(t) {
+		s = hp(), c = bp(), e = pp(), n = mp(), u = fp(), f = xp(), p = Sp(), d = Cp(), l = wp(), r = gp(), i = vp(), a = _p(), o = yp(), m = Dp(), t.exports = (function(t) {
 			h(m, t);
 			function m(e) {
 				m.__super__.constructor.call(this, e);
@@ -28411,7 +28599,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, m;
 		})(m);
 	}).call(e);
-})), Dp = /* @__PURE__ */ s(((e, t) => {
+})), kp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a = function(e, t) {
 			for (var n in t) o.call(t, n) && (e[n] = t[n]);
@@ -28420,7 +28608,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, o = {}.hasOwnProperty;
-		i = cp().isPlainObject, e = Cp(), r = wp(), n = Ep(), t.exports = (function(e) {
+		i = up().isPlainObject, e = Tp(), r = Ep(), n = Op(), t.exports = (function(e) {
 			a(t, e);
 			function t(e) {
 				t.__super__.constructor.call(this, null), this.name = "?xml", e ||= {}, e.writer || (e.writer = new n()), this.options = e, this.stringify = new r(e), this.isDocument = !0;
@@ -28433,10 +28621,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})(e);
 	}).call(e);
-})), Op = /* @__PURE__ */ s(((e, t) => {
+})), Ap = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x = {}.hasOwnProperty;
-		b = cp(), v = b.isObject, _ = b.isFunction, y = b.isPlainObject, g = b.getValue, u = up(), n = dp(), r = fp(), f = yp(), h = bp(), d = xp(), c = pp(), l = vp(), i = mp(), o = hp(), a = gp(), s = _p(), e = lp(), m = wp(), p = Ep(), t.exports = (function() {
+		b = up(), v = b.isObject, _ = b.isFunction, y = b.isPlainObject, g = b.getValue, u = fp(), n = pp(), r = mp(), f = xp(), h = Sp(), d = Cp(), c = hp(), l = bp(), i = gp(), o = _p(), a = vp(), s = yp(), e = dp(), m = Ep(), p = Op(), t.exports = (function() {
 			function t(e, t, n) {
 				var r;
 				this.name = "?xml", e ||= {}, e.writer ? y(e.writer) && (r = e.writer, e.writer = new p(r)) : e.writer = new p(e), this.options = e, this.writer = e.writer, this.stringify = new m(e), this.onDataCallback = t || function() {}, this.onEndCallback = n || function() {}, this.currentNode = null, this.currentLevel = -1, this.openTags = {}, this.documentStarted = !1, this.documentCompleted = !1, this.root = null;
@@ -28556,7 +28744,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, t;
 		})();
 	}).call(e);
-})), kp = /* @__PURE__ */ s(((e, t) => {
+})), jp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var e, n, r, i, a, o, s, c, l, u, d, f, p, m, h = function(e, t) {
 			for (var n in t) g.call(t, n) && (e[n] = t[n]);
@@ -28565,7 +28753,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return r.prototype = t.prototype, e.prototype = new r(), e.__super__ = t.prototype, e;
 		}, g = {}.hasOwnProperty;
-		s = pp(), c = vp(), e = dp(), n = fp(), u = up(), f = yp(), p = bp(), d = xp(), l = Sp(), r = mp(), i = gp(), a = hp(), o = _p(), m = Tp(), t.exports = (function(t) {
+		s = hp(), c = bp(), e = pp(), n = mp(), u = fp(), f = xp(), p = Sp(), d = Cp(), l = wp(), r = gp(), i = vp(), a = _p(), o = yp(), m = Dp(), t.exports = (function(t) {
 			h(m, t);
 			function m(e, t) {
 				m.__super__.constructor.call(this, t), this.stream = e;
@@ -28679,10 +28867,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}, m;
 		})(m);
 	}).call(e);
-})), Ap = /* @__PURE__ */ s(((e, t) => {
+})), Mp = /* @__PURE__ */ s(((e, t) => {
 	(function() {
-		var e, n, r, i, a, o, s = cp();
-		a = s.assign, o = s.isFunction, e = Dp(), n = Op(), i = Ep(), r = kp(), t.exports.create = function(t, n, r, i) {
+		var e, n, r, i, a, o, s = up();
+		a = s.assign, o = s.isFunction, e = kp(), n = Ap(), i = Op(), r = jp(), t.exports.create = function(t, n, r, i) {
 			var o, s;
 			if (t == null) throw Error("Root element needs a name.");
 			return i = a({}, n, r, i), o = new e(i), s = o.element(t), i.headless || (o.declaration(i), (i.pubID != null || i.sysID != null) && o.doctype(i)), s;
@@ -28695,8 +28883,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return new r(e, t);
 		};
 	}).call(e);
-})), jp = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = Ap();
+})), Np = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = Mp();
 	e.writeString = r;
 	function r(e, r) {
 		var a = t.invert(r), o = {
@@ -28738,11 +28926,11 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function i(e, t) {
 		e.text(t.value);
 	}
-})), Mp = /* @__PURE__ */ s(((e) => {
-	var t = $f();
-	e.Element = t.Element, e.element = t.element, e.emptyElement = t.emptyElement, e.text = t.text, e.readString = sp().readString, e.writeString = jp().writeString;
-})), Np = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = qf(), r = Mp();
+})), Pp = /* @__PURE__ */ s(((e) => {
+	var t = tp();
+	e.Element = t.Element, e.element = t.element, e.emptyElement = t.emptyElement, e.text = t.text, e.readString = lp().readString, e.writeString = Np().writeString;
+})), Fp = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = Yf(), r = Pp();
 	e.read = a, e.readXmlFromZipFile = o;
 	var i = {
 		"http://schemas.openxmlformats.org/wordprocessingml/2006/main": "w",
@@ -28776,7 +28964,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function c(e) {
 		return e.type === "element" ? e.name === "mc:AlternateContent" ? e.firstOrEmpty("mc:Fallback").children : (e.children = t.flatten(e.children.map(c, !0)), [e]) : [e];
 	}
-})), Pp = /* @__PURE__ */ s(((e) => {
+})), Ip = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.default = [
 		{
 			"Typeface name": "Symbol",
@@ -36206,12 +36394,12 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			"Unicode hex": "1F897"
 		}
 	];
-})), Fp = /* @__PURE__ */ s(((e) => {
+})), Lp = /* @__PURE__ */ s(((e) => {
 	var t = e && e.__importDefault || function(e) {
 		return e && e.__esModule ? e : { default: e };
 	};
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.hex = e.dec = e.codePoint = void 0;
-	for (var n = t(Pp()), r = {}, i = String.fromCodePoint ? String.fromCodePoint : p, a = 0, o = n.default; a < o.length; a++) {
+	for (var n = t(Ip()), r = {}, i = String.fromCodePoint ? String.fromCodePoint : p, a = 0, o = n.default; a < o.length; a++) {
 		var s = o[a], c = parseInt(s["Unicode dec"], 10), l = {
 			codePoint: c,
 			string: i(c)
@@ -36235,8 +36423,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		var t = Math.floor((e - 65536) / 1024) + 55296, n = (e - 65536) % 1024 + 56320;
 		return String.fromCharCode(t, n);
 	}
-})), Ip = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf));
+})), Rp = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff));
 	e.paragraph = n, e.run = r, e._elements = a, e._elementsOfType = i, e.getDescendantsOfType = o, e.getDescendants = s;
 	function n(e) {
 		return i("paragraph", e);
@@ -36274,7 +36462,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			c(e, t), t(e);
 		});
 	}
-})), Lp = /* @__PURE__ */ s(((e) => {
+})), zp = /* @__PURE__ */ s(((e) => {
 	e.uriToZipEntryName = t, e.replaceFragment = n;
 	function t(e, t) {
 		return t.charAt(0) === "/" ? t.substr(1) : e + "/" + t;
@@ -36283,9 +36471,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		var n = e.indexOf("#");
 		return n !== -1 && (e = e.substring(0, n)), e + "#" + t;
 	}
-})), Rp = /* @__PURE__ */ s(((e) => {
+})), Bp = /* @__PURE__ */ s(((e) => {
 	e.createBodyReader = l, e._readNumberingProperties = f;
-	var t = Fp(), n = (df(), d(uf)), r = Jf(), i = Yf().Result, a = Yf().warning, o = Mp(), s = Ip(), c = Lp();
+	var t = Lp(), n = (pf(), d(ff)), r = Xf(), i = Zf().Result, a = Zf().warning, o = Pp(), s = Rp(), c = zp();
 	function l(e) {
 		return {
 			readXmlElement: function(t) {
@@ -36303,7 +36491,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		function D(e) {
 			if (e.type === "element") {
-				var t = q[e.name];
+				var t = G[e.name];
 				if (t) return t(e);
 				if (!Object.prototype.hasOwnProperty.call(m, e.name)) return h([a("An unrecognised element was ignored: " + e.name)]);
 			}
@@ -36382,7 +36570,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			var i = [], a = e.first(t), o = null, s = null;
 			if (a && (o = a.attributes["w:val"], o)) {
 				var c = r(o);
-				c ? s = c.name : i.push(ue(n, o));
+				c ? s = c.name : i.push(Q(n, o));
 			}
 			return v({
 				styleId: o,
@@ -36411,9 +36599,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return e ? e.options : null;
 		}
 		function V(e) {
-			return H(l.join(""), e.type === "begin" ? e.fldChar : o.emptyElement);
+			return ee(l.join(""), e.type === "begin" ? e.fldChar : o.emptyElement);
 		}
-		function H(e, t) {
+		function ee(e, t) {
 			var n = /^\s*HYPERLINK\s+(\\l\s+)?(?:"(.*)"|([^\\]\S*))/.exec(e);
 			if (n) {
 				var r = n[2] === void 0 ? n[3] : n[2];
@@ -36431,14 +36619,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return { type: "unknown" };
 		}
-		function U(e) {
+		function te(e) {
 			return l.push(e.text()), g();
 		}
-		function W(e) {
+		function H(e) {
 			var n = e.attributes["w:font"], i = e.attributes["w:char"], o = t.hex(n, i);
 			return o == null && /^F0..$/.test(i) && (o = t.hex(n, i.substring(2))), o == null ? h([a("A w:sym element with an unsupported character was ignored: char " + i + " in font " + n)]) : _(new r.Text(o.string));
 		}
-		function G(e) {
+		function U(e) {
 			return function(t) {
 				var n = t.attributes["w:id"];
 				return _(new r.NoteReference({
@@ -36447,13 +36635,13 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				}));
 			};
 		}
-		function ee(e) {
+		function ne(e) {
 			return _(r.commentReference({ commentId: e.attributes["w:id"] }));
 		}
-		function K(e) {
+		function W(e) {
 			return E(e.children);
 		}
-		var q = {
+		var G = {
 			"w:p": function(e) {
 				var t = e.firstOrEmpty("w:pPr");
 				if (t.firstOrEmpty("w:rPr").first("w:del")) return e.children.forEach(function(e) {
@@ -36471,7 +36659,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				});
 			},
 			"w:fldChar": z,
-			"w:instrText": U,
+			"w:instrText": te,
 			"w:t": function(e) {
 				return _(new r.Text(e.text()));
 			},
@@ -36484,7 +36672,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			"w:softHyphen": function(e) {
 				return _(new r.Text("­"));
 			},
-			"w:sym": W,
+			"w:sym": H,
 			"w:hyperlink": function(e) {
 				var t = e.attributes["r:id"], i = e.attributes["w:anchor"];
 				return E(e.children).map(function(a) {
@@ -36499,12 +36687,12 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 					return i ? o({ anchor: i }) : a;
 				});
 			},
-			"w:tbl": te,
-			"w:tr": Y,
-			"w:tc": ne,
-			"w:footnoteReference": G("footnote"),
-			"w:endnoteReference": G("endnote"),
-			"w:commentReference": ee,
+			"w:tbl": re,
+			"w:tr": q,
+			"w:tc": J,
+			"w:footnoteReference": U("footnote"),
+			"w:endnoteReference": U("endnote"),
+			"w:commentReference": ne,
 			"w:br": function(e) {
 				var t = e.attributes["w:type"];
 				return t == null || t === "textWrapping" ? _(r.lineBreak) : t === "page" ? _(r.pageBreak) : t === "column" ? _(r.columnBreak) : h([a("Unsupported break type: " + t)]);
@@ -36514,7 +36702,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				return t === "_GoBack" ? g() : _(new r.BookmarkStart({ name: t }));
 			},
 			"mc:AlternateContent": function(e) {
-				return K(e.firstOrEmpty("mc:Fallback"));
+				return W(e.firstOrEmpty("mc:Fallback"));
 			},
 			"w:sdt": function(e) {
 				return E(e.firstOrEmpty("w:sdtContent").children).map(function(t) {
@@ -36528,36 +36716,36 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 					return t;
 				});
 			},
-			"w:ins": K,
-			"w:object": K,
-			"w:smartTag": K,
-			"w:drawing": K,
+			"w:ins": W,
+			"w:object": W,
+			"w:smartTag": W,
+			"w:drawing": W,
 			"w:pict": function(e) {
-				return K(e).toExtra();
+				return W(e).toExtra();
 			},
-			"v:roundrect": K,
-			"v:shape": K,
-			"v:textbox": K,
-			"w:txbxContent": K,
-			"wp:inline": oe,
-			"wp:anchor": oe,
-			"v:imagedata": Z,
-			"v:group": K,
-			"v:rect": K
+			"v:roundrect": W,
+			"v:shape": W,
+			"v:textbox": W,
+			"w:txbxContent": W,
+			"wp:inline": se,
+			"wp:anchor": se,
+			"v:imagedata": X,
+			"v:group": W,
+			"v:rect": W
 		};
 		return {
 			readXmlElement: D,
 			readXmlElements: E
 		};
-		function te(e) {
-			var t = J(e.firstOrEmpty("w:tblPr"));
-			return E(e.children).flatMap(ie).flatMap(function(e) {
+		function re(e) {
+			var t = K(e.firstOrEmpty("w:tblPr"));
+			return E(e.children).flatMap(ae).flatMap(function(e) {
 				return t.map(function(t) {
 					return r.Table(e, t);
 				});
 			});
 		}
-		function J(e) {
+		function K(e) {
 			return L(e).map(function(e) {
 				return {
 					styleId: e.styleId,
@@ -36565,7 +36753,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				};
 			});
 		}
-		function Y(e) {
+		function q(e) {
 			var t = e.firstOrEmpty("w:trPr");
 			if (t.first("w:del")) return g();
 			var n = !!t.first("w:tblHeader");
@@ -36573,13 +36761,13 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				return r.TableRow(e, { isHeader: n });
 			});
 		}
-		function ne(e) {
+		function J(e) {
 			return E(e.children).map(function(t) {
 				var n = e.firstOrEmpty("w:tcPr"), i = n.firstOrEmpty("w:gridSpan").attributes["w:val"], a = i ? parseInt(i, 10) : 1, o = r.TableCell(t, { colSpan: a });
-				return o._vMerge = re(n), o;
+				return o._vMerge = ie(n), o;
 			});
 		}
-		function re(e) {
+		function ie(e) {
 			var t = e.first("w:vMerge");
 			if (t) {
 				var n = t.attributes["w:val"];
@@ -36587,15 +36775,15 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return null;
 		}
-		function ie(e) {
+		function ae(e) {
 			if (n.any(e, function(e) {
 				return e.type !== r.types.tableRow;
-			})) return ae(e), v(e, [a("unexpected non-row element in table, cell merging may be incorrect")]);
+			})) return oe(e), v(e, [a("unexpected non-row element in table, cell merging may be incorrect")]);
 			if (n.any(e, function(e) {
 				return n.any(e.children, function(e) {
 					return e.type !== r.types.tableCell;
 				});
-			})) return ae(e), v(e, [a("unexpected non-cell element in table row, cell merging may be incorrect")]);
+			})) return oe(e), v(e, [a("unexpected non-cell element in table row, cell merging may be incorrect")]);
 			var t = {};
 			return e.forEach(function(e) {
 				var n = 0;
@@ -36610,19 +36798,19 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				});
 			}), _(e);
 		}
-		function ae(e) {
+		function oe(e) {
 			e.forEach(function(e) {
 				s.getDescendantsOfType(e, r.types.tableCell).forEach(function(e) {
 					delete e._vMerge;
 				});
 			});
 		}
-		function oe(e) {
-			return b(e.getElementsByTagName("a:graphic").getElementsByTagName("a:graphicData").getElementsByTagName("pic:pic").getElementsByTagName("pic:blipFill").getElementsByTagName("a:blip").map(X.bind(null, e)));
+		function se(e) {
+			return b(e.getElementsByTagName("a:graphic").getElementsByTagName("a:graphicData").getElementsByTagName("pic:pic").getElementsByTagName("pic:blipFill").getElementsByTagName("a:blip").map(ce.bind(null, e)));
 		}
-		function X(e, t) {
-			var n = e.firstOrEmpty("wp:docPr"), i = n.attributes, o = se(i.descr) ? i.title : i.descr, s = ce(t);
-			return s === null ? h([a("Could not find image file for a:blip element")]) : le(s, o).map(function(e) {
+		function ce(e, t) {
+			var n = e.firstOrEmpty("wp:docPr"), i = n.attributes, o = le(i.descr) ? i.title : i.descr, s = Y(t);
+			return s === null ? h([a("Could not find image file for a:blip element")]) : Z(s, o).map(function(e) {
 				var t = n.firstOrEmpty("a:hlinkClick").attributes["r:id"];
 				if (t) {
 					var i = d.findTargetByRelationshipId(t);
@@ -36631,12 +36819,12 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				return e;
 			});
 		}
-		function se(e) {
+		function le(e) {
 			return e == null || /^\s*$/.test(e);
 		}
-		function ce(e) {
+		function Y(e) {
 			var t = e.attributes["r:embed"], n = e.attributes["r:link"];
-			if (t) return Q(t);
+			if (t) return ue(t);
 			if (n) {
 				var r = d.findTargetByRelationshipId(n);
 				return {
@@ -36646,18 +36834,18 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 			return null;
 		}
-		function Z(e) {
+		function X(e) {
 			var t = e.attributes["r:id"];
-			return t ? le(Q(t), e.attributes["o:title"]) : h([a("A v:imagedata element without a relationship ID was ignored")]);
+			return t ? Z(ue(t), e.attributes["o:title"]) : h([a("A v:imagedata element without a relationship ID was ignored")]);
 		}
-		function Q(e) {
+		function ue(e) {
 			var t = c.uriToZipEntryName("word", d.findTargetByRelationshipId(e));
 			return {
 				path: t,
 				read: S.read.bind(S, t)
 			};
 		}
-		function le(e, t) {
+		function Z(e, t) {
 			var n = x.findContentType(e.path);
 			return v(r.Image({
 				readImage: e.read,
@@ -36665,7 +36853,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				contentType: n
 			}), p[n] ? [] : a("Image of type " + n + " is unlikely to display in web browsers"));
 		}
-		function ue(e, t) {
+		function Q(e, t) {
 			return a(e + " style with ID " + t + " was referenced but not defined in the document");
 		}
 	}
@@ -36751,9 +36939,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function S(e) {
 		return e;
 	}
-})), zp = /* @__PURE__ */ s(((e) => {
+})), Vp = /* @__PURE__ */ s(((e) => {
 	e.DocumentXmlReader = r;
-	var t = Jf(), n = Yf().Result;
+	var t = Xf(), n = Zf().Result;
 	function r(e) {
 		var r = e.bodyReader;
 		function i(i) {
@@ -36769,7 +36957,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		return { convertXmlToDocument: i };
 	}
-})), Bp = /* @__PURE__ */ s(((e) => {
+})), Hp = /* @__PURE__ */ s(((e) => {
 	e.readRelationships = t, e.defaultValue = new n([]), e.Relationships = n;
 	function t(e) {
 		var t = [];
@@ -36801,7 +36989,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 		};
 	}
-})), Vp = /* @__PURE__ */ s(((e) => {
+})), Up = /* @__PURE__ */ s(((e) => {
 	e.readContentTypesFromXml = n;
 	var t = {
 		png: "png",
@@ -36832,8 +37020,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return s ? "image/" + s : null;
 		} };
 	}
-})), Hp = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf));
+})), Wp = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff));
 	e.readNumberingXml = r, e.Numbering = n, e.defaultNumbering = new n({}, {});
 	function n(e, n, r) {
 		var i = t.flatten(t.values(n).map(function(e) {
@@ -36894,7 +37082,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			t[n] = { abstractNumId: e.first("w:abstractNumId").attributes["w:val"] };
 		}), t;
 	}
-})), Up = /* @__PURE__ */ s(((e) => {
+})), Gp = /* @__PURE__ */ s(((e) => {
 	e.readStylesXml = n, e.Styles = t, e.defaultStyles = new t({}, {});
 	function t(e, t, n, r) {
 		return {
@@ -36948,8 +37136,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function o(e) {
 		return e.attributes["w:styleId"];
 	}
-})), Wp = /* @__PURE__ */ s(((e) => {
-	var t = Jf(), n = Yf().Result;
+})), Kp = /* @__PURE__ */ s(((e) => {
+	var t = Xf(), n = Zf().Result;
 	e.createFootnotesReader = r.bind(e, "footnote"), e.createEndnotesReader = r.bind(e, "endnote");
 	function r(e, r) {
 		function i(t) {
@@ -36971,8 +37159,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		return i;
 	}
-})), Gp = /* @__PURE__ */ s(((e) => {
-	var t = Jf(), n = Yf().Result;
+})), qp = /* @__PURE__ */ s(((e) => {
+	var t = Xf(), n = Zf().Result;
 	function r(e) {
 		function r(e) {
 			return n.combine(e.getElementsByTagName("w:comment").map(i));
@@ -36994,8 +37182,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		return r;
 	}
 	e.createCommentsReader = r;
-})), Kp = /* @__PURE__ */ s(((e) => {
-	var t = qf();
+})), Jp = /* @__PURE__ */ s(((e) => {
+	var t = Yf();
 	e.Files = n;
 	function n() {
 		function e(e) {
@@ -37003,9 +37191,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		return { read: e };
 	}
-})), qp = /* @__PURE__ */ s(((e) => {
+})), Yp = /* @__PURE__ */ s(((e) => {
 	e.read = h, e._findPartPaths = g;
-	var t = qf(), n = Jf(), r = Yf().Result, i = Qf(), a = Np().readXmlFromZipFile, o = Rp().createBodyReader, s = zp().DocumentXmlReader, c = Bp(), l = Vp(), u = Hp(), d = Up(), f = Wp(), p = Gp(), m = Kp().Files;
+	var t = Yf(), n = Xf(), r = Zf().Result, i = ep(), a = Fp().readXmlFromZipFile, o = Bp().createBodyReader, s = Vp().DocumentXmlReader, c = Hp(), l = Up(), u = Wp(), d = Gp(), f = Kp(), p = qp(), m = Jp().Files;
 	function h(e, i, a) {
 		i ||= {}, a ||= {};
 		var o = new m({
@@ -37155,8 +37343,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		readElement: c.readRelationships,
 		defaultValue: c.defaultValue
 	});
-})), Jp = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = qf(), r = Mp();
+})), Xp = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = Yf(), r = Pp();
 	e.writeStyleMap = s, e.readStyleMap = f;
 	var i = "http://schemas.zwobble.org/mammoth/style-map", a = "mammoth/style-map", o = "/" + a;
 	function s(e, t) {
@@ -37198,8 +37386,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function f(e) {
 		return e.exists(a) ? e.read(a, "utf8") : n.resolve(null);
 	}
-})), Yp = /* @__PURE__ */ s(((e) => {
-	var t = Qp();
+})), Zp = /* @__PURE__ */ s(((e) => {
+	var t = em();
 	function n(e, n, r) {
 		return i(t.element(e, n, { fresh: !1 }), r);
 	}
@@ -37230,8 +37418,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		return e.children.length === 0 && o[e.tag.tagName];
 	}
 	e.isVoidElement = s;
-})), Xp = /* @__PURE__ */ s(((e, t) => {
-	var n = (df(), d(uf)), r = Yp();
+})), Qp = /* @__PURE__ */ s(((e, t) => {
+	var n = (pf(), d(ff)), r = Zp();
 	function i(e) {
 		return a(f(e));
 	}
@@ -37285,9 +37473,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		return e.value.length === 0 ? [] : [e];
 	}
 	t.exports = i;
-})), Zp = /* @__PURE__ */ s(((e) => {
-	var t = Yp();
-	e.freshElement = t.freshElement, e.nonFreshElement = t.nonFreshElement, e.elementWithTag = t.elementWithTag, e.text = t.text, e.forceWrite = t.forceWrite, e.simplify = Xp();
+})), $p = /* @__PURE__ */ s(((e) => {
+	var t = Zp();
+	e.freshElement = t.freshElement, e.nonFreshElement = t.nonFreshElement, e.elementWithTag = t.elementWithTag, e.text = t.text, e.forceWrite = t.forceWrite, e.simplify = Qp();
 	function n(e, t) {
 		t.forEach(function(t) {
 			r(e, t);
@@ -37308,8 +37496,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		e.text(t.value);
 	}
 	e.write = n;
-})), Qp = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = Zp();
+})), em = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = $p();
 	e.topLevelElement = r, e.elements = i, e.element = o;
 	function r(e, t) {
 		return i([o(e, t, { fresh: !0 })]);
@@ -37344,8 +37532,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	}, e.empty = i([]), e.ignore = { wrap: function() {
 		return [];
 	} };
-})), $p = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = qf(), r = Zp();
+})), tm = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = Yf(), r = $p();
 	e.imgElement = i;
 	function i(e) {
 		return function(i, a) {
@@ -37360,8 +37548,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return { src: "data:" + e.contentType + ";base64," + t };
 		});
 	});
-})), em = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf));
+})), nm = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff));
 	e.writer = n;
 	function n(e) {
 		return e ||= {}, e.prettyPrint ? i() : a();
@@ -37455,8 +37643,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function s(e) {
 		return e.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 	}
-})), tm = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf));
+})), rm = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff));
 	function n(e) {
 		return r(e, e);
 	}
@@ -37568,14 +37756,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function f(e) {
 		return e.replace(/\\/g, "\\\\").replace(/([\`\*_\{\}\[\]\(\)\#\+\-\.\!])/g, "\\$1");
 	}
-})), nm = /* @__PURE__ */ s(((e) => {
-	var t = em(), n = tm();
+})), im = /* @__PURE__ */ s(((e) => {
+	var t = nm(), n = rm();
 	e.writer = r;
 	function r(e) {
 		return e ||= {}, e.outputFormat === "markdown" ? n.writer() : t.writer(e);
 	}
-})), rm = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = qf(), r = Jf(), i = Qp(), a = Yf(), o = $p(), s = Zp(), c = nm();
+})), am = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = Yf(), r = Xf(), i = em(), a = Zf(), o = tm(), s = $p(), c = im();
 	e.DocumentConverter = l;
 	function l(e) {
 		return { convertToHtml: function(n) {
@@ -37616,7 +37804,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		function w(e, t, n) {
 			if (!n) throw Error("options not set");
-			var r = ee[e.type];
+			var r = ne[e.type];
 			return r ? r(e, t, n) : [];
 		}
 		function T(e, t, n) {
@@ -37707,7 +37895,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			var r = n.isTableHeader ? "th" : "td", i = C(e.children, t, n), a = {};
 			return e.colSpan !== 1 && (a.colspan = e.colSpan.toString()), e.rowSpan !== 1 && (a.rowspan = e.rowSpan.toString()), [s.freshElement(r, a, [s.forceWrite].concat(i))];
 		}
-		function H(e, t, n) {
+		function ee(e, t, n) {
 			return k(e, i.ignore).wrap(function() {
 				var t = l[e.commentId], n = f.length + 1, r = "[" + _(t) + n + "]";
 				return f.push({
@@ -37719,26 +37907,26 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				}, [s.text(r)])];
 			});
 		}
-		function U(e, t, n) {
+		function te(e, t, n) {
 			var r = e.label, i = e.comment, a = C(i.body, t, n).concat([s.nonFreshElement("p", {}, [s.text(" "), s.freshElement("a", { href: "#" + F("comment", i.commentId) }, [s.text("↑")])])]);
 			return [s.freshElement("dt", { id: P("comment", i.commentId) }, [s.text("Comment " + r)]), s.freshElement("dd", {}, a)];
 		}
-		function W(e, t, n) {
-			return G(e).wrap(function() {
+		function H(e, t, n) {
+			return U(e).wrap(function() {
 				return [];
 			});
 		}
-		function G(e) {
+		function U(e) {
 			var t = A(e);
 			return t ? t.to : e.breakType === "line" ? i.topLevelElement("br") : i.empty;
 		}
-		var ee = {
+		var ne = {
 			document: function(e, t, n) {
 				var r = C(e.children, t, n), i = C(d.map(function(t) {
 					return e.notes.resolve(t);
 				}), t, n);
 				return r.concat([s.freshElement("ol", {}, i), s.freshElement("dl", {}, h(f, function(e) {
-					return U(e, t, n);
+					return te(e, t, n);
 				}))]);
 			},
 			paragraph: T,
@@ -37774,13 +37962,13 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 				var r = C(e.body, t, n), a = s.elementWithTag(i.element("p", {}, { fresh: !1 }), [s.text(" "), s.freshElement("a", { href: "#" + N(e) }, [s.text("↑")])]), o = r.concat([a]);
 				return s.freshElement("li", { id: M(e) }, o);
 			},
-			commentReference: H,
-			comment: U,
+			commentReference: ee,
+			comment: te,
 			image: p(j(e.convertImage || o.dataUri)),
 			table: R,
 			tableRow: B,
 			tableCell: V,
-			break: W
+			break: H
 		};
 		return { convertToHtml: S };
 	}
@@ -37810,8 +37998,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	var _ = e.commentAuthorLabel = function(e) {
 		return e.authorInitials || "";
 	};
-})), im = /* @__PURE__ */ s(((e) => {
-	var t = Jf();
+})), om = /* @__PURE__ */ s(((e) => {
+	var t = Xf();
 	function n(e) {
 		if (e.type === "text") return e.value;
 		if (e.type === t.types.tab) return "	";
@@ -37819,7 +38007,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		return (e.children || []).map(n).join("") + r;
 	}
 	e.convertElementToRawText = n;
-})), am = /* @__PURE__ */ s(((e, t) => {
+})), sm = /* @__PURE__ */ s(((e, t) => {
 	var n = t.exports = function(e, t) {
 		this._tokens = e, this._startIndex = t || 0;
 	};
@@ -37835,14 +38023,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		var t = this.head().source, n = e.head() || e.end();
 		return t.to(n.source);
 	};
-})), om = /* @__PURE__ */ s(((e) => {
-	var t = am();
+})), cm = /* @__PURE__ */ s(((e) => {
+	var t = sm();
 	e.Parser = function(e) {
 		return { parseTokens: function(e, n) {
 			return e(new t(n));
 		} };
 	};
-})), sm = /* @__PURE__ */ s(((e) => {
+})), lm = /* @__PURE__ */ s(((e) => {
 	e.none = Object.create({
 		value: function() {
 			throw Error("Called value on none");
@@ -37900,7 +38088,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	}, e.fromNullable = function(t) {
 		return t == null ? e.none : new n(t);
 	};
-})), cm = /* @__PURE__ */ s(((e, t) => {
+})), um = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {
 		failure: function(e, t) {
 			if (e.length < 1) throw Error("Failure must have errors");
@@ -37971,7 +38159,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	}, n.prototype.errors = function() {
 		return this._errors;
 	};
-})), lm = /* @__PURE__ */ s(((e) => {
+})), dm = /* @__PURE__ */ s(((e) => {
 	e.error = function(e) {
 		return new t(e);
 	};
@@ -37985,7 +38173,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	}, t.prototype.characterNumber = function() {
 		return this._location.characterNumber();
 	};
-})), um = /* @__PURE__ */ s(((e) => {
+})), fm = /* @__PURE__ */ s(((e) => {
 	e.fromArray = function(e) {
 		var n = 0, r = function() {
 			return n < e.length;
@@ -38032,8 +38220,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		for (var e = []; this._iterator.hasNext();) e.push(this._iterator.next());
 		return e;
 	};
-})), dm = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = sm(), r = cm(), i = lm(), a = um();
+})), pm = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = lm(), r = um(), i = dm(), a = fm();
 	e.token = function(e, t) {
 		var n = t !== void 0;
 		return function(i) {
@@ -38214,7 +38402,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			actual: "end of tokens"
 		}), r.failure([n], e);
 	}
-})), fm = /* @__PURE__ */ s(((e, t) => {
+})), mm = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t) {
 		return {
 			asString: function() {
@@ -38247,12 +38435,12 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			characterNumber: i
 		};
 	};
-})), pm = /* @__PURE__ */ s(((e, t) => {
+})), hm = /* @__PURE__ */ s(((e, t) => {
 	t.exports = function(e, t, n) {
 		this.name = e, this.value = t, n && (this.source = n);
 	};
-})), mm = /* @__PURE__ */ s(((e) => {
-	var t = dm(), n = cm();
+})), gm = /* @__PURE__ */ s(((e) => {
+	var t = pm(), n = um();
 	e.parser = function(e, n, a) {
 		var o = {
 			rule: u,
@@ -38336,8 +38524,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			return t ||= e(), t(n);
 		};
 	};
-})), hm = /* @__PURE__ */ s(((e) => {
-	var t = pm(), n = fm();
+})), _m = /* @__PURE__ */ s(((e) => {
+	var t = hm(), n = mm();
 	e.RegexTokeniser = r;
 	function r(e) {
 		e = e.map(function(e) {
@@ -38380,14 +38568,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}
 		return { tokenise: r };
 	}
-})), gm = /* @__PURE__ */ s(((e) => {
-	e.Parser = om().Parser, e.rules = dm(), e.errors = lm(), e.results = cm(), e.StringSource = fm(), e.Token = pm(), e.bottomUp = mm(), e.RegexTokeniser = hm().RegexTokeniser, e.rule = function(e) {
+})), vm = /* @__PURE__ */ s(((e) => {
+	e.Parser = cm().Parser, e.rules = pm(), e.errors = dm(), e.results = um(), e.StringSource = mm(), e.Token = hm(), e.bottomUp = gm(), e.RegexTokeniser = _m().RegexTokeniser, e.rule = function(e) {
 		var t;
 		return function(n) {
 			return t ||= e(), t(n);
 		};
 	};
-})), _m = /* @__PURE__ */ s(((e) => {
+})), ym = /* @__PURE__ */ s(((e) => {
 	e.paragraph = t, e.run = n, e.table = r, e.bold = new a("bold"), e.italic = new a("italic"), e.underline = new a("underline"), e.strikethrough = new a("strikethrough"), e.allCaps = new a("allCaps"), e.smallCaps = new a("smallCaps"), e.highlight = i, e.commentReference = new a("commentReference"), e.lineBreak = new s({ breakType: "line" }), e.pageBreak = new s({ breakType: "page" }), e.columnBreak = new s({ breakType: "column" }), e.equalTo = l, e.startsWith = u;
 	function t(e) {
 		return new a("paragraph", e);
@@ -38440,8 +38628,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function f(e, t) {
 		return t.toUpperCase().indexOf(e.toUpperCase()) === 0;
 	}
-})), vm = /* @__PURE__ */ s(((e) => {
-	var t = gm().RegexTokeniser;
+})), bm = /* @__PURE__ */ s(((e) => {
+	var t = vm().RegexTokeniser;
 	e.tokenise = r;
 	var n = "'((?:\\\\.|[^'])*)";
 	function r(e) {
@@ -38517,8 +38705,8 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 			}
 		]).tokenise(e);
 	}
-})), ym = /* @__PURE__ */ s(((e) => {
-	var t = (df(), d(uf)), n = gm(), r = _m(), i = Qp(), a = vm().tokenise, o = Yf();
+})), xm = /* @__PURE__ */ s(((e) => {
+	var t = (pf(), d(ff)), n = vm(), r = ym(), i = em(), a = bm().tokenise, o = Zf();
 	e.readHtmlPath = f, e.readDocumentMatcher = l, e.readStyle = s;
 	function s(e) {
 		return S(T, e);
@@ -38633,9 +38821,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		return "Error was at character number " + e.characterNumber() + ": Expected " + e.expected + " but got " + e.actual;
 	}
 	var T = c();
-})), bm = /* @__PURE__ */ s(((e) => {
+})), Sm = /* @__PURE__ */ s(((e) => {
 	e.readOptions = i;
-	var t = (df(), d(uf)), n = e._defaultStyleMap = /* @__PURE__ */ "p.Heading1 => h1:fresh,p.Heading2 => h2:fresh,p.Heading3 => h3:fresh,p.Heading4 => h4:fresh,p.Heading5 => h5:fresh,p.Heading6 => h6:fresh,p[style-name='Heading 1'] => h1:fresh,p[style-name='Heading 2'] => h2:fresh,p[style-name='Heading 3'] => h3:fresh,p[style-name='Heading 4'] => h4:fresh,p[style-name='Heading 5'] => h5:fresh,p[style-name='Heading 6'] => h6:fresh,p[style-name='heading 1'] => h1:fresh,p[style-name='heading 2'] => h2:fresh,p[style-name='heading 3'] => h3:fresh,p[style-name='heading 4'] => h4:fresh,p[style-name='heading 5'] => h5:fresh,p[style-name='heading 6'] => h6:fresh,p.Heading => h1:fresh,p[style-name='Heading'] => h1:fresh,r[style-name='Strong'] => strong,p[style-name='footnote text'] => p:fresh,r[style-name='footnote reference'] =>,p[style-name='endnote text'] => p:fresh,r[style-name='endnote reference'] =>,p[style-name='annotation text'] => p:fresh,r[style-name='annotation reference'] =>,p[style-name='Footnote'] => p:fresh,r[style-name='Footnote anchor'] =>,p[style-name='Endnote'] => p:fresh,r[style-name='Endnote anchor'] =>,p:unordered-list(1) => ul > li:fresh,p:unordered-list(2) => ul|ol > li > ul > li:fresh,p:unordered-list(3) => ul|ol > li > ul|ol > li > ul > li:fresh,p:unordered-list(4) => ul|ol > li > ul|ol > li > ul|ol > li > ul > li:fresh,p:unordered-list(5) => ul|ol > li > ul|ol > li > ul|ol > li > ul|ol > li > ul > li:fresh,p:ordered-list(1) => ol > li:fresh,p:ordered-list(2) => ul|ol > li > ol > li:fresh,p:ordered-list(3) => ul|ol > li > ul|ol > li > ol > li:fresh,p:ordered-list(4) => ul|ol > li > ul|ol > li > ul|ol > li > ol > li:fresh,p:ordered-list(5) => ul|ol > li > ul|ol > li > ul|ol > li > ul|ol > li > ol > li:fresh,r[style-name='Hyperlink'] =>,p[style-name='Normal'] => p:fresh,p.Body => p:fresh,p[style-name='Body'] => p:fresh".split(","), r = e._standardOptions = {
+	var t = (pf(), d(ff)), n = e._defaultStyleMap = /* @__PURE__ */ "p.Heading1 => h1:fresh,p.Heading2 => h2:fresh,p.Heading3 => h3:fresh,p.Heading4 => h4:fresh,p.Heading5 => h5:fresh,p.Heading6 => h6:fresh,p[style-name='Heading 1'] => h1:fresh,p[style-name='Heading 2'] => h2:fresh,p[style-name='Heading 3'] => h3:fresh,p[style-name='Heading 4'] => h4:fresh,p[style-name='Heading 5'] => h5:fresh,p[style-name='Heading 6'] => h6:fresh,p[style-name='heading 1'] => h1:fresh,p[style-name='heading 2'] => h2:fresh,p[style-name='heading 3'] => h3:fresh,p[style-name='heading 4'] => h4:fresh,p[style-name='heading 5'] => h5:fresh,p[style-name='heading 6'] => h6:fresh,p.Heading => h1:fresh,p[style-name='Heading'] => h1:fresh,r[style-name='Strong'] => strong,p[style-name='footnote text'] => p:fresh,r[style-name='footnote reference'] =>,p[style-name='endnote text'] => p:fresh,r[style-name='endnote reference'] =>,p[style-name='annotation text'] => p:fresh,r[style-name='annotation reference'] =>,p[style-name='Footnote'] => p:fresh,r[style-name='Footnote anchor'] =>,p[style-name='Endnote'] => p:fresh,r[style-name='Endnote anchor'] =>,p:unordered-list(1) => ul > li:fresh,p:unordered-list(2) => ul|ol > li > ul > li:fresh,p:unordered-list(3) => ul|ol > li > ul|ol > li > ul > li:fresh,p:unordered-list(4) => ul|ol > li > ul|ol > li > ul|ol > li > ul > li:fresh,p:unordered-list(5) => ul|ol > li > ul|ol > li > ul|ol > li > ul|ol > li > ul > li:fresh,p:ordered-list(1) => ol > li:fresh,p:ordered-list(2) => ul|ol > li > ol > li:fresh,p:ordered-list(3) => ul|ol > li > ul|ol > li > ol > li:fresh,p:ordered-list(4) => ul|ol > li > ul|ol > li > ul|ol > li > ol > li:fresh,p:ordered-list(5) => ul|ol > li > ul|ol > li > ul|ol > li > ul|ol > li > ol > li:fresh,r[style-name='Hyperlink'] =>,p[style-name='Normal'] => p:fresh,p.Body => p:fresh,p[style-name='Body'] => p:fresh".split(","), r = e._standardOptions = {
 		externalFileAccess: !1,
 		transformDocument: o,
 		includeDefaultStyleMap: !0,
@@ -38660,42 +38848,42 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 	function o(e) {
 		return e;
 	}
-})), xm = /* @__PURE__ */ s(((e) => {
-	var t = qf(), n = Qf();
+})), Cm = /* @__PURE__ */ s(((e) => {
+	var t = Yf(), n = ep();
 	e.openZip = r;
 	function r(e) {
 		return e.arrayBuffer ? t.resolve(n.openArrayBuffer(e.arrayBuffer)) : t.reject(/* @__PURE__ */ Error("Could not find file in options"));
 	}
-})), Sm = /* @__PURE__ */ s(((e) => {
-	var t = Qp(), n = Zp();
+})), wm = /* @__PURE__ */ s(((e) => {
+	var t = em(), n = $p();
 	e.element = r;
 	function r(e) {
 		return function(r) {
 			return n.elementWithTag(t.element(e), [r]);
 		};
 	}
-})), Cm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e) => {
-	df(), d(uf);
-	var t = qp();
-	Jp(), rm().DocumentConverter;
-	var n = im().convertElementToRawText;
-	ym().readStyle, bm().readOptions;
-	var r = xm();
-	Yf().Result, e.extractRawText = i, e.images = $p(), e.transforms = Ip(), e.underline = Sm();
+})), Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e) => {
+	pf(), d(ff);
+	var t = Yp();
+	Xp(), am().DocumentConverter;
+	var n = om().convertElementToRawText;
+	xm().readStyle, Sm().readOptions;
+	var r = Cm();
+	Zf().Result, e.extractRawText = i, e.images = tm(), e.transforms = Rp(), e.underline = wm();
 	function i(e) {
 		return r.openZip(e).then(t.read).then(function(e) {
 			return e.map(n);
 		});
 	}
 })))());
-async function wm(e) {
+async function Em(e) {
 	console.log("================================="), console.log("DOCX PARSER"), console.log(e.name), console.log("=================================");
 	try {
 		let t = await e.arrayBuffer();
 		return {
 			success: !0,
 			type: "word",
-			content: (await Cm.extractRawText({ arrayBuffer: t })).value.trim(),
+			content: (await Tm.extractRawText({ arrayBuffer: t })).value.trim(),
 			metadata: {
 				fileName: e.name,
 				mime: e.type,
@@ -38722,7 +38910,7 @@ async function wm(e) {
 }
 //#endregion
 //#region src/parsers/excel-parser.js
-var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
+var Dm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 	(function(n) {
 		typeof e == "object" && t !== void 0 ? t.exports = n() : typeof define == "function" && define.amd ? define([], n) : (typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : this).ExcelJS = n();
 	})((function() {
@@ -50727,40 +50915,40 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 						return this.clone().isub(e);
 					};
 					var m = function(e, t, n) {
-						var r, i, a, o = e.words, s = t.words, c = n.words, l = 0, u = 0 | o[0], d = 8191 & u, f = u >>> 13, p = 0 | o[1], m = 8191 & p, h = p >>> 13, g = 0 | o[2], _ = 8191 & g, v = g >>> 13, y = 0 | o[3], b = 8191 & y, x = y >>> 13, S = 0 | o[4], C = 8191 & S, w = S >>> 13, T = 0 | o[5], E = 8191 & T, D = T >>> 13, O = 0 | o[6], k = 8191 & O, A = O >>> 13, j = 0 | o[7], M = 8191 & j, N = j >>> 13, P = 0 | o[8], F = 8191 & P, I = P >>> 13, L = 0 | o[9], R = 8191 & L, z = L >>> 13, B = 0 | s[0], V = 8191 & B, H = B >>> 13, U = 0 | s[1], W = 8191 & U, G = U >>> 13, ee = 0 | s[2], K = 8191 & ee, q = ee >>> 13, te = 0 | s[3], J = 8191 & te, Y = te >>> 13, ne = 0 | s[4], re = 8191 & ne, ie = ne >>> 13, ae = 0 | s[5], oe = 8191 & ae, X = ae >>> 13, se = 0 | s[6], ce = 8191 & se, Z = se >>> 13, Q = 0 | s[7], le = 8191 & Q, ue = Q >>> 13, de = 0 | s[8], fe = 8191 & de, pe = de >>> 13, me = 0 | s[9], he = 8191 & me, ge = me >>> 13;
+						var r, i, a, o = e.words, s = t.words, c = n.words, l = 0, u = 0 | o[0], d = 8191 & u, f = u >>> 13, p = 0 | o[1], m = 8191 & p, h = p >>> 13, g = 0 | o[2], _ = 8191 & g, v = g >>> 13, y = 0 | o[3], b = 8191 & y, x = y >>> 13, S = 0 | o[4], C = 8191 & S, w = S >>> 13, T = 0 | o[5], E = 8191 & T, D = T >>> 13, O = 0 | o[6], k = 8191 & O, A = O >>> 13, j = 0 | o[7], M = 8191 & j, N = j >>> 13, P = 0 | o[8], F = 8191 & P, I = P >>> 13, L = 0 | o[9], R = 8191 & L, z = L >>> 13, B = 0 | s[0], V = 8191 & B, ee = B >>> 13, te = 0 | s[1], H = 8191 & te, U = te >>> 13, ne = 0 | s[2], W = 8191 & ne, G = ne >>> 13, re = 0 | s[3], K = 8191 & re, q = re >>> 13, J = 0 | s[4], ie = 8191 & J, ae = J >>> 13, oe = 0 | s[5], se = 8191 & oe, ce = oe >>> 13, le = 0 | s[6], Y = 8191 & le, X = le >>> 13, ue = 0 | s[7], Z = 8191 & ue, Q = ue >>> 13, de = 0 | s[8], fe = 8191 & de, pe = de >>> 13, me = 0 | s[9], he = 8191 & me, ge = me >>> 13;
 						n.negative = e.negative ^ t.negative, n.length = 19;
-						var _e = (l + (r = Math.imul(d, V)) | 0) + ((8191 & (i = (i = Math.imul(d, H)) + Math.imul(f, V) | 0)) << 13) | 0;
-						l = ((a = Math.imul(f, H)) + (i >>> 13) | 0) + (_e >>> 26) | 0, _e &= 67108863, r = Math.imul(m, V), i = (i = Math.imul(m, H)) + Math.imul(h, V) | 0, a = Math.imul(h, H);
-						var ve = (l + (r = r + Math.imul(d, W) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, G) | 0) + Math.imul(f, W) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, G) | 0) + (i >>> 13) | 0) + (ve >>> 26) | 0, ve &= 67108863, r = Math.imul(_, V), i = (i = Math.imul(_, H)) + Math.imul(v, V) | 0, a = Math.imul(v, H), r = r + Math.imul(m, W) | 0, i = (i = i + Math.imul(m, G) | 0) + Math.imul(h, W) | 0, a = a + Math.imul(h, G) | 0;
-						var ye = (l + (r = r + Math.imul(d, K) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, q) | 0) + Math.imul(f, K) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, q) | 0) + (i >>> 13) | 0) + (ye >>> 26) | 0, ye &= 67108863, r = Math.imul(b, V), i = (i = Math.imul(b, H)) + Math.imul(x, V) | 0, a = Math.imul(x, H), r = r + Math.imul(_, W) | 0, i = (i = i + Math.imul(_, G) | 0) + Math.imul(v, W) | 0, a = a + Math.imul(v, G) | 0, r = r + Math.imul(m, K) | 0, i = (i = i + Math.imul(m, q) | 0) + Math.imul(h, K) | 0, a = a + Math.imul(h, q) | 0;
-						var be = (l + (r = r + Math.imul(d, J) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, Y) | 0) + Math.imul(f, J) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, Y) | 0) + (i >>> 13) | 0) + (be >>> 26) | 0, be &= 67108863, r = Math.imul(C, V), i = (i = Math.imul(C, H)) + Math.imul(w, V) | 0, a = Math.imul(w, H), r = r + Math.imul(b, W) | 0, i = (i = i + Math.imul(b, G) | 0) + Math.imul(x, W) | 0, a = a + Math.imul(x, G) | 0, r = r + Math.imul(_, K) | 0, i = (i = i + Math.imul(_, q) | 0) + Math.imul(v, K) | 0, a = a + Math.imul(v, q) | 0, r = r + Math.imul(m, J) | 0, i = (i = i + Math.imul(m, Y) | 0) + Math.imul(h, J) | 0, a = a + Math.imul(h, Y) | 0;
-						var xe = (l + (r = r + Math.imul(d, re) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ie) | 0) + Math.imul(f, re) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, ie) | 0) + (i >>> 13) | 0) + (xe >>> 26) | 0, xe &= 67108863, r = Math.imul(E, V), i = (i = Math.imul(E, H)) + Math.imul(D, V) | 0, a = Math.imul(D, H), r = r + Math.imul(C, W) | 0, i = (i = i + Math.imul(C, G) | 0) + Math.imul(w, W) | 0, a = a + Math.imul(w, G) | 0, r = r + Math.imul(b, K) | 0, i = (i = i + Math.imul(b, q) | 0) + Math.imul(x, K) | 0, a = a + Math.imul(x, q) | 0, r = r + Math.imul(_, J) | 0, i = (i = i + Math.imul(_, Y) | 0) + Math.imul(v, J) | 0, a = a + Math.imul(v, Y) | 0, r = r + Math.imul(m, re) | 0, i = (i = i + Math.imul(m, ie) | 0) + Math.imul(h, re) | 0, a = a + Math.imul(h, ie) | 0;
-						var Se = (l + (r = r + Math.imul(d, oe) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, X) | 0) + Math.imul(f, oe) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, X) | 0) + (i >>> 13) | 0) + (Se >>> 26) | 0, Se &= 67108863, r = Math.imul(k, V), i = (i = Math.imul(k, H)) + Math.imul(A, V) | 0, a = Math.imul(A, H), r = r + Math.imul(E, W) | 0, i = (i = i + Math.imul(E, G) | 0) + Math.imul(D, W) | 0, a = a + Math.imul(D, G) | 0, r = r + Math.imul(C, K) | 0, i = (i = i + Math.imul(C, q) | 0) + Math.imul(w, K) | 0, a = a + Math.imul(w, q) | 0, r = r + Math.imul(b, J) | 0, i = (i = i + Math.imul(b, Y) | 0) + Math.imul(x, J) | 0, a = a + Math.imul(x, Y) | 0, r = r + Math.imul(_, re) | 0, i = (i = i + Math.imul(_, ie) | 0) + Math.imul(v, re) | 0, a = a + Math.imul(v, ie) | 0, r = r + Math.imul(m, oe) | 0, i = (i = i + Math.imul(m, X) | 0) + Math.imul(h, oe) | 0, a = a + Math.imul(h, X) | 0;
-						var Ce = (l + (r = r + Math.imul(d, ce) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, Z) | 0) + Math.imul(f, ce) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, Z) | 0) + (i >>> 13) | 0) + (Ce >>> 26) | 0, Ce &= 67108863, r = Math.imul(M, V), i = (i = Math.imul(M, H)) + Math.imul(N, V) | 0, a = Math.imul(N, H), r = r + Math.imul(k, W) | 0, i = (i = i + Math.imul(k, G) | 0) + Math.imul(A, W) | 0, a = a + Math.imul(A, G) | 0, r = r + Math.imul(E, K) | 0, i = (i = i + Math.imul(E, q) | 0) + Math.imul(D, K) | 0, a = a + Math.imul(D, q) | 0, r = r + Math.imul(C, J) | 0, i = (i = i + Math.imul(C, Y) | 0) + Math.imul(w, J) | 0, a = a + Math.imul(w, Y) | 0, r = r + Math.imul(b, re) | 0, i = (i = i + Math.imul(b, ie) | 0) + Math.imul(x, re) | 0, a = a + Math.imul(x, ie) | 0, r = r + Math.imul(_, oe) | 0, i = (i = i + Math.imul(_, X) | 0) + Math.imul(v, oe) | 0, a = a + Math.imul(v, X) | 0, r = r + Math.imul(m, ce) | 0, i = (i = i + Math.imul(m, Z) | 0) + Math.imul(h, ce) | 0, a = a + Math.imul(h, Z) | 0;
-						var we = (l + (r = r + Math.imul(d, le) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ue) | 0) + Math.imul(f, le) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, ue) | 0) + (i >>> 13) | 0) + (we >>> 26) | 0, we &= 67108863, r = Math.imul(F, V), i = (i = Math.imul(F, H)) + Math.imul(I, V) | 0, a = Math.imul(I, H), r = r + Math.imul(M, W) | 0, i = (i = i + Math.imul(M, G) | 0) + Math.imul(N, W) | 0, a = a + Math.imul(N, G) | 0, r = r + Math.imul(k, K) | 0, i = (i = i + Math.imul(k, q) | 0) + Math.imul(A, K) | 0, a = a + Math.imul(A, q) | 0, r = r + Math.imul(E, J) | 0, i = (i = i + Math.imul(E, Y) | 0) + Math.imul(D, J) | 0, a = a + Math.imul(D, Y) | 0, r = r + Math.imul(C, re) | 0, i = (i = i + Math.imul(C, ie) | 0) + Math.imul(w, re) | 0, a = a + Math.imul(w, ie) | 0, r = r + Math.imul(b, oe) | 0, i = (i = i + Math.imul(b, X) | 0) + Math.imul(x, oe) | 0, a = a + Math.imul(x, X) | 0, r = r + Math.imul(_, ce) | 0, i = (i = i + Math.imul(_, Z) | 0) + Math.imul(v, ce) | 0, a = a + Math.imul(v, Z) | 0, r = r + Math.imul(m, le) | 0, i = (i = i + Math.imul(m, ue) | 0) + Math.imul(h, le) | 0, a = a + Math.imul(h, ue) | 0;
+						var _e = (l + (r = Math.imul(d, V)) | 0) + ((8191 & (i = (i = Math.imul(d, ee)) + Math.imul(f, V) | 0)) << 13) | 0;
+						l = ((a = Math.imul(f, ee)) + (i >>> 13) | 0) + (_e >>> 26) | 0, _e &= 67108863, r = Math.imul(m, V), i = (i = Math.imul(m, ee)) + Math.imul(h, V) | 0, a = Math.imul(h, ee);
+						var ve = (l + (r = r + Math.imul(d, H) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, U) | 0) + Math.imul(f, H) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, U) | 0) + (i >>> 13) | 0) + (ve >>> 26) | 0, ve &= 67108863, r = Math.imul(_, V), i = (i = Math.imul(_, ee)) + Math.imul(v, V) | 0, a = Math.imul(v, ee), r = r + Math.imul(m, H) | 0, i = (i = i + Math.imul(m, U) | 0) + Math.imul(h, H) | 0, a = a + Math.imul(h, U) | 0;
+						var ye = (l + (r = r + Math.imul(d, W) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, G) | 0) + Math.imul(f, W) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, G) | 0) + (i >>> 13) | 0) + (ye >>> 26) | 0, ye &= 67108863, r = Math.imul(b, V), i = (i = Math.imul(b, ee)) + Math.imul(x, V) | 0, a = Math.imul(x, ee), r = r + Math.imul(_, H) | 0, i = (i = i + Math.imul(_, U) | 0) + Math.imul(v, H) | 0, a = a + Math.imul(v, U) | 0, r = r + Math.imul(m, W) | 0, i = (i = i + Math.imul(m, G) | 0) + Math.imul(h, W) | 0, a = a + Math.imul(h, G) | 0;
+						var be = (l + (r = r + Math.imul(d, K) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, q) | 0) + Math.imul(f, K) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, q) | 0) + (i >>> 13) | 0) + (be >>> 26) | 0, be &= 67108863, r = Math.imul(C, V), i = (i = Math.imul(C, ee)) + Math.imul(w, V) | 0, a = Math.imul(w, ee), r = r + Math.imul(b, H) | 0, i = (i = i + Math.imul(b, U) | 0) + Math.imul(x, H) | 0, a = a + Math.imul(x, U) | 0, r = r + Math.imul(_, W) | 0, i = (i = i + Math.imul(_, G) | 0) + Math.imul(v, W) | 0, a = a + Math.imul(v, G) | 0, r = r + Math.imul(m, K) | 0, i = (i = i + Math.imul(m, q) | 0) + Math.imul(h, K) | 0, a = a + Math.imul(h, q) | 0;
+						var xe = (l + (r = r + Math.imul(d, ie) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ae) | 0) + Math.imul(f, ie) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, ae) | 0) + (i >>> 13) | 0) + (xe >>> 26) | 0, xe &= 67108863, r = Math.imul(E, V), i = (i = Math.imul(E, ee)) + Math.imul(D, V) | 0, a = Math.imul(D, ee), r = r + Math.imul(C, H) | 0, i = (i = i + Math.imul(C, U) | 0) + Math.imul(w, H) | 0, a = a + Math.imul(w, U) | 0, r = r + Math.imul(b, W) | 0, i = (i = i + Math.imul(b, G) | 0) + Math.imul(x, W) | 0, a = a + Math.imul(x, G) | 0, r = r + Math.imul(_, K) | 0, i = (i = i + Math.imul(_, q) | 0) + Math.imul(v, K) | 0, a = a + Math.imul(v, q) | 0, r = r + Math.imul(m, ie) | 0, i = (i = i + Math.imul(m, ae) | 0) + Math.imul(h, ie) | 0, a = a + Math.imul(h, ae) | 0;
+						var Se = (l + (r = r + Math.imul(d, se) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ce) | 0) + Math.imul(f, se) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, ce) | 0) + (i >>> 13) | 0) + (Se >>> 26) | 0, Se &= 67108863, r = Math.imul(k, V), i = (i = Math.imul(k, ee)) + Math.imul(A, V) | 0, a = Math.imul(A, ee), r = r + Math.imul(E, H) | 0, i = (i = i + Math.imul(E, U) | 0) + Math.imul(D, H) | 0, a = a + Math.imul(D, U) | 0, r = r + Math.imul(C, W) | 0, i = (i = i + Math.imul(C, G) | 0) + Math.imul(w, W) | 0, a = a + Math.imul(w, G) | 0, r = r + Math.imul(b, K) | 0, i = (i = i + Math.imul(b, q) | 0) + Math.imul(x, K) | 0, a = a + Math.imul(x, q) | 0, r = r + Math.imul(_, ie) | 0, i = (i = i + Math.imul(_, ae) | 0) + Math.imul(v, ie) | 0, a = a + Math.imul(v, ae) | 0, r = r + Math.imul(m, se) | 0, i = (i = i + Math.imul(m, ce) | 0) + Math.imul(h, se) | 0, a = a + Math.imul(h, ce) | 0;
+						var Ce = (l + (r = r + Math.imul(d, Y) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, X) | 0) + Math.imul(f, Y) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, X) | 0) + (i >>> 13) | 0) + (Ce >>> 26) | 0, Ce &= 67108863, r = Math.imul(M, V), i = (i = Math.imul(M, ee)) + Math.imul(N, V) | 0, a = Math.imul(N, ee), r = r + Math.imul(k, H) | 0, i = (i = i + Math.imul(k, U) | 0) + Math.imul(A, H) | 0, a = a + Math.imul(A, U) | 0, r = r + Math.imul(E, W) | 0, i = (i = i + Math.imul(E, G) | 0) + Math.imul(D, W) | 0, a = a + Math.imul(D, G) | 0, r = r + Math.imul(C, K) | 0, i = (i = i + Math.imul(C, q) | 0) + Math.imul(w, K) | 0, a = a + Math.imul(w, q) | 0, r = r + Math.imul(b, ie) | 0, i = (i = i + Math.imul(b, ae) | 0) + Math.imul(x, ie) | 0, a = a + Math.imul(x, ae) | 0, r = r + Math.imul(_, se) | 0, i = (i = i + Math.imul(_, ce) | 0) + Math.imul(v, se) | 0, a = a + Math.imul(v, ce) | 0, r = r + Math.imul(m, Y) | 0, i = (i = i + Math.imul(m, X) | 0) + Math.imul(h, Y) | 0, a = a + Math.imul(h, X) | 0;
+						var we = (l + (r = r + Math.imul(d, Z) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, Q) | 0) + Math.imul(f, Z) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, Q) | 0) + (i >>> 13) | 0) + (we >>> 26) | 0, we &= 67108863, r = Math.imul(F, V), i = (i = Math.imul(F, ee)) + Math.imul(I, V) | 0, a = Math.imul(I, ee), r = r + Math.imul(M, H) | 0, i = (i = i + Math.imul(M, U) | 0) + Math.imul(N, H) | 0, a = a + Math.imul(N, U) | 0, r = r + Math.imul(k, W) | 0, i = (i = i + Math.imul(k, G) | 0) + Math.imul(A, W) | 0, a = a + Math.imul(A, G) | 0, r = r + Math.imul(E, K) | 0, i = (i = i + Math.imul(E, q) | 0) + Math.imul(D, K) | 0, a = a + Math.imul(D, q) | 0, r = r + Math.imul(C, ie) | 0, i = (i = i + Math.imul(C, ae) | 0) + Math.imul(w, ie) | 0, a = a + Math.imul(w, ae) | 0, r = r + Math.imul(b, se) | 0, i = (i = i + Math.imul(b, ce) | 0) + Math.imul(x, se) | 0, a = a + Math.imul(x, ce) | 0, r = r + Math.imul(_, Y) | 0, i = (i = i + Math.imul(_, X) | 0) + Math.imul(v, Y) | 0, a = a + Math.imul(v, X) | 0, r = r + Math.imul(m, Z) | 0, i = (i = i + Math.imul(m, Q) | 0) + Math.imul(h, Z) | 0, a = a + Math.imul(h, Q) | 0;
 						var Te = (l + (r = r + Math.imul(d, fe) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, pe) | 0) + Math.imul(f, fe) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, pe) | 0) + (i >>> 13) | 0) + (Te >>> 26) | 0, Te &= 67108863, r = Math.imul(R, V), i = (i = Math.imul(R, H)) + Math.imul(z, V) | 0, a = Math.imul(z, H), r = r + Math.imul(F, W) | 0, i = (i = i + Math.imul(F, G) | 0) + Math.imul(I, W) | 0, a = a + Math.imul(I, G) | 0, r = r + Math.imul(M, K) | 0, i = (i = i + Math.imul(M, q) | 0) + Math.imul(N, K) | 0, a = a + Math.imul(N, q) | 0, r = r + Math.imul(k, J) | 0, i = (i = i + Math.imul(k, Y) | 0) + Math.imul(A, J) | 0, a = a + Math.imul(A, Y) | 0, r = r + Math.imul(E, re) | 0, i = (i = i + Math.imul(E, ie) | 0) + Math.imul(D, re) | 0, a = a + Math.imul(D, ie) | 0, r = r + Math.imul(C, oe) | 0, i = (i = i + Math.imul(C, X) | 0) + Math.imul(w, oe) | 0, a = a + Math.imul(w, X) | 0, r = r + Math.imul(b, ce) | 0, i = (i = i + Math.imul(b, Z) | 0) + Math.imul(x, ce) | 0, a = a + Math.imul(x, Z) | 0, r = r + Math.imul(_, le) | 0, i = (i = i + Math.imul(_, ue) | 0) + Math.imul(v, le) | 0, a = a + Math.imul(v, ue) | 0, r = r + Math.imul(m, fe) | 0, i = (i = i + Math.imul(m, pe) | 0) + Math.imul(h, fe) | 0, a = a + Math.imul(h, pe) | 0;
+						l = ((a = a + Math.imul(f, pe) | 0) + (i >>> 13) | 0) + (Te >>> 26) | 0, Te &= 67108863, r = Math.imul(R, V), i = (i = Math.imul(R, ee)) + Math.imul(z, V) | 0, a = Math.imul(z, ee), r = r + Math.imul(F, H) | 0, i = (i = i + Math.imul(F, U) | 0) + Math.imul(I, H) | 0, a = a + Math.imul(I, U) | 0, r = r + Math.imul(M, W) | 0, i = (i = i + Math.imul(M, G) | 0) + Math.imul(N, W) | 0, a = a + Math.imul(N, G) | 0, r = r + Math.imul(k, K) | 0, i = (i = i + Math.imul(k, q) | 0) + Math.imul(A, K) | 0, a = a + Math.imul(A, q) | 0, r = r + Math.imul(E, ie) | 0, i = (i = i + Math.imul(E, ae) | 0) + Math.imul(D, ie) | 0, a = a + Math.imul(D, ae) | 0, r = r + Math.imul(C, se) | 0, i = (i = i + Math.imul(C, ce) | 0) + Math.imul(w, se) | 0, a = a + Math.imul(w, ce) | 0, r = r + Math.imul(b, Y) | 0, i = (i = i + Math.imul(b, X) | 0) + Math.imul(x, Y) | 0, a = a + Math.imul(x, X) | 0, r = r + Math.imul(_, Z) | 0, i = (i = i + Math.imul(_, Q) | 0) + Math.imul(v, Z) | 0, a = a + Math.imul(v, Q) | 0, r = r + Math.imul(m, fe) | 0, i = (i = i + Math.imul(m, pe) | 0) + Math.imul(h, fe) | 0, a = a + Math.imul(h, pe) | 0;
 						var Ee = (l + (r = r + Math.imul(d, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ge) | 0) + Math.imul(f, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, ge) | 0) + (i >>> 13) | 0) + (Ee >>> 26) | 0, Ee &= 67108863, r = Math.imul(R, W), i = (i = Math.imul(R, G)) + Math.imul(z, W) | 0, a = Math.imul(z, G), r = r + Math.imul(F, K) | 0, i = (i = i + Math.imul(F, q) | 0) + Math.imul(I, K) | 0, a = a + Math.imul(I, q) | 0, r = r + Math.imul(M, J) | 0, i = (i = i + Math.imul(M, Y) | 0) + Math.imul(N, J) | 0, a = a + Math.imul(N, Y) | 0, r = r + Math.imul(k, re) | 0, i = (i = i + Math.imul(k, ie) | 0) + Math.imul(A, re) | 0, a = a + Math.imul(A, ie) | 0, r = r + Math.imul(E, oe) | 0, i = (i = i + Math.imul(E, X) | 0) + Math.imul(D, oe) | 0, a = a + Math.imul(D, X) | 0, r = r + Math.imul(C, ce) | 0, i = (i = i + Math.imul(C, Z) | 0) + Math.imul(w, ce) | 0, a = a + Math.imul(w, Z) | 0, r = r + Math.imul(b, le) | 0, i = (i = i + Math.imul(b, ue) | 0) + Math.imul(x, le) | 0, a = a + Math.imul(x, ue) | 0, r = r + Math.imul(_, fe) | 0, i = (i = i + Math.imul(_, pe) | 0) + Math.imul(v, fe) | 0, a = a + Math.imul(v, pe) | 0;
+						l = ((a = a + Math.imul(f, ge) | 0) + (i >>> 13) | 0) + (Ee >>> 26) | 0, Ee &= 67108863, r = Math.imul(R, H), i = (i = Math.imul(R, U)) + Math.imul(z, H) | 0, a = Math.imul(z, U), r = r + Math.imul(F, W) | 0, i = (i = i + Math.imul(F, G) | 0) + Math.imul(I, W) | 0, a = a + Math.imul(I, G) | 0, r = r + Math.imul(M, K) | 0, i = (i = i + Math.imul(M, q) | 0) + Math.imul(N, K) | 0, a = a + Math.imul(N, q) | 0, r = r + Math.imul(k, ie) | 0, i = (i = i + Math.imul(k, ae) | 0) + Math.imul(A, ie) | 0, a = a + Math.imul(A, ae) | 0, r = r + Math.imul(E, se) | 0, i = (i = i + Math.imul(E, ce) | 0) + Math.imul(D, se) | 0, a = a + Math.imul(D, ce) | 0, r = r + Math.imul(C, Y) | 0, i = (i = i + Math.imul(C, X) | 0) + Math.imul(w, Y) | 0, a = a + Math.imul(w, X) | 0, r = r + Math.imul(b, Z) | 0, i = (i = i + Math.imul(b, Q) | 0) + Math.imul(x, Z) | 0, a = a + Math.imul(x, Q) | 0, r = r + Math.imul(_, fe) | 0, i = (i = i + Math.imul(_, pe) | 0) + Math.imul(v, fe) | 0, a = a + Math.imul(v, pe) | 0;
 						var De = (l + (r = r + Math.imul(m, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(m, ge) | 0) + Math.imul(h, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(h, ge) | 0) + (i >>> 13) | 0) + (De >>> 26) | 0, De &= 67108863, r = Math.imul(R, K), i = (i = Math.imul(R, q)) + Math.imul(z, K) | 0, a = Math.imul(z, q), r = r + Math.imul(F, J) | 0, i = (i = i + Math.imul(F, Y) | 0) + Math.imul(I, J) | 0, a = a + Math.imul(I, Y) | 0, r = r + Math.imul(M, re) | 0, i = (i = i + Math.imul(M, ie) | 0) + Math.imul(N, re) | 0, a = a + Math.imul(N, ie) | 0, r = r + Math.imul(k, oe) | 0, i = (i = i + Math.imul(k, X) | 0) + Math.imul(A, oe) | 0, a = a + Math.imul(A, X) | 0, r = r + Math.imul(E, ce) | 0, i = (i = i + Math.imul(E, Z) | 0) + Math.imul(D, ce) | 0, a = a + Math.imul(D, Z) | 0, r = r + Math.imul(C, le) | 0, i = (i = i + Math.imul(C, ue) | 0) + Math.imul(w, le) | 0, a = a + Math.imul(w, ue) | 0, r = r + Math.imul(b, fe) | 0, i = (i = i + Math.imul(b, pe) | 0) + Math.imul(x, fe) | 0, a = a + Math.imul(x, pe) | 0;
+						l = ((a = a + Math.imul(h, ge) | 0) + (i >>> 13) | 0) + (De >>> 26) | 0, De &= 67108863, r = Math.imul(R, W), i = (i = Math.imul(R, G)) + Math.imul(z, W) | 0, a = Math.imul(z, G), r = r + Math.imul(F, K) | 0, i = (i = i + Math.imul(F, q) | 0) + Math.imul(I, K) | 0, a = a + Math.imul(I, q) | 0, r = r + Math.imul(M, ie) | 0, i = (i = i + Math.imul(M, ae) | 0) + Math.imul(N, ie) | 0, a = a + Math.imul(N, ae) | 0, r = r + Math.imul(k, se) | 0, i = (i = i + Math.imul(k, ce) | 0) + Math.imul(A, se) | 0, a = a + Math.imul(A, ce) | 0, r = r + Math.imul(E, Y) | 0, i = (i = i + Math.imul(E, X) | 0) + Math.imul(D, Y) | 0, a = a + Math.imul(D, X) | 0, r = r + Math.imul(C, Z) | 0, i = (i = i + Math.imul(C, Q) | 0) + Math.imul(w, Z) | 0, a = a + Math.imul(w, Q) | 0, r = r + Math.imul(b, fe) | 0, i = (i = i + Math.imul(b, pe) | 0) + Math.imul(x, fe) | 0, a = a + Math.imul(x, pe) | 0;
 						var Oe = (l + (r = r + Math.imul(_, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(_, ge) | 0) + Math.imul(v, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(v, ge) | 0) + (i >>> 13) | 0) + (Oe >>> 26) | 0, Oe &= 67108863, r = Math.imul(R, J), i = (i = Math.imul(R, Y)) + Math.imul(z, J) | 0, a = Math.imul(z, Y), r = r + Math.imul(F, re) | 0, i = (i = i + Math.imul(F, ie) | 0) + Math.imul(I, re) | 0, a = a + Math.imul(I, ie) | 0, r = r + Math.imul(M, oe) | 0, i = (i = i + Math.imul(M, X) | 0) + Math.imul(N, oe) | 0, a = a + Math.imul(N, X) | 0, r = r + Math.imul(k, ce) | 0, i = (i = i + Math.imul(k, Z) | 0) + Math.imul(A, ce) | 0, a = a + Math.imul(A, Z) | 0, r = r + Math.imul(E, le) | 0, i = (i = i + Math.imul(E, ue) | 0) + Math.imul(D, le) | 0, a = a + Math.imul(D, ue) | 0, r = r + Math.imul(C, fe) | 0, i = (i = i + Math.imul(C, pe) | 0) + Math.imul(w, fe) | 0, a = a + Math.imul(w, pe) | 0;
+						l = ((a = a + Math.imul(v, ge) | 0) + (i >>> 13) | 0) + (Oe >>> 26) | 0, Oe &= 67108863, r = Math.imul(R, K), i = (i = Math.imul(R, q)) + Math.imul(z, K) | 0, a = Math.imul(z, q), r = r + Math.imul(F, ie) | 0, i = (i = i + Math.imul(F, ae) | 0) + Math.imul(I, ie) | 0, a = a + Math.imul(I, ae) | 0, r = r + Math.imul(M, se) | 0, i = (i = i + Math.imul(M, ce) | 0) + Math.imul(N, se) | 0, a = a + Math.imul(N, ce) | 0, r = r + Math.imul(k, Y) | 0, i = (i = i + Math.imul(k, X) | 0) + Math.imul(A, Y) | 0, a = a + Math.imul(A, X) | 0, r = r + Math.imul(E, Z) | 0, i = (i = i + Math.imul(E, Q) | 0) + Math.imul(D, Z) | 0, a = a + Math.imul(D, Q) | 0, r = r + Math.imul(C, fe) | 0, i = (i = i + Math.imul(C, pe) | 0) + Math.imul(w, fe) | 0, a = a + Math.imul(w, pe) | 0;
 						var ke = (l + (r = r + Math.imul(b, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(b, ge) | 0) + Math.imul(x, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(x, ge) | 0) + (i >>> 13) | 0) + (ke >>> 26) | 0, ke &= 67108863, r = Math.imul(R, re), i = (i = Math.imul(R, ie)) + Math.imul(z, re) | 0, a = Math.imul(z, ie), r = r + Math.imul(F, oe) | 0, i = (i = i + Math.imul(F, X) | 0) + Math.imul(I, oe) | 0, a = a + Math.imul(I, X) | 0, r = r + Math.imul(M, ce) | 0, i = (i = i + Math.imul(M, Z) | 0) + Math.imul(N, ce) | 0, a = a + Math.imul(N, Z) | 0, r = r + Math.imul(k, le) | 0, i = (i = i + Math.imul(k, ue) | 0) + Math.imul(A, le) | 0, a = a + Math.imul(A, ue) | 0, r = r + Math.imul(E, fe) | 0, i = (i = i + Math.imul(E, pe) | 0) + Math.imul(D, fe) | 0, a = a + Math.imul(D, pe) | 0;
+						l = ((a = a + Math.imul(x, ge) | 0) + (i >>> 13) | 0) + (ke >>> 26) | 0, ke &= 67108863, r = Math.imul(R, ie), i = (i = Math.imul(R, ae)) + Math.imul(z, ie) | 0, a = Math.imul(z, ae), r = r + Math.imul(F, se) | 0, i = (i = i + Math.imul(F, ce) | 0) + Math.imul(I, se) | 0, a = a + Math.imul(I, ce) | 0, r = r + Math.imul(M, Y) | 0, i = (i = i + Math.imul(M, X) | 0) + Math.imul(N, Y) | 0, a = a + Math.imul(N, X) | 0, r = r + Math.imul(k, Z) | 0, i = (i = i + Math.imul(k, Q) | 0) + Math.imul(A, Z) | 0, a = a + Math.imul(A, Q) | 0, r = r + Math.imul(E, fe) | 0, i = (i = i + Math.imul(E, pe) | 0) + Math.imul(D, fe) | 0, a = a + Math.imul(D, pe) | 0;
 						var Ae = (l + (r = r + Math.imul(C, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(C, ge) | 0) + Math.imul(w, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(w, ge) | 0) + (i >>> 13) | 0) + (Ae >>> 26) | 0, Ae &= 67108863, r = Math.imul(R, oe), i = (i = Math.imul(R, X)) + Math.imul(z, oe) | 0, a = Math.imul(z, X), r = r + Math.imul(F, ce) | 0, i = (i = i + Math.imul(F, Z) | 0) + Math.imul(I, ce) | 0, a = a + Math.imul(I, Z) | 0, r = r + Math.imul(M, le) | 0, i = (i = i + Math.imul(M, ue) | 0) + Math.imul(N, le) | 0, a = a + Math.imul(N, ue) | 0, r = r + Math.imul(k, fe) | 0, i = (i = i + Math.imul(k, pe) | 0) + Math.imul(A, fe) | 0, a = a + Math.imul(A, pe) | 0;
+						l = ((a = a + Math.imul(w, ge) | 0) + (i >>> 13) | 0) + (Ae >>> 26) | 0, Ae &= 67108863, r = Math.imul(R, se), i = (i = Math.imul(R, ce)) + Math.imul(z, se) | 0, a = Math.imul(z, ce), r = r + Math.imul(F, Y) | 0, i = (i = i + Math.imul(F, X) | 0) + Math.imul(I, Y) | 0, a = a + Math.imul(I, X) | 0, r = r + Math.imul(M, Z) | 0, i = (i = i + Math.imul(M, Q) | 0) + Math.imul(N, Z) | 0, a = a + Math.imul(N, Q) | 0, r = r + Math.imul(k, fe) | 0, i = (i = i + Math.imul(k, pe) | 0) + Math.imul(A, fe) | 0, a = a + Math.imul(A, pe) | 0;
 						var je = (l + (r = r + Math.imul(E, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(E, ge) | 0) + Math.imul(D, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(D, ge) | 0) + (i >>> 13) | 0) + (je >>> 26) | 0, je &= 67108863, r = Math.imul(R, ce), i = (i = Math.imul(R, Z)) + Math.imul(z, ce) | 0, a = Math.imul(z, Z), r = r + Math.imul(F, le) | 0, i = (i = i + Math.imul(F, ue) | 0) + Math.imul(I, le) | 0, a = a + Math.imul(I, ue) | 0, r = r + Math.imul(M, fe) | 0, i = (i = i + Math.imul(M, pe) | 0) + Math.imul(N, fe) | 0, a = a + Math.imul(N, pe) | 0;
+						l = ((a = a + Math.imul(D, ge) | 0) + (i >>> 13) | 0) + (je >>> 26) | 0, je &= 67108863, r = Math.imul(R, Y), i = (i = Math.imul(R, X)) + Math.imul(z, Y) | 0, a = Math.imul(z, X), r = r + Math.imul(F, Z) | 0, i = (i = i + Math.imul(F, Q) | 0) + Math.imul(I, Z) | 0, a = a + Math.imul(I, Q) | 0, r = r + Math.imul(M, fe) | 0, i = (i = i + Math.imul(M, pe) | 0) + Math.imul(N, fe) | 0, a = a + Math.imul(N, pe) | 0;
 						var Me = (l + (r = r + Math.imul(k, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(k, ge) | 0) + Math.imul(A, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(A, ge) | 0) + (i >>> 13) | 0) + (Me >>> 26) | 0, Me &= 67108863, r = Math.imul(R, le), i = (i = Math.imul(R, ue)) + Math.imul(z, le) | 0, a = Math.imul(z, ue), r = r + Math.imul(F, fe) | 0, i = (i = i + Math.imul(F, pe) | 0) + Math.imul(I, fe) | 0, a = a + Math.imul(I, pe) | 0;
+						l = ((a = a + Math.imul(A, ge) | 0) + (i >>> 13) | 0) + (Me >>> 26) | 0, Me &= 67108863, r = Math.imul(R, Z), i = (i = Math.imul(R, Q)) + Math.imul(z, Z) | 0, a = Math.imul(z, Q), r = r + Math.imul(F, fe) | 0, i = (i = i + Math.imul(F, pe) | 0) + Math.imul(I, fe) | 0, a = a + Math.imul(I, pe) | 0;
 						var Ne = (l + (r = r + Math.imul(M, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(M, ge) | 0) + Math.imul(N, he) | 0)) << 13) | 0;
 						l = ((a = a + Math.imul(N, ge) | 0) + (i >>> 13) | 0) + (Ne >>> 26) | 0, Ne &= 67108863, r = Math.imul(R, fe), i = (i = Math.imul(R, pe)) + Math.imul(z, fe) | 0, a = Math.imul(z, pe);
 						var Pe = (l + (r = r + Math.imul(F, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(F, ge) | 0) + Math.imul(I, he) | 0)) << 13) | 0;
@@ -51736,40 +51924,40 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 						return this.clone().isub(e);
 					};
 					var g = function(e, t, n) {
-						var r, i, a, o = e.words, s = t.words, c = n.words, l = 0, u = 0 | o[0], d = 8191 & u, f = u >>> 13, p = 0 | o[1], m = 8191 & p, h = p >>> 13, g = 0 | o[2], _ = 8191 & g, v = g >>> 13, y = 0 | o[3], b = 8191 & y, x = y >>> 13, S = 0 | o[4], C = 8191 & S, w = S >>> 13, T = 0 | o[5], E = 8191 & T, D = T >>> 13, O = 0 | o[6], k = 8191 & O, A = O >>> 13, j = 0 | o[7], M = 8191 & j, N = j >>> 13, P = 0 | o[8], F = 8191 & P, I = P >>> 13, L = 0 | o[9], R = 8191 & L, z = L >>> 13, B = 0 | s[0], V = 8191 & B, H = B >>> 13, U = 0 | s[1], W = 8191 & U, G = U >>> 13, ee = 0 | s[2], K = 8191 & ee, q = ee >>> 13, te = 0 | s[3], J = 8191 & te, Y = te >>> 13, ne = 0 | s[4], re = 8191 & ne, ie = ne >>> 13, ae = 0 | s[5], oe = 8191 & ae, X = ae >>> 13, se = 0 | s[6], ce = 8191 & se, Z = se >>> 13, Q = 0 | s[7], le = 8191 & Q, ue = Q >>> 13, de = 0 | s[8], fe = 8191 & de, pe = de >>> 13, me = 0 | s[9], he = 8191 & me, ge = me >>> 13;
+						var r, i, a, o = e.words, s = t.words, c = n.words, l = 0, u = 0 | o[0], d = 8191 & u, f = u >>> 13, p = 0 | o[1], m = 8191 & p, h = p >>> 13, g = 0 | o[2], _ = 8191 & g, v = g >>> 13, y = 0 | o[3], b = 8191 & y, x = y >>> 13, S = 0 | o[4], C = 8191 & S, w = S >>> 13, T = 0 | o[5], E = 8191 & T, D = T >>> 13, O = 0 | o[6], k = 8191 & O, A = O >>> 13, j = 0 | o[7], M = 8191 & j, N = j >>> 13, P = 0 | o[8], F = 8191 & P, I = P >>> 13, L = 0 | o[9], R = 8191 & L, z = L >>> 13, B = 0 | s[0], V = 8191 & B, ee = B >>> 13, te = 0 | s[1], H = 8191 & te, U = te >>> 13, ne = 0 | s[2], W = 8191 & ne, G = ne >>> 13, re = 0 | s[3], K = 8191 & re, q = re >>> 13, J = 0 | s[4], ie = 8191 & J, ae = J >>> 13, oe = 0 | s[5], se = 8191 & oe, ce = oe >>> 13, le = 0 | s[6], Y = 8191 & le, X = le >>> 13, ue = 0 | s[7], Z = 8191 & ue, Q = ue >>> 13, de = 0 | s[8], fe = 8191 & de, pe = de >>> 13, me = 0 | s[9], he = 8191 & me, ge = me >>> 13;
 						n.negative = e.negative ^ t.negative, n.length = 19;
-						var _e = (l + (r = Math.imul(d, V)) | 0) + ((8191 & (i = (i = Math.imul(d, H)) + Math.imul(f, V) | 0)) << 13) | 0;
-						l = ((a = Math.imul(f, H)) + (i >>> 13) | 0) + (_e >>> 26) | 0, _e &= 67108863, r = Math.imul(m, V), i = (i = Math.imul(m, H)) + Math.imul(h, V) | 0, a = Math.imul(h, H);
-						var ve = (l + (r = r + Math.imul(d, W) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, G) | 0) + Math.imul(f, W) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, G) | 0) + (i >>> 13) | 0) + (ve >>> 26) | 0, ve &= 67108863, r = Math.imul(_, V), i = (i = Math.imul(_, H)) + Math.imul(v, V) | 0, a = Math.imul(v, H), r = r + Math.imul(m, W) | 0, i = (i = i + Math.imul(m, G) | 0) + Math.imul(h, W) | 0, a = a + Math.imul(h, G) | 0;
-						var ye = (l + (r = r + Math.imul(d, K) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, q) | 0) + Math.imul(f, K) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, q) | 0) + (i >>> 13) | 0) + (ye >>> 26) | 0, ye &= 67108863, r = Math.imul(b, V), i = (i = Math.imul(b, H)) + Math.imul(x, V) | 0, a = Math.imul(x, H), r = r + Math.imul(_, W) | 0, i = (i = i + Math.imul(_, G) | 0) + Math.imul(v, W) | 0, a = a + Math.imul(v, G) | 0, r = r + Math.imul(m, K) | 0, i = (i = i + Math.imul(m, q) | 0) + Math.imul(h, K) | 0, a = a + Math.imul(h, q) | 0;
-						var be = (l + (r = r + Math.imul(d, J) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, Y) | 0) + Math.imul(f, J) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, Y) | 0) + (i >>> 13) | 0) + (be >>> 26) | 0, be &= 67108863, r = Math.imul(C, V), i = (i = Math.imul(C, H)) + Math.imul(w, V) | 0, a = Math.imul(w, H), r = r + Math.imul(b, W) | 0, i = (i = i + Math.imul(b, G) | 0) + Math.imul(x, W) | 0, a = a + Math.imul(x, G) | 0, r = r + Math.imul(_, K) | 0, i = (i = i + Math.imul(_, q) | 0) + Math.imul(v, K) | 0, a = a + Math.imul(v, q) | 0, r = r + Math.imul(m, J) | 0, i = (i = i + Math.imul(m, Y) | 0) + Math.imul(h, J) | 0, a = a + Math.imul(h, Y) | 0;
-						var xe = (l + (r = r + Math.imul(d, re) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ie) | 0) + Math.imul(f, re) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, ie) | 0) + (i >>> 13) | 0) + (xe >>> 26) | 0, xe &= 67108863, r = Math.imul(E, V), i = (i = Math.imul(E, H)) + Math.imul(D, V) | 0, a = Math.imul(D, H), r = r + Math.imul(C, W) | 0, i = (i = i + Math.imul(C, G) | 0) + Math.imul(w, W) | 0, a = a + Math.imul(w, G) | 0, r = r + Math.imul(b, K) | 0, i = (i = i + Math.imul(b, q) | 0) + Math.imul(x, K) | 0, a = a + Math.imul(x, q) | 0, r = r + Math.imul(_, J) | 0, i = (i = i + Math.imul(_, Y) | 0) + Math.imul(v, J) | 0, a = a + Math.imul(v, Y) | 0, r = r + Math.imul(m, re) | 0, i = (i = i + Math.imul(m, ie) | 0) + Math.imul(h, re) | 0, a = a + Math.imul(h, ie) | 0;
-						var Se = (l + (r = r + Math.imul(d, oe) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, X) | 0) + Math.imul(f, oe) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, X) | 0) + (i >>> 13) | 0) + (Se >>> 26) | 0, Se &= 67108863, r = Math.imul(k, V), i = (i = Math.imul(k, H)) + Math.imul(A, V) | 0, a = Math.imul(A, H), r = r + Math.imul(E, W) | 0, i = (i = i + Math.imul(E, G) | 0) + Math.imul(D, W) | 0, a = a + Math.imul(D, G) | 0, r = r + Math.imul(C, K) | 0, i = (i = i + Math.imul(C, q) | 0) + Math.imul(w, K) | 0, a = a + Math.imul(w, q) | 0, r = r + Math.imul(b, J) | 0, i = (i = i + Math.imul(b, Y) | 0) + Math.imul(x, J) | 0, a = a + Math.imul(x, Y) | 0, r = r + Math.imul(_, re) | 0, i = (i = i + Math.imul(_, ie) | 0) + Math.imul(v, re) | 0, a = a + Math.imul(v, ie) | 0, r = r + Math.imul(m, oe) | 0, i = (i = i + Math.imul(m, X) | 0) + Math.imul(h, oe) | 0, a = a + Math.imul(h, X) | 0;
-						var Ce = (l + (r = r + Math.imul(d, ce) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, Z) | 0) + Math.imul(f, ce) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, Z) | 0) + (i >>> 13) | 0) + (Ce >>> 26) | 0, Ce &= 67108863, r = Math.imul(M, V), i = (i = Math.imul(M, H)) + Math.imul(N, V) | 0, a = Math.imul(N, H), r = r + Math.imul(k, W) | 0, i = (i = i + Math.imul(k, G) | 0) + Math.imul(A, W) | 0, a = a + Math.imul(A, G) | 0, r = r + Math.imul(E, K) | 0, i = (i = i + Math.imul(E, q) | 0) + Math.imul(D, K) | 0, a = a + Math.imul(D, q) | 0, r = r + Math.imul(C, J) | 0, i = (i = i + Math.imul(C, Y) | 0) + Math.imul(w, J) | 0, a = a + Math.imul(w, Y) | 0, r = r + Math.imul(b, re) | 0, i = (i = i + Math.imul(b, ie) | 0) + Math.imul(x, re) | 0, a = a + Math.imul(x, ie) | 0, r = r + Math.imul(_, oe) | 0, i = (i = i + Math.imul(_, X) | 0) + Math.imul(v, oe) | 0, a = a + Math.imul(v, X) | 0, r = r + Math.imul(m, ce) | 0, i = (i = i + Math.imul(m, Z) | 0) + Math.imul(h, ce) | 0, a = a + Math.imul(h, Z) | 0;
-						var we = (l + (r = r + Math.imul(d, le) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ue) | 0) + Math.imul(f, le) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, ue) | 0) + (i >>> 13) | 0) + (we >>> 26) | 0, we &= 67108863, r = Math.imul(F, V), i = (i = Math.imul(F, H)) + Math.imul(I, V) | 0, a = Math.imul(I, H), r = r + Math.imul(M, W) | 0, i = (i = i + Math.imul(M, G) | 0) + Math.imul(N, W) | 0, a = a + Math.imul(N, G) | 0, r = r + Math.imul(k, K) | 0, i = (i = i + Math.imul(k, q) | 0) + Math.imul(A, K) | 0, a = a + Math.imul(A, q) | 0, r = r + Math.imul(E, J) | 0, i = (i = i + Math.imul(E, Y) | 0) + Math.imul(D, J) | 0, a = a + Math.imul(D, Y) | 0, r = r + Math.imul(C, re) | 0, i = (i = i + Math.imul(C, ie) | 0) + Math.imul(w, re) | 0, a = a + Math.imul(w, ie) | 0, r = r + Math.imul(b, oe) | 0, i = (i = i + Math.imul(b, X) | 0) + Math.imul(x, oe) | 0, a = a + Math.imul(x, X) | 0, r = r + Math.imul(_, ce) | 0, i = (i = i + Math.imul(_, Z) | 0) + Math.imul(v, ce) | 0, a = a + Math.imul(v, Z) | 0, r = r + Math.imul(m, le) | 0, i = (i = i + Math.imul(m, ue) | 0) + Math.imul(h, le) | 0, a = a + Math.imul(h, ue) | 0;
+						var _e = (l + (r = Math.imul(d, V)) | 0) + ((8191 & (i = (i = Math.imul(d, ee)) + Math.imul(f, V) | 0)) << 13) | 0;
+						l = ((a = Math.imul(f, ee)) + (i >>> 13) | 0) + (_e >>> 26) | 0, _e &= 67108863, r = Math.imul(m, V), i = (i = Math.imul(m, ee)) + Math.imul(h, V) | 0, a = Math.imul(h, ee);
+						var ve = (l + (r = r + Math.imul(d, H) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, U) | 0) + Math.imul(f, H) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, U) | 0) + (i >>> 13) | 0) + (ve >>> 26) | 0, ve &= 67108863, r = Math.imul(_, V), i = (i = Math.imul(_, ee)) + Math.imul(v, V) | 0, a = Math.imul(v, ee), r = r + Math.imul(m, H) | 0, i = (i = i + Math.imul(m, U) | 0) + Math.imul(h, H) | 0, a = a + Math.imul(h, U) | 0;
+						var ye = (l + (r = r + Math.imul(d, W) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, G) | 0) + Math.imul(f, W) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, G) | 0) + (i >>> 13) | 0) + (ye >>> 26) | 0, ye &= 67108863, r = Math.imul(b, V), i = (i = Math.imul(b, ee)) + Math.imul(x, V) | 0, a = Math.imul(x, ee), r = r + Math.imul(_, H) | 0, i = (i = i + Math.imul(_, U) | 0) + Math.imul(v, H) | 0, a = a + Math.imul(v, U) | 0, r = r + Math.imul(m, W) | 0, i = (i = i + Math.imul(m, G) | 0) + Math.imul(h, W) | 0, a = a + Math.imul(h, G) | 0;
+						var be = (l + (r = r + Math.imul(d, K) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, q) | 0) + Math.imul(f, K) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, q) | 0) + (i >>> 13) | 0) + (be >>> 26) | 0, be &= 67108863, r = Math.imul(C, V), i = (i = Math.imul(C, ee)) + Math.imul(w, V) | 0, a = Math.imul(w, ee), r = r + Math.imul(b, H) | 0, i = (i = i + Math.imul(b, U) | 0) + Math.imul(x, H) | 0, a = a + Math.imul(x, U) | 0, r = r + Math.imul(_, W) | 0, i = (i = i + Math.imul(_, G) | 0) + Math.imul(v, W) | 0, a = a + Math.imul(v, G) | 0, r = r + Math.imul(m, K) | 0, i = (i = i + Math.imul(m, q) | 0) + Math.imul(h, K) | 0, a = a + Math.imul(h, q) | 0;
+						var xe = (l + (r = r + Math.imul(d, ie) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ae) | 0) + Math.imul(f, ie) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, ae) | 0) + (i >>> 13) | 0) + (xe >>> 26) | 0, xe &= 67108863, r = Math.imul(E, V), i = (i = Math.imul(E, ee)) + Math.imul(D, V) | 0, a = Math.imul(D, ee), r = r + Math.imul(C, H) | 0, i = (i = i + Math.imul(C, U) | 0) + Math.imul(w, H) | 0, a = a + Math.imul(w, U) | 0, r = r + Math.imul(b, W) | 0, i = (i = i + Math.imul(b, G) | 0) + Math.imul(x, W) | 0, a = a + Math.imul(x, G) | 0, r = r + Math.imul(_, K) | 0, i = (i = i + Math.imul(_, q) | 0) + Math.imul(v, K) | 0, a = a + Math.imul(v, q) | 0, r = r + Math.imul(m, ie) | 0, i = (i = i + Math.imul(m, ae) | 0) + Math.imul(h, ie) | 0, a = a + Math.imul(h, ae) | 0;
+						var Se = (l + (r = r + Math.imul(d, se) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ce) | 0) + Math.imul(f, se) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, ce) | 0) + (i >>> 13) | 0) + (Se >>> 26) | 0, Se &= 67108863, r = Math.imul(k, V), i = (i = Math.imul(k, ee)) + Math.imul(A, V) | 0, a = Math.imul(A, ee), r = r + Math.imul(E, H) | 0, i = (i = i + Math.imul(E, U) | 0) + Math.imul(D, H) | 0, a = a + Math.imul(D, U) | 0, r = r + Math.imul(C, W) | 0, i = (i = i + Math.imul(C, G) | 0) + Math.imul(w, W) | 0, a = a + Math.imul(w, G) | 0, r = r + Math.imul(b, K) | 0, i = (i = i + Math.imul(b, q) | 0) + Math.imul(x, K) | 0, a = a + Math.imul(x, q) | 0, r = r + Math.imul(_, ie) | 0, i = (i = i + Math.imul(_, ae) | 0) + Math.imul(v, ie) | 0, a = a + Math.imul(v, ae) | 0, r = r + Math.imul(m, se) | 0, i = (i = i + Math.imul(m, ce) | 0) + Math.imul(h, se) | 0, a = a + Math.imul(h, ce) | 0;
+						var Ce = (l + (r = r + Math.imul(d, Y) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, X) | 0) + Math.imul(f, Y) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, X) | 0) + (i >>> 13) | 0) + (Ce >>> 26) | 0, Ce &= 67108863, r = Math.imul(M, V), i = (i = Math.imul(M, ee)) + Math.imul(N, V) | 0, a = Math.imul(N, ee), r = r + Math.imul(k, H) | 0, i = (i = i + Math.imul(k, U) | 0) + Math.imul(A, H) | 0, a = a + Math.imul(A, U) | 0, r = r + Math.imul(E, W) | 0, i = (i = i + Math.imul(E, G) | 0) + Math.imul(D, W) | 0, a = a + Math.imul(D, G) | 0, r = r + Math.imul(C, K) | 0, i = (i = i + Math.imul(C, q) | 0) + Math.imul(w, K) | 0, a = a + Math.imul(w, q) | 0, r = r + Math.imul(b, ie) | 0, i = (i = i + Math.imul(b, ae) | 0) + Math.imul(x, ie) | 0, a = a + Math.imul(x, ae) | 0, r = r + Math.imul(_, se) | 0, i = (i = i + Math.imul(_, ce) | 0) + Math.imul(v, se) | 0, a = a + Math.imul(v, ce) | 0, r = r + Math.imul(m, Y) | 0, i = (i = i + Math.imul(m, X) | 0) + Math.imul(h, Y) | 0, a = a + Math.imul(h, X) | 0;
+						var we = (l + (r = r + Math.imul(d, Z) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, Q) | 0) + Math.imul(f, Z) | 0)) << 13) | 0;
+						l = ((a = a + Math.imul(f, Q) | 0) + (i >>> 13) | 0) + (we >>> 26) | 0, we &= 67108863, r = Math.imul(F, V), i = (i = Math.imul(F, ee)) + Math.imul(I, V) | 0, a = Math.imul(I, ee), r = r + Math.imul(M, H) | 0, i = (i = i + Math.imul(M, U) | 0) + Math.imul(N, H) | 0, a = a + Math.imul(N, U) | 0, r = r + Math.imul(k, W) | 0, i = (i = i + Math.imul(k, G) | 0) + Math.imul(A, W) | 0, a = a + Math.imul(A, G) | 0, r = r + Math.imul(E, K) | 0, i = (i = i + Math.imul(E, q) | 0) + Math.imul(D, K) | 0, a = a + Math.imul(D, q) | 0, r = r + Math.imul(C, ie) | 0, i = (i = i + Math.imul(C, ae) | 0) + Math.imul(w, ie) | 0, a = a + Math.imul(w, ae) | 0, r = r + Math.imul(b, se) | 0, i = (i = i + Math.imul(b, ce) | 0) + Math.imul(x, se) | 0, a = a + Math.imul(x, ce) | 0, r = r + Math.imul(_, Y) | 0, i = (i = i + Math.imul(_, X) | 0) + Math.imul(v, Y) | 0, a = a + Math.imul(v, X) | 0, r = r + Math.imul(m, Z) | 0, i = (i = i + Math.imul(m, Q) | 0) + Math.imul(h, Z) | 0, a = a + Math.imul(h, Q) | 0;
 						var Te = (l + (r = r + Math.imul(d, fe) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, pe) | 0) + Math.imul(f, fe) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, pe) | 0) + (i >>> 13) | 0) + (Te >>> 26) | 0, Te &= 67108863, r = Math.imul(R, V), i = (i = Math.imul(R, H)) + Math.imul(z, V) | 0, a = Math.imul(z, H), r = r + Math.imul(F, W) | 0, i = (i = i + Math.imul(F, G) | 0) + Math.imul(I, W) | 0, a = a + Math.imul(I, G) | 0, r = r + Math.imul(M, K) | 0, i = (i = i + Math.imul(M, q) | 0) + Math.imul(N, K) | 0, a = a + Math.imul(N, q) | 0, r = r + Math.imul(k, J) | 0, i = (i = i + Math.imul(k, Y) | 0) + Math.imul(A, J) | 0, a = a + Math.imul(A, Y) | 0, r = r + Math.imul(E, re) | 0, i = (i = i + Math.imul(E, ie) | 0) + Math.imul(D, re) | 0, a = a + Math.imul(D, ie) | 0, r = r + Math.imul(C, oe) | 0, i = (i = i + Math.imul(C, X) | 0) + Math.imul(w, oe) | 0, a = a + Math.imul(w, X) | 0, r = r + Math.imul(b, ce) | 0, i = (i = i + Math.imul(b, Z) | 0) + Math.imul(x, ce) | 0, a = a + Math.imul(x, Z) | 0, r = r + Math.imul(_, le) | 0, i = (i = i + Math.imul(_, ue) | 0) + Math.imul(v, le) | 0, a = a + Math.imul(v, ue) | 0, r = r + Math.imul(m, fe) | 0, i = (i = i + Math.imul(m, pe) | 0) + Math.imul(h, fe) | 0, a = a + Math.imul(h, pe) | 0;
+						l = ((a = a + Math.imul(f, pe) | 0) + (i >>> 13) | 0) + (Te >>> 26) | 0, Te &= 67108863, r = Math.imul(R, V), i = (i = Math.imul(R, ee)) + Math.imul(z, V) | 0, a = Math.imul(z, ee), r = r + Math.imul(F, H) | 0, i = (i = i + Math.imul(F, U) | 0) + Math.imul(I, H) | 0, a = a + Math.imul(I, U) | 0, r = r + Math.imul(M, W) | 0, i = (i = i + Math.imul(M, G) | 0) + Math.imul(N, W) | 0, a = a + Math.imul(N, G) | 0, r = r + Math.imul(k, K) | 0, i = (i = i + Math.imul(k, q) | 0) + Math.imul(A, K) | 0, a = a + Math.imul(A, q) | 0, r = r + Math.imul(E, ie) | 0, i = (i = i + Math.imul(E, ae) | 0) + Math.imul(D, ie) | 0, a = a + Math.imul(D, ae) | 0, r = r + Math.imul(C, se) | 0, i = (i = i + Math.imul(C, ce) | 0) + Math.imul(w, se) | 0, a = a + Math.imul(w, ce) | 0, r = r + Math.imul(b, Y) | 0, i = (i = i + Math.imul(b, X) | 0) + Math.imul(x, Y) | 0, a = a + Math.imul(x, X) | 0, r = r + Math.imul(_, Z) | 0, i = (i = i + Math.imul(_, Q) | 0) + Math.imul(v, Z) | 0, a = a + Math.imul(v, Q) | 0, r = r + Math.imul(m, fe) | 0, i = (i = i + Math.imul(m, pe) | 0) + Math.imul(h, fe) | 0, a = a + Math.imul(h, pe) | 0;
 						var Ee = (l + (r = r + Math.imul(d, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(d, ge) | 0) + Math.imul(f, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(f, ge) | 0) + (i >>> 13) | 0) + (Ee >>> 26) | 0, Ee &= 67108863, r = Math.imul(R, W), i = (i = Math.imul(R, G)) + Math.imul(z, W) | 0, a = Math.imul(z, G), r = r + Math.imul(F, K) | 0, i = (i = i + Math.imul(F, q) | 0) + Math.imul(I, K) | 0, a = a + Math.imul(I, q) | 0, r = r + Math.imul(M, J) | 0, i = (i = i + Math.imul(M, Y) | 0) + Math.imul(N, J) | 0, a = a + Math.imul(N, Y) | 0, r = r + Math.imul(k, re) | 0, i = (i = i + Math.imul(k, ie) | 0) + Math.imul(A, re) | 0, a = a + Math.imul(A, ie) | 0, r = r + Math.imul(E, oe) | 0, i = (i = i + Math.imul(E, X) | 0) + Math.imul(D, oe) | 0, a = a + Math.imul(D, X) | 0, r = r + Math.imul(C, ce) | 0, i = (i = i + Math.imul(C, Z) | 0) + Math.imul(w, ce) | 0, a = a + Math.imul(w, Z) | 0, r = r + Math.imul(b, le) | 0, i = (i = i + Math.imul(b, ue) | 0) + Math.imul(x, le) | 0, a = a + Math.imul(x, ue) | 0, r = r + Math.imul(_, fe) | 0, i = (i = i + Math.imul(_, pe) | 0) + Math.imul(v, fe) | 0, a = a + Math.imul(v, pe) | 0;
+						l = ((a = a + Math.imul(f, ge) | 0) + (i >>> 13) | 0) + (Ee >>> 26) | 0, Ee &= 67108863, r = Math.imul(R, H), i = (i = Math.imul(R, U)) + Math.imul(z, H) | 0, a = Math.imul(z, U), r = r + Math.imul(F, W) | 0, i = (i = i + Math.imul(F, G) | 0) + Math.imul(I, W) | 0, a = a + Math.imul(I, G) | 0, r = r + Math.imul(M, K) | 0, i = (i = i + Math.imul(M, q) | 0) + Math.imul(N, K) | 0, a = a + Math.imul(N, q) | 0, r = r + Math.imul(k, ie) | 0, i = (i = i + Math.imul(k, ae) | 0) + Math.imul(A, ie) | 0, a = a + Math.imul(A, ae) | 0, r = r + Math.imul(E, se) | 0, i = (i = i + Math.imul(E, ce) | 0) + Math.imul(D, se) | 0, a = a + Math.imul(D, ce) | 0, r = r + Math.imul(C, Y) | 0, i = (i = i + Math.imul(C, X) | 0) + Math.imul(w, Y) | 0, a = a + Math.imul(w, X) | 0, r = r + Math.imul(b, Z) | 0, i = (i = i + Math.imul(b, Q) | 0) + Math.imul(x, Z) | 0, a = a + Math.imul(x, Q) | 0, r = r + Math.imul(_, fe) | 0, i = (i = i + Math.imul(_, pe) | 0) + Math.imul(v, fe) | 0, a = a + Math.imul(v, pe) | 0;
 						var De = (l + (r = r + Math.imul(m, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(m, ge) | 0) + Math.imul(h, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(h, ge) | 0) + (i >>> 13) | 0) + (De >>> 26) | 0, De &= 67108863, r = Math.imul(R, K), i = (i = Math.imul(R, q)) + Math.imul(z, K) | 0, a = Math.imul(z, q), r = r + Math.imul(F, J) | 0, i = (i = i + Math.imul(F, Y) | 0) + Math.imul(I, J) | 0, a = a + Math.imul(I, Y) | 0, r = r + Math.imul(M, re) | 0, i = (i = i + Math.imul(M, ie) | 0) + Math.imul(N, re) | 0, a = a + Math.imul(N, ie) | 0, r = r + Math.imul(k, oe) | 0, i = (i = i + Math.imul(k, X) | 0) + Math.imul(A, oe) | 0, a = a + Math.imul(A, X) | 0, r = r + Math.imul(E, ce) | 0, i = (i = i + Math.imul(E, Z) | 0) + Math.imul(D, ce) | 0, a = a + Math.imul(D, Z) | 0, r = r + Math.imul(C, le) | 0, i = (i = i + Math.imul(C, ue) | 0) + Math.imul(w, le) | 0, a = a + Math.imul(w, ue) | 0, r = r + Math.imul(b, fe) | 0, i = (i = i + Math.imul(b, pe) | 0) + Math.imul(x, fe) | 0, a = a + Math.imul(x, pe) | 0;
+						l = ((a = a + Math.imul(h, ge) | 0) + (i >>> 13) | 0) + (De >>> 26) | 0, De &= 67108863, r = Math.imul(R, W), i = (i = Math.imul(R, G)) + Math.imul(z, W) | 0, a = Math.imul(z, G), r = r + Math.imul(F, K) | 0, i = (i = i + Math.imul(F, q) | 0) + Math.imul(I, K) | 0, a = a + Math.imul(I, q) | 0, r = r + Math.imul(M, ie) | 0, i = (i = i + Math.imul(M, ae) | 0) + Math.imul(N, ie) | 0, a = a + Math.imul(N, ae) | 0, r = r + Math.imul(k, se) | 0, i = (i = i + Math.imul(k, ce) | 0) + Math.imul(A, se) | 0, a = a + Math.imul(A, ce) | 0, r = r + Math.imul(E, Y) | 0, i = (i = i + Math.imul(E, X) | 0) + Math.imul(D, Y) | 0, a = a + Math.imul(D, X) | 0, r = r + Math.imul(C, Z) | 0, i = (i = i + Math.imul(C, Q) | 0) + Math.imul(w, Z) | 0, a = a + Math.imul(w, Q) | 0, r = r + Math.imul(b, fe) | 0, i = (i = i + Math.imul(b, pe) | 0) + Math.imul(x, fe) | 0, a = a + Math.imul(x, pe) | 0;
 						var Oe = (l + (r = r + Math.imul(_, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(_, ge) | 0) + Math.imul(v, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(v, ge) | 0) + (i >>> 13) | 0) + (Oe >>> 26) | 0, Oe &= 67108863, r = Math.imul(R, J), i = (i = Math.imul(R, Y)) + Math.imul(z, J) | 0, a = Math.imul(z, Y), r = r + Math.imul(F, re) | 0, i = (i = i + Math.imul(F, ie) | 0) + Math.imul(I, re) | 0, a = a + Math.imul(I, ie) | 0, r = r + Math.imul(M, oe) | 0, i = (i = i + Math.imul(M, X) | 0) + Math.imul(N, oe) | 0, a = a + Math.imul(N, X) | 0, r = r + Math.imul(k, ce) | 0, i = (i = i + Math.imul(k, Z) | 0) + Math.imul(A, ce) | 0, a = a + Math.imul(A, Z) | 0, r = r + Math.imul(E, le) | 0, i = (i = i + Math.imul(E, ue) | 0) + Math.imul(D, le) | 0, a = a + Math.imul(D, ue) | 0, r = r + Math.imul(C, fe) | 0, i = (i = i + Math.imul(C, pe) | 0) + Math.imul(w, fe) | 0, a = a + Math.imul(w, pe) | 0;
+						l = ((a = a + Math.imul(v, ge) | 0) + (i >>> 13) | 0) + (Oe >>> 26) | 0, Oe &= 67108863, r = Math.imul(R, K), i = (i = Math.imul(R, q)) + Math.imul(z, K) | 0, a = Math.imul(z, q), r = r + Math.imul(F, ie) | 0, i = (i = i + Math.imul(F, ae) | 0) + Math.imul(I, ie) | 0, a = a + Math.imul(I, ae) | 0, r = r + Math.imul(M, se) | 0, i = (i = i + Math.imul(M, ce) | 0) + Math.imul(N, se) | 0, a = a + Math.imul(N, ce) | 0, r = r + Math.imul(k, Y) | 0, i = (i = i + Math.imul(k, X) | 0) + Math.imul(A, Y) | 0, a = a + Math.imul(A, X) | 0, r = r + Math.imul(E, Z) | 0, i = (i = i + Math.imul(E, Q) | 0) + Math.imul(D, Z) | 0, a = a + Math.imul(D, Q) | 0, r = r + Math.imul(C, fe) | 0, i = (i = i + Math.imul(C, pe) | 0) + Math.imul(w, fe) | 0, a = a + Math.imul(w, pe) | 0;
 						var ke = (l + (r = r + Math.imul(b, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(b, ge) | 0) + Math.imul(x, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(x, ge) | 0) + (i >>> 13) | 0) + (ke >>> 26) | 0, ke &= 67108863, r = Math.imul(R, re), i = (i = Math.imul(R, ie)) + Math.imul(z, re) | 0, a = Math.imul(z, ie), r = r + Math.imul(F, oe) | 0, i = (i = i + Math.imul(F, X) | 0) + Math.imul(I, oe) | 0, a = a + Math.imul(I, X) | 0, r = r + Math.imul(M, ce) | 0, i = (i = i + Math.imul(M, Z) | 0) + Math.imul(N, ce) | 0, a = a + Math.imul(N, Z) | 0, r = r + Math.imul(k, le) | 0, i = (i = i + Math.imul(k, ue) | 0) + Math.imul(A, le) | 0, a = a + Math.imul(A, ue) | 0, r = r + Math.imul(E, fe) | 0, i = (i = i + Math.imul(E, pe) | 0) + Math.imul(D, fe) | 0, a = a + Math.imul(D, pe) | 0;
+						l = ((a = a + Math.imul(x, ge) | 0) + (i >>> 13) | 0) + (ke >>> 26) | 0, ke &= 67108863, r = Math.imul(R, ie), i = (i = Math.imul(R, ae)) + Math.imul(z, ie) | 0, a = Math.imul(z, ae), r = r + Math.imul(F, se) | 0, i = (i = i + Math.imul(F, ce) | 0) + Math.imul(I, se) | 0, a = a + Math.imul(I, ce) | 0, r = r + Math.imul(M, Y) | 0, i = (i = i + Math.imul(M, X) | 0) + Math.imul(N, Y) | 0, a = a + Math.imul(N, X) | 0, r = r + Math.imul(k, Z) | 0, i = (i = i + Math.imul(k, Q) | 0) + Math.imul(A, Z) | 0, a = a + Math.imul(A, Q) | 0, r = r + Math.imul(E, fe) | 0, i = (i = i + Math.imul(E, pe) | 0) + Math.imul(D, fe) | 0, a = a + Math.imul(D, pe) | 0;
 						var Ae = (l + (r = r + Math.imul(C, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(C, ge) | 0) + Math.imul(w, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(w, ge) | 0) + (i >>> 13) | 0) + (Ae >>> 26) | 0, Ae &= 67108863, r = Math.imul(R, oe), i = (i = Math.imul(R, X)) + Math.imul(z, oe) | 0, a = Math.imul(z, X), r = r + Math.imul(F, ce) | 0, i = (i = i + Math.imul(F, Z) | 0) + Math.imul(I, ce) | 0, a = a + Math.imul(I, Z) | 0, r = r + Math.imul(M, le) | 0, i = (i = i + Math.imul(M, ue) | 0) + Math.imul(N, le) | 0, a = a + Math.imul(N, ue) | 0, r = r + Math.imul(k, fe) | 0, i = (i = i + Math.imul(k, pe) | 0) + Math.imul(A, fe) | 0, a = a + Math.imul(A, pe) | 0;
+						l = ((a = a + Math.imul(w, ge) | 0) + (i >>> 13) | 0) + (Ae >>> 26) | 0, Ae &= 67108863, r = Math.imul(R, se), i = (i = Math.imul(R, ce)) + Math.imul(z, se) | 0, a = Math.imul(z, ce), r = r + Math.imul(F, Y) | 0, i = (i = i + Math.imul(F, X) | 0) + Math.imul(I, Y) | 0, a = a + Math.imul(I, X) | 0, r = r + Math.imul(M, Z) | 0, i = (i = i + Math.imul(M, Q) | 0) + Math.imul(N, Z) | 0, a = a + Math.imul(N, Q) | 0, r = r + Math.imul(k, fe) | 0, i = (i = i + Math.imul(k, pe) | 0) + Math.imul(A, fe) | 0, a = a + Math.imul(A, pe) | 0;
 						var je = (l + (r = r + Math.imul(E, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(E, ge) | 0) + Math.imul(D, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(D, ge) | 0) + (i >>> 13) | 0) + (je >>> 26) | 0, je &= 67108863, r = Math.imul(R, ce), i = (i = Math.imul(R, Z)) + Math.imul(z, ce) | 0, a = Math.imul(z, Z), r = r + Math.imul(F, le) | 0, i = (i = i + Math.imul(F, ue) | 0) + Math.imul(I, le) | 0, a = a + Math.imul(I, ue) | 0, r = r + Math.imul(M, fe) | 0, i = (i = i + Math.imul(M, pe) | 0) + Math.imul(N, fe) | 0, a = a + Math.imul(N, pe) | 0;
+						l = ((a = a + Math.imul(D, ge) | 0) + (i >>> 13) | 0) + (je >>> 26) | 0, je &= 67108863, r = Math.imul(R, Y), i = (i = Math.imul(R, X)) + Math.imul(z, Y) | 0, a = Math.imul(z, X), r = r + Math.imul(F, Z) | 0, i = (i = i + Math.imul(F, Q) | 0) + Math.imul(I, Z) | 0, a = a + Math.imul(I, Q) | 0, r = r + Math.imul(M, fe) | 0, i = (i = i + Math.imul(M, pe) | 0) + Math.imul(N, fe) | 0, a = a + Math.imul(N, pe) | 0;
 						var Me = (l + (r = r + Math.imul(k, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(k, ge) | 0) + Math.imul(A, he) | 0)) << 13) | 0;
-						l = ((a = a + Math.imul(A, ge) | 0) + (i >>> 13) | 0) + (Me >>> 26) | 0, Me &= 67108863, r = Math.imul(R, le), i = (i = Math.imul(R, ue)) + Math.imul(z, le) | 0, a = Math.imul(z, ue), r = r + Math.imul(F, fe) | 0, i = (i = i + Math.imul(F, pe) | 0) + Math.imul(I, fe) | 0, a = a + Math.imul(I, pe) | 0;
+						l = ((a = a + Math.imul(A, ge) | 0) + (i >>> 13) | 0) + (Me >>> 26) | 0, Me &= 67108863, r = Math.imul(R, Z), i = (i = Math.imul(R, Q)) + Math.imul(z, Z) | 0, a = Math.imul(z, Q), r = r + Math.imul(F, fe) | 0, i = (i = i + Math.imul(F, pe) | 0) + Math.imul(I, fe) | 0, a = a + Math.imul(I, pe) | 0;
 						var Ne = (l + (r = r + Math.imul(M, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(M, ge) | 0) + Math.imul(N, he) | 0)) << 13) | 0;
 						l = ((a = a + Math.imul(N, ge) | 0) + (i >>> 13) | 0) + (Ne >>> 26) | 0, Ne &= 67108863, r = Math.imul(R, fe), i = (i = Math.imul(R, pe)) + Math.imul(z, fe) | 0, a = Math.imul(z, pe);
 						var Pe = (l + (r = r + Math.imul(F, he) | 0) | 0) + ((8191 & (i = (i = i + Math.imul(F, ge) | 0) + Math.imul(I, he) | 0)) << 13) | 0;
@@ -56291,63 +56479,63 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 				"../internals/promise-native-constructor": 325
 			}],
 			370: [function(e, t, n) {
-				var r, i, a, o = e("../internals/export"), s = e("../internals/is-pure"), c = e("../internals/engine-is-node"), l = e("../internals/global"), u = e("../internals/function-call"), d = e("../internals/define-built-in"), f = e("../internals/object-set-prototype-of"), p = e("../internals/set-to-string-tag"), m = e("../internals/set-species"), h = e("../internals/a-callable"), g = e("../internals/is-callable"), _ = e("../internals/is-object"), v = e("../internals/an-instance"), y = e("../internals/species-constructor"), b = e("../internals/task").set, x = e("../internals/microtask"), S = e("../internals/host-report-errors"), C = e("../internals/perform"), w = e("../internals/queue"), T = e("../internals/internal-state"), E = e("../internals/promise-native-constructor"), D = e("../internals/promise-constructor-detection"), O = e("../internals/new-promise-capability"), k = D.CONSTRUCTOR, A = D.REJECTION_EVENT, j = D.SUBCLASSING, M = T.getterFor("Promise"), N = T.set, P = E && E.prototype, F = E, I = P, L = l.TypeError, R = l.document, z = l.process, B = O.f, V = B, H = !!(R && R.createEvent && l.dispatchEvent), U = function(e) {
+				var r, i, a, o = e("../internals/export"), s = e("../internals/is-pure"), c = e("../internals/engine-is-node"), l = e("../internals/global"), u = e("../internals/function-call"), d = e("../internals/define-built-in"), f = e("../internals/object-set-prototype-of"), p = e("../internals/set-to-string-tag"), m = e("../internals/set-species"), h = e("../internals/a-callable"), g = e("../internals/is-callable"), _ = e("../internals/is-object"), v = e("../internals/an-instance"), y = e("../internals/species-constructor"), b = e("../internals/task").set, x = e("../internals/microtask"), S = e("../internals/host-report-errors"), C = e("../internals/perform"), w = e("../internals/queue"), T = e("../internals/internal-state"), E = e("../internals/promise-native-constructor"), D = e("../internals/promise-constructor-detection"), O = e("../internals/new-promise-capability"), k = D.CONSTRUCTOR, A = D.REJECTION_EVENT, j = D.SUBCLASSING, M = T.getterFor("Promise"), N = T.set, P = E && E.prototype, F = E, I = P, L = l.TypeError, R = l.document, z = l.process, B = O.f, V = B, ee = !!(R && R.createEvent && l.dispatchEvent), te = function(e) {
 					var t;
 					return !(!_(e) || !g(t = e.then)) && t;
-				}, W = function(e, t) {
+				}, H = function(e, t) {
 					var n, r, i, a = t.value, o = t.state === 1, s = o ? e.ok : e.fail, c = e.resolve, l = e.reject, d = e.domain;
 					try {
-						s ? (o || (t.rejection === 2 && te(t), t.rejection = 1), !0 === s ? n = a : (d && d.enter(), n = s(a), d && (d.exit(), i = !0)), n === e.promise ? l(new L("Promise-chain cycle")) : (r = U(n)) ? u(r, n, c, l) : c(n)) : l(a);
+						s ? (o || (t.rejection === 2 && re(t), t.rejection = 1), !0 === s ? n = a : (d && d.enter(), n = s(a), d && (d.exit(), i = !0)), n === e.promise ? l(new L("Promise-chain cycle")) : (r = te(n)) ? u(r, n, c, l) : c(n)) : l(a);
 					} catch (e) {
 						d && !i && d.exit(), l(e);
 					}
-				}, G = function(e, t) {
+				}, U = function(e, t) {
 					e.notified || (e.notified = !0, x((function() {
-						for (var n, r = e.reactions; n = r.get();) W(n, e);
-						e.notified = !1, t && !e.rejection && K(e);
+						for (var n, r = e.reactions; n = r.get();) H(n, e);
+						e.notified = !1, t && !e.rejection && W(e);
 					})));
-				}, ee = function(e, t, n) {
+				}, ne = function(e, t, n) {
 					var r, i;
-					H ? ((r = R.createEvent("Event")).promise = t, r.reason = n, r.initEvent(e, !1, !0), l.dispatchEvent(r)) : r = {
+					ee ? ((r = R.createEvent("Event")).promise = t, r.reason = n, r.initEvent(e, !1, !0), l.dispatchEvent(r)) : r = {
 						promise: t,
 						reason: n
 					}, !A && (i = l["on" + e]) ? i(r) : e === "unhandledrejection" && S("Unhandled promise rejection", n);
-				}, K = function(e) {
+				}, W = function(e) {
 					u(b, l, (function() {
 						var t, n = e.facade, r = e.value;
-						if (q(e) && (t = C((function() {
-							c ? z.emit("unhandledRejection", r, n) : ee("unhandledrejection", n, r);
-						})), e.rejection = c || q(e) ? 2 : 1, t.error)) throw t.value;
+						if (G(e) && (t = C((function() {
+							c ? z.emit("unhandledRejection", r, n) : ne("unhandledrejection", n, r);
+						})), e.rejection = c || G(e) ? 2 : 1, t.error)) throw t.value;
 					}));
-				}, q = function(e) {
+				}, G = function(e) {
 					return e.rejection !== 1 && !e.parent;
-				}, te = function(e) {
+				}, re = function(e) {
 					u(b, l, (function() {
 						var t = e.facade;
-						c ? z.emit("rejectionHandled", t) : ee("rejectionhandled", t, e.value);
+						c ? z.emit("rejectionHandled", t) : ne("rejectionhandled", t, e.value);
 					}));
-				}, J = function(e, t, n) {
+				}, K = function(e, t, n) {
 					return function(r) {
 						e(t, r, n);
 					};
-				}, Y = function(e, t, n) {
-					e.done || (e.done = !0, n && (e = n), e.value = t, e.state = 2, G(e, !0));
-				}, ne = function(e, t, n) {
+				}, q = function(e, t, n) {
+					e.done || (e.done = !0, n && (e = n), e.value = t, e.state = 2, U(e, !0));
+				}, J = function(e, t, n) {
 					if (!e.done) {
 						e.done = !0, n && (e = n);
 						try {
 							if (e.facade === t) throw new L("Promise can't be resolved itself");
-							var r = U(t);
+							var r = te(t);
 							r ? x((function() {
 								var n = { done: !1 };
 								try {
-									u(r, t, J(ne, n, e), J(Y, n, e));
+									u(r, t, K(J, n, e), K(q, n, e));
 								} catch (t) {
-									Y(n, t, e);
+									q(n, t, e);
 								}
-							})) : (e.value = t, e.state = 1, G(e, !1));
+							})) : (e.value = t, e.state = 1, U(e, !1));
 						} catch (t) {
-							Y({ done: !1 }, t, e);
+							q({ done: !1 }, t, e);
 						}
 					}
 				};
@@ -56355,9 +56543,9 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 					v(this, I), h(e), u(r, this);
 					var t = M(this);
 					try {
-						e(J(ne, t), J(Y, t));
+						e(K(J, t), K(q, t));
 					} catch (e) {
-						Y(t, e);
+						q(t, e);
 					}
 				}).prototype, (r = function(e) {
 					N(this, {
@@ -56373,11 +56561,11 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 				}).prototype = d(I, "then", (function(e, t) {
 					var n = M(this), r = B(y(this, F));
 					return n.parent = !0, r.ok = !g(e) || e, r.fail = g(t) && t, r.domain = c ? z.domain : void 0, n.state === 0 ? n.reactions.add(r) : x((function() {
-						W(r, n);
+						H(r, n);
 					})), r.promise;
 				})), i = function() {
 					var e = new r(), t = M(e);
-					this.promise = e, this.resolve = J(ne, t), this.reject = J(Y, t);
+					this.promise = e, this.resolve = K(J, t), this.reject = K(q, t);
 				}, O.f = B = function(e) {
 					return e === F || e === void 0 ? new i(e) : V(e);
 				}, !s && g(E) && P !== Object.prototype)) {
@@ -56565,84 +56753,84 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 				e("../internals/well-known-symbol-define")("asyncIterator");
 			}, { "../internals/well-known-symbol-define": 355 }],
 			379: [function(e, t, n) {
-				var r = e("../internals/export"), i = e("../internals/global"), a = e("../internals/function-call"), o = e("../internals/function-uncurry-this"), s = e("../internals/is-pure"), c = e("../internals/descriptors"), l = e("../internals/symbol-constructor-detection"), u = e("../internals/fails"), d = e("../internals/has-own-property"), f = e("../internals/object-is-prototype-of"), p = e("../internals/an-object"), m = e("../internals/to-indexed-object"), h = e("../internals/to-property-key"), g = e("../internals/to-string"), _ = e("../internals/create-property-descriptor"), v = e("../internals/object-create"), y = e("../internals/object-keys"), b = e("../internals/object-get-own-property-names"), x = e("../internals/object-get-own-property-names-external"), S = e("../internals/object-get-own-property-symbols"), C = e("../internals/object-get-own-property-descriptor"), w = e("../internals/object-define-property"), T = e("../internals/object-define-properties"), E = e("../internals/object-property-is-enumerable"), D = e("../internals/define-built-in"), O = e("../internals/define-built-in-accessor"), k = e("../internals/shared"), A = e("../internals/shared-key"), j = e("../internals/hidden-keys"), M = e("../internals/uid"), N = e("../internals/well-known-symbol"), P = e("../internals/well-known-symbol-wrapped"), F = e("../internals/well-known-symbol-define"), I = e("../internals/symbol-define-to-primitive"), L = e("../internals/set-to-string-tag"), R = e("../internals/internal-state"), z = e("../internals/array-iteration").forEach, B = A("hidden"), V = R.set, H = R.getterFor("Symbol"), U = Object.prototype, W = i.Symbol, G = W && W.prototype, ee = i.RangeError, K = i.TypeError, q = i.QObject, te = C.f, J = w.f, Y = x.f, ne = E.f, re = o([].push), ie = k("symbols"), ae = k("op-symbols"), oe = k("wks"), X = !q || !q.prototype || !q.prototype.findChild, se = function(e, t, n) {
-					var r = te(U, t);
-					r && delete U[t], J(e, t, n), r && e !== U && J(U, t, r);
-				}, ce = c && u((function() {
-					return v(J({}, "a", { get: function() {
-						return J(this, "a", { value: 7 }).a;
+				var r = e("../internals/export"), i = e("../internals/global"), a = e("../internals/function-call"), o = e("../internals/function-uncurry-this"), s = e("../internals/is-pure"), c = e("../internals/descriptors"), l = e("../internals/symbol-constructor-detection"), u = e("../internals/fails"), d = e("../internals/has-own-property"), f = e("../internals/object-is-prototype-of"), p = e("../internals/an-object"), m = e("../internals/to-indexed-object"), h = e("../internals/to-property-key"), g = e("../internals/to-string"), _ = e("../internals/create-property-descriptor"), v = e("../internals/object-create"), y = e("../internals/object-keys"), b = e("../internals/object-get-own-property-names"), x = e("../internals/object-get-own-property-names-external"), S = e("../internals/object-get-own-property-symbols"), C = e("../internals/object-get-own-property-descriptor"), w = e("../internals/object-define-property"), T = e("../internals/object-define-properties"), E = e("../internals/object-property-is-enumerable"), D = e("../internals/define-built-in"), O = e("../internals/define-built-in-accessor"), k = e("../internals/shared"), A = e("../internals/shared-key"), j = e("../internals/hidden-keys"), M = e("../internals/uid"), N = e("../internals/well-known-symbol"), P = e("../internals/well-known-symbol-wrapped"), F = e("../internals/well-known-symbol-define"), I = e("../internals/symbol-define-to-primitive"), L = e("../internals/set-to-string-tag"), R = e("../internals/internal-state"), z = e("../internals/array-iteration").forEach, B = A("hidden"), V = R.set, ee = R.getterFor("Symbol"), te = Object.prototype, H = i.Symbol, U = H && H.prototype, ne = i.RangeError, W = i.TypeError, G = i.QObject, re = C.f, K = w.f, q = x.f, J = E.f, ie = o([].push), ae = k("symbols"), oe = k("op-symbols"), se = k("wks"), ce = !G || !G.prototype || !G.prototype.findChild, le = function(e, t, n) {
+					var r = re(te, t);
+					r && delete te[t], K(e, t, n), r && e !== te && K(te, t, r);
+				}, Y = c && u((function() {
+					return v(K({}, "a", { get: function() {
+						return K(this, "a", { value: 7 }).a;
 					} })).a !== 7;
-				})) ? se : J, Z = function(e, t) {
-					var n = ie[e] = v(G);
+				})) ? le : K, X = function(e, t) {
+					var n = ae[e] = v(U);
 					return V(n, {
 						type: "Symbol",
 						tag: e,
 						description: t
 					}), c || (n.description = t), n;
-				}, Q = function(e, t, n) {
-					e === U && Q(ae, t, n), p(e);
+				}, ue = function(e, t, n) {
+					e === te && ue(oe, t, n), p(e);
 					var r = h(t);
-					return p(n), d(ie, r) ? (n.enumerable ? (d(e, B) && e[B][r] && (e[B][r] = !1), n = v(n, { enumerable: _(0, !1) })) : (d(e, B) || J(e, B, _(1, {})), e[B][r] = !0), ce(e, r, n)) : J(e, r, n);
-				}, le = function(e, t) {
+					return p(n), d(ae, r) ? (n.enumerable ? (d(e, B) && e[B][r] && (e[B][r] = !1), n = v(n, { enumerable: _(0, !1) })) : (d(e, B) || K(e, B, _(1, {})), e[B][r] = !0), Y(e, r, n)) : K(e, r, n);
+				}, Z = function(e, t) {
 					p(e);
 					var n = m(t);
 					return z(y(n).concat(pe(n)), (function(t) {
-						c && !a(ue, n, t) || Q(e, t, n[t]);
+						c && !a(Q, n, t) || ue(e, t, n[t]);
 					})), e;
-				}, ue = function(e) {
-					var t = h(e), n = a(ne, this, t);
-					return !(this === U && d(ie, t) && !d(ae, t)) && (!(n || !d(this, t) || !d(ie, t) || d(this, B) && this[B][t]) || n);
+				}, Q = function(e) {
+					var t = h(e), n = a(J, this, t);
+					return !(this === te && d(ae, t) && !d(oe, t)) && (!(n || !d(this, t) || !d(ae, t) || d(this, B) && this[B][t]) || n);
 				}, de = function(e, t) {
 					var n = m(e), r = h(t);
-					if (n !== U || !d(ie, r) || d(ae, r)) {
-						var i = te(n, r);
-						return !i || !d(ie, r) || d(n, B) && n[B][r] || (i.enumerable = !0), i;
+					if (n !== te || !d(ae, r) || d(oe, r)) {
+						var i = re(n, r);
+						return !i || !d(ae, r) || d(n, B) && n[B][r] || (i.enumerable = !0), i;
 					}
 				}, fe = function(e) {
-					var t = Y(m(e)), n = [];
+					var t = q(m(e)), n = [];
 					return z(t, (function(e) {
-						d(ie, e) || d(j, e) || re(n, e);
+						d(ae, e) || d(j, e) || ie(n, e);
 					})), n;
 				}, pe = function(e) {
-					var t = e === U, n = Y(t ? ae : m(e)), r = [];
+					var t = e === te, n = q(t ? oe : m(e)), r = [];
 					return z(n, (function(e) {
-						!d(ie, e) || t && !d(U, e) || re(r, ie[e]);
+						!d(ae, e) || t && !d(te, e) || ie(r, ae[e]);
 					})), r;
 				};
-				l || (D(G = (W = function() {
-					if (f(G, this)) throw new K("Symbol is not a constructor");
+				l || (D(U = (H = function() {
+					if (f(U, this)) throw new W("Symbol is not a constructor");
 					var e = arguments.length && arguments[0] !== void 0 ? g(arguments[0]) : void 0, t = M(e), n = function(e) {
-						this === U && a(n, ae, e), d(this, B) && d(this[B], t) && (this[B][t] = !1);
+						this === te && a(n, oe, e), d(this, B) && d(this[B], t) && (this[B][t] = !1);
 						var r = _(1, e);
 						try {
-							ce(this, t, r);
+							Y(this, t, r);
 						} catch (e) {
-							if (!(e instanceof ee)) throw e;
-							se(this, t, r);
+							if (!(e instanceof ne)) throw e;
+							le(this, t, r);
 						}
 					};
-					return c && X && ce(U, t, {
+					return c && ce && Y(te, t, {
 						configurable: !0,
 						set: n
-					}), Z(t, e);
+					}), X(t, e);
 				}).prototype, "toString", (function() {
-					return H(this).tag;
-				})), D(W, "withoutSetter", (function(e) {
-					return Z(M(e), e);
-				})), E.f = ue, w.f = Q, T.f = le, C.f = de, b.f = x.f = fe, S.f = pe, P.f = function(e) {
-					return Z(N(e), e);
-				}, c && (O(G, "description", {
+					return ee(this).tag;
+				})), D(H, "withoutSetter", (function(e) {
+					return X(M(e), e);
+				})), E.f = Q, w.f = ue, T.f = Z, C.f = de, b.f = x.f = fe, S.f = pe, P.f = function(e) {
+					return X(N(e), e);
+				}, c && (O(U, "description", {
 					configurable: !0,
 					get: function() {
-						return H(this).description;
+						return ee(this).description;
 					}
-				}), s || D(U, "propertyIsEnumerable", ue, { unsafe: !0 }))), r({
+				}), s || D(te, "propertyIsEnumerable", Q, { unsafe: !0 }))), r({
 					global: !0,
 					constructor: !0,
 					wrap: !0,
 					forced: !l,
 					sham: !l
-				}, { Symbol: W }), z(y(oe), (function(e) {
+				}, { Symbol: H }), z(y(se), (function(e) {
 					F(e);
 				})), r({
 					target: "Symbol",
@@ -56650,10 +56838,10 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 					forced: !l
 				}, {
 					useSetter: function() {
-						X = !0;
+						ce = !0;
 					},
 					useSimple: function() {
-						X = !1;
+						ce = !1;
 					}
 				}), r({
 					target: "Object",
@@ -56662,16 +56850,16 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 					sham: !c
 				}, {
 					create: function(e, t) {
-						return t === void 0 ? v(e) : le(v(e), t);
+						return t === void 0 ? v(e) : Z(v(e), t);
 					},
-					defineProperty: Q,
-					defineProperties: le,
+					defineProperty: ue,
+					defineProperties: Z,
 					getOwnPropertyDescriptor: de
 				}), r({
 					target: "Object",
 					stat: !0,
 					forced: !l
-				}, { getOwnPropertyNames: fe }), I(), L(W, "Symbol"), j[B] = !0;
+				}, { getOwnPropertyNames: fe }), I(), L(H, "Symbol"), j[B] = !0;
 			}, {
 				"../internals/an-object": 227,
 				"../internals/array-iteration": 229,
@@ -61173,10 +61361,10 @@ var Tm = /* @__PURE__ */ u((/* @__PURE__ */ s(((e, t) => {
 					var n = this.W, r = this.h[0], i = this.h[1], o = this.h[2], s = this.h[3], c = this.h[4], l = this.h[5], p = this.h[6], m = this.h[7], _ = this.h[8], v = this.h[9], y = this.h[10], O = this.h[11], k = this.h[12], A = this.h[13], j = this.h[14], M = this.h[15];
 					a(this.k.length === n.length);
 					for (var N = 0; N < n.length; N += 2) {
-						var P = j, F = M, I = E(_, v), L = D(_, v), R = b(_, v, y, O, k), z = x(_, v, y, O, k, A), B = this.k[N], V = this.k[N + 1], H = n[N], U = n[N + 1], W = h(P, F, I, L, R, z, B, V, H, U), G = g(P, F, I, L, R, z, B, V, H, U);
+						var P = j, F = M, I = E(_, v), L = D(_, v), R = b(_, v, y, O, k), z = x(_, v, y, O, k, A), B = this.k[N], V = this.k[N + 1], ee = n[N], te = n[N + 1], H = h(P, F, I, L, R, z, B, V, ee, te), U = g(P, F, I, L, R, z, B, V, ee, te);
 						P = w(r, i), F = T(r, i), I = S(r, i, o, s, c), L = C(r, i, o, s, c, l);
-						var ee = d(P, F, I, L), K = f(P, F, I, L);
-						j = k, M = A, k = y, A = O, y = _, O = v, _ = d(p, m, W, G), v = f(m, m, W, G), p = c, m = l, c = o, l = s, o = r, s = i, r = d(W, G, ee, K), i = f(W, G, ee, K);
+						var ne = d(P, F, I, L), W = f(P, F, I, L);
+						j = k, M = A, k = y, A = O, y = _, O = v, _ = d(p, m, H, U), v = f(m, m, H, U), p = c, m = l, c = o, l = s, o = r, s = i, r = d(H, U, ne, W), i = f(H, U, ne, W);
 					}
 					u(this.h, 0, r, i), u(this.h, 2, o, s), u(this.h, 4, c, l), u(this.h, 6, p, m), u(this.h, 8, _, v), u(this.h, 10, y, O), u(this.h, 12, k, A), u(this.h, 14, j, M);
 				}, y.prototype._digest = function(e) {
@@ -64457,10 +64645,24 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								n[++t] = e;
 							})), n;
 						}
-						var O, k, A, j = Array.prototype, M = Function.prototype, N = Object.prototype, P = _["__core-js_shared__"], F = (O = /[^.]+$/.exec(P && P.keys && P.keys.IE_PROTO || "")) ? "Symbol(src)_1." + O : "", I = M.toString, L = N.hasOwnProperty, R = N.toString, z = RegExp("^" + I.call(L).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replace(/hasOwnProperty|(function).*?(?=\\\()| for .+?(?=\\\])/g, "$1.*?") + "$"), B = _.Symbol, V = _.Uint8Array, H = N.propertyIsEnumerable, U = j.splice, W = (k = Object.keys, A = Object, function(e) {
+						var O, k, A, j = Array.prototype, M = Function.prototype, N = Object.prototype, P = _["__core-js_shared__"], F = (O = /[^.]+$/.exec(P && P.keys && P.keys.IE_PROTO || "")) ? "Symbol(src)_1." + O : "", I = M.toString, L = N.hasOwnProperty, R = N.toString, z = RegExp("^" + I.call(L).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replace(/hasOwnProperty|(function).*?(?=\\\()| for .+?(?=\\\])/g, "$1.*?") + "$"), B = _.Symbol, V = _.Uint8Array, ee = N.propertyIsEnumerable, te = j.splice, H = (k = Object.keys, A = Object, function(e) {
 							return k(A(e));
-						}), G = De(_, "DataView"), ee = De(_, "Map"), K = De(_, "Promise"), q = De(_, "Set"), te = De(_, "WeakMap"), J = De(Object, "create"), Y = Fe(G), ne = Fe(ee), re = Fe(K), ie = Fe(q), ae = Fe(te), oe = B ? B.prototype : void 0, X = oe ? oe.valueOf : void 0, se = oe ? oe.toString : void 0;
-						function ce(e) {
+						}), U = De(_, "DataView"), ne = De(_, "Map"), W = De(_, "Promise"), G = De(_, "Set"), re = De(_, "WeakMap"), K = De(Object, "create"), q = Fe(U), J = Fe(ne), ie = Fe(W), ae = Fe(G), oe = Fe(re), se = B ? B.prototype : void 0, ce = se ? se.valueOf : void 0, le = se ? se.toString : void 0;
+						function Y(e) {
+							var t = -1, n = e ? e.length : 0;
+							for (this.clear(); ++t < n;) {
+								var r = e[t];
+								this.set(r[0], r[1]);
+							}
+						}
+						function X(e) {
+							var t = -1, n = e ? e.length : 0;
+							for (this.clear(); ++t < n;) {
+								var r = e[t];
+								this.set(r[0], r[1]);
+							}
+						}
+						function ue(e) {
 							var t = -1, n = e ? e.length : 0;
 							for (this.clear(); ++t < n;) {
 								var r = e[t];
@@ -64469,24 +64671,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						}
 						function Z(e) {
 							var t = -1, n = e ? e.length : 0;
-							for (this.clear(); ++t < n;) {
-								var r = e[t];
-								this.set(r[0], r[1]);
-							}
+							for (this.__data__ = new ue(); ++t < n;) this.add(e[t]);
 						}
 						function Q(e) {
-							var t = -1, n = e ? e.length : 0;
-							for (this.clear(); ++t < n;) {
-								var r = e[t];
-								this.set(r[0], r[1]);
-							}
-						}
-						function le(e) {
-							var t = -1, n = e ? e.length : 0;
-							for (this.__data__ = new Q(); ++t < n;) this.add(e[t]);
-						}
-						function ue(e) {
-							this.__data__ = new Z(e);
+							this.__data__ = new X(e);
 						}
 						function de(e, t) {
 							var n = He(e) || Ve(e) ? function(e, t) {
@@ -64505,67 +64693,67 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								t(r, e, n(e), a);
 							})), r;
 						}
-						ce.prototype.clear = function() {
-							this.__data__ = J ? J(null) : {};
-						}, ce.prototype.delete = function(e) {
+						Y.prototype.clear = function() {
+							this.__data__ = K ? K(null) : {};
+						}, Y.prototype.delete = function(e) {
 							return this.has(e) && delete this.__data__[e];
-						}, ce.prototype.get = function(e) {
+						}, Y.prototype.get = function(e) {
 							var t = this.__data__;
-							if (J) {
+							if (K) {
 								var n = t[e];
 								return n === "__lodash_hash_undefined__" ? void 0 : n;
 							}
 							return L.call(t, e) ? t[e] : void 0;
-						}, ce.prototype.has = function(e) {
+						}, Y.prototype.has = function(e) {
 							var t = this.__data__;
-							return J ? t[e] !== void 0 : L.call(t, e);
-						}, ce.prototype.set = function(e, t) {
-							return this.__data__[e] = J && t === void 0 ? "__lodash_hash_undefined__" : t, this;
-						}, Z.prototype.clear = function() {
+							return K ? t[e] !== void 0 : L.call(t, e);
+						}, Y.prototype.set = function(e, t) {
+							return this.__data__[e] = K && t === void 0 ? "__lodash_hash_undefined__" : t, this;
+						}, X.prototype.clear = function() {
 							this.__data__ = [];
-						}, Z.prototype.delete = function(e) {
+						}, X.prototype.delete = function(e) {
 							var t = this.__data__, n = fe(t, e);
-							return !(n < 0) && (n == t.length - 1 ? t.pop() : U.call(t, n, 1), !0);
-						}, Z.prototype.get = function(e) {
+							return !(n < 0) && (n == t.length - 1 ? t.pop() : te.call(t, n, 1), !0);
+						}, X.prototype.get = function(e) {
 							var t = this.__data__, n = fe(t, e);
 							return n < 0 ? void 0 : t[n][1];
-						}, Z.prototype.has = function(e) {
+						}, X.prototype.has = function(e) {
 							return fe(this.__data__, e) > -1;
-						}, Z.prototype.set = function(e, t) {
+						}, X.prototype.set = function(e, t) {
 							var n = this.__data__, r = fe(n, e);
 							return r < 0 ? n.push([e, t]) : n[r][1] = t, this;
-						}, Q.prototype.clear = function() {
-							this.__data__ = {
-								hash: new ce(),
-								map: new (ee || Z)(),
-								string: new ce()
-							};
-						}, Q.prototype.delete = function(e) {
-							return Ee(this, e).delete(e);
-						}, Q.prototype.get = function(e) {
-							return Ee(this, e).get(e);
-						}, Q.prototype.has = function(e) {
-							return Ee(this, e).has(e);
-						}, Q.prototype.set = function(e, t) {
-							return Ee(this, e).set(e, t), this;
-						}, le.prototype.add = le.prototype.push = function(e) {
-							return this.__data__.set(e, "__lodash_hash_undefined__"), this;
-						}, le.prototype.has = function(e) {
-							return this.__data__.has(e);
 						}, ue.prototype.clear = function() {
-							this.__data__ = new Z();
+							this.__data__ = {
+								hash: new Y(),
+								map: new (ne || X)(),
+								string: new Y()
+							};
 						}, ue.prototype.delete = function(e) {
-							return this.__data__.delete(e);
+							return Ee(this, e).delete(e);
 						}, ue.prototype.get = function(e) {
-							return this.__data__.get(e);
+							return Ee(this, e).get(e);
 						}, ue.prototype.has = function(e) {
-							return this.__data__.has(e);
+							return Ee(this, e).has(e);
 						}, ue.prototype.set = function(e, t) {
+							return Ee(this, e).set(e, t), this;
+						}, Z.prototype.add = Z.prototype.push = function(e) {
+							return this.__data__.set(e, "__lodash_hash_undefined__"), this;
+						}, Z.prototype.has = function(e) {
+							return this.__data__.has(e);
+						}, Q.prototype.clear = function() {
+							this.__data__ = new X();
+						}, Q.prototype.delete = function(e) {
+							return this.__data__.delete(e);
+						}, Q.prototype.get = function(e) {
+							return this.__data__.get(e);
+						}, Q.prototype.has = function(e) {
+							return this.__data__.has(e);
+						}, Q.prototype.set = function(e, t) {
 							var n = this.__data__;
-							if (n instanceof Z) {
+							if (n instanceof X) {
 								var r = n.__data__;
-								if (!ee || r.length < 199) return r.push([e, t]), this;
-								n = this.__data__ = new Q(r);
+								if (!ne || r.length < 199) return r.push([e, t]), this;
+								n = this.__data__ = new ue(r);
 							}
 							return n.set(e, t), this;
 						};
@@ -64597,7 +64785,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								var u = He(e), d = He(t), f = "[object Array]", p = "[object Array]";
 								u || (f = (f = Oe(e)) == r ? a : f), d || (p = (p = Oe(t)) == r ? a : p);
 								var m = f == a && !T(e), h = p == a && !T(t), g = f == p;
-								if (g && !m) return l ||= new ue(), u || Ye(e) ? Te(e, t, n, s, c, l) : function(e, t, n, r, a, s, c) {
+								if (g && !m) return l ||= new Q(), u || Ye(e) ? Te(e, t, n, s, c, l) : function(e, t, n, r, a, s, c) {
 									switch (n) {
 										case "[object DataView]":
 											if (e.byteLength != t.byteLength || e.byteOffset != t.byteOffset) return !1;
@@ -64618,7 +64806,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 											s |= 1, c.set(e, t);
 											var f = Te(l(e), l(t), r, a, s, c);
 											return c.delete(e), f;
-										case "[object Symbol]": if (X) return X.call(e) == X.call(t);
+										case "[object Symbol]": if (ce) return ce.call(e) == ce.call(t);
 									}
 									return !1;
 								}(e, t, f, n, s, c, l);
@@ -64626,10 +64814,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 									var _ = m && L.call(e, "__wrapped__"), v = h && L.call(t, "__wrapped__");
 									if (_ || v) {
 										var y = _ ? e.value() : e, b = v ? t.value() : t;
-										return l ||= new ue(), n(y, b, s, c, l);
+										return l ||= new Q(), n(y, b, s, c, l);
 									}
 								}
-								return g ? (l ||= new ue(), function(e, t, n, r, i, a) {
+								return g ? (l ||= new Q(), function(e, t, n, r, i, a) {
 									var o = 2 & i, s = Xe(e), c = s.length;
 									if (c != Xe(t).length && !o) return !1;
 									for (var l = c; l--;) {
@@ -64707,7 +64895,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 											if (o && s[2]) {
 												if (l === void 0 && !(c in e)) return !1;
 											} else {
-												var d = new ue();
+												var d = new Q();
 												if (r) var f = r(l, u, c, e, t, d);
 												if (!(f === void 0 ? be(u, l, r, 3, d) : f)) return !1;
 											}
@@ -64725,7 +64913,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							var t, n;
 						}
 						function Ce(e) {
-							if (n = (t = e) && t.constructor, r = typeof n == "function" && n.prototype || N, t !== r) return W(e);
+							if (n = (t = e) && t.constructor, r = typeof n == "function" && n.prototype || N, t !== r) return H(e);
 							var t, n, r, i = [];
 							for (var a in Object(e)) L.call(e, a) && a != "constructor" && i.push(a);
 							return i;
@@ -64738,7 +64926,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							if (s != c && !(o && c > s)) return !1;
 							var l = a.get(e);
 							if (l && a.get(t)) return l == t;
-							var u = -1, d = !0, f = 1 & i ? new le() : void 0;
+							var u = -1, d = !0, f = 1 & i ? new Z() : void 0;
 							for (a.set(e, t), a.set(t, e); ++u < s;) {
 								var p = e[u], m = t[u];
 								if (r) var h = o ? r(m, p, u, t, e, a) : r(p, m, u, e, t, a);
@@ -64790,14 +64978,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								return n != null && n[e] === t && (t !== void 0 || e in Object(n));
 							};
 						}
-						(G && Oe(new G(/* @__PURE__ */ new ArrayBuffer(1))) != "[object DataView]" || ee && Oe(new ee()) != i || K && Oe(K.resolve()) != "[object Promise]" || q && Oe(new q()) != o || te && Oe(new te()) != "[object WeakMap]") && (Oe = function(e) {
+						(U && Oe(new U(/* @__PURE__ */ new ArrayBuffer(1))) != "[object DataView]" || ne && Oe(new ne()) != i || W && Oe(W.resolve()) != "[object Promise]" || G && Oe(new G()) != o || re && Oe(new re()) != "[object WeakMap]") && (Oe = function(e) {
 							var t = R.call(e), n = t == a ? e.constructor : void 0, r = n ? Fe(n) : void 0;
 							if (r) switch (r) {
-								case Y: return "[object DataView]";
-								case ne: return i;
-								case re: return "[object Promise]";
-								case ie: return o;
-								case ae: return "[object WeakMap]";
+								case q: return "[object DataView]";
+								case J: return i;
+								case ie: return "[object Promise]";
+								case ae: return o;
+								case oe: return "[object WeakMap]";
 							}
 							return t;
 						});
@@ -64805,7 +64993,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							var t;
 							e = (t = e) == null ? "" : function(e) {
 								if (typeof e == "string") return e;
-								if (Je(e)) return se ? se.call(e) : "";
+								if (Je(e)) return le ? le.call(e) : "";
 								var t = e + "";
 								return t == "0" && 1 / e == -Infinity ? "-0" : t;
 							}(t);
@@ -64844,7 +65032,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								var o = e.apply(this, r);
 								return n.cache = a.set(i, o), o;
 							};
-							return n.cache = new (ze.Cache || Q)(), n;
+							return n.cache = new (ze.Cache || ue)(), n;
 						}
 						function Be(e, t) {
 							return e === t || e != e && t != t;
@@ -64852,9 +65040,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						function Ve(e) {
 							return function(e) {
 								return qe(e) && Ue(e);
-							}(e) && L.call(e, "callee") && (!H.call(e, "callee") || R.call(e) == r);
+							}(e) && L.call(e, "callee") && (!ee.call(e, "callee") || R.call(e) == r);
 						}
-						ze.Cache = Q;
+						ze.Cache = ue;
 						var He = Array.isArray;
 						function Ue(e) {
 							return e != null && Ge(e.length) && !We(e);
@@ -64927,23 +65115,9 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								n[++t] = e;
 							})), n;
 						}
-						var S, C, w, T = Array.prototype, E = Function.prototype, D = Object.prototype, O = f["__core-js_shared__"], k = E.toString, A = D.hasOwnProperty, j = (S = /[^.]+$/.exec(O && O.keys && O.keys.IE_PROTO || "")) ? "Symbol(src)_1." + S : "", M = D.toString, N = RegExp("^" + k.call(A).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replace(/hasOwnProperty|(function).*?(?=\\\()| for .+?(?=\\\])/g, "$1.*?") + "$"), P = h ? f.Buffer : void 0, F = f.Symbol, I = f.Uint8Array, L = D.propertyIsEnumerable, R = T.splice, z = F ? F.toStringTag : void 0, B = Object.getOwnPropertySymbols, V = P ? P.isBuffer : void 0, H = (C = Object.keys, w = Object, function(e) {
+						var S, C, w, T = Array.prototype, E = Function.prototype, D = Object.prototype, O = f["__core-js_shared__"], k = E.toString, A = D.hasOwnProperty, j = (S = /[^.]+$/.exec(O && O.keys && O.keys.IE_PROTO || "")) ? "Symbol(src)_1." + S : "", M = D.toString, N = RegExp("^" + k.call(A).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replace(/hasOwnProperty|(function).*?(?=\\\()| for .+?(?=\\\])/g, "$1.*?") + "$"), P = h ? f.Buffer : void 0, F = f.Symbol, I = f.Uint8Array, L = D.propertyIsEnumerable, R = T.splice, z = F ? F.toStringTag : void 0, B = Object.getOwnPropertySymbols, V = P ? P.isBuffer : void 0, ee = (C = Object.keys, w = Object, function(e) {
 							return C(w(e));
-						}), U = ve(f, "DataView"), W = ve(f, "Map"), G = ve(f, "Promise"), ee = ve(f, "Set"), K = ve(f, "WeakMap"), q = ve(Object, "create"), te = Se(U), J = Se(W), Y = Se(G), ne = Se(ee), re = Se(K), ie = F ? F.prototype : void 0, ae = ie ? ie.valueOf : void 0;
-						function oe(e) {
-							var t = -1, n = e == null ? 0 : e.length;
-							for (this.clear(); ++t < n;) {
-								var r = e[t];
-								this.set(r[0], r[1]);
-							}
-						}
-						function X(e) {
-							var t = -1, n = e == null ? 0 : e.length;
-							for (this.clear(); ++t < n;) {
-								var r = e[t];
-								this.set(r[0], r[1]);
-							}
-						}
+						}), te = ve(f, "DataView"), H = ve(f, "Map"), U = ve(f, "Promise"), ne = ve(f, "Set"), W = ve(f, "WeakMap"), G = ve(Object, "create"), re = Se(te), K = Se(H), q = Se(U), J = Se(ne), ie = Se(W), ae = F ? F.prototype : void 0, oe = ae ? ae.valueOf : void 0;
 						function se(e) {
 							var t = -1, n = e == null ? 0 : e.length;
 							for (this.clear(); ++t < n;) {
@@ -64953,13 +65127,27 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						}
 						function ce(e) {
 							var t = -1, n = e == null ? 0 : e.length;
-							for (this.__data__ = new se(); ++t < n;) this.add(e[t]);
+							for (this.clear(); ++t < n;) {
+								var r = e[t];
+								this.set(r[0], r[1]);
+							}
 						}
-						function Z(e) {
-							var t = this.__data__ = new X(e);
+						function le(e) {
+							var t = -1, n = e == null ? 0 : e.length;
+							for (this.clear(); ++t < n;) {
+								var r = e[t];
+								this.set(r[0], r[1]);
+							}
+						}
+						function Y(e) {
+							var t = -1, n = e == null ? 0 : e.length;
+							for (this.__data__ = new le(); ++t < n;) this.add(e[t]);
+						}
+						function X(e) {
+							var t = this.__data__ = new ce(e);
 							this.size = t.size;
 						}
-						function Q(e, t) {
+						function ue(e, t) {
 							var n = Te(e), r = !n && we(e), i = !n && !r && Ee(e), a = !n && !r && !i && je(e), o = n || r || i || a, s = o ? function(e, t) {
 								for (var n = -1, r = Array(e); ++n < e;) r[n] = t(n);
 								return r;
@@ -64967,11 +65155,11 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							for (var l in e) !t && !A.call(e, l) || o && (l == "length" || i && (l == "offset" || l == "parent") || a && (l == "buffer" || l == "byteLength" || l == "byteOffset") || xe(l, c)) || s.push(l);
 							return s;
 						}
-						function le(e, t) {
+						function Z(e, t) {
 							for (var n = e.length; n--;) if (Ce(e[n][0], t)) return n;
 							return -1;
 						}
-						function ue(e) {
+						function Q(e) {
 							return e == null ? e === void 0 ? "[object Undefined]" : "[object Null]" : z && z in Object(e) ? function(e) {
 								var t = A.call(e, z), n = e[z];
 								try {
@@ -64985,7 +65173,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							}(e);
 						}
 						function de(e) {
-							return Ae(e) && ue(e) == r;
+							return Ae(e) && Q(e) == r;
 						}
 						function fe(e, t, n, s, c) {
 							return e === t || (e == null || t == null || !Ae(e) && !Ae(t) ? e != e && t != t : function(e, t, n, s, c, l) {
@@ -64994,7 +65182,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 									if (!Ee(t)) return !1;
 									u = !0, m = !1;
 								}
-								if (g && !m) return l ||= new Z(), u || je(e) ? he(e, t, n, s, c, l) : function(e, t, n, r, a, s, c) {
+								if (g && !m) return l ||= new X(), u || je(e) ? he(e, t, n, s, c, l) : function(e, t, n, r, a, s, c) {
 									switch (n) {
 										case "[object DataView]":
 											if (e.byteLength != t.byteLength || e.byteOffset != t.byteOffset) return !1;
@@ -65015,7 +65203,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 											r |= 2, c.set(e, t);
 											var f = he(l(e), l(t), r, a, s, c);
 											return c.delete(e), f;
-										case "[object Symbol]": if (ae) return ae.call(e) == ae.call(t);
+										case "[object Symbol]": if (oe) return oe.call(e) == oe.call(t);
 									}
 									return !1;
 								}(e, t, f, n, s, c, l);
@@ -65023,10 +65211,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 									var _ = m && A.call(e, "__wrapped__"), v = h && A.call(t, "__wrapped__");
 									if (_ || v) {
 										var y = _ ? e.value() : e, S = v ? t.value() : t;
-										return l ||= new Z(), c(y, S, n, s, l);
+										return l ||= new X(), c(y, S, n, s, l);
 									}
 								}
-								return g ? (l ||= new Z(), function(e, t, n, r, i, a) {
+								return g ? (l ||= new X(), function(e, t, n, r, i, a) {
 									var o = 1 & n, s = ge(e), c = s.length;
 									if (c != ge(t).length && !o) return !1;
 									for (var l = c; l--;) {
@@ -65061,7 +65249,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							}(e)) && (De(e) ? N : s).test(Se(e));
 						}
 						function me(e) {
-							if (n = (t = e) && t.constructor, r = typeof n == "function" && n.prototype || D, t !== r) return H(e);
+							if (n = (t = e) && t.constructor, r = typeof n == "function" && n.prototype || D, t !== r) return ee(e);
 							var t, n, r, i = [];
 							for (var a in Object(e)) A.call(e, a) && a != "constructor" && i.push(a);
 							return i;
@@ -65071,7 +65259,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							if (s != c && !(o && c > s)) return !1;
 							var l = a.get(e);
 							if (l && a.get(t)) return l == t;
-							var u = -1, d = !0, f = 2 & n ? new ce() : void 0;
+							var u = -1, d = !0, f = 2 & n ? new Y() : void 0;
 							for (a.set(e, t), a.set(t, e); ++u < s;) {
 								var p = e[u], m = t[u];
 								if (r) var h = o ? r(m, p, u, t, e, a) : r(p, m, u, e, t, a);
@@ -65114,72 +65302,72 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							}(e, t);
 							return pe(n) ? n : void 0;
 						}
-						oe.prototype.clear = function() {
-							this.__data__ = q ? q(null) : {}, this.size = 0;
-						}, oe.prototype.delete = function(e) {
+						se.prototype.clear = function() {
+							this.__data__ = G ? G(null) : {}, this.size = 0;
+						}, se.prototype.delete = function(e) {
 							var t = this.has(e) && delete this.__data__[e];
 							return this.size -= +!!t, t;
-						}, oe.prototype.get = function(e) {
+						}, se.prototype.get = function(e) {
 							var t = this.__data__;
-							if (q) {
+							if (G) {
 								var n = t[e];
 								return n === "__lodash_hash_undefined__" ? void 0 : n;
 							}
 							return A.call(t, e) ? t[e] : void 0;
-						}, oe.prototype.has = function(e) {
+						}, se.prototype.has = function(e) {
 							var t = this.__data__;
-							return q ? t[e] !== void 0 : A.call(t, e);
-						}, oe.prototype.set = function(e, t) {
+							return G ? t[e] !== void 0 : A.call(t, e);
+						}, se.prototype.set = function(e, t) {
 							var n = this.__data__;
-							return this.size += +!this.has(e), n[e] = q && t === void 0 ? "__lodash_hash_undefined__" : t, this;
-						}, X.prototype.clear = function() {
+							return this.size += +!this.has(e), n[e] = G && t === void 0 ? "__lodash_hash_undefined__" : t, this;
+						}, ce.prototype.clear = function() {
 							this.__data__ = [], this.size = 0;
-						}, X.prototype.delete = function(e) {
-							var t = this.__data__, n = le(t, e);
+						}, ce.prototype.delete = function(e) {
+							var t = this.__data__, n = Z(t, e);
 							return !(n < 0) && (n == t.length - 1 ? t.pop() : R.call(t, n, 1), --this.size, !0);
-						}, X.prototype.get = function(e) {
-							var t = this.__data__, n = le(t, e);
+						}, ce.prototype.get = function(e) {
+							var t = this.__data__, n = Z(t, e);
 							return n < 0 ? void 0 : t[n][1];
-						}, X.prototype.has = function(e) {
-							return le(this.__data__, e) > -1;
-						}, X.prototype.set = function(e, t) {
-							var n = this.__data__, r = le(n, e);
+						}, ce.prototype.has = function(e) {
+							return Z(this.__data__, e) > -1;
+						}, ce.prototype.set = function(e, t) {
+							var n = this.__data__, r = Z(n, e);
 							return r < 0 ? (++this.size, n.push([e, t])) : n[r][1] = t, this;
-						}, se.prototype.clear = function() {
+						}, le.prototype.clear = function() {
 							this.size = 0, this.__data__ = {
-								hash: new oe(),
-								map: new (W || X)(),
-								string: new oe()
+								hash: new se(),
+								map: new (H || ce)(),
+								string: new se()
 							};
-						}, se.prototype.delete = function(e) {
+						}, le.prototype.delete = function(e) {
 							var t = _e(this, e).delete(e);
 							return this.size -= +!!t, t;
-						}, se.prototype.get = function(e) {
+						}, le.prototype.get = function(e) {
 							return _e(this, e).get(e);
-						}, se.prototype.has = function(e) {
+						}, le.prototype.has = function(e) {
 							return _e(this, e).has(e);
-						}, se.prototype.set = function(e, t) {
+						}, le.prototype.set = function(e, t) {
 							var n = _e(this, e), r = n.size;
 							return n.set(e, t), this.size += n.size == r ? 0 : 1, this;
-						}, ce.prototype.add = ce.prototype.push = function(e) {
+						}, Y.prototype.add = Y.prototype.push = function(e) {
 							return this.__data__.set(e, "__lodash_hash_undefined__"), this;
-						}, ce.prototype.has = function(e) {
+						}, Y.prototype.has = function(e) {
 							return this.__data__.has(e);
-						}, Z.prototype.clear = function() {
-							this.__data__ = new X(), this.size = 0;
-						}, Z.prototype.delete = function(e) {
+						}, X.prototype.clear = function() {
+							this.__data__ = new ce(), this.size = 0;
+						}, X.prototype.delete = function(e) {
 							var t = this.__data__, n = t.delete(e);
 							return this.size = t.size, n;
-						}, Z.prototype.get = function(e) {
+						}, X.prototype.get = function(e) {
 							return this.__data__.get(e);
-						}, Z.prototype.has = function(e) {
+						}, X.prototype.has = function(e) {
 							return this.__data__.has(e);
-						}, Z.prototype.set = function(e, t) {
+						}, X.prototype.set = function(e, t) {
 							var n = this.__data__;
-							if (n instanceof X) {
+							if (n instanceof ce) {
 								var r = n.__data__;
-								if (!W || r.length < 199) return r.push([e, t]), this.size = ++n.size, this;
-								n = this.__data__ = new se(r);
+								if (!H || r.length < 199) return r.push([e, t]), this.size = ++n.size, this;
+								n = this.__data__ = new le(r);
 							}
 							return n.set(e, t), this.size = n.size, this;
 						};
@@ -65195,7 +65383,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 							})));
 						} : function() {
 							return [];
-						}, be = ue;
+						}, be = Q;
 						function xe(e, t) {
 							return !!(t ??= 9007199254740991) && (typeof e == "number" || c.test(e)) && e > -1 && e % 1 == 0 && e < t;
 						}
@@ -65213,14 +65401,14 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						function Ce(e, t) {
 							return e === t || e != e && t != t;
 						}
-						(U && be(new U(/* @__PURE__ */ new ArrayBuffer(1))) != "[object DataView]" || W && be(new W()) != i || G && be(G.resolve()) != "[object Promise]" || ee && be(new ee()) != o || K && be(new K()) != "[object WeakMap]") && (be = function(e) {
-							var t = ue(e), n = t == a ? e.constructor : void 0, r = n ? Se(n) : "";
+						(te && be(new te(/* @__PURE__ */ new ArrayBuffer(1))) != "[object DataView]" || H && be(new H()) != i || U && be(U.resolve()) != "[object Promise]" || ne && be(new ne()) != o || W && be(new W()) != "[object WeakMap]") && (be = function(e) {
+							var t = Q(e), n = t == a ? e.constructor : void 0, r = n ? Se(n) : "";
 							if (r) switch (r) {
-								case te: return "[object DataView]";
-								case J: return i;
-								case Y: return "[object Promise]";
-								case ne: return o;
-								case re: return "[object WeakMap]";
+								case re: return "[object DataView]";
+								case K: return i;
+								case q: return "[object Promise]";
+								case J: return o;
+								case ie: return "[object WeakMap]";
 							}
 							return t;
 						});
@@ -65233,7 +65421,7 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 						};
 						function De(e) {
 							if (!ke(e)) return !1;
-							var t = ue(e);
+							var t = Q(e);
 							return t == "[object Function]" || t == "[object GeneratorFunction]" || t == "[object AsyncFunction]" || t == "[object Proxy]";
 						}
 						function Oe(e) {
@@ -65251,10 +65439,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 								return e(t);
 							};
 						}(v) : function(e) {
-							return Ae(e) && Oe(e.length) && !!l[ue(e)];
+							return Ae(e) && Oe(e.length) && !!l[Q(e)];
 						};
 						function Me(e) {
-							return (t = e) != null && Oe(t.length) && !De(t) ? Q(e) : me(e);
+							return (t = e) != null && Oe(t.length) && !De(t) ? ue(e) : me(e);
 							var t;
 						}
 						t.exports = function(e, t) {
@@ -69289,10 +69477,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 					}
 					for (var V = 0; V < 160; V += 2) {
 						B = t[V], z = t[V + 1];
-						var H = u(n, r, i), U = u(b, x, S), W = d(n, b), G = d(b, n), ee = f(s, w), K = f(w, s), q = o[V], te = o[V + 1], J = l(s, c, v), Y = l(w, T, E), ne = D + K | 0, re = y + ee + _(ne, D) | 0;
-						re = (re = (re = re + J + _(ne = ne + Y | 0, Y) | 0) + q + _(ne = ne + te | 0, te) | 0) + B + _(ne = ne + z | 0, z) | 0;
-						var ie = G + U | 0, ae = W + H + _(ie, G) | 0;
-						y = v, D = E, v = c, E = T, c = s, T = w, s = a + re + _(w = C + ne | 0, C) | 0, a = i, C = S, i = r, S = x, r = n, x = b, n = re + ae + _(b = ne + ie | 0, ne) | 0;
+						var ee = u(n, r, i), te = u(b, x, S), H = d(n, b), U = d(b, n), ne = f(s, w), W = f(w, s), G = o[V], re = o[V + 1], K = l(s, c, v), q = l(w, T, E), J = D + W | 0, ie = y + ne + _(J, D) | 0;
+						ie = (ie = (ie = ie + K + _(J = J + q | 0, q) | 0) + G + _(J = J + re | 0, re) | 0) + B + _(J = J + z | 0, z) | 0;
+						var ae = U + te | 0, oe = H + ee + _(ae, U) | 0;
+						y = v, D = E, v = c, E = T, c = s, T = w, s = a + ie + _(w = C + J | 0, C) | 0, a = i, C = S, i = r, S = x, r = n, x = b, n = ie + oe + _(b = J + ae | 0, J) | 0;
 					}
 					this._al = this._al + b | 0, this._bl = this._bl + x | 0, this._cl = this._cl + S | 0, this._dl = this._dl + C | 0, this._el = this._el + w | 0, this._fl = this._fl + T | 0, this._gl = this._gl + E | 0, this._hl = this._hl + D | 0, this._ah = this._ah + n + _(this._al, b) | 0, this._bh = this._bh + r + _(this._bl, x) | 0, this._ch = this._ch + i + _(this._cl, S) | 0, this._dh = this._dh + a + _(this._dl, C) | 0, this._eh = this._eh + s + _(this._el, w) | 0, this._fh = this._fh + c + _(this._fl, T) | 0, this._gh = this._gh + v + _(this._gl, E) | 0, this._hh = this._hh + y + _(this._hl, D) | 0;
 				}, c.prototype._hash = function() {
@@ -70764,10 +70952,10 @@ while (r === s[++i] && r === s[++i] && r === s[++i] && r === s[++i] && r === s[+
 		}, {}, [15])(15);
 	}));
 })))());
-async function Em(e) {
+async function Om(e) {
 	console.log("================================="), console.log("EXCEL PARSER"), console.log(e.name), console.log("=================================");
 	try {
-		let t = new Tm.default.Workbook(), n = await e.arrayBuffer();
+		let t = new Dm.default.Workbook(), n = await e.arrayBuffer();
 		await t.xlsx.load(n);
 		let r = "";
 		return t.eachSheet((e) => {
@@ -70806,7 +70994,7 @@ async function Em(e) {
 }
 //#endregion
 //#region src/parsers/email-parser.js
-async function Dm(e) {
+async function km(e) {
 	console.log("================================="), console.log("EMAIL PARSER"), console.log(e.name), console.log("=================================");
 	try {
 		return {
@@ -70839,7 +71027,7 @@ async function Dm(e) {
 }
 //#endregion
 //#region node_modules/@kenjiuno/msgreader/lib/utils.js
-var Om = /* @__PURE__ */ s(((e) => {
+var Am = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.arraysEqual = t, e.uInt2int = n, e.toHexStr = r, e.toHex1 = a, e.toHex2 = o, e.toHex4 = s, e.msftUuidStringify = c, e.emptyToNull = l, e.readSystemTime = d, e.readTransitionSystemTime = f, e.bin2HexUpper = p;
 	function t(e, t) {
 		if (e === t) return !0;
@@ -70898,9 +71086,9 @@ var Om = /* @__PURE__ */ s(((e) => {
 		for (var t = ""; !e.isEof();) t += a(e.readUint8());
 		return t.toUpperCase();
 	}
-})), km = /* @__PURE__ */ s(((e) => {
+})), jm = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.default = {
-		FILE_HEADER: (0, Om().uInt2int)([
+		FILE_HEADER: (0, Am().uInt2int)([
 			208,
 			207,
 			17,
@@ -71207,7 +71395,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 			}
 		}
 	};
-})), Am = /* @__PURE__ */ s(((e) => {
+})), Mm = /* @__PURE__ */ s(((e) => {
 	e.read = function(e, t, n, r, i) {
 		var a, o, s = i * 8 - r - 1, c = (1 << s) - 1, l = c >> 1, u = -7, d = n ? i - 1 : 0, f = n ? -1 : 1, p = e[t + d];
 		for (d += f, a = p & (1 << -u) - 1, p >>= -u, u += s; u > 0; a = a * 256 + e[t + d], d += f, u -= 8);
@@ -71222,8 +71410,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 		for (o = o << i | s, l += i; l > 0; e[n + p] = o & 255, p += m, o /= 256, l -= 8);
 		e[n + p - m] |= h * 128;
 	};
-})), jm = /* @__PURE__ */ s(((e) => {
-	var t = Xf(), n = Am(), r = typeof Symbol == "function" && typeof Symbol.for == "function" ? Symbol.for("nodejs.util.inspect.custom") : null;
+})), Nm = /* @__PURE__ */ s(((e) => {
+	var t = Qf(), n = Mm(), r = typeof Symbol == "function" && typeof Symbol.for == "function" ? Symbol.for("nodejs.util.inspect.custom") : null;
 	e.Buffer = s, e.SlowBuffer = v, e.INSPECT_MAX_BYTES = 50;
 	var i = 2147483647;
 	e.kMaxLength = i, s.TYPED_ARRAY_SUPPORT = a(), !s.TYPED_ARRAY_SUPPORT && typeof console < "u" && typeof console.error == "function" && console.error("This browser lacks typed array (Uint8Array) support which is required by `buffer` v5.x. Use `buffer` v4.x if you require old browser support.");
@@ -71265,7 +71453,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		if (typeof e == "string") return f(e, t);
 		if (ArrayBuffer.isView(e)) return m(e);
 		if (e == null) throw TypeError("The first argument must be one of type string, Buffer, ArrayBuffer, Array, or Array-like Object. Received type " + typeof e);
-		if (te(e, ArrayBuffer) || e && te(e.buffer, ArrayBuffer) || typeof SharedArrayBuffer < "u" && (te(e, SharedArrayBuffer) || e && te(e.buffer, SharedArrayBuffer))) return h(e, t, n);
+		if (re(e, ArrayBuffer) || e && re(e.buffer, ArrayBuffer) || typeof SharedArrayBuffer < "u" && (re(e, SharedArrayBuffer) || e && re(e.buffer, SharedArrayBuffer))) return h(e, t, n);
 		if (typeof e == "number") throw TypeError("The \"value\" argument must not be of type number. Received type number");
 		var r = e.valueOf && e.valueOf();
 		if (r != null && r !== e) return s.from(r, t, n);
@@ -71305,7 +71493,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		return n;
 	}
 	function m(e) {
-		if (te(e, Uint8Array)) {
+		if (re(e, Uint8Array)) {
 			var t = new Uint8Array(e);
 			return h(t.buffer, t.byteOffset, t.byteLength);
 		}
@@ -71322,7 +71510,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 			var t = _(e.length) | 0, n = o(t);
 			return n.length === 0 || e.copy(n, 0, 0, t), n;
 		}
-		if (e.length !== void 0) return typeof e.length != "number" || J(e.length) ? o(0) : p(e);
+		if (e.length !== void 0) return typeof e.length != "number" || K(e.length) ? o(0) : p(e);
 		if (e.type === "Buffer" && Array.isArray(e.data)) return p(e.data);
 	}
 	function _(e) {
@@ -71335,7 +71523,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 	s.isBuffer = function(e) {
 		return e != null && e._isBuffer === !0 && e !== s.prototype;
 	}, s.compare = function(e, t) {
-		if (te(e, Uint8Array) && (e = s.from(e, e.offset, e.byteLength)), te(t, Uint8Array) && (t = s.from(t, t.offset, t.byteLength)), !s.isBuffer(e) || !s.isBuffer(t)) throw TypeError("The \"buf1\", \"buf2\" arguments must be one of type Buffer or Uint8Array");
+		if (re(e, Uint8Array) && (e = s.from(e, e.offset, e.byteLength)), re(t, Uint8Array) && (t = s.from(t, t.offset, t.byteLength)), !s.isBuffer(e) || !s.isBuffer(t)) throw TypeError("The \"buf1\", \"buf2\" arguments must be one of type Buffer or Uint8Array");
 		if (e === t) return 0;
 		for (var n = e.length, r = t.length, i = 0, a = Math.min(n, r); i < a; ++i) if (e[i] !== t[i]) {
 			n = e[i], r = t[i];
@@ -71365,7 +71553,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		var r = s.allocUnsafe(t), i = 0;
 		for (n = 0; n < e.length; ++n) {
 			var a = e[n];
-			if (te(a, Uint8Array)) i + a.length > r.length ? s.from(a).copy(r, i) : Uint8Array.prototype.set.call(r, a, i);
+			if (re(a, Uint8Array)) i + a.length > r.length ? s.from(a).copy(r, i) : Uint8Array.prototype.set.call(r, a, i);
 			else if (s.isBuffer(a)) a.copy(r, i);
 			else throw TypeError("\"list\" argument must be an Array of Buffers");
 			i += a.length;
@@ -71374,7 +71562,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 	};
 	function y(e, t) {
 		if (s.isBuffer(e)) return e.length;
-		if (ArrayBuffer.isView(e) || te(e, ArrayBuffer)) return e.byteLength;
+		if (ArrayBuffer.isView(e) || re(e, ArrayBuffer)) return e.byteLength;
 		if (typeof e != "string") throw TypeError("The \"string\" argument must be one of type string, Buffer, or ArrayBuffer. Received type " + typeof e);
 		var n = e.length, r = arguments.length > 2 && arguments[2] === !0;
 		if (!r && n === 0) return 0;
@@ -71383,15 +71571,15 @@ var Om = /* @__PURE__ */ s(((e) => {
 			case "latin1":
 			case "binary": return n;
 			case "utf8":
-			case "utf-8": return W(e).length;
+			case "utf-8": return H(e).length;
 			case "ucs2":
 			case "ucs-2":
 			case "utf16le":
 			case "utf-16le": return n * 2;
 			case "hex": return n >>> 1;
-			case "base64": return K(e).length;
+			case "base64": return W(e).length;
 			default:
-				if (i) return r ? -1 : W(e).length;
+				if (i) return r ? -1 : H(e).length;
 				t = ("" + t).toLowerCase(), i = !0;
 		}
 	}
@@ -71446,7 +71634,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		var t = "", n = e.INSPECT_MAX_BYTES;
 		return t = this.toString("hex", 0, n).replace(/(.{2})/g, "$1 ").trim(), this.length > n && (t += " ... "), "<Buffer " + t + ">";
 	}, r && (s.prototype[r] = s.prototype.inspect), s.prototype.compare = function(e, t, n, r, i) {
-		if (te(e, Uint8Array) && (e = s.from(e, e.offset, e.byteLength)), !s.isBuffer(e)) throw TypeError("The \"target\" argument must be one of type Buffer or Uint8Array. Received type " + typeof e);
+		if (re(e, Uint8Array) && (e = s.from(e, e.offset, e.byteLength)), !s.isBuffer(e)) throw TypeError("The \"target\" argument must be one of type Buffer or Uint8Array. Received type " + typeof e);
 		if (t === void 0 && (t = 0), n === void 0 && (n = e ? e.length : 0), r === void 0 && (r = 0), i === void 0 && (i = this.length), t < 0 || n > e.length || r < 0 || i > this.length) throw RangeError("out of range index");
 		if (r >= i && t >= n) return 0;
 		if (r >= i) return -1;
@@ -71460,7 +71648,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 	};
 	function S(e, t, n, r, i) {
 		if (e.length === 0) return -1;
-		if (typeof n == "string" ? (r = n, n = 0) : n > 2147483647 ? n = 2147483647 : n < -2147483648 && (n = -2147483648), n = +n, J(n) && (n = i ? 0 : e.length - 1), n < 0 && (n = e.length + n), n >= e.length) {
+		if (typeof n == "string" ? (r = n, n = 0) : n > 2147483647 ? n = 2147483647 : n < -2147483648 && (n = -2147483648), n = +n, K(n) && (n = i ? 0 : e.length - 1), n < 0 && (n = e.length + n), n >= e.length) {
 			if (i) return -1;
 			n = e.length - 1;
 		} else if (n < 0) if (i) n = 0;
@@ -71508,22 +71696,22 @@ var Om = /* @__PURE__ */ s(((e) => {
 		r > a / 2 && (r = a / 2);
 		for (var o = 0; o < r; ++o) {
 			var s = parseInt(t.substr(o * 2, 2), 16);
-			if (J(s)) return o;
+			if (K(s)) return o;
 			e[n + o] = s;
 		}
 		return o;
 	}
 	function T(e, t, n, r) {
-		return q(W(t, e.length - n), e, n, r);
+		return G(H(t, e.length - n), e, n, r);
 	}
 	function E(e, t, n, r) {
-		return q(G(t), e, n, r);
+		return G(U(t), e, n, r);
 	}
 	function D(e, t, n, r) {
-		return q(K(t), e, n, r);
+		return G(W(t), e, n, r);
 	}
 	function O(e, t, n, r) {
-		return q(ee(t, e.length - n), e, n, r);
+		return G(ne(t, e.length - n), e, n, r);
 	}
 	s.prototype.write = function(e, t, n, r) {
 		if (t === void 0) r = "utf8", n = this.length, t = 0;
@@ -71603,7 +71791,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 	function F(e, t, n) {
 		var r = e.length;
 		(!t || t < 0) && (t = 0), (!n || n < 0 || n > r) && (n = r);
-		for (var i = "", a = t; a < n; ++a) i += Y[e[a]];
+		for (var i = "", a = t; a < n; ++a) i += q[e[a]];
 		return i;
 	}
 	function I(e, t, n) {
@@ -71775,13 +71963,13 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return this;
 	};
-	var H = /[^+/0-9A-Za-z-_]/g;
-	function U(e) {
-		if (e = e.split("=")[0], e = e.trim().replace(H, ""), e.length < 2) return "";
+	var ee = /[^+/0-9A-Za-z-_]/g;
+	function te(e) {
+		if (e = e.split("=")[0], e = e.trim().replace(ee, ""), e.length < 2) return "";
 		for (; e.length % 4 != 0;) e += "=";
 		return e;
 	}
-	function W(e, t) {
+	function H(e, t) {
 		t ||= Infinity;
 		for (var n, r = e.length, i = null, a = [], o = 0; o < r; ++o) {
 			if (n = e.charCodeAt(o), n > 55295 && n < 57344) {
@@ -71819,33 +72007,33 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return a;
 	}
-	function G(e) {
+	function U(e) {
 		for (var t = [], n = 0; n < e.length; ++n) t.push(e.charCodeAt(n) & 255);
 		return t;
 	}
-	function ee(e, t) {
+	function ne(e, t) {
 		for (var n, r, i, a = [], o = 0; o < e.length && !((t -= 2) < 0); ++o) n = e.charCodeAt(o), r = n >> 8, i = n % 256, a.push(i), a.push(r);
 		return a;
 	}
-	function K(e) {
-		return t.toByteArray(U(e));
+	function W(e) {
+		return t.toByteArray(te(e));
 	}
-	function q(e, t, n, r) {
+	function G(e, t, n, r) {
 		for (var i = 0; i < r && !(i + n >= t.length || i >= e.length); ++i) t[i + n] = e[i];
 		return i;
 	}
-	function te(e, t) {
+	function re(e, t) {
 		return e instanceof t || e != null && e.constructor != null && e.constructor.name != null && e.constructor.name === t.name;
 	}
-	function J(e) {
+	function K(e) {
 		return e !== e;
 	}
-	var Y = (function() {
+	var q = (function() {
 		for (var e = "0123456789abcdef", t = Array(256), n = 0; n < 16; ++n) for (var r = n * 16, i = 0; i < 16; ++i) t[r + i] = e[n] + e[i];
 		return t;
 	})();
-})), Mm = /* @__PURE__ */ s(((e, t) => {
-	var n = jm(), r = n.Buffer, i = {}, a;
+})), Pm = /* @__PURE__ */ s(((e, t) => {
+	var n = Nm(), r = n.Buffer, i = {}, a;
 	for (a in n) n.hasOwnProperty(a) && a !== "SlowBuffer" && a !== "Buffer" && (i[a] = n[a]);
 	var o = i.Buffer = {};
 	for (a in r) r.hasOwnProperty(a) && a !== "allocUnsafe" && a !== "allocUnsafeSlow" && (o[a] = r[a]);
@@ -71862,7 +72050,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		i.kStringMaxLength = process.binding("buffer").kStringMaxLength;
 	} catch {}
 	i.constants || (i.constants = { MAX_LENGTH: i.kMaxLength }, i.kStringMaxLength && (i.constants.MAX_STRING_LENGTH = i.kStringMaxLength)), t.exports = i;
-})), Nm = /* @__PURE__ */ s(((e) => {
+})), Fm = /* @__PURE__ */ s(((e) => {
 	e.PrependBOM = t;
 	function t(e, t) {
 		this.encoder = e, this.addBOM = !0;
@@ -71881,8 +72069,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 	}, n.prototype.end = function() {
 		return this.decoder.end();
 	};
-})), Pm = /* @__PURE__ */ s(((e, t) => {
-	var n = jm(), r = n.Buffer;
+})), Im = /* @__PURE__ */ s(((e, t) => {
+	var n = Nm(), r = n.Buffer;
 	function i(e, t) {
 		for (var n in e) t[n] = e[n];
 	}
@@ -71904,8 +72092,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 		if (typeof e != "number") throw TypeError("Argument must be a number");
 		return n.SlowBuffer(e);
 	};
-})), Fm = /* @__PURE__ */ s(((e) => {
-	var t = Pm().Buffer, n = t.isEncoding || function(e) {
+})), Lm = /* @__PURE__ */ s(((e) => {
+	var t = Im().Buffer, n = t.isEncoding || function(e) {
 		switch (e = "" + e, e && e.toLowerCase()) {
 			case "hex":
 			case "utf8":
@@ -72043,8 +72231,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 	function _(e) {
 		return e && e.length ? this.write(e) : "";
 	}
-})), Im = /* @__PURE__ */ s(((e, t) => {
-	var n = Mm().Buffer;
+})), Rm = /* @__PURE__ */ s(((e, t) => {
+	var n = Pm().Buffer;
 	t.exports = {
 		utf8: {
 			type: "_internal",
@@ -72069,7 +72257,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		this.enc = e.encodingName, this.bomAware = e.bomAware, this.enc === "base64" ? this.encoder = s : this.enc === "cesu8" && (this.enc = "utf8", this.encoder = c, n.from("eda0bdedb2a9", "hex").toString() !== "💩" && (this.decoder = l, this.defaultCharUnicode = t.defaultCharUnicode));
 	}
 	r.prototype.encoder = o, r.prototype.decoder = a;
-	var i = Fm().StringDecoder;
+	var i = Lm().StringDecoder;
 	i.prototype.end || (i.prototype.end = function() {});
 	function a(e, t) {
 		this.decoder = new i(t.enc);
@@ -72116,8 +72304,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 		var e = 0;
 		return this.contBytes > 0 && (e += this.defaultCharUnicode), e;
 	};
-})), Lm = /* @__PURE__ */ s(((e) => {
-	var t = Mm().Buffer;
+})), zm = /* @__PURE__ */ s(((e) => {
+	var t = Pm().Buffer;
 	e._utf32 = n;
 	function n(e, t) {
 		this.iconv = t, this.bomAware = !0, this.isLE = e.isLE;
@@ -72221,8 +72409,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return s - a > o - i ? "utf-32be" : s - a < o - i ? "utf-32le" : t || "utf-32le";
 	}
-})), Rm = /* @__PURE__ */ s(((e) => {
-	var t = Mm().Buffer;
+})), Bm = /* @__PURE__ */ s(((e) => {
+	var t = Pm().Buffer;
 	e.utf16be = n;
 	function n() {}
 	n.prototype.encoder = r, n.prototype.decoder = i, n.prototype.bomAware = !0;
@@ -72290,8 +72478,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return a > i ? "utf-16be" : a < i ? "utf-16le" : t || "utf-16le";
 	}
-})), zm = /* @__PURE__ */ s(((e) => {
-	var t = Mm().Buffer;
+})), Vm = /* @__PURE__ */ s(((e) => {
+	var t = Pm().Buffer;
 	e.utf7 = n, e.unicode11utf7 = "utf7";
 	function n(e, t) {
 		this.iconv = t;
@@ -72372,8 +72560,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 		var e = "";
 		return this.inBase64 && this.base64Accum.length > 0 && (e = this.iconv.decode(t.from(this.base64Accum, "base64"), "utf16-be")), this.inBase64 = !1, this.base64Accum = "", e;
 	};
-})), Bm = /* @__PURE__ */ s(((e) => {
-	var t = Mm().Buffer;
+})), Hm = /* @__PURE__ */ s(((e) => {
+	var t = Pm().Buffer;
 	e._sbcs = n;
 	function n(e, n) {
 		if (!e) throw Error("SBCS codec is called without the data.");
@@ -72401,7 +72589,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		for (var n = this.decodeBuf, r = t.alloc(e.length * 2), i = 0, a = 0, o = 0; o < e.length; o++) i = e[o] * 2, a = o * 2, r[a] = n[i], r[a + 1] = n[i + 1];
 		return r.toString("ucs2");
 	}, i.prototype.end = function() {};
-})), Vm = /* @__PURE__ */ s(((e, t) => {
+})), Um = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {
 		10029: "maccenteuro",
 		maccenteuro: {
@@ -72546,7 +72734,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		mac: "macintosh",
 		csmacintosh: "macintosh"
 	};
-})), Hm = /* @__PURE__ */ s(((e, t) => {
+})), Wm = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {
 		437: "cp437",
 		737: "cp737",
@@ -72995,8 +73183,8 @@ var Om = /* @__PURE__ */ s(((e) => {
 			chars: "���������������������������������กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะัาำิีึืฺุู����฿เแโใไๅๆ็่้๊๋์ํ๎๏๐๑๒๓๔๕๖๗๘๙๚๛����"
 		}
 	};
-})), Um = /* @__PURE__ */ s(((e) => {
-	var t = Mm().Buffer;
+})), Gm = /* @__PURE__ */ s(((e) => {
+	var t = Pm().Buffer;
 	e._dbcs = l;
 	for (var n = -1, r = -2, i = -10, a = -1e3, o = Array(256), s = -1, c = 0; c < 256; c++) o[c] = n;
 	function l(e, t) {
@@ -73187,14 +73375,14 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return n;
 	}
-})), Wm = /* @__PURE__ */ c({ default: () => Gm }), Gm, Km = o((() => {
-	Gm = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",128],[\"a1\",\"｡\",62],[\"8140\",\"　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈\",9,\"＋－±×\"],[\"8180\",\"÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇◆□■△▲▽▼※〒→←↑↓〓\"],[\"81b8\",\"∈∋⊆⊇⊂⊃∪∩\"],[\"81c8\",\"∧∨￢⇒⇔∀∃\"],[\"81da\",\"∠⊥⌒∂∇≡≒≪≫√∽∝∵∫∬\"],[\"81f0\",\"Å‰♯♭♪†‡¶\"],[\"81fc\",\"◯\"],[\"824f\",\"０\",9],[\"8260\",\"Ａ\",25],[\"8281\",\"ａ\",25],[\"829f\",\"ぁ\",82],[\"8340\",\"ァ\",62],[\"8380\",\"ム\",22],[\"839f\",\"Α\",16,\"Σ\",6],[\"83bf\",\"α\",16,\"σ\",6],[\"8440\",\"А\",5,\"ЁЖ\",25],[\"8470\",\"а\",5,\"ёж\",7],[\"8480\",\"о\",17],[\"849f\",\"─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂\"],[\"8740\",\"①\",19,\"Ⅰ\",9],[\"875f\",\"㍉㌔㌢㍍㌘㌧㌃㌶㍑㍗㌍㌦㌣㌫㍊㌻㎜㎝㎞㎎㎏㏄㎡\"],[\"877e\",\"㍻\"],[\"8780\",\"〝〟№㏍℡㊤\",4,\"㈱㈲㈹㍾㍽㍼≒≡∫∮∑√⊥∠∟⊿∵∩∪\"],[\"889f\",\"亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭\"],[\"8940\",\"院陰隠韻吋右宇烏羽迂雨卯鵜窺丑碓臼渦嘘唄欝蔚鰻姥厩浦瓜閏噂云運雲荏餌叡営嬰影映曳栄永泳洩瑛盈穎頴英衛詠鋭液疫益駅悦謁越閲榎厭円\"],[\"8980\",\"園堰奄宴延怨掩援沿演炎焔煙燕猿縁艶苑薗遠鉛鴛塩於汚甥凹央奥往応押旺横欧殴王翁襖鴬鴎黄岡沖荻億屋憶臆桶牡乙俺卸恩温穏音下化仮何伽価佳加可嘉夏嫁家寡科暇果架歌河火珂禍禾稼箇花苛茄荷華菓蝦課嘩貨迦過霞蚊俄峨我牙画臥芽蛾賀雅餓駕介会解回塊壊廻快怪悔恢懐戒拐改\"],[\"8a40\",\"魁晦械海灰界皆絵芥蟹開階貝凱劾外咳害崖慨概涯碍蓋街該鎧骸浬馨蛙垣柿蛎鈎劃嚇各廓拡撹格核殻獲確穫覚角赫較郭閣隔革学岳楽額顎掛笠樫\"],[\"8a80\",\"橿梶鰍潟割喝恰括活渇滑葛褐轄且鰹叶椛樺鞄株兜竃蒲釜鎌噛鴨栢茅萱粥刈苅瓦乾侃冠寒刊勘勧巻喚堪姦完官寛干幹患感慣憾換敢柑桓棺款歓汗漢澗潅環甘監看竿管簡緩缶翰肝艦莞観諌貫還鑑間閑関陥韓館舘丸含岸巌玩癌眼岩翫贋雁頑顔願企伎危喜器基奇嬉寄岐希幾忌揮机旗既期棋棄\"],[\"8b40\",\"機帰毅気汽畿祈季稀紀徽規記貴起軌輝飢騎鬼亀偽儀妓宜戯技擬欺犠疑祇義蟻誼議掬菊鞠吉吃喫桔橘詰砧杵黍却客脚虐逆丘久仇休及吸宮弓急救\"],[\"8b80\",\"朽求汲泣灸球究窮笈級糾給旧牛去居巨拒拠挙渠虚許距鋸漁禦魚亨享京供侠僑兇競共凶協匡卿叫喬境峡強彊怯恐恭挟教橋況狂狭矯胸脅興蕎郷鏡響饗驚仰凝尭暁業局曲極玉桐粁僅勤均巾錦斤欣欽琴禁禽筋緊芹菌衿襟謹近金吟銀九倶句区狗玖矩苦躯駆駈駒具愚虞喰空偶寓遇隅串櫛釧屑屈\"],[\"8c40\",\"掘窟沓靴轡窪熊隈粂栗繰桑鍬勲君薫訓群軍郡卦袈祁係傾刑兄啓圭珪型契形径恵慶慧憩掲携敬景桂渓畦稽系経継繋罫茎荊蛍計詣警軽頚鶏芸迎鯨\"],[\"8c80\",\"劇戟撃激隙桁傑欠決潔穴結血訣月件倹倦健兼券剣喧圏堅嫌建憲懸拳捲検権牽犬献研硯絹県肩見謙賢軒遣鍵険顕験鹸元原厳幻弦減源玄現絃舷言諺限乎個古呼固姑孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓五互伍午呉吾娯後御悟梧檎瑚碁語誤護醐乞鯉交佼侯候倖光公功効勾厚口向\"],[\"8d40\",\"后喉坑垢好孔孝宏工巧巷幸広庚康弘恒慌抗拘控攻昂晃更杭校梗構江洪浩港溝甲皇硬稿糠紅紘絞綱耕考肯肱腔膏航荒行衡講貢購郊酵鉱砿鋼閤降\"],[\"8d80\",\"項香高鴻剛劫号合壕拷濠豪轟麹克刻告国穀酷鵠黒獄漉腰甑忽惚骨狛込此頃今困坤墾婚恨懇昏昆根梱混痕紺艮魂些佐叉唆嵯左差査沙瑳砂詐鎖裟坐座挫債催再最哉塞妻宰彩才採栽歳済災采犀砕砦祭斎細菜裁載際剤在材罪財冴坂阪堺榊肴咲崎埼碕鷺作削咋搾昨朔柵窄策索錯桜鮭笹匙冊刷\"],[\"8e40\",\"察拶撮擦札殺薩雑皐鯖捌錆鮫皿晒三傘参山惨撒散桟燦珊産算纂蚕讃賛酸餐斬暫残仕仔伺使刺司史嗣四士始姉姿子屍市師志思指支孜斯施旨枝止\"],[\"8e80\",\"死氏獅祉私糸紙紫肢脂至視詞詩試誌諮資賜雌飼歯事似侍児字寺慈持時次滋治爾璽痔磁示而耳自蒔辞汐鹿式識鴫竺軸宍雫七叱執失嫉室悉湿漆疾質実蔀篠偲柴芝屡蕊縞舎写射捨赦斜煮社紗者謝車遮蛇邪借勺尺杓灼爵酌釈錫若寂弱惹主取守手朱殊狩珠種腫趣酒首儒受呪寿授樹綬需囚収周\"],[\"8f40\",\"宗就州修愁拾洲秀秋終繍習臭舟蒐衆襲讐蹴輯週酋酬集醜什住充十従戎柔汁渋獣縦重銃叔夙宿淑祝縮粛塾熟出術述俊峻春瞬竣舜駿准循旬楯殉淳\"],[\"8f80\",\"準潤盾純巡遵醇順処初所暑曙渚庶緒署書薯藷諸助叙女序徐恕鋤除傷償勝匠升召哨商唱嘗奨妾娼宵将小少尚庄床廠彰承抄招掌捷昇昌昭晶松梢樟樵沼消渉湘焼焦照症省硝礁祥称章笑粧紹肖菖蒋蕉衝裳訟証詔詳象賞醤鉦鍾鐘障鞘上丈丞乗冗剰城場壌嬢常情擾条杖浄状畳穣蒸譲醸錠嘱埴飾\"],[\"9040\",\"拭植殖燭織職色触食蝕辱尻伸信侵唇娠寝審心慎振新晋森榛浸深申疹真神秦紳臣芯薪親診身辛進針震人仁刃塵壬尋甚尽腎訊迅陣靭笥諏須酢図厨\"],[\"9080\",\"逗吹垂帥推水炊睡粋翠衰遂酔錐錘随瑞髄崇嵩数枢趨雛据杉椙菅頗雀裾澄摺寸世瀬畝是凄制勢姓征性成政整星晴棲栖正清牲生盛精聖声製西誠誓請逝醒青静斉税脆隻席惜戚斥昔析石積籍績脊責赤跡蹟碩切拙接摂折設窃節説雪絶舌蝉仙先千占宣専尖川戦扇撰栓栴泉浅洗染潜煎煽旋穿箭線\"],[\"9140\",\"繊羨腺舛船薦詮賎践選遷銭銑閃鮮前善漸然全禅繕膳糎噌塑岨措曾曽楚狙疏疎礎祖租粗素組蘇訴阻遡鼠僧創双叢倉喪壮奏爽宋層匝惣想捜掃挿掻\"],[\"9180\",\"操早曹巣槍槽漕燥争痩相窓糟総綜聡草荘葬蒼藻装走送遭鎗霜騒像増憎臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖其揃存孫尊損村遜他多太汰詑唾堕妥惰打柁舵楕陀駄騨体堆対耐岱帯待怠態戴替泰滞胎腿苔袋貸退逮隊黛鯛代台大第醍題鷹滝瀧卓啄宅托択拓沢濯琢託鐸濁諾茸凧蛸只\"],[\"9240\",\"叩但達辰奪脱巽竪辿棚谷狸鱈樽誰丹単嘆坦担探旦歎淡湛炭短端箪綻耽胆蛋誕鍛団壇弾断暖檀段男談値知地弛恥智池痴稚置致蜘遅馳築畜竹筑蓄\"],[\"9280\",\"逐秩窒茶嫡着中仲宙忠抽昼柱注虫衷註酎鋳駐樗瀦猪苧著貯丁兆凋喋寵帖帳庁弔張彫徴懲挑暢朝潮牒町眺聴脹腸蝶調諜超跳銚長頂鳥勅捗直朕沈珍賃鎮陳津墜椎槌追鎚痛通塚栂掴槻佃漬柘辻蔦綴鍔椿潰坪壷嬬紬爪吊釣鶴亭低停偵剃貞呈堤定帝底庭廷弟悌抵挺提梯汀碇禎程締艇訂諦蹄逓\"],[\"9340\",\"邸鄭釘鼎泥摘擢敵滴的笛適鏑溺哲徹撤轍迭鉄典填天展店添纏甜貼転顛点伝殿澱田電兎吐堵塗妬屠徒斗杜渡登菟賭途都鍍砥砺努度土奴怒倒党冬\"],[\"9380\",\"凍刀唐塔塘套宕島嶋悼投搭東桃梼棟盗淘湯涛灯燈当痘祷等答筒糖統到董蕩藤討謄豆踏逃透鐙陶頭騰闘働動同堂導憧撞洞瞳童胴萄道銅峠鴇匿得徳涜特督禿篤毒独読栃橡凸突椴届鳶苫寅酉瀞噸屯惇敦沌豚遁頓呑曇鈍奈那内乍凪薙謎灘捺鍋楢馴縄畷南楠軟難汝二尼弐迩匂賑肉虹廿日乳入\"],[\"9440\",\"如尿韮任妊忍認濡禰祢寧葱猫熱年念捻撚燃粘乃廼之埜嚢悩濃納能脳膿農覗蚤巴把播覇杷波派琶破婆罵芭馬俳廃拝排敗杯盃牌背肺輩配倍培媒梅\"],[\"9480\",\"楳煤狽買売賠陪這蝿秤矧萩伯剥博拍柏泊白箔粕舶薄迫曝漠爆縛莫駁麦函箱硲箸肇筈櫨幡肌畑畠八鉢溌発醗髪伐罰抜筏閥鳩噺塙蛤隼伴判半反叛帆搬斑板氾汎版犯班畔繁般藩販範釆煩頒飯挽晩番盤磐蕃蛮匪卑否妃庇彼悲扉批披斐比泌疲皮碑秘緋罷肥被誹費避非飛樋簸備尾微枇毘琵眉美\"],[\"9540\",\"鼻柊稗匹疋髭彦膝菱肘弼必畢筆逼桧姫媛紐百謬俵彪標氷漂瓢票表評豹廟描病秒苗錨鋲蒜蛭鰭品彬斌浜瀕貧賓頻敏瓶不付埠夫婦富冨布府怖扶敷\"],[\"9580\",\"斧普浮父符腐膚芙譜負賦赴阜附侮撫武舞葡蕪部封楓風葺蕗伏副復幅服福腹複覆淵弗払沸仏物鮒分吻噴墳憤扮焚奮粉糞紛雰文聞丙併兵塀幣平弊柄並蔽閉陛米頁僻壁癖碧別瞥蔑箆偏変片篇編辺返遍便勉娩弁鞭保舗鋪圃捕歩甫補輔穂募墓慕戊暮母簿菩倣俸包呆報奉宝峰峯崩庖抱捧放方朋\"],[\"9640\",\"法泡烹砲縫胞芳萌蓬蜂褒訪豊邦鋒飽鳳鵬乏亡傍剖坊妨帽忘忙房暴望某棒冒紡肪膨謀貌貿鉾防吠頬北僕卜墨撲朴牧睦穆釦勃没殆堀幌奔本翻凡盆\"],[\"9680\",\"摩磨魔麻埋妹昧枚毎哩槙幕膜枕鮪柾鱒桝亦俣又抹末沫迄侭繭麿万慢満漫蔓味未魅巳箕岬密蜜湊蓑稔脈妙粍民眠務夢無牟矛霧鵡椋婿娘冥名命明盟迷銘鳴姪牝滅免棉綿緬面麺摸模茂妄孟毛猛盲網耗蒙儲木黙目杢勿餅尤戻籾貰問悶紋門匁也冶夜爺耶野弥矢厄役約薬訳躍靖柳薮鑓愉愈油癒\"],[\"9740\",\"諭輸唯佑優勇友宥幽悠憂揖有柚湧涌猶猷由祐裕誘遊邑郵雄融夕予余与誉輿預傭幼妖容庸揚揺擁曜楊様洋溶熔用窯羊耀葉蓉要謡踊遥陽養慾抑欲\"],[\"9780\",\"沃浴翌翼淀羅螺裸来莱頼雷洛絡落酪乱卵嵐欄濫藍蘭覧利吏履李梨理璃痢裏裡里離陸律率立葎掠略劉流溜琉留硫粒隆竜龍侶慮旅虜了亮僚両凌寮料梁涼猟療瞭稜糧良諒遼量陵領力緑倫厘林淋燐琳臨輪隣鱗麟瑠塁涙累類令伶例冷励嶺怜玲礼苓鈴隷零霊麗齢暦歴列劣烈裂廉恋憐漣煉簾練聯\"],[\"9840\",\"蓮連錬呂魯櫓炉賂路露労婁廊弄朗楼榔浪漏牢狼篭老聾蝋郎六麓禄肋録論倭和話歪賄脇惑枠鷲亙亘鰐詫藁蕨椀湾碗腕\"],[\"989f\",\"弌丐丕个丱丶丼丿乂乖乘亂亅豫亊舒弍于亞亟亠亢亰亳亶从仍仄仆仂仗仞仭仟价伉佚估佛佝佗佇佶侈侏侘佻佩佰侑佯來侖儘俔俟俎俘俛俑俚俐俤俥倚倨倔倪倥倅伜俶倡倩倬俾俯們倆偃假會偕偐偈做偖偬偸傀傚傅傴傲\"],[\"9940\",\"僉僊傳僂僖僞僥僭僣僮價僵儉儁儂儖儕儔儚儡儺儷儼儻儿兀兒兌兔兢竸兩兪兮冀冂囘册冉冏冑冓冕冖冤冦冢冩冪冫决冱冲冰况冽凅凉凛几處凩凭\"],[\"9980\",\"凰凵凾刄刋刔刎刧刪刮刳刹剏剄剋剌剞剔剪剴剩剳剿剽劍劔劒剱劈劑辨辧劬劭劼劵勁勍勗勞勣勦飭勠勳勵勸勹匆匈甸匍匐匏匕匚匣匯匱匳匸區卆卅丗卉卍凖卞卩卮夘卻卷厂厖厠厦厥厮厰厶參簒雙叟曼燮叮叨叭叺吁吽呀听吭吼吮吶吩吝呎咏呵咎呟呱呷呰咒呻咀呶咄咐咆哇咢咸咥咬哄哈咨\"],[\"9a40\",\"咫哂咤咾咼哘哥哦唏唔哽哮哭哺哢唹啀啣啌售啜啅啖啗唸唳啝喙喀咯喊喟啻啾喘喞單啼喃喩喇喨嗚嗅嗟嗄嗜嗤嗔嘔嗷嘖嗾嗽嘛嗹噎噐營嘴嘶嘲嘸\"],[\"9a80\",\"噫噤嘯噬噪嚆嚀嚊嚠嚔嚏嚥嚮嚶嚴囂嚼囁囃囀囈囎囑囓囗囮囹圀囿圄圉圈國圍圓團圖嗇圜圦圷圸坎圻址坏坩埀垈坡坿垉垓垠垳垤垪垰埃埆埔埒埓堊埖埣堋堙堝塲堡塢塋塰毀塒堽塹墅墹墟墫墺壞墻墸墮壅壓壑壗壙壘壥壜壤壟壯壺壹壻壼壽夂夊夐夛梦夥夬夭夲夸夾竒奕奐奎奚奘奢奠奧奬奩\"],[\"9b40\",\"奸妁妝佞侫妣妲姆姨姜妍姙姚娥娟娑娜娉娚婀婬婉娵娶婢婪媚媼媾嫋嫂媽嫣嫗嫦嫩嫖嫺嫻嬌嬋嬖嬲嫐嬪嬶嬾孃孅孀孑孕孚孛孥孩孰孳孵學斈孺宀\"],[\"9b80\",\"它宦宸寃寇寉寔寐寤實寢寞寥寫寰寶寳尅將專對尓尠尢尨尸尹屁屆屎屓屐屏孱屬屮乢屶屹岌岑岔妛岫岻岶岼岷峅岾峇峙峩峽峺峭嶌峪崋崕崗嵜崟崛崑崔崢崚崙崘嵌嵒嵎嵋嵬嵳嵶嶇嶄嶂嶢嶝嶬嶮嶽嶐嶷嶼巉巍巓巒巖巛巫已巵帋帚帙帑帛帶帷幄幃幀幎幗幔幟幢幤幇幵并幺麼广庠廁廂廈廐廏\"],[\"9c40\",\"廖廣廝廚廛廢廡廨廩廬廱廳廰廴廸廾弃弉彝彜弋弑弖弩弭弸彁彈彌彎弯彑彖彗彙彡彭彳彷徃徂彿徊很徑徇從徙徘徠徨徭徼忖忻忤忸忱忝悳忿怡恠\"],[\"9c80\",\"怙怐怩怎怱怛怕怫怦怏怺恚恁恪恷恟恊恆恍恣恃恤恂恬恫恙悁悍惧悃悚悄悛悖悗悒悧悋惡悸惠惓悴忰悽惆悵惘慍愕愆惶惷愀惴惺愃愡惻惱愍愎慇愾愨愧慊愿愼愬愴愽慂慄慳慷慘慙慚慫慴慯慥慱慟慝慓慵憙憖憇憬憔憚憊憑憫憮懌懊應懷懈懃懆憺懋罹懍懦懣懶懺懴懿懽懼懾戀戈戉戍戌戔戛\"],[\"9d40\",\"戞戡截戮戰戲戳扁扎扞扣扛扠扨扼抂抉找抒抓抖拔抃抔拗拑抻拏拿拆擔拈拜拌拊拂拇抛拉挌拮拱挧挂挈拯拵捐挾捍搜捏掖掎掀掫捶掣掏掉掟掵捫\"],[\"9d80\",\"捩掾揩揀揆揣揉插揶揄搖搴搆搓搦搶攝搗搨搏摧摯摶摎攪撕撓撥撩撈撼據擒擅擇撻擘擂擱擧舉擠擡抬擣擯攬擶擴擲擺攀擽攘攜攅攤攣攫攴攵攷收攸畋效敖敕敍敘敞敝敲數斂斃變斛斟斫斷旃旆旁旄旌旒旛旙无旡旱杲昊昃旻杳昵昶昴昜晏晄晉晁晞晝晤晧晨晟晢晰暃暈暎暉暄暘暝曁暹曉暾暼\"],[\"9e40\",\"曄暸曖曚曠昿曦曩曰曵曷朏朖朞朦朧霸朮朿朶杁朸朷杆杞杠杙杣杤枉杰枩杼杪枌枋枦枡枅枷柯枴柬枳柩枸柤柞柝柢柮枹柎柆柧檜栞框栩桀桍栲桎\"],[\"9e80\",\"梳栫桙档桷桿梟梏梭梔條梛梃檮梹桴梵梠梺椏梍桾椁棊椈棘椢椦棡椌棍棔棧棕椶椒椄棗棣椥棹棠棯椨椪椚椣椡棆楹楷楜楸楫楔楾楮椹楴椽楙椰楡楞楝榁楪榲榮槐榿槁槓榾槎寨槊槝榻槃榧樮榑榠榜榕榴槞槨樂樛槿權槹槲槧樅榱樞槭樔槫樊樒櫁樣樓橄樌橲樶橸橇橢橙橦橈樸樢檐檍檠檄檢檣\"],[\"9f40\",\"檗蘗檻櫃櫂檸檳檬櫞櫑櫟檪櫚櫪櫻欅蘖櫺欒欖鬱欟欸欷盜欹飮歇歃歉歐歙歔歛歟歡歸歹歿殀殄殃殍殘殕殞殤殪殫殯殲殱殳殷殼毆毋毓毟毬毫毳毯\"],[\"9f80\",\"麾氈氓气氛氤氣汞汕汢汪沂沍沚沁沛汾汨汳沒沐泄泱泓沽泗泅泝沮沱沾沺泛泯泙泪洟衍洶洫洽洸洙洵洳洒洌浣涓浤浚浹浙涎涕濤涅淹渕渊涵淇淦涸淆淬淞淌淨淒淅淺淙淤淕淪淮渭湮渮渙湲湟渾渣湫渫湶湍渟湃渺湎渤滿渝游溂溪溘滉溷滓溽溯滄溲滔滕溏溥滂溟潁漑灌滬滸滾漿滲漱滯漲滌\"],[\"e040\",\"漾漓滷澆潺潸澁澀潯潛濳潭澂潼潘澎澑濂潦澳澣澡澤澹濆澪濟濕濬濔濘濱濮濛瀉瀋濺瀑瀁瀏濾瀛瀚潴瀝瀘瀟瀰瀾瀲灑灣炙炒炯烱炬炸炳炮烟烋烝\"],[\"e080\",\"烙焉烽焜焙煥煕熈煦煢煌煖煬熏燻熄熕熨熬燗熹熾燒燉燔燎燠燬燧燵燼燹燿爍爐爛爨爭爬爰爲爻爼爿牀牆牋牘牴牾犂犁犇犒犖犢犧犹犲狃狆狄狎狒狢狠狡狹狷倏猗猊猜猖猝猴猯猩猥猾獎獏默獗獪獨獰獸獵獻獺珈玳珎玻珀珥珮珞璢琅瑯琥珸琲琺瑕琿瑟瑙瑁瑜瑩瑰瑣瑪瑶瑾璋璞璧瓊瓏瓔珱\"],[\"e140\",\"瓠瓣瓧瓩瓮瓲瓰瓱瓸瓷甄甃甅甌甎甍甕甓甞甦甬甼畄畍畊畉畛畆畚畩畤畧畫畭畸當疆疇畴疊疉疂疔疚疝疥疣痂疳痃疵疽疸疼疱痍痊痒痙痣痞痾痿\"],[\"e180\",\"痼瘁痰痺痲痳瘋瘍瘉瘟瘧瘠瘡瘢瘤瘴瘰瘻癇癈癆癜癘癡癢癨癩癪癧癬癰癲癶癸發皀皃皈皋皎皖皓皙皚皰皴皸皹皺盂盍盖盒盞盡盥盧盪蘯盻眈眇眄眩眤眞眥眦眛眷眸睇睚睨睫睛睥睿睾睹瞎瞋瞑瞠瞞瞰瞶瞹瞿瞼瞽瞻矇矍矗矚矜矣矮矼砌砒礦砠礪硅碎硴碆硼碚碌碣碵碪碯磑磆磋磔碾碼磅磊磬\"],[\"e240\",\"磧磚磽磴礇礒礑礙礬礫祀祠祗祟祚祕祓祺祿禊禝禧齋禪禮禳禹禺秉秕秧秬秡秣稈稍稘稙稠稟禀稱稻稾稷穃穗穉穡穢穩龝穰穹穽窈窗窕窘窖窩竈窰\"],[\"e280\",\"窶竅竄窿邃竇竊竍竏竕竓站竚竝竡竢竦竭竰笂笏笊笆笳笘笙笞笵笨笶筐筺笄筍笋筌筅筵筥筴筧筰筱筬筮箝箘箟箍箜箚箋箒箏筝箙篋篁篌篏箴篆篝篩簑簔篦篥籠簀簇簓篳篷簗簍篶簣簧簪簟簷簫簽籌籃籔籏籀籐籘籟籤籖籥籬籵粃粐粤粭粢粫粡粨粳粲粱粮粹粽糀糅糂糘糒糜糢鬻糯糲糴糶糺紆\"],[\"e340\",\"紂紜紕紊絅絋紮紲紿紵絆絳絖絎絲絨絮絏絣經綉絛綏絽綛綺綮綣綵緇綽綫總綢綯緜綸綟綰緘緝緤緞緻緲緡縅縊縣縡縒縱縟縉縋縢繆繦縻縵縹繃縷\"],[\"e380\",\"縲縺繧繝繖繞繙繚繹繪繩繼繻纃緕繽辮繿纈纉續纒纐纓纔纖纎纛纜缸缺罅罌罍罎罐网罕罔罘罟罠罨罩罧罸羂羆羃羈羇羌羔羞羝羚羣羯羲羹羮羶羸譱翅翆翊翕翔翡翦翩翳翹飜耆耄耋耒耘耙耜耡耨耿耻聊聆聒聘聚聟聢聨聳聲聰聶聹聽聿肄肆肅肛肓肚肭冐肬胛胥胙胝胄胚胖脉胯胱脛脩脣脯腋\"],[\"e440\",\"隋腆脾腓腑胼腱腮腥腦腴膃膈膊膀膂膠膕膤膣腟膓膩膰膵膾膸膽臀臂膺臉臍臑臙臘臈臚臟臠臧臺臻臾舁舂舅與舊舍舐舖舩舫舸舳艀艙艘艝艚艟艤\"],[\"e480\",\"艢艨艪艫舮艱艷艸艾芍芒芫芟芻芬苡苣苟苒苴苳苺莓范苻苹苞茆苜茉苙茵茴茖茲茱荀茹荐荅茯茫茗茘莅莚莪莟莢莖茣莎莇莊荼莵荳荵莠莉莨菴萓菫菎菽萃菘萋菁菷萇菠菲萍萢萠莽萸蔆菻葭萪萼蕚蒄葷葫蒭葮蒂葩葆萬葯葹萵蓊葢蒹蒿蒟蓙蓍蒻蓚蓐蓁蓆蓖蒡蔡蓿蓴蔗蔘蔬蔟蔕蔔蓼蕀蕣蕘蕈\"],[\"e540\",\"蕁蘂蕋蕕薀薤薈薑薊薨蕭薔薛藪薇薜蕷蕾薐藉薺藏薹藐藕藝藥藜藹蘊蘓蘋藾藺蘆蘢蘚蘰蘿虍乕虔號虧虱蚓蚣蚩蚪蚋蚌蚶蚯蛄蛆蚰蛉蠣蚫蛔蛞蛩蛬\"],[\"e580\",\"蛟蛛蛯蜒蜆蜈蜀蜃蛻蜑蜉蜍蛹蜊蜴蜿蜷蜻蜥蜩蜚蝠蝟蝸蝌蝎蝴蝗蝨蝮蝙蝓蝣蝪蠅螢螟螂螯蟋螽蟀蟐雖螫蟄螳蟇蟆螻蟯蟲蟠蠏蠍蟾蟶蟷蠎蟒蠑蠖蠕蠢蠡蠱蠶蠹蠧蠻衄衂衒衙衞衢衫袁衾袞衵衽袵衲袂袗袒袮袙袢袍袤袰袿袱裃裄裔裘裙裝裹褂裼裴裨裲褄褌褊褓襃褞褥褪褫襁襄褻褶褸襌褝襠襞\"],[\"e640\",\"襦襤襭襪襯襴襷襾覃覈覊覓覘覡覩覦覬覯覲覺覽覿觀觚觜觝觧觴觸訃訖訐訌訛訝訥訶詁詛詒詆詈詼詭詬詢誅誂誄誨誡誑誥誦誚誣諄諍諂諚諫諳諧\"],[\"e680\",\"諤諱謔諠諢諷諞諛謌謇謚諡謖謐謗謠謳鞫謦謫謾謨譁譌譏譎證譖譛譚譫譟譬譯譴譽讀讌讎讒讓讖讙讚谺豁谿豈豌豎豐豕豢豬豸豺貂貉貅貊貍貎貔豼貘戝貭貪貽貲貳貮貶賈賁賤賣賚賽賺賻贄贅贊贇贏贍贐齎贓賍贔贖赧赭赱赳趁趙跂趾趺跏跚跖跌跛跋跪跫跟跣跼踈踉跿踝踞踐踟蹂踵踰踴蹊\"],[\"e740\",\"蹇蹉蹌蹐蹈蹙蹤蹠踪蹣蹕蹶蹲蹼躁躇躅躄躋躊躓躑躔躙躪躡躬躰軆躱躾軅軈軋軛軣軼軻軫軾輊輅輕輒輙輓輜輟輛輌輦輳輻輹轅轂輾轌轉轆轎轗轜\"],[\"e780\",\"轢轣轤辜辟辣辭辯辷迚迥迢迪迯邇迴逅迹迺逑逕逡逍逞逖逋逧逶逵逹迸遏遐遑遒逎遉逾遖遘遞遨遯遶隨遲邂遽邁邀邊邉邏邨邯邱邵郢郤扈郛鄂鄒鄙鄲鄰酊酖酘酣酥酩酳酲醋醉醂醢醫醯醪醵醴醺釀釁釉釋釐釖釟釡釛釼釵釶鈞釿鈔鈬鈕鈑鉞鉗鉅鉉鉤鉈銕鈿鉋鉐銜銖銓銛鉚鋏銹銷鋩錏鋺鍄錮\"],[\"e840\",\"錙錢錚錣錺錵錻鍜鍠鍼鍮鍖鎰鎬鎭鎔鎹鏖鏗鏨鏥鏘鏃鏝鏐鏈鏤鐚鐔鐓鐃鐇鐐鐶鐫鐵鐡鐺鑁鑒鑄鑛鑠鑢鑞鑪鈩鑰鑵鑷鑽鑚鑼鑾钁鑿閂閇閊閔閖閘閙\"],[\"e880\",\"閠閨閧閭閼閻閹閾闊濶闃闍闌闕闔闖關闡闥闢阡阨阮阯陂陌陏陋陷陜陞陝陟陦陲陬隍隘隕隗險隧隱隲隰隴隶隸隹雎雋雉雍襍雜霍雕雹霄霆霈霓霎霑霏霖霙霤霪霰霹霽霾靄靆靈靂靉靜靠靤靦靨勒靫靱靹鞅靼鞁靺鞆鞋鞏鞐鞜鞨鞦鞣鞳鞴韃韆韈韋韜韭齏韲竟韶韵頏頌頸頤頡頷頽顆顏顋顫顯顰\"],[\"e940\",\"顱顴顳颪颯颱颶飄飃飆飩飫餃餉餒餔餘餡餝餞餤餠餬餮餽餾饂饉饅饐饋饑饒饌饕馗馘馥馭馮馼駟駛駝駘駑駭駮駱駲駻駸騁騏騅駢騙騫騷驅驂驀驃\"],[\"e980\",\"騾驕驍驛驗驟驢驥驤驩驫驪骭骰骼髀髏髑髓體髞髟髢髣髦髯髫髮髴髱髷髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬲魄魃魏魍魎魑魘魴鮓鮃鮑鮖鮗鮟鮠鮨鮴鯀鯊鮹鯆鯏鯑鯒鯣鯢鯤鯔鯡鰺鯲鯱鯰鰕鰔鰉鰓鰌鰆鰈鰒鰊鰄鰮鰛鰥鰤鰡鰰鱇鰲鱆鰾鱚鱠鱧鱶鱸鳧鳬鳰鴉鴈鳫鴃鴆鴪鴦鶯鴣鴟鵄鴕鴒鵁鴿鴾鵆鵈\"],[\"ea40\",\"鵝鵞鵤鵑鵐鵙鵲鶉鶇鶫鵯鵺鶚鶤鶩鶲鷄鷁鶻鶸鶺鷆鷏鷂鷙鷓鷸鷦鷭鷯鷽鸚鸛鸞鹵鹹鹽麁麈麋麌麒麕麑麝麥麩麸麪麭靡黌黎黏黐黔黜點黝黠黥黨黯\"],[\"ea80\",\"黴黶黷黹黻黼黽鼇鼈皷鼕鼡鼬鼾齊齒齔齣齟齠齡齦齧齬齪齷齲齶龕龜龠堯槇遙瑤凜熙\"],[\"ed40\",\"纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏\"],[\"ed80\",\"塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱\"],[\"ee40\",\"犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙\"],[\"ee80\",\"蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑\"],[\"eeef\",\"ⅰ\",9,\"￢￤＇＂\"],[\"f040\",\"\",62],[\"f080\",\"\",124],[\"f140\",\"\",62],[\"f180\",\"\",124],[\"f240\",\"\",62],[\"f280\",\"\",124],[\"f340\",\"\",62],[\"f380\",\"\",124],[\"f440\",\"\",62],[\"f480\",\"\",124],[\"f540\",\"\",62],[\"f580\",\"\",124],[\"f640\",\"\",62],[\"f680\",\"\",124],[\"f740\",\"\",62],[\"f780\",\"\",124],[\"f840\",\"\",62],[\"f880\",\"\",124],[\"f940\",\"\"],[\"fa40\",\"ⅰ\",9,\"Ⅰ\",9,\"￢￤＇＂㈱№℡∵纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊\"],[\"fa80\",\"兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯\"],[\"fb40\",\"涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神\"],[\"fb80\",\"祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙\"],[\"fc40\",\"髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑\"]]");
-})), qm = /* @__PURE__ */ c({ default: () => Jm }), Jm, Ym = o((() => {
-	Jm = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127],[\"8ea1\",\"｡\",62],[\"a1a1\",\"　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈\",9,\"＋－±×÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇\"],[\"a2a1\",\"◆□■△▲▽▼※〒→←↑↓〓\"],[\"a2ba\",\"∈∋⊆⊇⊂⊃∪∩\"],[\"a2ca\",\"∧∨￢⇒⇔∀∃\"],[\"a2dc\",\"∠⊥⌒∂∇≡≒≪≫√∽∝∵∫∬\"],[\"a2f2\",\"Å‰♯♭♪†‡¶\"],[\"a2fe\",\"◯\"],[\"a3b0\",\"０\",9],[\"a3c1\",\"Ａ\",25],[\"a3e1\",\"ａ\",25],[\"a4a1\",\"ぁ\",82],[\"a5a1\",\"ァ\",85],[\"a6a1\",\"Α\",16,\"Σ\",6],[\"a6c1\",\"α\",16,\"σ\",6],[\"a7a1\",\"А\",5,\"ЁЖ\",25],[\"a7d1\",\"а\",5,\"ёж\",25],[\"a8a1\",\"─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂\"],[\"ada1\",\"①\",19,\"Ⅰ\",9],[\"adc0\",\"㍉㌔㌢㍍㌘㌧㌃㌶㍑㍗㌍㌦㌣㌫㍊㌻㎜㎝㎞㎎㎏㏄㎡\"],[\"addf\",\"㍻〝〟№㏍℡㊤\",4,\"㈱㈲㈹㍾㍽㍼≒≡∫∮∑√⊥∠∟⊿∵∩∪\"],[\"b0a1\",\"亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭\"],[\"b1a1\",\"院陰隠韻吋右宇烏羽迂雨卯鵜窺丑碓臼渦嘘唄欝蔚鰻姥厩浦瓜閏噂云運雲荏餌叡営嬰影映曳栄永泳洩瑛盈穎頴英衛詠鋭液疫益駅悦謁越閲榎厭円園堰奄宴延怨掩援沿演炎焔煙燕猿縁艶苑薗遠鉛鴛塩於汚甥凹央奥往応\"],[\"b2a1\",\"押旺横欧殴王翁襖鴬鴎黄岡沖荻億屋憶臆桶牡乙俺卸恩温穏音下化仮何伽価佳加可嘉夏嫁家寡科暇果架歌河火珂禍禾稼箇花苛茄荷華菓蝦課嘩貨迦過霞蚊俄峨我牙画臥芽蛾賀雅餓駕介会解回塊壊廻快怪悔恢懐戒拐改\"],[\"b3a1\",\"魁晦械海灰界皆絵芥蟹開階貝凱劾外咳害崖慨概涯碍蓋街該鎧骸浬馨蛙垣柿蛎鈎劃嚇各廓拡撹格核殻獲確穫覚角赫較郭閣隔革学岳楽額顎掛笠樫橿梶鰍潟割喝恰括活渇滑葛褐轄且鰹叶椛樺鞄株兜竃蒲釜鎌噛鴨栢茅萱\"],[\"b4a1\",\"粥刈苅瓦乾侃冠寒刊勘勧巻喚堪姦完官寛干幹患感慣憾換敢柑桓棺款歓汗漢澗潅環甘監看竿管簡緩缶翰肝艦莞観諌貫還鑑間閑関陥韓館舘丸含岸巌玩癌眼岩翫贋雁頑顔願企伎危喜器基奇嬉寄岐希幾忌揮机旗既期棋棄\"],[\"b5a1\",\"機帰毅気汽畿祈季稀紀徽規記貴起軌輝飢騎鬼亀偽儀妓宜戯技擬欺犠疑祇義蟻誼議掬菊鞠吉吃喫桔橘詰砧杵黍却客脚虐逆丘久仇休及吸宮弓急救朽求汲泣灸球究窮笈級糾給旧牛去居巨拒拠挙渠虚許距鋸漁禦魚亨享京\"],[\"b6a1\",\"供侠僑兇競共凶協匡卿叫喬境峡強彊怯恐恭挟教橋況狂狭矯胸脅興蕎郷鏡響饗驚仰凝尭暁業局曲極玉桐粁僅勤均巾錦斤欣欽琴禁禽筋緊芹菌衿襟謹近金吟銀九倶句区狗玖矩苦躯駆駈駒具愚虞喰空偶寓遇隅串櫛釧屑屈\"],[\"b7a1\",\"掘窟沓靴轡窪熊隈粂栗繰桑鍬勲君薫訓群軍郡卦袈祁係傾刑兄啓圭珪型契形径恵慶慧憩掲携敬景桂渓畦稽系経継繋罫茎荊蛍計詣警軽頚鶏芸迎鯨劇戟撃激隙桁傑欠決潔穴結血訣月件倹倦健兼券剣喧圏堅嫌建憲懸拳捲\"],[\"b8a1\",\"検権牽犬献研硯絹県肩見謙賢軒遣鍵険顕験鹸元原厳幻弦減源玄現絃舷言諺限乎個古呼固姑孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓五互伍午呉吾娯後御悟梧檎瑚碁語誤護醐乞鯉交佼侯候倖光公功効勾厚口向\"],[\"b9a1\",\"后喉坑垢好孔孝宏工巧巷幸広庚康弘恒慌抗拘控攻昂晃更杭校梗構江洪浩港溝甲皇硬稿糠紅紘絞綱耕考肯肱腔膏航荒行衡講貢購郊酵鉱砿鋼閤降項香高鴻剛劫号合壕拷濠豪轟麹克刻告国穀酷鵠黒獄漉腰甑忽惚骨狛込\"],[\"baa1\",\"此頃今困坤墾婚恨懇昏昆根梱混痕紺艮魂些佐叉唆嵯左差査沙瑳砂詐鎖裟坐座挫債催再最哉塞妻宰彩才採栽歳済災采犀砕砦祭斎細菜裁載際剤在材罪財冴坂阪堺榊肴咲崎埼碕鷺作削咋搾昨朔柵窄策索錯桜鮭笹匙冊刷\"],[\"bba1\",\"察拶撮擦札殺薩雑皐鯖捌錆鮫皿晒三傘参山惨撒散桟燦珊産算纂蚕讃賛酸餐斬暫残仕仔伺使刺司史嗣四士始姉姿子屍市師志思指支孜斯施旨枝止死氏獅祉私糸紙紫肢脂至視詞詩試誌諮資賜雌飼歯事似侍児字寺慈持時\"],[\"bca1\",\"次滋治爾璽痔磁示而耳自蒔辞汐鹿式識鴫竺軸宍雫七叱執失嫉室悉湿漆疾質実蔀篠偲柴芝屡蕊縞舎写射捨赦斜煮社紗者謝車遮蛇邪借勺尺杓灼爵酌釈錫若寂弱惹主取守手朱殊狩珠種腫趣酒首儒受呪寿授樹綬需囚収周\"],[\"bda1\",\"宗就州修愁拾洲秀秋終繍習臭舟蒐衆襲讐蹴輯週酋酬集醜什住充十従戎柔汁渋獣縦重銃叔夙宿淑祝縮粛塾熟出術述俊峻春瞬竣舜駿准循旬楯殉淳準潤盾純巡遵醇順処初所暑曙渚庶緒署書薯藷諸助叙女序徐恕鋤除傷償\"],[\"bea1\",\"勝匠升召哨商唱嘗奨妾娼宵将小少尚庄床廠彰承抄招掌捷昇昌昭晶松梢樟樵沼消渉湘焼焦照症省硝礁祥称章笑粧紹肖菖蒋蕉衝裳訟証詔詳象賞醤鉦鍾鐘障鞘上丈丞乗冗剰城場壌嬢常情擾条杖浄状畳穣蒸譲醸錠嘱埴飾\"],[\"bfa1\",\"拭植殖燭織職色触食蝕辱尻伸信侵唇娠寝審心慎振新晋森榛浸深申疹真神秦紳臣芯薪親診身辛進針震人仁刃塵壬尋甚尽腎訊迅陣靭笥諏須酢図厨逗吹垂帥推水炊睡粋翠衰遂酔錐錘随瑞髄崇嵩数枢趨雛据杉椙菅頗雀裾\"],[\"c0a1\",\"澄摺寸世瀬畝是凄制勢姓征性成政整星晴棲栖正清牲生盛精聖声製西誠誓請逝醒青静斉税脆隻席惜戚斥昔析石積籍績脊責赤跡蹟碩切拙接摂折設窃節説雪絶舌蝉仙先千占宣専尖川戦扇撰栓栴泉浅洗染潜煎煽旋穿箭線\"],[\"c1a1\",\"繊羨腺舛船薦詮賎践選遷銭銑閃鮮前善漸然全禅繕膳糎噌塑岨措曾曽楚狙疏疎礎祖租粗素組蘇訴阻遡鼠僧創双叢倉喪壮奏爽宋層匝惣想捜掃挿掻操早曹巣槍槽漕燥争痩相窓糟総綜聡草荘葬蒼藻装走送遭鎗霜騒像増憎\"],[\"c2a1\",\"臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖其揃存孫尊損村遜他多太汰詑唾堕妥惰打柁舵楕陀駄騨体堆対耐岱帯待怠態戴替泰滞胎腿苔袋貸退逮隊黛鯛代台大第醍題鷹滝瀧卓啄宅托択拓沢濯琢託鐸濁諾茸凧蛸只\"],[\"c3a1\",\"叩但達辰奪脱巽竪辿棚谷狸鱈樽誰丹単嘆坦担探旦歎淡湛炭短端箪綻耽胆蛋誕鍛団壇弾断暖檀段男談値知地弛恥智池痴稚置致蜘遅馳築畜竹筑蓄逐秩窒茶嫡着中仲宙忠抽昼柱注虫衷註酎鋳駐樗瀦猪苧著貯丁兆凋喋寵\"],[\"c4a1\",\"帖帳庁弔張彫徴懲挑暢朝潮牒町眺聴脹腸蝶調諜超跳銚長頂鳥勅捗直朕沈珍賃鎮陳津墜椎槌追鎚痛通塚栂掴槻佃漬柘辻蔦綴鍔椿潰坪壷嬬紬爪吊釣鶴亭低停偵剃貞呈堤定帝底庭廷弟悌抵挺提梯汀碇禎程締艇訂諦蹄逓\"],[\"c5a1\",\"邸鄭釘鼎泥摘擢敵滴的笛適鏑溺哲徹撤轍迭鉄典填天展店添纏甜貼転顛点伝殿澱田電兎吐堵塗妬屠徒斗杜渡登菟賭途都鍍砥砺努度土奴怒倒党冬凍刀唐塔塘套宕島嶋悼投搭東桃梼棟盗淘湯涛灯燈当痘祷等答筒糖統到\"],[\"c6a1\",\"董蕩藤討謄豆踏逃透鐙陶頭騰闘働動同堂導憧撞洞瞳童胴萄道銅峠鴇匿得徳涜特督禿篤毒独読栃橡凸突椴届鳶苫寅酉瀞噸屯惇敦沌豚遁頓呑曇鈍奈那内乍凪薙謎灘捺鍋楢馴縄畷南楠軟難汝二尼弐迩匂賑肉虹廿日乳入\"],[\"c7a1\",\"如尿韮任妊忍認濡禰祢寧葱猫熱年念捻撚燃粘乃廼之埜嚢悩濃納能脳膿農覗蚤巴把播覇杷波派琶破婆罵芭馬俳廃拝排敗杯盃牌背肺輩配倍培媒梅楳煤狽買売賠陪這蝿秤矧萩伯剥博拍柏泊白箔粕舶薄迫曝漠爆縛莫駁麦\"],[\"c8a1\",\"函箱硲箸肇筈櫨幡肌畑畠八鉢溌発醗髪伐罰抜筏閥鳩噺塙蛤隼伴判半反叛帆搬斑板氾汎版犯班畔繁般藩販範釆煩頒飯挽晩番盤磐蕃蛮匪卑否妃庇彼悲扉批披斐比泌疲皮碑秘緋罷肥被誹費避非飛樋簸備尾微枇毘琵眉美\"],[\"c9a1\",\"鼻柊稗匹疋髭彦膝菱肘弼必畢筆逼桧姫媛紐百謬俵彪標氷漂瓢票表評豹廟描病秒苗錨鋲蒜蛭鰭品彬斌浜瀕貧賓頻敏瓶不付埠夫婦富冨布府怖扶敷斧普浮父符腐膚芙譜負賦赴阜附侮撫武舞葡蕪部封楓風葺蕗伏副復幅服\"],[\"caa1\",\"福腹複覆淵弗払沸仏物鮒分吻噴墳憤扮焚奮粉糞紛雰文聞丙併兵塀幣平弊柄並蔽閉陛米頁僻壁癖碧別瞥蔑箆偏変片篇編辺返遍便勉娩弁鞭保舗鋪圃捕歩甫補輔穂募墓慕戊暮母簿菩倣俸包呆報奉宝峰峯崩庖抱捧放方朋\"],[\"cba1\",\"法泡烹砲縫胞芳萌蓬蜂褒訪豊邦鋒飽鳳鵬乏亡傍剖坊妨帽忘忙房暴望某棒冒紡肪膨謀貌貿鉾防吠頬北僕卜墨撲朴牧睦穆釦勃没殆堀幌奔本翻凡盆摩磨魔麻埋妹昧枚毎哩槙幕膜枕鮪柾鱒桝亦俣又抹末沫迄侭繭麿万慢満\"],[\"cca1\",\"漫蔓味未魅巳箕岬密蜜湊蓑稔脈妙粍民眠務夢無牟矛霧鵡椋婿娘冥名命明盟迷銘鳴姪牝滅免棉綿緬面麺摸模茂妄孟毛猛盲網耗蒙儲木黙目杢勿餅尤戻籾貰問悶紋門匁也冶夜爺耶野弥矢厄役約薬訳躍靖柳薮鑓愉愈油癒\"],[\"cda1\",\"諭輸唯佑優勇友宥幽悠憂揖有柚湧涌猶猷由祐裕誘遊邑郵雄融夕予余与誉輿預傭幼妖容庸揚揺擁曜楊様洋溶熔用窯羊耀葉蓉要謡踊遥陽養慾抑欲沃浴翌翼淀羅螺裸来莱頼雷洛絡落酪乱卵嵐欄濫藍蘭覧利吏履李梨理璃\"],[\"cea1\",\"痢裏裡里離陸律率立葎掠略劉流溜琉留硫粒隆竜龍侶慮旅虜了亮僚両凌寮料梁涼猟療瞭稜糧良諒遼量陵領力緑倫厘林淋燐琳臨輪隣鱗麟瑠塁涙累類令伶例冷励嶺怜玲礼苓鈴隷零霊麗齢暦歴列劣烈裂廉恋憐漣煉簾練聯\"],[\"cfa1\",\"蓮連錬呂魯櫓炉賂路露労婁廊弄朗楼榔浪漏牢狼篭老聾蝋郎六麓禄肋録論倭和話歪賄脇惑枠鷲亙亘鰐詫藁蕨椀湾碗腕\"],[\"d0a1\",\"弌丐丕个丱丶丼丿乂乖乘亂亅豫亊舒弍于亞亟亠亢亰亳亶从仍仄仆仂仗仞仭仟价伉佚估佛佝佗佇佶侈侏侘佻佩佰侑佯來侖儘俔俟俎俘俛俑俚俐俤俥倚倨倔倪倥倅伜俶倡倩倬俾俯們倆偃假會偕偐偈做偖偬偸傀傚傅傴傲\"],[\"d1a1\",\"僉僊傳僂僖僞僥僭僣僮價僵儉儁儂儖儕儔儚儡儺儷儼儻儿兀兒兌兔兢竸兩兪兮冀冂囘册冉冏冑冓冕冖冤冦冢冩冪冫决冱冲冰况冽凅凉凛几處凩凭凰凵凾刄刋刔刎刧刪刮刳刹剏剄剋剌剞剔剪剴剩剳剿剽劍劔劒剱劈劑辨\"],[\"d2a1\",\"辧劬劭劼劵勁勍勗勞勣勦飭勠勳勵勸勹匆匈甸匍匐匏匕匚匣匯匱匳匸區卆卅丗卉卍凖卞卩卮夘卻卷厂厖厠厦厥厮厰厶參簒雙叟曼燮叮叨叭叺吁吽呀听吭吼吮吶吩吝呎咏呵咎呟呱呷呰咒呻咀呶咄咐咆哇咢咸咥咬哄哈咨\"],[\"d3a1\",\"咫哂咤咾咼哘哥哦唏唔哽哮哭哺哢唹啀啣啌售啜啅啖啗唸唳啝喙喀咯喊喟啻啾喘喞單啼喃喩喇喨嗚嗅嗟嗄嗜嗤嗔嘔嗷嘖嗾嗽嘛嗹噎噐營嘴嘶嘲嘸噫噤嘯噬噪嚆嚀嚊嚠嚔嚏嚥嚮嚶嚴囂嚼囁囃囀囈囎囑囓囗囮囹圀囿圄圉\"],[\"d4a1\",\"圈國圍圓團圖嗇圜圦圷圸坎圻址坏坩埀垈坡坿垉垓垠垳垤垪垰埃埆埔埒埓堊埖埣堋堙堝塲堡塢塋塰毀塒堽塹墅墹墟墫墺壞墻墸墮壅壓壑壗壙壘壥壜壤壟壯壺壹壻壼壽夂夊夐夛梦夥夬夭夲夸夾竒奕奐奎奚奘奢奠奧奬奩\"],[\"d5a1\",\"奸妁妝佞侫妣妲姆姨姜妍姙姚娥娟娑娜娉娚婀婬婉娵娶婢婪媚媼媾嫋嫂媽嫣嫗嫦嫩嫖嫺嫻嬌嬋嬖嬲嫐嬪嬶嬾孃孅孀孑孕孚孛孥孩孰孳孵學斈孺宀它宦宸寃寇寉寔寐寤實寢寞寥寫寰寶寳尅將專對尓尠尢尨尸尹屁屆屎屓\"],[\"d6a1\",\"屐屏孱屬屮乢屶屹岌岑岔妛岫岻岶岼岷峅岾峇峙峩峽峺峭嶌峪崋崕崗嵜崟崛崑崔崢崚崙崘嵌嵒嵎嵋嵬嵳嵶嶇嶄嶂嶢嶝嶬嶮嶽嶐嶷嶼巉巍巓巒巖巛巫已巵帋帚帙帑帛帶帷幄幃幀幎幗幔幟幢幤幇幵并幺麼广庠廁廂廈廐廏\"],[\"d7a1\",\"廖廣廝廚廛廢廡廨廩廬廱廳廰廴廸廾弃弉彝彜弋弑弖弩弭弸彁彈彌彎弯彑彖彗彙彡彭彳彷徃徂彿徊很徑徇從徙徘徠徨徭徼忖忻忤忸忱忝悳忿怡恠怙怐怩怎怱怛怕怫怦怏怺恚恁恪恷恟恊恆恍恣恃恤恂恬恫恙悁悍惧悃悚\"],[\"d8a1\",\"悄悛悖悗悒悧悋惡悸惠惓悴忰悽惆悵惘慍愕愆惶惷愀惴惺愃愡惻惱愍愎慇愾愨愧慊愿愼愬愴愽慂慄慳慷慘慙慚慫慴慯慥慱慟慝慓慵憙憖憇憬憔憚憊憑憫憮懌懊應懷懈懃懆憺懋罹懍懦懣懶懺懴懿懽懼懾戀戈戉戍戌戔戛\"],[\"d9a1\",\"戞戡截戮戰戲戳扁扎扞扣扛扠扨扼抂抉找抒抓抖拔抃抔拗拑抻拏拿拆擔拈拜拌拊拂拇抛拉挌拮拱挧挂挈拯拵捐挾捍搜捏掖掎掀掫捶掣掏掉掟掵捫捩掾揩揀揆揣揉插揶揄搖搴搆搓搦搶攝搗搨搏摧摯摶摎攪撕撓撥撩撈撼\"],[\"daa1\",\"據擒擅擇撻擘擂擱擧舉擠擡抬擣擯攬擶擴擲擺攀擽攘攜攅攤攣攫攴攵攷收攸畋效敖敕敍敘敞敝敲數斂斃變斛斟斫斷旃旆旁旄旌旒旛旙无旡旱杲昊昃旻杳昵昶昴昜晏晄晉晁晞晝晤晧晨晟晢晰暃暈暎暉暄暘暝曁暹曉暾暼\"],[\"dba1\",\"曄暸曖曚曠昿曦曩曰曵曷朏朖朞朦朧霸朮朿朶杁朸朷杆杞杠杙杣杤枉杰枩杼杪枌枋枦枡枅枷柯枴柬枳柩枸柤柞柝柢柮枹柎柆柧檜栞框栩桀桍栲桎梳栫桙档桷桿梟梏梭梔條梛梃檮梹桴梵梠梺椏梍桾椁棊椈棘椢椦棡椌棍\"],[\"dca1\",\"棔棧棕椶椒椄棗棣椥棹棠棯椨椪椚椣椡棆楹楷楜楸楫楔楾楮椹楴椽楙椰楡楞楝榁楪榲榮槐榿槁槓榾槎寨槊槝榻槃榧樮榑榠榜榕榴槞槨樂樛槿權槹槲槧樅榱樞槭樔槫樊樒櫁樣樓橄樌橲樶橸橇橢橙橦橈樸樢檐檍檠檄檢檣\"],[\"dda1\",\"檗蘗檻櫃櫂檸檳檬櫞櫑櫟檪櫚櫪櫻欅蘖櫺欒欖鬱欟欸欷盜欹飮歇歃歉歐歙歔歛歟歡歸歹歿殀殄殃殍殘殕殞殤殪殫殯殲殱殳殷殼毆毋毓毟毬毫毳毯麾氈氓气氛氤氣汞汕汢汪沂沍沚沁沛汾汨汳沒沐泄泱泓沽泗泅泝沮沱沾\"],[\"dea1\",\"沺泛泯泙泪洟衍洶洫洽洸洙洵洳洒洌浣涓浤浚浹浙涎涕濤涅淹渕渊涵淇淦涸淆淬淞淌淨淒淅淺淙淤淕淪淮渭湮渮渙湲湟渾渣湫渫湶湍渟湃渺湎渤滿渝游溂溪溘滉溷滓溽溯滄溲滔滕溏溥滂溟潁漑灌滬滸滾漿滲漱滯漲滌\"],[\"dfa1\",\"漾漓滷澆潺潸澁澀潯潛濳潭澂潼潘澎澑濂潦澳澣澡澤澹濆澪濟濕濬濔濘濱濮濛瀉瀋濺瀑瀁瀏濾瀛瀚潴瀝瀘瀟瀰瀾瀲灑灣炙炒炯烱炬炸炳炮烟烋烝烙焉烽焜焙煥煕熈煦煢煌煖煬熏燻熄熕熨熬燗熹熾燒燉燔燎燠燬燧燵燼\"],[\"e0a1\",\"燹燿爍爐爛爨爭爬爰爲爻爼爿牀牆牋牘牴牾犂犁犇犒犖犢犧犹犲狃狆狄狎狒狢狠狡狹狷倏猗猊猜猖猝猴猯猩猥猾獎獏默獗獪獨獰獸獵獻獺珈玳珎玻珀珥珮珞璢琅瑯琥珸琲琺瑕琿瑟瑙瑁瑜瑩瑰瑣瑪瑶瑾璋璞璧瓊瓏瓔珱\"],[\"e1a1\",\"瓠瓣瓧瓩瓮瓲瓰瓱瓸瓷甄甃甅甌甎甍甕甓甞甦甬甼畄畍畊畉畛畆畚畩畤畧畫畭畸當疆疇畴疊疉疂疔疚疝疥疣痂疳痃疵疽疸疼疱痍痊痒痙痣痞痾痿痼瘁痰痺痲痳瘋瘍瘉瘟瘧瘠瘡瘢瘤瘴瘰瘻癇癈癆癜癘癡癢癨癩癪癧癬癰\"],[\"e2a1\",\"癲癶癸發皀皃皈皋皎皖皓皙皚皰皴皸皹皺盂盍盖盒盞盡盥盧盪蘯盻眈眇眄眩眤眞眥眦眛眷眸睇睚睨睫睛睥睿睾睹瞎瞋瞑瞠瞞瞰瞶瞹瞿瞼瞽瞻矇矍矗矚矜矣矮矼砌砒礦砠礪硅碎硴碆硼碚碌碣碵碪碯磑磆磋磔碾碼磅磊磬\"],[\"e3a1\",\"磧磚磽磴礇礒礑礙礬礫祀祠祗祟祚祕祓祺祿禊禝禧齋禪禮禳禹禺秉秕秧秬秡秣稈稍稘稙稠稟禀稱稻稾稷穃穗穉穡穢穩龝穰穹穽窈窗窕窘窖窩竈窰窶竅竄窿邃竇竊竍竏竕竓站竚竝竡竢竦竭竰笂笏笊笆笳笘笙笞笵笨笶筐\"],[\"e4a1\",\"筺笄筍笋筌筅筵筥筴筧筰筱筬筮箝箘箟箍箜箚箋箒箏筝箙篋篁篌篏箴篆篝篩簑簔篦篥籠簀簇簓篳篷簗簍篶簣簧簪簟簷簫簽籌籃籔籏籀籐籘籟籤籖籥籬籵粃粐粤粭粢粫粡粨粳粲粱粮粹粽糀糅糂糘糒糜糢鬻糯糲糴糶糺紆\"],[\"e5a1\",\"紂紜紕紊絅絋紮紲紿紵絆絳絖絎絲絨絮絏絣經綉絛綏絽綛綺綮綣綵緇綽綫總綢綯緜綸綟綰緘緝緤緞緻緲緡縅縊縣縡縒縱縟縉縋縢繆繦縻縵縹繃縷縲縺繧繝繖繞繙繚繹繪繩繼繻纃緕繽辮繿纈纉續纒纐纓纔纖纎纛纜缸缺\"],[\"e6a1\",\"罅罌罍罎罐网罕罔罘罟罠罨罩罧罸羂羆羃羈羇羌羔羞羝羚羣羯羲羹羮羶羸譱翅翆翊翕翔翡翦翩翳翹飜耆耄耋耒耘耙耜耡耨耿耻聊聆聒聘聚聟聢聨聳聲聰聶聹聽聿肄肆肅肛肓肚肭冐肬胛胥胙胝胄胚胖脉胯胱脛脩脣脯腋\"],[\"e7a1\",\"隋腆脾腓腑胼腱腮腥腦腴膃膈膊膀膂膠膕膤膣腟膓膩膰膵膾膸膽臀臂膺臉臍臑臙臘臈臚臟臠臧臺臻臾舁舂舅與舊舍舐舖舩舫舸舳艀艙艘艝艚艟艤艢艨艪艫舮艱艷艸艾芍芒芫芟芻芬苡苣苟苒苴苳苺莓范苻苹苞茆苜茉苙\"],[\"e8a1\",\"茵茴茖茲茱荀茹荐荅茯茫茗茘莅莚莪莟莢莖茣莎莇莊荼莵荳荵莠莉莨菴萓菫菎菽萃菘萋菁菷萇菠菲萍萢萠莽萸蔆菻葭萪萼蕚蒄葷葫蒭葮蒂葩葆萬葯葹萵蓊葢蒹蒿蒟蓙蓍蒻蓚蓐蓁蓆蓖蒡蔡蓿蓴蔗蔘蔬蔟蔕蔔蓼蕀蕣蕘蕈\"],[\"e9a1\",\"蕁蘂蕋蕕薀薤薈薑薊薨蕭薔薛藪薇薜蕷蕾薐藉薺藏薹藐藕藝藥藜藹蘊蘓蘋藾藺蘆蘢蘚蘰蘿虍乕虔號虧虱蚓蚣蚩蚪蚋蚌蚶蚯蛄蛆蚰蛉蠣蚫蛔蛞蛩蛬蛟蛛蛯蜒蜆蜈蜀蜃蛻蜑蜉蜍蛹蜊蜴蜿蜷蜻蜥蜩蜚蝠蝟蝸蝌蝎蝴蝗蝨蝮蝙\"],[\"eaa1\",\"蝓蝣蝪蠅螢螟螂螯蟋螽蟀蟐雖螫蟄螳蟇蟆螻蟯蟲蟠蠏蠍蟾蟶蟷蠎蟒蠑蠖蠕蠢蠡蠱蠶蠹蠧蠻衄衂衒衙衞衢衫袁衾袞衵衽袵衲袂袗袒袮袙袢袍袤袰袿袱裃裄裔裘裙裝裹褂裼裴裨裲褄褌褊褓襃褞褥褪褫襁襄褻褶褸襌褝襠襞\"],[\"eba1\",\"襦襤襭襪襯襴襷襾覃覈覊覓覘覡覩覦覬覯覲覺覽覿觀觚觜觝觧觴觸訃訖訐訌訛訝訥訶詁詛詒詆詈詼詭詬詢誅誂誄誨誡誑誥誦誚誣諄諍諂諚諫諳諧諤諱謔諠諢諷諞諛謌謇謚諡謖謐謗謠謳鞫謦謫謾謨譁譌譏譎證譖譛譚譫\"],[\"eca1\",\"譟譬譯譴譽讀讌讎讒讓讖讙讚谺豁谿豈豌豎豐豕豢豬豸豺貂貉貅貊貍貎貔豼貘戝貭貪貽貲貳貮貶賈賁賤賣賚賽賺賻贄贅贊贇贏贍贐齎贓賍贔贖赧赭赱赳趁趙跂趾趺跏跚跖跌跛跋跪跫跟跣跼踈踉跿踝踞踐踟蹂踵踰踴蹊\"],[\"eda1\",\"蹇蹉蹌蹐蹈蹙蹤蹠踪蹣蹕蹶蹲蹼躁躇躅躄躋躊躓躑躔躙躪躡躬躰軆躱躾軅軈軋軛軣軼軻軫軾輊輅輕輒輙輓輜輟輛輌輦輳輻輹轅轂輾轌轉轆轎轗轜轢轣轤辜辟辣辭辯辷迚迥迢迪迯邇迴逅迹迺逑逕逡逍逞逖逋逧逶逵逹迸\"],[\"eea1\",\"遏遐遑遒逎遉逾遖遘遞遨遯遶隨遲邂遽邁邀邊邉邏邨邯邱邵郢郤扈郛鄂鄒鄙鄲鄰酊酖酘酣酥酩酳酲醋醉醂醢醫醯醪醵醴醺釀釁釉釋釐釖釟釡釛釼釵釶鈞釿鈔鈬鈕鈑鉞鉗鉅鉉鉤鉈銕鈿鉋鉐銜銖銓銛鉚鋏銹銷鋩錏鋺鍄錮\"],[\"efa1\",\"錙錢錚錣錺錵錻鍜鍠鍼鍮鍖鎰鎬鎭鎔鎹鏖鏗鏨鏥鏘鏃鏝鏐鏈鏤鐚鐔鐓鐃鐇鐐鐶鐫鐵鐡鐺鑁鑒鑄鑛鑠鑢鑞鑪鈩鑰鑵鑷鑽鑚鑼鑾钁鑿閂閇閊閔閖閘閙閠閨閧閭閼閻閹閾闊濶闃闍闌闕闔闖關闡闥闢阡阨阮阯陂陌陏陋陷陜陞\"],[\"f0a1\",\"陝陟陦陲陬隍隘隕隗險隧隱隲隰隴隶隸隹雎雋雉雍襍雜霍雕雹霄霆霈霓霎霑霏霖霙霤霪霰霹霽霾靄靆靈靂靉靜靠靤靦靨勒靫靱靹鞅靼鞁靺鞆鞋鞏鞐鞜鞨鞦鞣鞳鞴韃韆韈韋韜韭齏韲竟韶韵頏頌頸頤頡頷頽顆顏顋顫顯顰\"],[\"f1a1\",\"顱顴顳颪颯颱颶飄飃飆飩飫餃餉餒餔餘餡餝餞餤餠餬餮餽餾饂饉饅饐饋饑饒饌饕馗馘馥馭馮馼駟駛駝駘駑駭駮駱駲駻駸騁騏騅駢騙騫騷驅驂驀驃騾驕驍驛驗驟驢驥驤驩驫驪骭骰骼髀髏髑髓體髞髟髢髣髦髯髫髮髴髱髷\"],[\"f2a1\",\"髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬲魄魃魏魍魎魑魘魴鮓鮃鮑鮖鮗鮟鮠鮨鮴鯀鯊鮹鯆鯏鯑鯒鯣鯢鯤鯔鯡鰺鯲鯱鯰鰕鰔鰉鰓鰌鰆鰈鰒鰊鰄鰮鰛鰥鰤鰡鰰鱇鰲鱆鰾鱚鱠鱧鱶鱸鳧鳬鳰鴉鴈鳫鴃鴆鴪鴦鶯鴣鴟鵄鴕鴒鵁鴿鴾鵆鵈\"],[\"f3a1\",\"鵝鵞鵤鵑鵐鵙鵲鶉鶇鶫鵯鵺鶚鶤鶩鶲鷄鷁鶻鶸鶺鷆鷏鷂鷙鷓鷸鷦鷭鷯鷽鸚鸛鸞鹵鹹鹽麁麈麋麌麒麕麑麝麥麩麸麪麭靡黌黎黏黐黔黜點黝黠黥黨黯黴黶黷黹黻黼黽鼇鼈皷鼕鼡鼬鼾齊齒齔齣齟齠齡齦齧齬齪齷齲齶龕龜龠\"],[\"f4a1\",\"堯槇遙瑤凜熙\"],[\"f9a1\",\"纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德\"],[\"faa1\",\"忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱\"],[\"fba1\",\"犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚\"],[\"fca1\",\"釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑\"],[\"fcf1\",\"ⅰ\",9,\"￢￤＇＂\"],[\"8fa2af\",\"˘ˇ¸˙˝¯˛˚～΄΅\"],[\"8fa2c2\",\"¡¦¿\"],[\"8fa2eb\",\"ºª©®™¤№\"],[\"8fa6e1\",\"ΆΈΉΊΪ\"],[\"8fa6e7\",\"Ό\"],[\"8fa6e9\",\"ΎΫ\"],[\"8fa6ec\",\"Ώ\"],[\"8fa6f1\",\"άέήίϊΐόςύϋΰώ\"],[\"8fa7c2\",\"Ђ\",10,\"ЎЏ\"],[\"8fa7f2\",\"ђ\",10,\"ўџ\"],[\"8fa9a1\",\"ÆĐ\"],[\"8fa9a4\",\"Ħ\"],[\"8fa9a6\",\"Ĳ\"],[\"8fa9a8\",\"ŁĿ\"],[\"8fa9ab\",\"ŊØŒ\"],[\"8fa9af\",\"ŦÞ\"],[\"8fa9c1\",\"æđðħıĳĸłŀŉŋøœßŧþ\"],[\"8faaa1\",\"ÁÀÄÂĂǍĀĄÅÃĆĈČÇĊĎÉÈËÊĚĖĒĘ\"],[\"8faaba\",\"ĜĞĢĠĤÍÌÏÎǏİĪĮĨĴĶĹĽĻŃŇŅÑÓÒÖÔǑŐŌÕŔŘŖŚŜŠŞŤŢÚÙÜÛŬǓŰŪŲŮŨǗǛǙǕŴÝŸŶŹŽŻ\"],[\"8faba1\",\"áàäâăǎāąåãćĉčçċďéèëêěėēęǵĝğ\"],[\"8fabbd\",\"ġĥíìïîǐ\"],[\"8fabc5\",\"īįĩĵķĺľļńňņñóòöôǒőōõŕřŗśŝšşťţúùüûŭǔűūųůũǘǜǚǖŵýÿŷźžż\"],[\"8fb0a1\",\"丂丄丅丌丒丟丣两丨丫丮丯丰丵乀乁乄乇乑乚乜乣乨乩乴乵乹乿亍亖亗亝亯亹仃仐仚仛仠仡仢仨仯仱仳仵份仾仿伀伂伃伈伋伌伒伕伖众伙伮伱你伳伵伷伹伻伾佀佂佈佉佋佌佒佔佖佘佟佣佪佬佮佱佷佸佹佺佽佾侁侂侄\"],[\"8fb1a1\",\"侅侉侊侌侎侐侒侓侔侗侙侚侞侟侲侷侹侻侼侽侾俀俁俅俆俈俉俋俌俍俏俒俜俠俢俰俲俼俽俿倀倁倄倇倊倌倎倐倓倗倘倛倜倝倞倢倧倮倰倲倳倵偀偁偂偅偆偊偌偎偑偒偓偗偙偟偠偢偣偦偧偪偭偰偱倻傁傃傄傆傊傎傏傐\"],[\"8fb2a1\",\"傒傓傔傖傛傜傞\",4,\"傪傯傰傹傺傽僀僃僄僇僌僎僐僓僔僘僜僝僟僢僤僦僨僩僯僱僶僺僾儃儆儇儈儋儌儍儎僲儐儗儙儛儜儝儞儣儧儨儬儭儯儱儳儴儵儸儹兂兊兏兓兕兗兘兟兤兦兾冃冄冋冎冘冝冡冣冭冸冺冼冾冿凂\"],[\"8fb3a1\",\"凈减凑凒凓凕凘凞凢凥凮凲凳凴凷刁刂刅划刓刕刖刘刢刨刱刲刵刼剅剉剕剗剘剚剜剟剠剡剦剮剷剸剹劀劂劅劊劌劓劕劖劗劘劚劜劤劥劦劧劯劰劶劷劸劺劻劽勀勄勆勈勌勏勑勔勖勛勜勡勥勨勩勪勬勰勱勴勶勷匀匃匊匋\"],[\"8fb4a1\",\"匌匑匓匘匛匜匞匟匥匧匨匩匫匬匭匰匲匵匼匽匾卂卌卋卙卛卡卣卥卬卭卲卹卾厃厇厈厎厓厔厙厝厡厤厪厫厯厲厴厵厷厸厺厽叀叅叏叒叓叕叚叝叞叠另叧叵吂吓吚吡吧吨吪启吱吴吵呃呄呇呍呏呞呢呤呦呧呩呫呭呮呴呿\"],[\"8fb5a1\",\"咁咃咅咈咉咍咑咕咖咜咟咡咦咧咩咪咭咮咱咷咹咺咻咿哆哊响哎哠哪哬哯哶哼哾哿唀唁唅唈唉唌唍唎唕唪唫唲唵唶唻唼唽啁啇啉啊啍啐啑啘啚啛啞啠啡啤啦啿喁喂喆喈喎喏喑喒喓喔喗喣喤喭喲喿嗁嗃嗆嗉嗋嗌嗎嗑嗒\"],[\"8fb6a1\",\"嗓嗗嗘嗛嗞嗢嗩嗶嗿嘅嘈嘊嘍\",5,\"嘙嘬嘰嘳嘵嘷嘹嘻嘼嘽嘿噀噁噃噄噆噉噋噍噏噔噞噠噡噢噣噦噩噭噯噱噲噵嚄嚅嚈嚋嚌嚕嚙嚚嚝嚞嚟嚦嚧嚨嚩嚫嚬嚭嚱嚳嚷嚾囅囉囊囋囏囐囌囍囙囜囝囟囡囤\",4,\"囱囫园\"],[\"8fb7a1\",\"囶囷圁圂圇圊圌圑圕圚圛圝圠圢圣圤圥圩圪圬圮圯圳圴圽圾圿坅坆坌坍坒坢坥坧坨坫坭\",4,\"坳坴坵坷坹坺坻坼坾垁垃垌垔垗垙垚垜垝垞垟垡垕垧垨垩垬垸垽埇埈埌埏埕埝埞埤埦埧埩埭埰埵埶埸埽埾埿堃堄堈堉埡\"],[\"8fb8a1\",\"堌堍堛堞堟堠堦堧堭堲堹堿塉塌塍塏塐塕塟塡塤塧塨塸塼塿墀墁墇墈墉墊墌墍墏墐墔墖墝墠墡墢墦墩墱墲壄墼壂壈壍壎壐壒壔壖壚壝壡壢壩壳夅夆夋夌夒夓夔虁夝夡夣夤夨夯夰夳夵夶夿奃奆奒奓奙奛奝奞奟奡奣奫奭\"],[\"8fb9a1\",\"奯奲奵奶她奻奼妋妌妎妒妕妗妟妤妧妭妮妯妰妳妷妺妼姁姃姄姈姊姍姒姝姞姟姣姤姧姮姯姱姲姴姷娀娄娌娍娎娒娓娞娣娤娧娨娪娭娰婄婅婇婈婌婐婕婞婣婥婧婭婷婺婻婾媋媐媓媖媙媜媞媟媠媢媧媬媱媲媳媵媸媺媻媿\"],[\"8fbaa1\",\"嫄嫆嫈嫏嫚嫜嫠嫥嫪嫮嫵嫶嫽嬀嬁嬈嬗嬴嬙嬛嬝嬡嬥嬭嬸孁孋孌孒孖孞孨孮孯孼孽孾孿宁宄宆宊宎宐宑宓宔宖宨宩宬宭宯宱宲宷宺宼寀寁寍寏寖\",4,\"寠寯寱寴寽尌尗尞尟尣尦尩尫尬尮尰尲尵尶屙屚屜屢屣屧屨屩\"],[\"8fbba1\",\"屭屰屴屵屺屻屼屽岇岈岊岏岒岝岟岠岢岣岦岪岲岴岵岺峉峋峒峝峗峮峱峲峴崁崆崍崒崫崣崤崦崧崱崴崹崽崿嵂嵃嵆嵈嵕嵑嵙嵊嵟嵠嵡嵢嵤嵪嵭嵰嵹嵺嵾嵿嶁嶃嶈嶊嶒嶓嶔嶕嶙嶛嶟嶠嶧嶫嶰嶴嶸嶹巃巇巋巐巎巘巙巠巤\"],[\"8fbca1\",\"巩巸巹帀帇帍帒帔帕帘帟帠帮帨帲帵帾幋幐幉幑幖幘幛幜幞幨幪\",4,\"幰庀庋庎庢庤庥庨庪庬庱庳庽庾庿廆廌廋廎廑廒廔廕廜廞廥廫异弆弇弈弎弙弜弝弡弢弣弤弨弫弬弮弰弴弶弻弽弿彀彄彅彇彍彐彔彘彛彠彣彤彧\"],[\"8fbda1\",\"彯彲彴彵彸彺彽彾徉徍徏徖徜徝徢徧徫徤徬徯徰徱徸忄忇忈忉忋忐\",4,\"忞忡忢忨忩忪忬忭忮忯忲忳忶忺忼怇怊怍怓怔怗怘怚怟怤怭怳怵恀恇恈恉恌恑恔恖恗恝恡恧恱恾恿悂悆悈悊悎悑悓悕悘悝悞悢悤悥您悰悱悷\"],[\"8fbea1\",\"悻悾惂惄惈惉惊惋惎惏惔惕惙惛惝惞惢惥惲惵惸惼惽愂愇愊愌愐\",4,\"愖愗愙愜愞愢愪愫愰愱愵愶愷愹慁慅慆慉慞慠慬慲慸慻慼慿憀憁憃憄憋憍憒憓憗憘憜憝憟憠憥憨憪憭憸憹憼懀懁懂懎懏懕懜懝懞懟懡懢懧懩懥\"],[\"8fbfa1\",\"懬懭懯戁戃戄戇戓戕戜戠戢戣戧戩戫戹戽扂扃扄扆扌扐扑扒扔扖扚扜扤扭扯扳扺扽抍抎抏抐抦抨抳抶抷抺抾抿拄拎拕拖拚拪拲拴拼拽挃挄挊挋挍挐挓挖挘挩挪挭挵挶挹挼捁捂捃捄捆捊捋捎捒捓捔捘捛捥捦捬捭捱捴捵\"],[\"8fc0a1\",\"捸捼捽捿掂掄掇掊掐掔掕掙掚掞掤掦掭掮掯掽揁揅揈揎揑揓揔揕揜揠揥揪揬揲揳揵揸揹搉搊搐搒搔搘搞搠搢搤搥搩搪搯搰搵搽搿摋摏摑摒摓摔摚摛摜摝摟摠摡摣摭摳摴摻摽撅撇撏撐撑撘撙撛撝撟撡撣撦撨撬撳撽撾撿\"],[\"8fc1a1\",\"擄擉擊擋擌擎擐擑擕擗擤擥擩擪擭擰擵擷擻擿攁攄攈攉攊攏攓攔攖攙攛攞攟攢攦攩攮攱攺攼攽敃敇敉敐敒敔敟敠敧敫敺敽斁斅斊斒斕斘斝斠斣斦斮斲斳斴斿旂旈旉旎旐旔旖旘旟旰旲旴旵旹旾旿昀昄昈昉昍昑昒昕昖昝\"],[\"8fc2a1\",\"昞昡昢昣昤昦昩昪昫昬昮昰昱昳昹昷晀晅晆晊晌晑晎晗晘晙晛晜晠晡曻晪晫晬晾晳晵晿晷晸晹晻暀晼暋暌暍暐暒暙暚暛暜暟暠暤暭暱暲暵暻暿曀曂曃曈曌曎曏曔曛曟曨曫曬曮曺朅朇朎朓朙朜朠朢朳朾杅杇杈杌杔杕杝\"],[\"8fc3a1\",\"杦杬杮杴杶杻极构枎枏枑枓枖枘枙枛枰枱枲枵枻枼枽柹柀柂柃柅柈柉柒柗柙柜柡柦柰柲柶柷桒栔栙栝栟栨栧栬栭栯栰栱栳栻栿桄桅桊桌桕桗桘桛桫桮\",4,\"桵桹桺桻桼梂梄梆梈梖梘梚梜梡梣梥梩梪梮梲梻棅棈棌棏\"],[\"8fc4a1\",\"棐棑棓棖棙棜棝棥棨棪棫棬棭棰棱棵棶棻棼棽椆椉椊椐椑椓椖椗椱椳椵椸椻楂楅楉楎楗楛楣楤楥楦楨楩楬楰楱楲楺楻楿榀榍榒榖榘榡榥榦榨榫榭榯榷榸榺榼槅槈槑槖槗槢槥槮槯槱槳槵槾樀樁樃樏樑樕樚樝樠樤樨樰樲\"],[\"8fc5a1\",\"樴樷樻樾樿橅橆橉橊橎橐橑橒橕橖橛橤橧橪橱橳橾檁檃檆檇檉檋檑檛檝檞檟檥檫檯檰檱檴檽檾檿櫆櫉櫈櫌櫐櫔櫕櫖櫜櫝櫤櫧櫬櫰櫱櫲櫼櫽欂欃欆欇欉欏欐欑欗欛欞欤欨欫欬欯欵欶欻欿歆歊歍歒歖歘歝歠歧歫歮歰歵歽\"],[\"8fc6a1\",\"歾殂殅殗殛殟殠殢殣殨殩殬殭殮殰殸殹殽殾毃毄毉毌毖毚毡毣毦毧毮毱毷毹毿氂氄氅氉氍氎氐氒氙氟氦氧氨氬氮氳氵氶氺氻氿汊汋汍汏汒汔汙汛汜汫汭汯汴汶汸汹汻沅沆沇沉沔沕沗沘沜沟沰沲沴泂泆泍泏泐泑泒泔泖\"],[\"8fc7a1\",\"泚泜泠泧泩泫泬泮泲泴洄洇洊洎洏洑洓洚洦洧洨汧洮洯洱洹洼洿浗浞浟浡浥浧浯浰浼涂涇涑涒涔涖涗涘涪涬涴涷涹涽涿淄淈淊淎淏淖淛淝淟淠淢淥淩淯淰淴淶淼渀渄渞渢渧渲渶渹渻渼湄湅湈湉湋湏湑湒湓湔湗湜湝湞\"],[\"8fc8a1\",\"湢湣湨湳湻湽溍溓溙溠溧溭溮溱溳溻溿滀滁滃滇滈滊滍滎滏滫滭滮滹滻滽漄漈漊漌漍漖漘漚漛漦漩漪漯漰漳漶漻漼漭潏潑潒潓潗潙潚潝潞潡潢潨潬潽潾澃澇澈澋澌澍澐澒澓澔澖澚澟澠澥澦澧澨澮澯澰澵澶澼濅濇濈濊\"],[\"8fc9a1\",\"濚濞濨濩濰濵濹濼濽瀀瀅瀆瀇瀍瀗瀠瀣瀯瀴瀷瀹瀼灃灄灈灉灊灋灔灕灝灞灎灤灥灬灮灵灶灾炁炅炆炔\",4,\"炛炤炫炰炱炴炷烊烑烓烔烕烖烘烜烤烺焃\",4,\"焋焌焏焞焠焫焭焯焰焱焸煁煅煆煇煊煋煐煒煗煚煜煞煠\"],[\"8fcaa1\",\"煨煹熀熅熇熌熒熚熛熠熢熯熰熲熳熺熿燀燁燄燋燌燓燖燙燚燜燸燾爀爇爈爉爓爗爚爝爟爤爫爯爴爸爹牁牂牃牅牎牏牐牓牕牖牚牜牞牠牣牨牫牮牯牱牷牸牻牼牿犄犉犍犎犓犛犨犭犮犱犴犾狁狇狉狌狕狖狘狟狥狳狴狺狻\"],[\"8fcba1\",\"狾猂猄猅猇猋猍猒猓猘猙猞猢猤猧猨猬猱猲猵猺猻猽獃獍獐獒獖獘獝獞獟獠獦獧獩獫獬獮獯獱獷獹獼玀玁玃玅玆玎玐玓玕玗玘玜玞玟玠玢玥玦玪玫玭玵玷玹玼玽玿珅珆珉珋珌珏珒珓珖珙珝珡珣珦珧珩珴珵珷珹珺珻珽\"],[\"8fcca1\",\"珿琀琁琄琇琊琑琚琛琤琦琨\",9,\"琹瑀瑃瑄瑆瑇瑋瑍瑑瑒瑗瑝瑢瑦瑧瑨瑫瑭瑮瑱瑲璀璁璅璆璇璉璏璐璑璒璘璙璚璜璟璠璡璣璦璨璩璪璫璮璯璱璲璵璹璻璿瓈瓉瓌瓐瓓瓘瓚瓛瓞瓟瓤瓨瓪瓫瓯瓴瓺瓻瓼瓿甆\"],[\"8fcda1\",\"甒甖甗甠甡甤甧甩甪甯甶甹甽甾甿畀畃畇畈畎畐畒畗畞畟畡畯畱畹\",5,\"疁疅疐疒疓疕疙疜疢疤疴疺疿痀痁痄痆痌痎痏痗痜痟痠痡痤痧痬痮痯痱痹瘀瘂瘃瘄瘇瘈瘊瘌瘏瘒瘓瘕瘖瘙瘛瘜瘝瘞瘣瘥瘦瘩瘭瘲瘳瘵瘸瘹\"],[\"8fcea1\",\"瘺瘼癊癀癁癃癄癅癉癋癕癙癟癤癥癭癮癯癱癴皁皅皌皍皕皛皜皝皟皠皢\",6,\"皪皭皽盁盅盉盋盌盎盔盙盠盦盨盬盰盱盶盹盼眀眆眊眎眒眔眕眗眙眚眜眢眨眭眮眯眴眵眶眹眽眾睂睅睆睊睍睎睏睒睖睗睜睞睟睠睢\"],[\"8fcfa1\",\"睤睧睪睬睰睲睳睴睺睽瞀瞄瞌瞍瞔瞕瞖瞚瞟瞢瞧瞪瞮瞯瞱瞵瞾矃矉矑矒矕矙矞矟矠矤矦矪矬矰矱矴矸矻砅砆砉砍砎砑砝砡砢砣砭砮砰砵砷硃硄硇硈硌硎硒硜硞硠硡硣硤硨硪确硺硾碊碏碔碘碡碝碞碟碤碨碬碭碰碱碲碳\"],[\"8fd0a1\",\"碻碽碿磇磈磉磌磎磒磓磕磖磤磛磟磠磡磦磪磲磳礀磶磷磺磻磿礆礌礐礚礜礞礟礠礥礧礩礭礱礴礵礻礽礿祄祅祆祊祋祏祑祔祘祛祜祧祩祫祲祹祻祼祾禋禌禑禓禔禕禖禘禛禜禡禨禩禫禯禱禴禸离秂秄秇秈秊秏秔秖秚秝秞\"],[\"8fd1a1\",\"秠秢秥秪秫秭秱秸秼稂稃稇稉稊稌稑稕稛稞稡稧稫稭稯稰稴稵稸稹稺穄穅穇穈穌穕穖穙穜穝穟穠穥穧穪穭穵穸穾窀窂窅窆窊窋窐窑窔窞窠窣窬窳窵窹窻窼竆竉竌竎竑竛竨竩竫竬竱竴竻竽竾笇笔笟笣笧笩笪笫笭笮笯笰\"],[\"8fd2a1\",\"笱笴笽笿筀筁筇筎筕筠筤筦筩筪筭筯筲筳筷箄箉箎箐箑箖箛箞箠箥箬箯箰箲箵箶箺箻箼箽篂篅篈篊篔篖篗篙篚篛篨篪篲篴篵篸篹篺篼篾簁簂簃簄簆簉簋簌簎簏簙簛簠簥簦簨簬簱簳簴簶簹簺籆籊籕籑籒籓籙\",5],[\"8fd3a1\",\"籡籣籧籩籭籮籰籲籹籼籽粆粇粏粔粞粠粦粰粶粷粺粻粼粿糄糇糈糉糍糏糓糔糕糗糙糚糝糦糩糫糵紃紇紈紉紏紑紒紓紖紝紞紣紦紪紭紱紼紽紾絀絁絇絈絍絑絓絗絙絚絜絝絥絧絪絰絸絺絻絿綁綂綃綅綆綈綋綌綍綑綖綗綝\"],[\"8fd4a1\",\"綞綦綧綪綳綶綷綹緂\",4,\"緌緍緎緗緙縀緢緥緦緪緫緭緱緵緶緹緺縈縐縑縕縗縜縝縠縧縨縬縭縯縳縶縿繄繅繇繎繐繒繘繟繡繢繥繫繮繯繳繸繾纁纆纇纊纍纑纕纘纚纝纞缼缻缽缾缿罃罄罇罏罒罓罛罜罝罡罣罤罥罦罭\"],[\"8fd5a1\",\"罱罽罾罿羀羋羍羏羐羑羖羗羜羡羢羦羪羭羴羼羿翀翃翈翎翏翛翟翣翥翨翬翮翯翲翺翽翾翿耇耈耊耍耎耏耑耓耔耖耝耞耟耠耤耦耬耮耰耴耵耷耹耺耼耾聀聄聠聤聦聭聱聵肁肈肎肜肞肦肧肫肸肹胈胍胏胒胔胕胗胘胠胭胮\"],[\"8fd6a1\",\"胰胲胳胶胹胺胾脃脋脖脗脘脜脞脠脤脧脬脰脵脺脼腅腇腊腌腒腗腠腡腧腨腩腭腯腷膁膐膄膅膆膋膎膖膘膛膞膢膮膲膴膻臋臃臅臊臎臏臕臗臛臝臞臡臤臫臬臰臱臲臵臶臸臹臽臿舀舃舏舓舔舙舚舝舡舢舨舲舴舺艃艄艅艆\"],[\"8fd7a1\",\"艋艎艏艑艖艜艠艣艧艭艴艻艽艿芀芁芃芄芇芉芊芎芑芔芖芘芚芛芠芡芣芤芧芨芩芪芮芰芲芴芷芺芼芾芿苆苐苕苚苠苢苤苨苪苭苯苶苷苽苾茀茁茇茈茊茋荔茛茝茞茟茡茢茬茭茮茰茳茷茺茼茽荂荃荄荇荍荎荑荕荖荗荰荸\"],[\"8fd8a1\",\"荽荿莀莂莄莆莍莒莔莕莘莙莛莜莝莦莧莩莬莾莿菀菇菉菏菐菑菔菝荓菨菪菶菸菹菼萁萆萊萏萑萕萙莭萯萹葅葇葈葊葍葏葑葒葖葘葙葚葜葠葤葥葧葪葰葳葴葶葸葼葽蒁蒅蒒蒓蒕蒞蒦蒨蒩蒪蒯蒱蒴蒺蒽蒾蓀蓂蓇蓈蓌蓏蓓\"],[\"8fd9a1\",\"蓜蓧蓪蓯蓰蓱蓲蓷蔲蓺蓻蓽蔂蔃蔇蔌蔎蔐蔜蔞蔢蔣蔤蔥蔧蔪蔫蔯蔳蔴蔶蔿蕆蕏\",4,\"蕖蕙蕜\",6,\"蕤蕫蕯蕹蕺蕻蕽蕿薁薅薆薉薋薌薏薓薘薝薟薠薢薥薧薴薶薷薸薼薽薾薿藂藇藊藋藎薭藘藚藟藠藦藨藭藳藶藼\"],[\"8fdaa1\",\"藿蘀蘄蘅蘍蘎蘐蘑蘒蘘蘙蘛蘞蘡蘧蘩蘶蘸蘺蘼蘽虀虂虆虒虓虖虗虘虙虝虠\",4,\"虩虬虯虵虶虷虺蚍蚑蚖蚘蚚蚜蚡蚦蚧蚨蚭蚱蚳蚴蚵蚷蚸蚹蚿蛀蛁蛃蛅蛑蛒蛕蛗蛚蛜蛠蛣蛥蛧蚈蛺蛼蛽蜄蜅蜇蜋蜎蜏蜐蜓蜔蜙蜞蜟蜡蜣\"],[\"8fdba1\",\"蜨蜮蜯蜱蜲蜹蜺蜼蜽蜾蝀蝃蝅蝍蝘蝝蝡蝤蝥蝯蝱蝲蝻螃\",6,\"螋螌螐螓螕螗螘螙螞螠螣螧螬螭螮螱螵螾螿蟁蟈蟉蟊蟎蟕蟖蟙蟚蟜蟟蟢蟣蟤蟪蟫蟭蟱蟳蟸蟺蟿蠁蠃蠆蠉蠊蠋蠐蠙蠒蠓蠔蠘蠚蠛蠜蠞蠟蠨蠭蠮蠰蠲蠵\"],[\"8fdca1\",\"蠺蠼衁衃衅衈衉衊衋衎衑衕衖衘衚衜衟衠衤衩衱衹衻袀袘袚袛袜袟袠袨袪袺袽袾裀裊\",4,\"裑裒裓裛裞裧裯裰裱裵裷褁褆褍褎褏褕褖褘褙褚褜褠褦褧褨褰褱褲褵褹褺褾襀襂襅襆襉襏襒襗襚襛襜襡襢襣襫襮襰襳襵襺\"],[\"8fdda1\",\"襻襼襽覉覍覐覔覕覛覜覟覠覥覰覴覵覶覷覼觔\",4,\"觥觩觫觭觱觳觶觹觽觿訄訅訇訏訑訒訔訕訞訠訢訤訦訫訬訯訵訷訽訾詀詃詅詇詉詍詎詓詖詗詘詜詝詡詥詧詵詶詷詹詺詻詾詿誀誃誆誋誏誐誒誖誗誙誟誧誩誮誯誳\"],[\"8fdea1\",\"誶誷誻誾諃諆諈諉諊諑諓諔諕諗諝諟諬諰諴諵諶諼諿謅謆謋謑謜謞謟謊謭謰謷謼譂\",4,\"譈譒譓譔譙譍譞譣譭譶譸譹譼譾讁讄讅讋讍讏讔讕讜讞讟谸谹谽谾豅豇豉豋豏豑豓豔豗豘豛豝豙豣豤豦豨豩豭豳豵豶豻豾貆\"],[\"8fdfa1\",\"貇貋貐貒貓貙貛貜貤貹貺賅賆賉賋賏賖賕賙賝賡賨賬賯賰賲賵賷賸賾賿贁贃贉贒贗贛赥赩赬赮赿趂趄趈趍趐趑趕趞趟趠趦趫趬趯趲趵趷趹趻跀跅跆跇跈跊跎跑跔跕跗跙跤跥跧跬跰趼跱跲跴跽踁踄踅踆踋踑踔踖踠踡踢\"],[\"8fe0a1\",\"踣踦踧踱踳踶踷踸踹踽蹀蹁蹋蹍蹎蹏蹔蹛蹜蹝蹞蹡蹢蹩蹬蹭蹯蹰蹱蹹蹺蹻躂躃躉躐躒躕躚躛躝躞躢躧躩躭躮躳躵躺躻軀軁軃軄軇軏軑軔軜軨軮軰軱軷軹軺軭輀輂輇輈輏輐輖輗輘輞輠輡輣輥輧輨輬輭輮輴輵輶輷輺轀轁\"],[\"8fe1a1\",\"轃轇轏轑\",4,\"轘轝轞轥辝辠辡辤辥辦辵辶辸达迀迁迆迊迋迍运迒迓迕迠迣迤迨迮迱迵迶迻迾适逄逈逌逘逛逨逩逯逪逬逭逳逴逷逿遃遄遌遛遝遢遦遧遬遰遴遹邅邈邋邌邎邐邕邗邘邙邛邠邡邢邥邰邲邳邴邶邽郌邾郃\"],[\"8fe2a1\",\"郄郅郇郈郕郗郘郙郜郝郟郥郒郶郫郯郰郴郾郿鄀鄄鄅鄆鄈鄍鄐鄔鄖鄗鄘鄚鄜鄞鄠鄥鄢鄣鄧鄩鄮鄯鄱鄴鄶鄷鄹鄺鄼鄽酃酇酈酏酓酗酙酚酛酡酤酧酭酴酹酺酻醁醃醅醆醊醎醑醓醔醕醘醞醡醦醨醬醭醮醰醱醲醳醶醻醼醽醿\"],[\"8fe3a1\",\"釂釃釅釓釔釗釙釚釞釤釥釩釪釬\",5,\"釷釹釻釽鈀鈁鈄鈅鈆鈇鈉鈊鈌鈐鈒鈓鈖鈘鈜鈝鈣鈤鈥鈦鈨鈮鈯鈰鈳鈵鈶鈸鈹鈺鈼鈾鉀鉂鉃鉆鉇鉊鉍鉎鉏鉑鉘鉙鉜鉝鉠鉡鉥鉧鉨鉩鉮鉯鉰鉵\",4,\"鉻鉼鉽鉿銈銉銊銍銎銒銗\"],[\"8fe4a1\",\"銙銟銠銤銥銧銨銫銯銲銶銸銺銻銼銽銿\",4,\"鋅鋆鋇鋈鋋鋌鋍鋎鋐鋓鋕鋗鋘鋙鋜鋝鋟鋠鋡鋣鋥鋧鋨鋬鋮鋰鋹鋻鋿錀錂錈錍錑錔錕錜錝錞錟錡錤錥錧錩錪錳錴錶錷鍇鍈鍉鍐鍑鍒鍕鍗鍘鍚鍞鍤鍥鍧鍩鍪鍭鍯鍰鍱鍳鍴鍶\"],[\"8fe5a1\",\"鍺鍽鍿鎀鎁鎂鎈鎊鎋鎍鎏鎒鎕鎘鎛鎞鎡鎣鎤鎦鎨鎫鎴鎵鎶鎺鎩鏁鏄鏅鏆鏇鏉\",4,\"鏓鏙鏜鏞鏟鏢鏦鏧鏹鏷鏸鏺鏻鏽鐁鐂鐄鐈鐉鐍鐎鐏鐕鐖鐗鐟鐮鐯鐱鐲鐳鐴鐻鐿鐽鑃鑅鑈鑊鑌鑕鑙鑜鑟鑡鑣鑨鑫鑭鑮鑯鑱鑲钄钃镸镹\"],[\"8fe6a1\",\"镾閄閈閌閍閎閝閞閟閡閦閩閫閬閴閶閺閽閿闆闈闉闋闐闑闒闓闙闚闝闞闟闠闤闦阝阞阢阤阥阦阬阱阳阷阸阹阺阼阽陁陒陔陖陗陘陡陮陴陻陼陾陿隁隂隃隄隉隑隖隚隝隟隤隥隦隩隮隯隳隺雊雒嶲雘雚雝雞雟雩雯雱雺霂\"],[\"8fe7a1\",\"霃霅霉霚霛霝霡霢霣霨霱霳靁靃靊靎靏靕靗靘靚靛靣靧靪靮靳靶靷靸靻靽靿鞀鞉鞕鞖鞗鞙鞚鞞鞟鞢鞬鞮鞱鞲鞵鞶鞸鞹鞺鞼鞾鞿韁韄韅韇韉韊韌韍韎韐韑韔韗韘韙韝韞韠韛韡韤韯韱韴韷韸韺頇頊頙頍頎頔頖頜頞頠頣頦\"],[\"8fe8a1\",\"頫頮頯頰頲頳頵頥頾顄顇顊顑顒顓顖顗顙顚顢顣顥顦顪顬颫颭颮颰颴颷颸颺颻颿飂飅飈飌飡飣飥飦飧飪飳飶餂餇餈餑餕餖餗餚餛餜餟餢餦餧餫餱\",4,\"餹餺餻餼饀饁饆饇饈饍饎饔饘饙饛饜饞饟饠馛馝馟馦馰馱馲馵\"],[\"8fe9a1\",\"馹馺馽馿駃駉駓駔駙駚駜駞駧駪駫駬駰駴駵駹駽駾騂騃騄騋騌騐騑騖騞騠騢騣騤騧騭騮騳騵騶騸驇驁驄驊驋驌驎驑驔驖驝骪骬骮骯骲骴骵骶骹骻骾骿髁髃髆髈髎髐髒髕髖髗髛髜髠髤髥髧髩髬髲髳髵髹髺髽髿\",4],[\"8feaa1\",\"鬄鬅鬈鬉鬋鬌鬍鬎鬐鬒鬖鬙鬛鬜鬠鬦鬫鬭鬳鬴鬵鬷鬹鬺鬽魈魋魌魕魖魗魛魞魡魣魥魦魨魪\",4,\"魳魵魷魸魹魿鮀鮄鮅鮆鮇鮉鮊鮋鮍鮏鮐鮔鮚鮝鮞鮦鮧鮩鮬鮰鮱鮲鮷鮸鮻鮼鮾鮿鯁鯇鯈鯎鯐鯗鯘鯝鯟鯥鯧鯪鯫鯯鯳鯷鯸\"],[\"8feba1\",\"鯹鯺鯽鯿鰀鰂鰋鰏鰑鰖鰘鰙鰚鰜鰞鰢鰣鰦\",4,\"鰱鰵鰶鰷鰽鱁鱃鱄鱅鱉鱊鱎鱏鱐鱓鱔鱖鱘鱛鱝鱞鱟鱣鱩鱪鱜鱫鱨鱮鱰鱲鱵鱷鱻鳦鳲鳷鳹鴋鴂鴑鴗鴘鴜鴝鴞鴯鴰鴲鴳鴴鴺鴼鵅鴽鵂鵃鵇鵊鵓鵔鵟鵣鵢鵥鵩鵪鵫鵰鵶鵷鵻\"],[\"8feca1\",\"鵼鵾鶃鶄鶆鶊鶍鶎鶒鶓鶕鶖鶗鶘鶡鶪鶬鶮鶱鶵鶹鶼鶿鷃鷇鷉鷊鷔鷕鷖鷗鷚鷞鷟鷠鷥鷧鷩鷫鷮鷰鷳鷴鷾鸊鸂鸇鸎鸐鸑鸒鸕鸖鸙鸜鸝鹺鹻鹼麀麂麃麄麅麇麎麏麖麘麛麞麤麨麬麮麯麰麳麴麵黆黈黋黕黟黤黧黬黭黮黰黱黲黵\"],[\"8feda1\",\"黸黿鼂鼃鼉鼏鼐鼑鼒鼔鼖鼗鼙鼚鼛鼟鼢鼦鼪鼫鼯鼱鼲鼴鼷鼹鼺鼼鼽鼿齁齃\",4,\"齓齕齖齗齘齚齝齞齨齩齭\",4,\"齳齵齺齽龏龐龑龒龔龖龗龞龡龢龣龥\"]]");
-})), Xm = /* @__PURE__ */ c({ default: () => Zm }), Zm, Qm = o((() => {
-	Zm = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127,\"€\"],[\"8140\",\"丂丄丅丆丏丒丗丟丠両丣並丩丮丯丱丳丵丷丼乀乁乂乄乆乊乑乕乗乚乛乢乣乤乥乧乨乪\",5,\"乲乴\",9,\"乿\",6,\"亇亊\"],[\"8180\",\"亐亖亗亙亜亝亞亣亪亯亰亱亴亶亷亸亹亼亽亾仈仌仏仐仒仚仛仜仠仢仦仧仩仭仮仯仱仴仸仹仺仼仾伀伂\",6,\"伋伌伒\",4,\"伜伝伡伣伨伩伬伭伮伱伳伵伷伹伻伾\",4,\"佄佅佇\",5,\"佒佔佖佡佢佦佨佪佫佭佮佱佲併佷佸佹佺佽侀侁侂侅來侇侊侌侎侐侒侓侕侖侘侙侚侜侞侟価侢\"],[\"8240\",\"侤侫侭侰\",4,\"侶\",8,\"俀俁係俆俇俈俉俋俌俍俒\",4,\"俙俛俠俢俤俥俧俫俬俰俲俴俵俶俷俹俻俼俽俿\",11],[\"8280\",\"個倎倐們倓倕倖倗倛倝倞倠倢倣値倧倫倯\",10,\"倻倽倿偀偁偂偄偅偆偉偊偋偍偐\",4,\"偖偗偘偙偛偝\",7,\"偦\",5,\"偭\",8,\"偸偹偺偼偽傁傂傃傄傆傇傉傊傋傌傎\",20,\"傤傦傪傫傭\",4,\"傳\",6,\"傼\"],[\"8340\",\"傽\",17,\"僐\",5,\"僗僘僙僛\",10,\"僨僩僪僫僯僰僱僲僴僶\",4,\"僼\",9,\"儈\"],[\"8380\",\"儉儊儌\",5,\"儓\",13,\"儢\",28,\"兂兇兊兌兎兏児兒兓兗兘兙兛兝\",4,\"兣兤兦內兩兪兯兲兺兾兿冃冄円冇冊冋冎冏冐冑冓冔冘冚冝冞冟冡冣冦\",4,\"冭冮冴冸冹冺冾冿凁凂凃凅凈凊凍凎凐凒\",5],[\"8440\",\"凘凙凚凜凞凟凢凣凥\",5,\"凬凮凱凲凴凷凾刄刅刉刋刌刏刐刓刔刕刜刞刟刡刢刣別刦刧刪刬刯刱刲刴刵刼刾剄\",5,\"剋剎剏剒剓剕剗剘\"],[\"8480\",\"剙剚剛剝剟剠剢剣剤剦剨剫剬剭剮剰剱剳\",9,\"剾劀劃\",4,\"劉\",6,\"劑劒劔\",6,\"劜劤劥劦劧劮劯劰労\",9,\"勀勁勂勄勅勆勈勊勌勍勎勏勑勓勔動勗務\",5,\"勠勡勢勣勥\",10,\"勱\",7,\"勻勼勽匁匂匃匄匇匉匊匋匌匎\"],[\"8540\",\"匑匒匓匔匘匛匜匞匟匢匤匥匧匨匩匫匬匭匯\",9,\"匼匽區卂卄卆卋卌卍卐協単卙卛卝卥卨卪卬卭卲卶卹卻卼卽卾厀厁厃厇厈厊厎厏\"],[\"8580\",\"厐\",4,\"厖厗厙厛厜厞厠厡厤厧厪厫厬厭厯\",6,\"厷厸厹厺厼厽厾叀參\",4,\"収叏叐叒叓叕叚叜叝叞叡叢叧叴叺叾叿吀吂吅吇吋吔吘吙吚吜吢吤吥吪吰吳吶吷吺吽吿呁呂呄呅呇呉呌呍呎呏呑呚呝\",4,\"呣呥呧呩\",7,\"呴呹呺呾呿咁咃咅咇咈咉咊咍咑咓咗咘咜咞咟咠咡\"],[\"8640\",\"咢咥咮咰咲咵咶咷咹咺咼咾哃哅哊哋哖哘哛哠\",4,\"哫哬哯哰哱哴\",5,\"哻哾唀唂唃唄唅唈唊\",4,\"唒唓唕\",5,\"唜唝唞唟唡唥唦\"],[\"8680\",\"唨唩唫唭唲唴唵唶唸唹唺唻唽啀啂啅啇啈啋\",4,\"啑啒啓啔啗\",4,\"啝啞啟啠啢啣啨啩啫啯\",5,\"啹啺啽啿喅喆喌喍喎喐喒喓喕喖喗喚喛喞喠\",6,\"喨\",8,\"喲喴営喸喺喼喿\",4,\"嗆嗇嗈嗊嗋嗎嗏嗐嗕嗗\",4,\"嗞嗠嗢嗧嗩嗭嗮嗰嗱嗴嗶嗸\",4,\"嗿嘂嘃嘄嘅\"],[\"8740\",\"嘆嘇嘊嘋嘍嘐\",7,\"嘙嘚嘜嘝嘠嘡嘢嘥嘦嘨嘩嘪嘫嘮嘯嘰嘳嘵嘷嘸嘺嘼嘽嘾噀\",11,\"噏\",4,\"噕噖噚噛噝\",4],[\"8780\",\"噣噥噦噧噭噮噯噰噲噳噴噵噷噸噹噺噽\",7,\"嚇\",6,\"嚐嚑嚒嚔\",14,\"嚤\",10,\"嚰\",6,\"嚸嚹嚺嚻嚽\",12,\"囋\",8,\"囕囖囘囙囜団囥\",5,\"囬囮囯囲図囶囷囸囻囼圀圁圂圅圇國\",6],[\"8840\",\"園\",9,\"圝圞圠圡圢圤圥圦圧圫圱圲圴\",4,\"圼圽圿坁坃坄坅坆坈坉坋坒\",4,\"坘坙坢坣坥坧坬坮坰坱坲坴坵坸坹坺坽坾坿垀\"],[\"8880\",\"垁垇垈垉垊垍\",4,\"垔\",6,\"垜垝垞垟垥垨垪垬垯垰垱垳垵垶垷垹\",8,\"埄\",6,\"埌埍埐埑埓埖埗埛埜埞埡埢埣埥\",7,\"埮埰埱埲埳埵埶執埻埼埾埿堁堃堄堅堈堉堊堌堎堏堐堒堓堔堖堗堘堚堛堜堝堟堢堣堥\",4,\"堫\",4,\"報堲堳場堶\",7],[\"8940\",\"堾\",5,\"塅\",6,\"塎塏塐塒塓塕塖塗塙\",4,\"塟\",5,\"塦\",4,\"塭\",16,\"塿墂墄墆墇墈墊墋墌\"],[\"8980\",\"墍\",4,\"墔\",4,\"墛墜墝墠\",7,\"墪\",17,\"墽墾墿壀壂壃壄壆\",10,\"壒壓壔壖\",13,\"壥\",5,\"壭壯壱売壴壵壷壸壺\",7,\"夃夅夆夈\",4,\"夎夐夑夒夓夗夘夛夝夞夠夡夢夣夦夨夬夰夲夳夵夶夻\"],[\"8a40\",\"夽夾夿奀奃奅奆奊奌奍奐奒奓奙奛\",4,\"奡奣奤奦\",12,\"奵奷奺奻奼奾奿妀妅妉妋妌妎妏妐妑妔妕妘妚妛妜妝妟妠妡妢妦\"],[\"8a80\",\"妧妬妭妰妱妳\",5,\"妺妼妽妿\",6,\"姇姈姉姌姍姎姏姕姖姙姛姞\",4,\"姤姦姧姩姪姫姭\",11,\"姺姼姽姾娀娂娊娋娍娎娏娐娒娔娕娖娗娙娚娛娝娞娡娢娤娦娧娨娪\",6,\"娳娵娷\",4,\"娽娾娿婁\",4,\"婇婈婋\",9,\"婖婗婘婙婛\",5],[\"8b40\",\"婡婣婤婥婦婨婩婫\",8,\"婸婹婻婼婽婾媀\",17,\"媓\",6,\"媜\",13,\"媫媬\"],[\"8b80\",\"媭\",4,\"媴媶媷媹\",4,\"媿嫀嫃\",5,\"嫊嫋嫍\",4,\"嫓嫕嫗嫙嫚嫛嫝嫞嫟嫢嫤嫥嫧嫨嫪嫬\",4,\"嫲\",22,\"嬊\",11,\"嬘\",25,\"嬳嬵嬶嬸\",7,\"孁\",6],[\"8c40\",\"孈\",7,\"孒孖孞孠孡孧孨孫孭孮孯孲孴孶孷學孹孻孼孾孿宂宆宊宍宎宐宑宒宔宖実宧宨宩宬宭宮宯宱宲宷宺宻宼寀寁寃寈寉寊寋寍寎寏\"],[\"8c80\",\"寑寔\",8,\"寠寢寣實寧審\",4,\"寯寱\",6,\"寽対尀専尃尅將專尋尌對導尐尒尓尗尙尛尞尟尠尡尣尦尨尩尪尫尭尮尯尰尲尳尵尶尷屃屄屆屇屌屍屒屓屔屖屗屘屚屛屜屝屟屢層屧\",6,\"屰屲\",6,\"屻屼屽屾岀岃\",4,\"岉岊岋岎岏岒岓岕岝\",4,\"岤\",4],[\"8d40\",\"岪岮岯岰岲岴岶岹岺岻岼岾峀峂峃峅\",5,\"峌\",5,\"峓\",5,\"峚\",6,\"峢峣峧峩峫峬峮峯峱\",9,\"峼\",4],[\"8d80\",\"崁崄崅崈\",5,\"崏\",4,\"崕崗崘崙崚崜崝崟\",4,\"崥崨崪崫崬崯\",4,\"崵\",7,\"崿\",7,\"嵈嵉嵍\",10,\"嵙嵚嵜嵞\",10,\"嵪嵭嵮嵰嵱嵲嵳嵵\",12,\"嶃\",21,\"嶚嶛嶜嶞嶟嶠\"],[\"8e40\",\"嶡\",21,\"嶸\",12,\"巆\",6,\"巎\",12,\"巜巟巠巣巤巪巬巭\"],[\"8e80\",\"巰巵巶巸\",4,\"巿帀帄帇帉帊帋帍帎帒帓帗帞\",7,\"帨\",4,\"帯帰帲\",4,\"帹帺帾帿幀幁幃幆\",5,\"幍\",6,\"幖\",4,\"幜幝幟幠幣\",14,\"幵幷幹幾庁庂広庅庈庉庌庍庎庒庘庛庝庡庢庣庤庨\",4,\"庮\",4,\"庴庺庻庼庽庿\",6],[\"8f40\",\"廆廇廈廋\",5,\"廔廕廗廘廙廚廜\",11,\"廩廫\",8,\"廵廸廹廻廼廽弅弆弇弉弌弍弎弐弒弔弖弙弚弜弝弞弡弢弣弤\"],[\"8f80\",\"弨弫弬弮弰弲\",6,\"弻弽弾弿彁\",14,\"彑彔彙彚彛彜彞彟彠彣彥彧彨彫彮彯彲彴彵彶彸彺彽彾彿徃徆徍徎徏徑従徔徖徚徛徝從徟徠徢\",5,\"復徫徬徯\",5,\"徶徸徹徺徻徾\",4,\"忇忈忊忋忎忓忔忕忚忛応忞忟忢忣忥忦忨忩忬忯忰忲忳忴忶忷忹忺忼怇\"],[\"9040\",\"怈怉怋怌怐怑怓怗怘怚怞怟怢怣怤怬怭怮怰\",4,\"怶\",4,\"怽怾恀恄\",6,\"恌恎恏恑恓恔恖恗恘恛恜恞恟恠恡恥恦恮恱恲恴恵恷恾悀\"],[\"9080\",\"悁悂悅悆悇悈悊悋悎悏悐悑悓悕悗悘悙悜悞悡悢悤悥悧悩悪悮悰悳悵悶悷悹悺悽\",7,\"惇惈惉惌\",4,\"惒惓惔惖惗惙惛惞惡\",4,\"惪惱惲惵惷惸惻\",4,\"愂愃愄愅愇愊愋愌愐\",4,\"愖愗愘愙愛愜愝愞愡愢愥愨愩愪愬\",18,\"慀\",6],[\"9140\",\"慇慉態慍慏慐慒慓慔慖\",6,\"慞慟慠慡慣慤慥慦慩\",6,\"慱慲慳慴慶慸\",18,\"憌憍憏\",4,\"憕\"],[\"9180\",\"憖\",6,\"憞\",8,\"憪憫憭\",9,\"憸\",5,\"憿懀懁懃\",4,\"應懌\",4,\"懓懕\",16,\"懧\",13,\"懶\",8,\"戀\",5,\"戇戉戓戔戙戜戝戞戠戣戦戧戨戩戫戭戯戰戱戲戵戶戸\",4,\"扂扄扅扆扊\"],[\"9240\",\"扏扐払扖扗扙扚扜\",6,\"扤扥扨扱扲扴扵扷扸扺扻扽抁抂抃抅抆抇抈抋\",5,\"抔抙抜抝択抣抦抧抩抪抭抮抯抰抲抳抴抶抷抸抺抾拀拁\"],[\"9280\",\"拃拋拏拑拕拝拞拠拡拤拪拫拰拲拵拸拹拺拻挀挃挄挅挆挊挋挌挍挏挐挒挓挔挕挗挘挙挜挦挧挩挬挭挮挰挱挳\",5,\"挻挼挾挿捀捁捄捇捈捊捑捒捓捔捖\",7,\"捠捤捥捦捨捪捫捬捯捰捲捳捴捵捸捹捼捽捾捿掁掃掄掅掆掋掍掑掓掔掕掗掙\",6,\"採掤掦掫掯掱掲掵掶掹掻掽掿揀\"],[\"9340\",\"揁揂揃揅揇揈揊揋揌揑揓揔揕揗\",6,\"揟揢揤\",4,\"揫揬揮揯揰揱揳揵揷揹揺揻揼揾搃搄搆\",4,\"損搎搑搒搕\",5,\"搝搟搢搣搤\"],[\"9380\",\"搥搧搨搩搫搮\",5,\"搵\",4,\"搻搼搾摀摂摃摉摋\",6,\"摓摕摖摗摙\",4,\"摟\",7,\"摨摪摫摬摮\",9,\"摻\",6,\"撃撆撈\",8,\"撓撔撗撘撚撛撜撝撟\",4,\"撥撦撧撨撪撫撯撱撲撳撴撶撹撻撽撾撿擁擃擄擆\",6,\"擏擑擓擔擕擖擙據\"],[\"9440\",\"擛擜擝擟擠擡擣擥擧\",24,\"攁\",7,\"攊\",7,\"攓\",4,\"攙\",8],[\"9480\",\"攢攣攤攦\",4,\"攬攭攰攱攲攳攷攺攼攽敀\",4,\"敆敇敊敋敍敎敐敒敓敔敗敘敚敜敟敠敡敤敥敧敨敩敪敭敮敯敱敳敵敶數\",14,\"斈斉斊斍斎斏斒斔斕斖斘斚斝斞斠斢斣斦斨斪斬斮斱\",7,\"斺斻斾斿旀旂旇旈旉旊旍旐旑旓旔旕旘\",7,\"旡旣旤旪旫\"],[\"9540\",\"旲旳旴旵旸旹旻\",4,\"昁昄昅昇昈昉昋昍昐昑昒昖昗昘昚昛昜昞昡昢昣昤昦昩昪昫昬昮昰昲昳昷\",4,\"昽昿晀時晄\",6,\"晍晎晐晑晘\"],[\"9580\",\"晙晛晜晝晞晠晢晣晥晧晩\",4,\"晱晲晳晵晸晹晻晼晽晿暀暁暃暅暆暈暉暊暋暍暎暏暐暒暓暔暕暘\",4,\"暞\",8,\"暩\",4,\"暯\",4,\"暵暶暷暸暺暻暼暽暿\",25,\"曚曞\",7,\"曧曨曪\",5,\"曱曵曶書曺曻曽朁朂會\"],[\"9640\",\"朄朅朆朇朌朎朏朑朒朓朖朘朙朚朜朞朠\",5,\"朧朩朮朰朲朳朶朷朸朹朻朼朾朿杁杄杅杇杊杋杍杒杔杕杗\",4,\"杝杢杣杤杦杧杫杬杮東杴杶\"],[\"9680\",\"杸杹杺杻杽枀枂枃枅枆枈枊枌枍枎枏枑枒枓枔枖枙枛枟枠枡枤枦枩枬枮枱枲枴枹\",7,\"柂柅\",9,\"柕柖柗柛柟柡柣柤柦柧柨柪柫柭柮柲柵\",7,\"柾栁栂栃栄栆栍栐栒栔栕栘\",4,\"栞栟栠栢\",6,\"栫\",6,\"栴栵栶栺栻栿桇桋桍桏桒桖\",5],[\"9740\",\"桜桝桞桟桪桬\",7,\"桵桸\",8,\"梂梄梇\",7,\"梐梑梒梔梕梖梘\",9,\"梣梤梥梩梪梫梬梮梱梲梴梶梷梸\"],[\"9780\",\"梹\",6,\"棁棃\",5,\"棊棌棎棏棐棑棓棔棖棗棙棛\",4,\"棡棢棤\",9,\"棯棲棳棴棶棷棸棻棽棾棿椀椂椃椄椆\",4,\"椌椏椑椓\",11,\"椡椢椣椥\",7,\"椮椯椱椲椳椵椶椷椸椺椻椼椾楀楁楃\",16,\"楕楖楘楙楛楜楟\"],[\"9840\",\"楡楢楤楥楧楨楩楪楬業楯楰楲\",4,\"楺楻楽楾楿榁榃榅榊榋榌榎\",5,\"榖榗榙榚榝\",9,\"榩榪榬榮榯榰榲榳榵榶榸榹榺榼榽\"],[\"9880\",\"榾榿槀槂\",7,\"構槍槏槑槒槓槕\",5,\"槜槝槞槡\",11,\"槮槯槰槱槳\",9,\"槾樀\",9,\"樋\",11,\"標\",5,\"樠樢\",5,\"権樫樬樭樮樰樲樳樴樶\",6,\"樿\",4,\"橅橆橈\",7,\"橑\",6,\"橚\"],[\"9940\",\"橜\",4,\"橢橣橤橦\",10,\"橲\",6,\"橺橻橽橾橿檁檂檃檅\",8,\"檏檒\",4,\"檘\",7,\"檡\",5],[\"9980\",\"檧檨檪檭\",114,\"欥欦欨\",6],[\"9a40\",\"欯欰欱欳欴欵欶欸欻欼欽欿歀歁歂歄歅歈歊歋歍\",11,\"歚\",7,\"歨歩歫\",13,\"歺歽歾歿殀殅殈\"],[\"9a80\",\"殌殎殏殐殑殔殕殗殘殙殜\",4,\"殢\",7,\"殫\",7,\"殶殸\",6,\"毀毃毄毆\",4,\"毌毎毐毑毘毚毜\",4,\"毢\",7,\"毬毭毮毰毱毲毴毶毷毸毺毻毼毾\",6,\"氈\",4,\"氎氒気氜氝氞氠氣氥氫氬氭氱氳氶氷氹氺氻氼氾氿汃汄汅汈汋\",4,\"汑汒汓汖汘\"],[\"9b40\",\"汙汚汢汣汥汦汧汫\",4,\"汱汳汵汷汸決汻汼汿沀沄沇沊沋沍沎沑沒沕沖沗沘沚沜沝沞沠沢沨沬沯沰沴沵沶沷沺泀況泂泃泆泇泈泋泍泎泏泑泒泘\"],[\"9b80\",\"泙泚泜泝泟泤泦泧泩泬泭泲泴泹泿洀洂洃洅洆洈洉洊洍洏洐洑洓洔洕洖洘洜洝洟\",5,\"洦洨洩洬洭洯洰洴洶洷洸洺洿浀浂浄浉浌浐浕浖浗浘浛浝浟浡浢浤浥浧浨浫浬浭浰浱浲浳浵浶浹浺浻浽\",4,\"涃涄涆涇涊涋涍涏涐涒涖\",4,\"涜涢涥涬涭涰涱涳涴涶涷涹\",5,\"淁淂淃淈淉淊\"],[\"9c40\",\"淍淎淏淐淒淓淔淕淗淚淛淜淟淢淣淥淧淨淩淪淭淯淰淲淴淵淶淸淺淽\",7,\"渆渇済渉渋渏渒渓渕渘渙減渜渞渟渢渦渧渨渪測渮渰渱渳渵\"],[\"9c80\",\"渶渷渹渻\",7,\"湅\",7,\"湏湐湑湒湕湗湙湚湜湝湞湠\",10,\"湬湭湯\",14,\"満溁溂溄溇溈溊\",4,\"溑\",6,\"溙溚溛溝溞溠溡溣溤溦溨溩溫溬溭溮溰溳溵溸溹溼溾溿滀滃滄滅滆滈滉滊滌滍滎滐滒滖滘滙滛滜滝滣滧滪\",5],[\"9d40\",\"滰滱滲滳滵滶滷滸滺\",7,\"漃漄漅漇漈漊\",4,\"漐漑漒漖\",9,\"漡漢漣漥漦漧漨漬漮漰漲漴漵漷\",6,\"漿潀潁潂\"],[\"9d80\",\"潃潄潅潈潉潊潌潎\",9,\"潙潚潛潝潟潠潡潣潤潥潧\",5,\"潯潰潱潳潵潶潷潹潻潽\",6,\"澅澆澇澊澋澏\",12,\"澝澞澟澠澢\",4,\"澨\",10,\"澴澵澷澸澺\",5,\"濁濃\",5,\"濊\",6,\"濓\",10,\"濟濢濣濤濥\"],[\"9e40\",\"濦\",7,\"濰\",32,\"瀒\",7,\"瀜\",6,\"瀤\",6],[\"9e80\",\"瀫\",9,\"瀶瀷瀸瀺\",17,\"灍灎灐\",13,\"灟\",11,\"灮灱灲灳灴灷灹灺灻災炁炂炃炄炆炇炈炋炌炍炏炐炑炓炗炘炚炛炞\",12,\"炰炲炴炵炶為炾炿烄烅烆烇烉烋\",12,\"烚\"],[\"9f40\",\"烜烝烞烠烡烢烣烥烪烮烰\",6,\"烸烺烻烼烾\",10,\"焋\",4,\"焑焒焔焗焛\",10,\"焧\",7,\"焲焳焴\"],[\"9f80\",\"焵焷\",13,\"煆煇煈煉煋煍煏\",12,\"煝煟\",4,\"煥煩\",4,\"煯煰煱煴煵煶煷煹煻煼煾\",5,\"熅\",4,\"熋熌熍熎熐熑熒熓熕熖熗熚\",4,\"熡\",6,\"熩熪熫熭\",5,\"熴熶熷熸熺\",8,\"燄\",9,\"燏\",4],[\"a040\",\"燖\",9,\"燡燢燣燤燦燨\",5,\"燯\",9,\"燺\",11,\"爇\",19],[\"a080\",\"爛爜爞\",9,\"爩爫爭爮爯爲爳爴爺爼爾牀\",6,\"牉牊牋牎牏牐牑牓牔牕牗牘牚牜牞牠牣牤牥牨牪牫牬牭牰牱牳牴牶牷牸牻牼牽犂犃犅\",4,\"犌犎犐犑犓\",11,\"犠\",11,\"犮犱犲犳犵犺\",6,\"狅狆狇狉狊狋狌狏狑狓狔狕狖狘狚狛\"],[\"a1a1\",\"　、。·ˉˇ¨〃々—～‖…‘’“”〔〕〈\",7,\"〖〗【】±×÷∶∧∨∑∏∪∩∈∷√⊥∥∠⌒⊙∫∮≡≌≈∽∝≠≮≯≤≥∞∵∴♂♀°′″℃＄¤￠￡‰§№☆★○●◎◇◆□■△▲※→←↑↓〓\"],[\"a2a1\",\"ⅰ\",9],[\"a2b1\",\"⒈\",19,\"⑴\",19,\"①\",9],[\"a2e5\",\"㈠\",9],[\"a2f1\",\"Ⅰ\",11],[\"a3a1\",\"！＂＃￥％\",88,\"￣\"],[\"a4a1\",\"ぁ\",82],[\"a5a1\",\"ァ\",85],[\"a6a1\",\"Α\",16,\"Σ\",6],[\"a6c1\",\"α\",16,\"σ\",6],[\"a6e0\",\"︵︶︹︺︿﹀︽︾﹁﹂﹃﹄\"],[\"a6ee\",\"︻︼︷︸︱\"],[\"a6f4\",\"︳︴\"],[\"a7a1\",\"А\",5,\"ЁЖ\",25],[\"a7d1\",\"а\",5,\"ёж\",25],[\"a840\",\"ˊˋ˙–―‥‵℅℉↖↗↘↙∕∟∣≒≦≧⊿═\",35,\"▁\",6],[\"a880\",\"█\",7,\"▓▔▕▼▽◢◣◤◥☉⊕〒〝〞\"],[\"a8a1\",\"āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüêɑ\"],[\"a8bd\",\"ńň\"],[\"a8c0\",\"ɡ\"],[\"a8c5\",\"ㄅ\",36],[\"a940\",\"〡\",8,\"㊣㎎㎏㎜㎝㎞㎡㏄㏎㏑㏒㏕︰￢￤\"],[\"a959\",\"℡㈱\"],[\"a95c\",\"‐\"],[\"a960\",\"ー゛゜ヽヾ〆ゝゞ﹉\",9,\"﹔﹕﹖﹗﹙\",8],[\"a980\",\"﹢\",4,\"﹨﹩﹪﹫\"],[\"a996\",\"〇\"],[\"a9a4\",\"─\",75],[\"aa40\",\"狜狝狟狢\",5,\"狪狫狵狶狹狽狾狿猀猂猄\",5,\"猋猌猍猏猐猑猒猔猘猙猚猟猠猣猤猦猧猨猭猯猰猲猳猵猶猺猻猼猽獀\",8],[\"aa80\",\"獉獊獋獌獎獏獑獓獔獕獖獘\",7,\"獡\",10,\"獮獰獱\"],[\"ab40\",\"獲\",11,\"獿\",4,\"玅玆玈玊玌玍玏玐玒玓玔玕玗玘玙玚玜玝玞玠玡玣\",5,\"玪玬玭玱玴玵玶玸玹玼玽玾玿珁珃\",4],[\"ab80\",\"珋珌珎珒\",6,\"珚珛珜珝珟珡珢珣珤珦珨珪珫珬珮珯珰珱珳\",4],[\"ac40\",\"珸\",10,\"琄琇琈琋琌琍琎琑\",8,\"琜\",5,\"琣琤琧琩琫琭琯琱琲琷\",4,\"琽琾琿瑀瑂\",11],[\"ac80\",\"瑎\",6,\"瑖瑘瑝瑠\",12,\"瑮瑯瑱\",4,\"瑸瑹瑺\"],[\"ad40\",\"瑻瑼瑽瑿璂璄璅璆璈璉璊璌璍璏璑\",10,\"璝璟\",7,\"璪\",15,\"璻\",12],[\"ad80\",\"瓈\",9,\"瓓\",8,\"瓝瓟瓡瓥瓧\",6,\"瓰瓱瓲\"],[\"ae40\",\"瓳瓵瓸\",6,\"甀甁甂甃甅\",7,\"甎甐甒甔甕甖甗甛甝甞甠\",4,\"甦甧甪甮甴甶甹甼甽甿畁畂畃畄畆畇畉畊畍畐畑畒畓畕畖畗畘\"],[\"ae80\",\"畝\",7,\"畧畨畩畫\",6,\"畳畵當畷畺\",4,\"疀疁疂疄疅疇\"],[\"af40\",\"疈疉疊疌疍疎疐疓疕疘疛疜疞疢疦\",4,\"疭疶疷疺疻疿痀痁痆痋痌痎痏痐痑痓痗痙痚痜痝痟痠痡痥痩痬痭痮痯痲痳痵痶痷痸痺痻痽痾瘂瘄瘆瘇\"],[\"af80\",\"瘈瘉瘋瘍瘎瘏瘑瘒瘓瘔瘖瘚瘜瘝瘞瘡瘣瘧瘨瘬瘮瘯瘱瘲瘶瘷瘹瘺瘻瘽癁療癄\"],[\"b040\",\"癅\",6,\"癎\",5,\"癕癗\",4,\"癝癟癠癡癢癤\",6,\"癬癭癮癰\",7,\"癹発發癿皀皁皃皅皉皊皌皍皏皐皒皔皕皗皘皚皛\"],[\"b080\",\"皜\",7,\"皥\",8,\"皯皰皳皵\",9,\"盀盁盃啊阿埃挨哎唉哀皑癌蔼矮艾碍爱隘鞍氨安俺按暗岸胺案肮昂盎凹敖熬翱袄傲奥懊澳芭捌扒叭吧笆八疤巴拔跋靶把耙坝霸罢爸白柏百摆佰败拜稗斑班搬扳般颁板版扮拌伴瓣半办绊邦帮梆榜膀绑棒磅蚌镑傍谤苞胞包褒剥\"],[\"b140\",\"盄盇盉盋盌盓盕盙盚盜盝盞盠\",4,\"盦\",7,\"盰盳盵盶盷盺盻盽盿眀眂眃眅眆眊県眎\",10,\"眛眜眝眞眡眣眤眥眧眪眫\"],[\"b180\",\"眬眮眰\",4,\"眹眻眽眾眿睂睄睅睆睈\",7,\"睒\",7,\"睜薄雹保堡饱宝抱报暴豹鲍爆杯碑悲卑北辈背贝钡倍狈备惫焙被奔苯本笨崩绷甭泵蹦迸逼鼻比鄙笔彼碧蓖蔽毕毙毖币庇痹闭敝弊必辟壁臂避陛鞭边编贬扁便变卞辨辩辫遍标彪膘表鳖憋别瘪彬斌濒滨宾摈兵冰柄丙秉饼炳\"],[\"b240\",\"睝睞睟睠睤睧睩睪睭\",11,\"睺睻睼瞁瞂瞃瞆\",5,\"瞏瞐瞓\",11,\"瞡瞣瞤瞦瞨瞫瞭瞮瞯瞱瞲瞴瞶\",4],[\"b280\",\"瞼瞾矀\",12,\"矎\",8,\"矘矙矚矝\",4,\"矤病并玻菠播拨钵波博勃搏铂箔伯帛舶脖膊渤泊驳捕卜哺补埠不布步簿部怖擦猜裁材才财睬踩采彩菜蔡餐参蚕残惭惨灿苍舱仓沧藏操糙槽曹草厕策侧册测层蹭插叉茬茶查碴搽察岔差诧拆柴豺搀掺蝉馋谗缠铲产阐颤昌猖\"],[\"b340\",\"矦矨矪矯矰矱矲矴矵矷矹矺矻矼砃\",5,\"砊砋砎砏砐砓砕砙砛砞砠砡砢砤砨砪砫砮砯砱砲砳砵砶砽砿硁硂硃硄硆硈硉硊硋硍硏硑硓硔硘硙硚\"],[\"b380\",\"硛硜硞\",11,\"硯\",7,\"硸硹硺硻硽\",6,\"场尝常长偿肠厂敞畅唱倡超抄钞朝嘲潮巢吵炒车扯撤掣彻澈郴臣辰尘晨忱沉陈趁衬撑称城橙成呈乘程惩澄诚承逞骋秤吃痴持匙池迟弛驰耻齿侈尺赤翅斥炽充冲虫崇宠抽酬畴踌稠愁筹仇绸瞅丑臭初出橱厨躇锄雏滁除楚\"],[\"b440\",\"碄碅碆碈碊碋碏碐碒碔碕碖碙碝碞碠碢碤碦碨\",7,\"碵碶碷碸確碻碼碽碿磀磂磃磄磆磇磈磌磍磎磏磑磒磓磖磗磘磚\",9],[\"b480\",\"磤磥磦磧磩磪磫磭\",4,\"磳磵磶磸磹磻\",5,\"礂礃礄礆\",6,\"础储矗搐触处揣川穿椽传船喘串疮窗幢床闯创吹炊捶锤垂春椿醇唇淳纯蠢戳绰疵茨磁雌辞慈瓷词此刺赐次聪葱囱匆从丛凑粗醋簇促蹿篡窜摧崔催脆瘁粹淬翠村存寸磋撮搓措挫错搭达答瘩打大呆歹傣戴带殆代贷袋待逮\"],[\"b540\",\"礍\",5,\"礔\",9,\"礟\",4,\"礥\",14,\"礵\",4,\"礽礿祂祃祄祅祇祊\",8,\"祔祕祘祙祡祣\"],[\"b580\",\"祤祦祩祪祫祬祮祰\",6,\"祹祻\",4,\"禂禃禆禇禈禉禋禌禍禎禐禑禒怠耽担丹单郸掸胆旦氮但惮淡诞弹蛋当挡党荡档刀捣蹈倒岛祷导到稻悼道盗德得的蹬灯登等瞪凳邓堤低滴迪敌笛狄涤翟嫡抵底地蒂第帝弟递缔颠掂滇碘点典靛垫电佃甸店惦奠淀殿碉叼雕凋刁掉吊钓调跌爹碟蝶迭谍叠\"],[\"b640\",\"禓\",6,\"禛\",11,\"禨\",10,\"禴\",4,\"禼禿秂秄秅秇秈秊秌秎秏秐秓秔秖秗秙\",5,\"秠秡秢秥秨秪\"],[\"b680\",\"秬秮秱\",6,\"秹秺秼秾秿稁稄稅稇稈稉稊稌稏\",4,\"稕稖稘稙稛稜丁盯叮钉顶鼎锭定订丢东冬董懂动栋侗恫冻洞兜抖斗陡豆逗痘都督毒犊独读堵睹赌杜镀肚度渡妒端短锻段断缎堆兑队对墩吨蹲敦顿囤钝盾遁掇哆多夺垛躲朵跺舵剁惰堕蛾峨鹅俄额讹娥恶厄扼遏鄂饿恩而儿耳尔饵洱二\"],[\"b740\",\"稝稟稡稢稤\",14,\"稴稵稶稸稺稾穀\",5,\"穇\",9,\"穒\",4,\"穘\",16],[\"b780\",\"穩\",6,\"穱穲穳穵穻穼穽穾窂窅窇窉窊窋窌窎窏窐窓窔窙窚窛窞窡窢贰发罚筏伐乏阀法珐藩帆番翻樊矾钒繁凡烦反返范贩犯饭泛坊芳方肪房防妨仿访纺放菲非啡飞肥匪诽吠肺废沸费芬酚吩氛分纷坟焚汾粉奋份忿愤粪丰封枫蜂峰锋风疯烽逢冯缝讽奉凤佛否夫敷肤孵扶拂辐幅氟符伏俘服\"],[\"b840\",\"窣窤窧窩窪窫窮\",4,\"窴\",10,\"竀\",10,\"竌\",9,\"竗竘竚竛竜竝竡竢竤竧\",5,\"竮竰竱竲竳\"],[\"b880\",\"竴\",4,\"竻竼竾笀笁笂笅笇笉笌笍笎笐笒笓笖笗笘笚笜笝笟笡笢笣笧笩笭浮涪福袱弗甫抚辅俯釜斧脯腑府腐赴副覆赋复傅付阜父腹负富讣附妇缚咐噶嘎该改概钙盖溉干甘杆柑竿肝赶感秆敢赣冈刚钢缸肛纲岗港杠篙皋高膏羔糕搞镐稿告哥歌搁戈鸽胳疙割革葛格蛤阁隔铬个各给根跟耕更庚羹\"],[\"b940\",\"笯笰笲笴笵笶笷笹笻笽笿\",5,\"筆筈筊筍筎筓筕筗筙筜筞筟筡筣\",10,\"筯筰筳筴筶筸筺筼筽筿箁箂箃箄箆\",6,\"箎箏\"],[\"b980\",\"箑箒箓箖箘箙箚箛箞箟箠箣箤箥箮箯箰箲箳箵箶箷箹\",7,\"篂篃範埂耿梗工攻功恭龚供躬公宫弓巩汞拱贡共钩勾沟苟狗垢构购够辜菇咕箍估沽孤姑鼓古蛊骨谷股故顾固雇刮瓜剐寡挂褂乖拐怪棺关官冠观管馆罐惯灌贯光广逛瑰规圭硅归龟闺轨鬼诡癸桂柜跪贵刽辊滚棍锅郭国果裹过哈\"],[\"ba40\",\"篅篈築篊篋篍篎篏篐篒篔\",4,\"篛篜篞篟篠篢篣篤篧篨篩篫篬篭篯篰篲\",4,\"篸篹篺篻篽篿\",7,\"簈簉簊簍簎簐\",5,\"簗簘簙\"],[\"ba80\",\"簚\",4,\"簠\",5,\"簨簩簫\",12,\"簹\",5,\"籂骸孩海氦亥害骇酣憨邯韩含涵寒函喊罕翰撼捍旱憾悍焊汗汉夯杭航壕嚎豪毫郝好耗号浩呵喝荷菏核禾和何合盒貉阂河涸赫褐鹤贺嘿黑痕很狠恨哼亨横衡恒轰哄烘虹鸿洪宏弘红喉侯猴吼厚候后呼乎忽瑚壶葫胡蝴狐糊湖\"],[\"bb40\",\"籃\",9,\"籎\",36,\"籵\",5,\"籾\",9],[\"bb80\",\"粈粊\",6,\"粓粔粖粙粚粛粠粡粣粦粧粨粩粫粬粭粯粰粴\",4,\"粺粻弧虎唬护互沪户花哗华猾滑画划化话槐徊怀淮坏欢环桓还缓换患唤痪豢焕涣宦幻荒慌黄磺蝗簧皇凰惶煌晃幌恍谎灰挥辉徽恢蛔回毁悔慧卉惠晦贿秽会烩汇讳诲绘荤昏婚魂浑混豁活伙火获或惑霍货祸击圾基机畸稽积箕\"],[\"bc40\",\"粿糀糂糃糄糆糉糋糎\",6,\"糘糚糛糝糞糡\",6,\"糩\",5,\"糰\",7,\"糹糺糼\",13,\"紋\",5],[\"bc80\",\"紑\",14,\"紡紣紤紥紦紨紩紪紬紭紮細\",6,\"肌饥迹激讥鸡姬绩缉吉极棘辑籍集及急疾汲即嫉级挤几脊己蓟技冀季伎祭剂悸济寄寂计记既忌际妓继纪嘉枷夹佳家加荚颊贾甲钾假稼价架驾嫁歼监坚尖笺间煎兼肩艰奸缄茧检柬碱硷拣捡简俭剪减荐槛鉴践贱见键箭件\"],[\"bd40\",\"紷\",54,\"絯\",7],[\"bd80\",\"絸\",32,\"健舰剑饯渐溅涧建僵姜将浆江疆蒋桨奖讲匠酱降蕉椒礁焦胶交郊浇骄娇嚼搅铰矫侥脚狡角饺缴绞剿教酵轿较叫窖揭接皆秸街阶截劫节桔杰捷睫竭洁结解姐戒藉芥界借介疥诫届巾筋斤金今津襟紧锦仅谨进靳晋禁近烬浸\"],[\"be40\",\"継\",12,\"綧\",6,\"綯\",42],[\"be80\",\"線\",32,\"尽劲荆兢茎睛晶鲸京惊精粳经井警景颈静境敬镜径痉靖竟竞净炯窘揪究纠玖韭久灸九酒厩救旧臼舅咎就疚鞠拘狙疽居驹菊局咀矩举沮聚拒据巨具距踞锯俱句惧炬剧捐鹃娟倦眷卷绢撅攫抉掘倔爵觉决诀绝均菌钧军君峻\"],[\"bf40\",\"緻\",62],[\"bf80\",\"縺縼\",4,\"繂\",4,\"繈\",21,\"俊竣浚郡骏喀咖卡咯开揩楷凯慨刊堪勘坎砍看康慷糠扛抗亢炕考拷烤靠坷苛柯棵磕颗科壳咳可渴克刻客课肯啃垦恳坑吭空恐孔控抠口扣寇枯哭窟苦酷库裤夸垮挎跨胯块筷侩快宽款匡筐狂框矿眶旷况亏盔岿窥葵奎魁傀\"],[\"c040\",\"繞\",35,\"纃\",23,\"纜纝纞\"],[\"c080\",\"纮纴纻纼绖绤绬绹缊缐缞缷缹缻\",6,\"罃罆\",9,\"罒罓馈愧溃坤昆捆困括扩廓阔垃拉喇蜡腊辣啦莱来赖蓝婪栏拦篮阑兰澜谰揽览懒缆烂滥琅榔狼廊郎朗浪捞劳牢老佬姥酪烙涝勒乐雷镭蕾磊累儡垒擂肋类泪棱楞冷厘梨犁黎篱狸离漓理李里鲤礼莉荔吏栗丽厉励砾历利傈例俐\"],[\"c140\",\"罖罙罛罜罝罞罠罣\",4,\"罫罬罭罯罰罳罵罶罷罸罺罻罼罽罿羀羂\",7,\"羋羍羏\",4,\"羕\",4,\"羛羜羠羢羣羥羦羨\",6,\"羱\"],[\"c180\",\"羳\",4,\"羺羻羾翀翂翃翄翆翇翈翉翋翍翏\",4,\"翖翗翙\",5,\"翢翣痢立粒沥隶力璃哩俩联莲连镰廉怜涟帘敛脸链恋炼练粮凉梁粱良两辆量晾亮谅撩聊僚疗燎寥辽潦了撂镣廖料列裂烈劣猎琳林磷霖临邻鳞淋凛赁吝拎玲菱零龄铃伶羚凌灵陵岭领另令溜琉榴硫馏留刘瘤流柳六龙聋咙笼窿\"],[\"c240\",\"翤翧翨翪翫翬翭翯翲翴\",6,\"翽翾翿耂耇耈耉耊耎耏耑耓耚耛耝耞耟耡耣耤耫\",5,\"耲耴耹耺耼耾聀聁聄聅聇聈聉聎聏聐聑聓聕聖聗\"],[\"c280\",\"聙聛\",13,\"聫\",5,\"聲\",11,\"隆垄拢陇楼娄搂篓漏陋芦卢颅庐炉掳卤虏鲁麓碌露路赂鹿潞禄录陆戮驴吕铝侣旅履屡缕虑氯律率滤绿峦挛孪滦卵乱掠略抡轮伦仑沦纶论萝螺罗逻锣箩骡裸落洛骆络妈麻玛码蚂马骂嘛吗埋买麦卖迈脉瞒馒蛮满蔓曼慢漫\"],[\"c340\",\"聾肁肂肅肈肊肍\",5,\"肔肕肗肙肞肣肦肧肨肬肰肳肵肶肸肹肻胅胇\",4,\"胏\",6,\"胘胟胠胢胣胦胮胵胷胹胻胾胿脀脁脃脄脅脇脈脋\"],[\"c380\",\"脌脕脗脙脛脜脝脟\",12,\"脭脮脰脳脴脵脷脹\",4,\"脿谩芒茫盲氓忙莽猫茅锚毛矛铆卯茂冒帽貌贸么玫枚梅酶霉煤没眉媒镁每美昧寐妹媚门闷们萌蒙檬盟锰猛梦孟眯醚靡糜迷谜弥米秘觅泌蜜密幂棉眠绵冕免勉娩缅面苗描瞄藐秒渺庙妙蔑灭民抿皿敏悯闽明螟鸣铭名命谬摸\"],[\"c440\",\"腀\",5,\"腇腉腍腎腏腒腖腗腘腛\",4,\"腡腢腣腤腦腨腪腫腬腯腲腳腵腶腷腸膁膃\",4,\"膉膋膌膍膎膐膒\",5,\"膙膚膞\",4,\"膤膥\"],[\"c480\",\"膧膩膫\",7,\"膴\",5,\"膼膽膾膿臄臅臇臈臉臋臍\",6,\"摹蘑模膜磨摩魔抹末莫墨默沫漠寞陌谋牟某拇牡亩姆母墓暮幕募慕木目睦牧穆拿哪呐钠那娜纳氖乃奶耐奈南男难囊挠脑恼闹淖呢馁内嫩能妮霓倪泥尼拟你匿腻逆溺蔫拈年碾撵捻念娘酿鸟尿捏聂孽啮镊镍涅您柠狞凝宁\"],[\"c540\",\"臔\",14,\"臤臥臦臨臩臫臮\",4,\"臵\",5,\"臽臿舃與\",4,\"舎舏舑舓舕\",5,\"舝舠舤舥舦舧舩舮舲舺舼舽舿\"],[\"c580\",\"艀艁艂艃艅艆艈艊艌艍艎艐\",7,\"艙艛艜艝艞艠\",7,\"艩拧泞牛扭钮纽脓浓农弄奴努怒女暖虐疟挪懦糯诺哦欧鸥殴藕呕偶沤啪趴爬帕怕琶拍排牌徘湃派攀潘盘磐盼畔判叛乓庞旁耪胖抛咆刨炮袍跑泡呸胚培裴赔陪配佩沛喷盆砰抨烹澎彭蓬棚硼篷膨朋鹏捧碰坯砒霹批披劈琵毗\"],[\"c640\",\"艪艫艬艭艱艵艶艷艸艻艼芀芁芃芅芆芇芉芌芐芓芔芕芖芚芛芞芠芢芣芧芲芵芶芺芻芼芿苀苂苃苅苆苉苐苖苙苚苝苢苧苨苩苪苬苭苮苰苲苳苵苶苸\"],[\"c680\",\"苺苼\",4,\"茊茋茍茐茒茓茖茘茙茝\",9,\"茩茪茮茰茲茷茻茽啤脾疲皮匹痞僻屁譬篇偏片骗飘漂瓢票撇瞥拼频贫品聘乒坪苹萍平凭瓶评屏坡泼颇婆破魄迫粕剖扑铺仆莆葡菩蒲埔朴圃普浦谱曝瀑期欺栖戚妻七凄漆柒沏其棋奇歧畦崎脐齐旗祈祁骑起岂乞企启契砌器气迄弃汽泣讫掐\"],[\"c740\",\"茾茿荁荂荄荅荈荊\",4,\"荓荕\",4,\"荝荢荰\",6,\"荹荺荾\",6,\"莇莈莊莋莌莍莏莐莑莔莕莖莗莙莚莝莟莡\",6,\"莬莭莮\"],[\"c780\",\"莯莵莻莾莿菂菃菄菆菈菉菋菍菎菐菑菒菓菕菗菙菚菛菞菢菣菤菦菧菨菫菬菭恰洽牵扦钎铅千迁签仟谦乾黔钱钳前潜遣浅谴堑嵌欠歉枪呛腔羌墙蔷强抢橇锹敲悄桥瞧乔侨巧鞘撬翘峭俏窍切茄且怯窃钦侵亲秦琴勤芹擒禽寝沁青轻氢倾卿清擎晴氰情顷请庆琼穷秋丘邱球求囚酋泅趋区蛆曲躯屈驱渠\"],[\"c840\",\"菮華菳\",4,\"菺菻菼菾菿萀萂萅萇萈萉萊萐萒\",5,\"萙萚萛萞\",5,\"萩\",7,\"萲\",5,\"萹萺萻萾\",7,\"葇葈葉\"],[\"c880\",\"葊\",6,\"葒\",4,\"葘葝葞葟葠葢葤\",4,\"葪葮葯葰葲葴葷葹葻葼取娶龋趣去圈颧权醛泉全痊拳犬券劝缺炔瘸却鹊榷确雀裙群然燃冉染瓤壤攘嚷让饶扰绕惹热壬仁人忍韧任认刃妊纫扔仍日戎茸蓉荣融熔溶容绒冗揉柔肉茹蠕儒孺如辱乳汝入褥软阮蕊瑞锐闰润若弱撒洒萨腮鳃塞赛三叁\"],[\"c940\",\"葽\",4,\"蒃蒄蒅蒆蒊蒍蒏\",7,\"蒘蒚蒛蒝蒞蒟蒠蒢\",12,\"蒰蒱蒳蒵蒶蒷蒻蒼蒾蓀蓂蓃蓅蓆蓇蓈蓋蓌蓎蓏蓒蓔蓕蓗\"],[\"c980\",\"蓘\",4,\"蓞蓡蓢蓤蓧\",4,\"蓭蓮蓯蓱\",10,\"蓽蓾蔀蔁蔂伞散桑嗓丧搔骚扫嫂瑟色涩森僧莎砂杀刹沙纱傻啥煞筛晒珊苫杉山删煽衫闪陕擅赡膳善汕扇缮墒伤商赏晌上尚裳梢捎稍烧芍勺韶少哨邵绍奢赊蛇舌舍赦摄射慑涉社设砷申呻伸身深娠绅神沈审婶甚肾慎渗声生甥牲升绳\"],[\"ca40\",\"蔃\",8,\"蔍蔎蔏蔐蔒蔔蔕蔖蔘蔙蔛蔜蔝蔞蔠蔢\",8,\"蔭\",9,\"蔾\",4,\"蕄蕅蕆蕇蕋\",10],[\"ca80\",\"蕗蕘蕚蕛蕜蕝蕟\",4,\"蕥蕦蕧蕩\",8,\"蕳蕵蕶蕷蕸蕼蕽蕿薀薁省盛剩胜圣师失狮施湿诗尸虱十石拾时什食蚀实识史矢使屎驶始式示士世柿事拭誓逝势是嗜噬适仕侍释饰氏市恃室视试收手首守寿授售受瘦兽蔬枢梳殊抒输叔舒淑疏书赎孰熟薯暑曙署蜀黍鼠属术述树束戍竖墅庶数漱\"],[\"cb40\",\"薂薃薆薈\",6,\"薐\",10,\"薝\",6,\"薥薦薧薩薫薬薭薱\",5,\"薸薺\",6,\"藂\",6,\"藊\",4,\"藑藒\"],[\"cb80\",\"藔藖\",5,\"藝\",6,\"藥藦藧藨藪\",14,\"恕刷耍摔衰甩帅栓拴霜双爽谁水睡税吮瞬顺舜说硕朔烁斯撕嘶思私司丝死肆寺嗣四伺似饲巳松耸怂颂送宋讼诵搜艘擞嗽苏酥俗素速粟僳塑溯宿诉肃酸蒜算虽隋随绥髓碎岁穗遂隧祟孙损笋蓑梭唆缩琐索锁所塌他它她塔\"],[\"cc40\",\"藹藺藼藽藾蘀\",4,\"蘆\",10,\"蘒蘓蘔蘕蘗\",15,\"蘨蘪\",13,\"蘹蘺蘻蘽蘾蘿虀\"],[\"cc80\",\"虁\",11,\"虒虓處\",4,\"虛虜虝號虠虡虣\",7,\"獭挞蹋踏胎苔抬台泰酞太态汰坍摊贪瘫滩坛檀痰潭谭谈坦毯袒碳探叹炭汤塘搪堂棠膛唐糖倘躺淌趟烫掏涛滔绦萄桃逃淘陶讨套特藤腾疼誊梯剔踢锑提题蹄啼体替嚏惕涕剃屉天添填田甜恬舔腆挑条迢眺跳贴铁帖厅听烃\"],[\"cd40\",\"虭虯虰虲\",6,\"蚃\",6,\"蚎\",4,\"蚔蚖\",5,\"蚞\",4,\"蚥蚦蚫蚭蚮蚲蚳蚷蚸蚹蚻\",4,\"蛁蛂蛃蛅蛈蛌蛍蛒蛓蛕蛖蛗蛚蛜\"],[\"cd80\",\"蛝蛠蛡蛢蛣蛥蛦蛧蛨蛪蛫蛬蛯蛵蛶蛷蛺蛻蛼蛽蛿蜁蜄蜅蜆蜋蜌蜎蜏蜐蜑蜔蜖汀廷停亭庭挺艇通桐酮瞳同铜彤童桶捅筒统痛偷投头透凸秃突图徒途涂屠土吐兔湍团推颓腿蜕褪退吞屯臀拖托脱鸵陀驮驼椭妥拓唾挖哇蛙洼娃瓦袜歪外豌弯湾玩顽丸烷完碗挽晚皖惋宛婉万腕汪王亡枉网往旺望忘妄威\"],[\"ce40\",\"蜙蜛蜝蜟蜠蜤蜦蜧蜨蜪蜫蜬蜭蜯蜰蜲蜳蜵蜶蜸蜹蜺蜼蜽蝀\",6,\"蝊蝋蝍蝏蝐蝑蝒蝔蝕蝖蝘蝚\",5,\"蝡蝢蝦\",7,\"蝯蝱蝲蝳蝵\"],[\"ce80\",\"蝷蝸蝹蝺蝿螀螁螄螆螇螉螊螌螎\",4,\"螔螕螖螘\",6,\"螠\",4,\"巍微危韦违桅围唯惟为潍维苇萎委伟伪尾纬未蔚味畏胃喂魏位渭谓尉慰卫瘟温蚊文闻纹吻稳紊问嗡翁瓮挝蜗涡窝我斡卧握沃巫呜钨乌污诬屋无芜梧吾吴毋武五捂午舞伍侮坞戊雾晤物勿务悟误昔熙析西硒矽晰嘻吸锡牺\"],[\"cf40\",\"螥螦螧螩螪螮螰螱螲螴螶螷螸螹螻螼螾螿蟁\",4,\"蟇蟈蟉蟌\",4,\"蟔\",6,\"蟜蟝蟞蟟蟡蟢蟣蟤蟦蟧蟨蟩蟫蟬蟭蟯\",9],[\"cf80\",\"蟺蟻蟼蟽蟿蠀蠁蠂蠄\",5,\"蠋\",7,\"蠔蠗蠘蠙蠚蠜\",4,\"蠣稀息希悉膝夕惜熄烯溪汐犀檄袭席习媳喜铣洗系隙戏细瞎虾匣霞辖暇峡侠狭下厦夏吓掀锨先仙鲜纤咸贤衔舷闲涎弦嫌显险现献县腺馅羡宪陷限线相厢镶香箱襄湘乡翔祥详想响享项巷橡像向象萧硝霄削哮嚣销消宵淆晓\"],[\"d040\",\"蠤\",13,\"蠳\",5,\"蠺蠻蠽蠾蠿衁衂衃衆\",5,\"衎\",5,\"衕衖衘衚\",6,\"衦衧衪衭衯衱衳衴衵衶衸衹衺\"],[\"d080\",\"衻衼袀袃袆袇袉袊袌袎袏袐袑袓袔袕袗\",4,\"袝\",4,\"袣袥\",5,\"小孝校肖啸笑效楔些歇蝎鞋协挟携邪斜胁谐写械卸蟹懈泄泻谢屑薪芯锌欣辛新忻心信衅星腥猩惺兴刑型形邢行醒幸杏性姓兄凶胸匈汹雄熊休修羞朽嗅锈秀袖绣墟戌需虚嘘须徐许蓄酗叙旭序畜恤絮婿绪续轩喧宣悬旋玄\"],[\"d140\",\"袬袮袯袰袲\",4,\"袸袹袺袻袽袾袿裀裃裄裇裈裊裋裌裍裏裐裑裓裖裗裚\",4,\"裠裡裦裧裩\",6,\"裲裵裶裷裺裻製裿褀褁褃\",5],[\"d180\",\"褉褋\",4,\"褑褔\",4,\"褜\",4,\"褢褣褤褦褧褨褩褬褭褮褯褱褲褳褵褷选癣眩绚靴薛学穴雪血勋熏循旬询寻驯巡殉汛训讯逊迅压押鸦鸭呀丫芽牙蚜崖衙涯雅哑亚讶焉咽阉烟淹盐严研蜒岩延言颜阎炎沿奄掩眼衍演艳堰燕厌砚雁唁彦焰宴谚验殃央鸯秧杨扬佯疡羊洋阳氧仰痒养样漾邀腰妖瑶\"],[\"d240\",\"褸\",8,\"襂襃襅\",24,\"襠\",5,\"襧\",19,\"襼\"],[\"d280\",\"襽襾覀覂覄覅覇\",26,\"摇尧遥窑谣姚咬舀药要耀椰噎耶爷野冶也页掖业叶曳腋夜液一壹医揖铱依伊衣颐夷遗移仪胰疑沂宜姨彝椅蚁倚已乙矣以艺抑易邑屹亿役臆逸肄疫亦裔意毅忆义益溢诣议谊译异翼翌绎茵荫因殷音阴姻吟银淫寅饮尹引隐\"],[\"d340\",\"覢\",30,\"觃觍觓觔觕觗觘觙觛觝觟觠觡觢觤觧觨觩觪觬觭觮觰觱觲觴\",6],[\"d380\",\"觻\",4,\"訁\",5,\"計\",21,\"印英樱婴鹰应缨莹萤营荧蝇迎赢盈影颖硬映哟拥佣臃痈庸雍踊蛹咏泳涌永恿勇用幽优悠忧尤由邮铀犹油游酉有友右佑釉诱又幼迂淤于盂榆虞愚舆余俞逾鱼愉渝渔隅予娱雨与屿禹宇语羽玉域芋郁吁遇喻峪御愈欲狱育誉\"],[\"d440\",\"訞\",31,\"訿\",8,\"詉\",21],[\"d480\",\"詟\",25,\"詺\",6,\"浴寓裕预豫驭鸳渊冤元垣袁原援辕园员圆猿源缘远苑愿怨院曰约越跃钥岳粤月悦阅耘云郧匀陨允运蕴酝晕韵孕匝砸杂栽哉灾宰载再在咱攒暂赞赃脏葬遭糟凿藻枣早澡蚤躁噪造皂灶燥责择则泽贼怎增憎曾赠扎喳渣札轧\"],[\"d540\",\"誁\",7,\"誋\",7,\"誔\",46],[\"d580\",\"諃\",32,\"铡闸眨栅榨咋乍炸诈摘斋宅窄债寨瞻毡詹粘沾盏斩辗崭展蘸栈占战站湛绽樟章彰漳张掌涨杖丈帐账仗胀瘴障招昭找沼赵照罩兆肇召遮折哲蛰辙者锗蔗这浙珍斟真甄砧臻贞针侦枕疹诊震振镇阵蒸挣睁征狰争怔整拯正政\"],[\"d640\",\"諤\",34,\"謈\",27],[\"d680\",\"謤謥謧\",30,\"帧症郑证芝枝支吱蜘知肢脂汁之织职直植殖执值侄址指止趾只旨纸志挚掷至致置帜峙制智秩稚质炙痔滞治窒中盅忠钟衷终种肿重仲众舟周州洲诌粥轴肘帚咒皱宙昼骤珠株蛛朱猪诸诛逐竹烛煮拄瞩嘱主著柱助蛀贮铸筑\"],[\"d740\",\"譆\",31,\"譧\",4,\"譭\",25],[\"d780\",\"讇\",24,\"讬讱讻诇诐诪谉谞住注祝驻抓爪拽专砖转撰赚篆桩庄装妆撞壮状椎锥追赘坠缀谆准捉拙卓桌琢茁酌啄着灼浊兹咨资姿滋淄孜紫仔籽滓子自渍字鬃棕踪宗综总纵邹走奏揍租足卒族祖诅阻组钻纂嘴醉最罪尊遵昨左佐柞做作坐座\"],[\"d840\",\"谸\",8,\"豂豃豄豅豈豊豋豍\",7,\"豖豗豘豙豛\",5,\"豣\",6,\"豬\",6,\"豴豵豶豷豻\",6,\"貃貄貆貇\"],[\"d880\",\"貈貋貍\",6,\"貕貖貗貙\",20,\"亍丌兀丐廿卅丕亘丞鬲孬噩丨禺丿匕乇夭爻卮氐囟胤馗毓睾鼗丶亟鼐乜乩亓芈孛啬嘏仄厍厝厣厥厮靥赝匚叵匦匮匾赜卦卣刂刈刎刭刳刿剀剌剞剡剜蒯剽劂劁劐劓冂罔亻仃仉仂仨仡仫仞伛仳伢佤仵伥伧伉伫佞佧攸佚佝\"],[\"d940\",\"貮\",62],[\"d980\",\"賭\",32,\"佟佗伲伽佶佴侑侉侃侏佾佻侪佼侬侔俦俨俪俅俚俣俜俑俟俸倩偌俳倬倏倮倭俾倜倌倥倨偾偃偕偈偎偬偻傥傧傩傺僖儆僭僬僦僮儇儋仝氽佘佥俎龠汆籴兮巽黉馘冁夔勹匍訇匐凫夙兕亠兖亳衮袤亵脔裒禀嬴蠃羸冫冱冽冼\"],[\"da40\",\"贎\",14,\"贠赑赒赗赟赥赨赩赪赬赮赯赱赲赸\",8,\"趂趃趆趇趈趉趌\",4,\"趒趓趕\",9,\"趠趡\"],[\"da80\",\"趢趤\",12,\"趲趶趷趹趻趽跀跁跂跅跇跈跉跊跍跐跒跓跔凇冖冢冥讠讦讧讪讴讵讷诂诃诋诏诎诒诓诔诖诘诙诜诟诠诤诨诩诮诰诳诶诹诼诿谀谂谄谇谌谏谑谒谔谕谖谙谛谘谝谟谠谡谥谧谪谫谮谯谲谳谵谶卩卺阝阢阡阱阪阽阼陂陉陔陟陧陬陲陴隈隍隗隰邗邛邝邙邬邡邴邳邶邺\"],[\"db40\",\"跕跘跙跜跠跡跢跥跦跧跩跭跮跰跱跲跴跶跼跾\",6,\"踆踇踈踋踍踎踐踑踒踓踕\",7,\"踠踡踤\",4,\"踫踭踰踲踳踴踶踷踸踻踼踾\"],[\"db80\",\"踿蹃蹅蹆蹌\",4,\"蹓\",5,\"蹚\",11,\"蹧蹨蹪蹫蹮蹱邸邰郏郅邾郐郄郇郓郦郢郜郗郛郫郯郾鄄鄢鄞鄣鄱鄯鄹酃酆刍奂劢劬劭劾哿勐勖勰叟燮矍廴凵凼鬯厶弁畚巯坌垩垡塾墼壅壑圩圬圪圳圹圮圯坜圻坂坩垅坫垆坼坻坨坭坶坳垭垤垌垲埏垧垴垓垠埕埘埚埙埒垸埴埯埸埤埝\"],[\"dc40\",\"蹳蹵蹷\",4,\"蹽蹾躀躂躃躄躆躈\",6,\"躑躒躓躕\",6,\"躝躟\",11,\"躭躮躰躱躳\",6,\"躻\",7],[\"dc80\",\"軃\",10,\"軏\",21,\"堋堍埽埭堀堞堙塄堠塥塬墁墉墚墀馨鼙懿艹艽艿芏芊芨芄芎芑芗芙芫芸芾芰苈苊苣芘芷芮苋苌苁芩芴芡芪芟苄苎芤苡茉苷苤茏茇苜苴苒苘茌苻苓茑茚茆茔茕苠苕茜荑荛荜茈莒茼茴茱莛荞茯荏荇荃荟荀茗荠茭茺茳荦荥\"],[\"dd40\",\"軥\",62],[\"dd80\",\"輤\",32,\"荨茛荩荬荪荭荮莰荸莳莴莠莪莓莜莅荼莶莩荽莸荻莘莞莨莺莼菁萁菥菘堇萘萋菝菽菖萜萸萑萆菔菟萏萃菸菹菪菅菀萦菰菡葜葑葚葙葳蒇蒈葺蒉葸萼葆葩葶蒌蒎萱葭蓁蓍蓐蓦蒽蓓蓊蒿蒺蓠蒡蒹蒴蒗蓥蓣蔌甍蔸蓰蔹蔟蔺\"],[\"de40\",\"轅\",32,\"轪辀辌辒辝辠辡辢辤辥辦辧辪辬辭辮辯農辳辴辵辷辸辺辻込辿迀迃迆\"],[\"de80\",\"迉\",4,\"迏迒迖迗迚迠迡迣迧迬迯迱迲迴迵迶迺迻迼迾迿逇逈逌逎逓逕逘蕖蔻蓿蓼蕙蕈蕨蕤蕞蕺瞢蕃蕲蕻薤薨薇薏蕹薮薜薅薹薷薰藓藁藜藿蘧蘅蘩蘖蘼廾弈夼奁耷奕奚奘匏尢尥尬尴扌扪抟抻拊拚拗拮挢拶挹捋捃掭揶捱捺掎掴捭掬掊捩掮掼揲揸揠揿揄揞揎摒揆掾摅摁搋搛搠搌搦搡摞撄摭撖\"],[\"df40\",\"這逜連逤逥逧\",5,\"逰\",4,\"逷逹逺逽逿遀遃遅遆遈\",4,\"過達違遖遙遚遜\",5,\"遤遦遧適遪遫遬遯\",4,\"遶\",6,\"遾邁\"],[\"df80\",\"還邅邆邇邉邊邌\",4,\"邒邔邖邘邚邜邞邟邠邤邥邧邨邩邫邭邲邷邼邽邿郀摺撷撸撙撺擀擐擗擤擢攉攥攮弋忒甙弑卟叱叽叩叨叻吒吖吆呋呒呓呔呖呃吡呗呙吣吲咂咔呷呱呤咚咛咄呶呦咝哐咭哂咴哒咧咦哓哔呲咣哕咻咿哌哙哚哜咩咪咤哝哏哞唛哧唠哽唔哳唢唣唏唑唧唪啧喏喵啉啭啁啕唿啐唼\"],[\"e040\",\"郂郃郆郈郉郋郌郍郒郔郕郖郘郙郚郞郟郠郣郤郥郩郪郬郮郰郱郲郳郵郶郷郹郺郻郼郿鄀鄁鄃鄅\",19,\"鄚鄛鄜\"],[\"e080\",\"鄝鄟鄠鄡鄤\",10,\"鄰鄲\",6,\"鄺\",8,\"酄唷啖啵啶啷唳唰啜喋嗒喃喱喹喈喁喟啾嗖喑啻嗟喽喾喔喙嗪嗷嗉嘟嗑嗫嗬嗔嗦嗝嗄嗯嗥嗲嗳嗌嗍嗨嗵嗤辔嘞嘈嘌嘁嘤嘣嗾嘀嘧嘭噘嘹噗嘬噍噢噙噜噌噔嚆噤噱噫噻噼嚅嚓嚯囔囗囝囡囵囫囹囿圄圊圉圜帏帙帔帑帱帻帼\"],[\"e140\",\"酅酇酈酑酓酔酕酖酘酙酛酜酟酠酦酧酨酫酭酳酺酻酼醀\",4,\"醆醈醊醎醏醓\",6,\"醜\",5,\"醤\",5,\"醫醬醰醱醲醳醶醷醸醹醻\"],[\"e180\",\"醼\",10,\"釈釋釐釒\",9,\"針\",8,\"帷幄幔幛幞幡岌屺岍岐岖岈岘岙岑岚岜岵岢岽岬岫岱岣峁岷峄峒峤峋峥崂崃崧崦崮崤崞崆崛嵘崾崴崽嵬嵛嵯嵝嵫嵋嵊嵩嵴嶂嶙嶝豳嶷巅彳彷徂徇徉後徕徙徜徨徭徵徼衢彡犭犰犴犷犸狃狁狎狍狒狨狯狩狲狴狷猁狳猃狺\"],[\"e240\",\"釦\",62],[\"e280\",\"鈥\",32,\"狻猗猓猡猊猞猝猕猢猹猥猬猸猱獐獍獗獠獬獯獾舛夥飧夤夂饣饧\",5,\"饴饷饽馀馄馇馊馍馐馑馓馔馕庀庑庋庖庥庠庹庵庾庳赓廒廑廛廨廪膺忄忉忖忏怃忮怄忡忤忾怅怆忪忭忸怙怵怦怛怏怍怩怫怊怿怡恸恹恻恺恂\"],[\"e340\",\"鉆\",45,\"鉵\",16],[\"e380\",\"銆\",7,\"銏\",24,\"恪恽悖悚悭悝悃悒悌悛惬悻悱惝惘惆惚悴愠愦愕愣惴愀愎愫慊慵憬憔憧憷懔懵忝隳闩闫闱闳闵闶闼闾阃阄阆阈阊阋阌阍阏阒阕阖阗阙阚丬爿戕氵汔汜汊沣沅沐沔沌汨汩汴汶沆沩泐泔沭泷泸泱泗沲泠泖泺泫泮沱泓泯泾\"],[\"e440\",\"銨\",5,\"銯\",24,\"鋉\",31],[\"e480\",\"鋩\",32,\"洹洧洌浃浈洇洄洙洎洫浍洮洵洚浏浒浔洳涑浯涞涠浞涓涔浜浠浼浣渚淇淅淞渎涿淠渑淦淝淙渖涫渌涮渫湮湎湫溲湟溆湓湔渲渥湄滟溱溘滠漭滢溥溧溽溻溷滗溴滏溏滂溟潢潆潇漤漕滹漯漶潋潴漪漉漩澉澍澌潸潲潼潺濑\"],[\"e540\",\"錊\",51,\"錿\",10],[\"e580\",\"鍊\",31,\"鍫濉澧澹澶濂濡濮濞濠濯瀚瀣瀛瀹瀵灏灞宀宄宕宓宥宸甯骞搴寤寮褰寰蹇謇辶迓迕迥迮迤迩迦迳迨逅逄逋逦逑逍逖逡逵逶逭逯遄遑遒遐遨遘遢遛暹遴遽邂邈邃邋彐彗彖彘尻咫屐屙孱屣屦羼弪弩弭艴弼鬻屮妁妃妍妩妪妣\"],[\"e640\",\"鍬\",34,\"鎐\",27],[\"e680\",\"鎬\",29,\"鏋鏌鏍妗姊妫妞妤姒妲妯姗妾娅娆姝娈姣姘姹娌娉娲娴娑娣娓婀婧婊婕娼婢婵胬媪媛婷婺媾嫫媲嫒嫔媸嫠嫣嫱嫖嫦嫘嫜嬉嬗嬖嬲嬷孀尕尜孚孥孳孑孓孢驵驷驸驺驿驽骀骁骅骈骊骐骒骓骖骘骛骜骝骟骠骢骣骥骧纟纡纣纥纨纩\"],[\"e740\",\"鏎\",7,\"鏗\",54],[\"e780\",\"鐎\",32,\"纭纰纾绀绁绂绉绋绌绐绔绗绛绠绡绨绫绮绯绱绲缍绶绺绻绾缁缂缃缇缈缋缌缏缑缒缗缙缜缛缟缡\",6,\"缪缫缬缭缯\",4,\"缵幺畿巛甾邕玎玑玮玢玟珏珂珑玷玳珀珉珈珥珙顼琊珩珧珞玺珲琏琪瑛琦琥琨琰琮琬\"],[\"e840\",\"鐯\",14,\"鐿\",43,\"鑬鑭鑮鑯\"],[\"e880\",\"鑰\",20,\"钑钖钘铇铏铓铔铚铦铻锜锠琛琚瑁瑜瑗瑕瑙瑷瑭瑾璜璎璀璁璇璋璞璨璩璐璧瓒璺韪韫韬杌杓杞杈杩枥枇杪杳枘枧杵枨枞枭枋杷杼柰栉柘栊柩枰栌柙枵柚枳柝栀柃枸柢栎柁柽栲栳桠桡桎桢桄桤梃栝桕桦桁桧桀栾桊桉栩梵梏桴桷梓桫棂楮棼椟椠棹\"],[\"e940\",\"锧锳锽镃镈镋镕镚镠镮镴镵長\",7,\"門\",42],[\"e980\",\"閫\",32,\"椤棰椋椁楗棣椐楱椹楠楂楝榄楫榀榘楸椴槌榇榈槎榉楦楣楹榛榧榻榫榭槔榱槁槊槟榕槠榍槿樯槭樗樘橥槲橄樾檠橐橛樵檎橹樽樨橘橼檑檐檩檗檫猷獒殁殂殇殄殒殓殍殚殛殡殪轫轭轱轲轳轵轶轸轷轹轺轼轾辁辂辄辇辋\"],[\"ea40\",\"闌\",27,\"闬闿阇阓阘阛阞阠阣\",6,\"阫阬阭阯阰阷阸阹阺阾陁陃陊陎陏陑陒陓陖陗\"],[\"ea80\",\"陘陙陚陜陝陞陠陣陥陦陫陭\",4,\"陳陸\",12,\"隇隉隊辍辎辏辘辚軎戋戗戛戟戢戡戥戤戬臧瓯瓴瓿甏甑甓攴旮旯旰昊昙杲昃昕昀炅曷昝昴昱昶昵耆晟晔晁晏晖晡晗晷暄暌暧暝暾曛曜曦曩贲贳贶贻贽赀赅赆赈赉赇赍赕赙觇觊觋觌觎觏觐觑牮犟牝牦牯牾牿犄犋犍犏犒挈挲掰\"],[\"eb40\",\"隌階隑隒隓隕隖隚際隝\",9,\"隨\",7,\"隱隲隴隵隷隸隺隻隿雂雃雈雊雋雐雑雓雔雖\",9,\"雡\",6,\"雫\"],[\"eb80\",\"雬雭雮雰雱雲雴雵雸雺電雼雽雿霂霃霅霊霋霌霐霑霒霔霕霗\",4,\"霝霟霠搿擘耄毪毳毽毵毹氅氇氆氍氕氘氙氚氡氩氤氪氲攵敕敫牍牒牖爰虢刖肟肜肓肼朊肽肱肫肭肴肷胧胨胩胪胛胂胄胙胍胗朐胝胫胱胴胭脍脎胲胼朕脒豚脶脞脬脘脲腈腌腓腴腙腚腱腠腩腼腽腭腧塍媵膈膂膑滕膣膪臌朦臊膻\"],[\"ec40\",\"霡\",8,\"霫霬霮霯霱霳\",4,\"霺霻霼霽霿\",18,\"靔靕靗靘靚靜靝靟靣靤靦靧靨靪\",7],[\"ec80\",\"靲靵靷\",4,\"靽\",7,\"鞆\",4,\"鞌鞎鞏鞐鞓鞕鞖鞗鞙\",4,\"臁膦欤欷欹歃歆歙飑飒飓飕飙飚殳彀毂觳斐齑斓於旆旄旃旌旎旒旖炀炜炖炝炻烀炷炫炱烨烊焐焓焖焯焱煳煜煨煅煲煊煸煺熘熳熵熨熠燠燔燧燹爝爨灬焘煦熹戾戽扃扈扉礻祀祆祉祛祜祓祚祢祗祠祯祧祺禅禊禚禧禳忑忐\"],[\"ed40\",\"鞞鞟鞡鞢鞤\",6,\"鞬鞮鞰鞱鞳鞵\",46],[\"ed80\",\"韤韥韨韮\",4,\"韴韷\",23,\"怼恝恚恧恁恙恣悫愆愍慝憩憝懋懑戆肀聿沓泶淼矶矸砀砉砗砘砑斫砭砜砝砹砺砻砟砼砥砬砣砩硎硭硖硗砦硐硇硌硪碛碓碚碇碜碡碣碲碹碥磔磙磉磬磲礅磴礓礤礞礴龛黹黻黼盱眄眍盹眇眈眚眢眙眭眦眵眸睐睑睇睃睚睨\"],[\"ee40\",\"頏\",62],[\"ee80\",\"顎\",32,\"睢睥睿瞍睽瞀瞌瞑瞟瞠瞰瞵瞽町畀畎畋畈畛畲畹疃罘罡罟詈罨罴罱罹羁罾盍盥蠲钅钆钇钋钊钌钍钏钐钔钗钕钚钛钜钣钤钫钪钭钬钯钰钲钴钶\",4,\"钼钽钿铄铈\",6,\"铐铑铒铕铖铗铙铘铛铞铟铠铢铤铥铧铨铪\"],[\"ef40\",\"顯\",5,\"颋颎颒颕颙颣風\",37,\"飏飐飔飖飗飛飜飝飠\",4],[\"ef80\",\"飥飦飩\",30,\"铩铫铮铯铳铴铵铷铹铼铽铿锃锂锆锇锉锊锍锎锏锒\",4,\"锘锛锝锞锟锢锪锫锩锬锱锲锴锶锷锸锼锾锿镂锵镄镅镆镉镌镎镏镒镓镔镖镗镘镙镛镞镟镝镡镢镤\",8,\"镯镱镲镳锺矧矬雉秕秭秣秫稆嵇稃稂稞稔\"],[\"f040\",\"餈\",4,\"餎餏餑\",28,\"餯\",26],[\"f080\",\"饊\",9,\"饖\",12,\"饤饦饳饸饹饻饾馂馃馉稹稷穑黏馥穰皈皎皓皙皤瓞瓠甬鸠鸢鸨\",4,\"鸲鸱鸶鸸鸷鸹鸺鸾鹁鹂鹄鹆鹇鹈鹉鹋鹌鹎鹑鹕鹗鹚鹛鹜鹞鹣鹦\",6,\"鹱鹭鹳疒疔疖疠疝疬疣疳疴疸痄疱疰痃痂痖痍痣痨痦痤痫痧瘃痱痼痿瘐瘀瘅瘌瘗瘊瘥瘘瘕瘙\"],[\"f140\",\"馌馎馚\",10,\"馦馧馩\",47],[\"f180\",\"駙\",32,\"瘛瘼瘢瘠癀瘭瘰瘿瘵癃瘾瘳癍癞癔癜癖癫癯翊竦穸穹窀窆窈窕窦窠窬窨窭窳衤衩衲衽衿袂袢裆袷袼裉裢裎裣裥裱褚裼裨裾裰褡褙褓褛褊褴褫褶襁襦襻疋胥皲皴矜耒耔耖耜耠耢耥耦耧耩耨耱耋耵聃聆聍聒聩聱覃顸颀颃\"],[\"f240\",\"駺\",62],[\"f280\",\"騹\",32,\"颉颌颍颏颔颚颛颞颟颡颢颥颦虍虔虬虮虿虺虼虻蚨蚍蚋蚬蚝蚧蚣蚪蚓蚩蚶蛄蚵蛎蚰蚺蚱蚯蛉蛏蚴蛩蛱蛲蛭蛳蛐蜓蛞蛴蛟蛘蛑蜃蜇蛸蜈蜊蜍蜉蜣蜻蜞蜥蜮蜚蜾蝈蜴蜱蜩蜷蜿螂蜢蝽蝾蝻蝠蝰蝌蝮螋蝓蝣蝼蝤蝙蝥螓螯螨蟒\"],[\"f340\",\"驚\",17,\"驲骃骉骍骎骔骕骙骦骩\",6,\"骲骳骴骵骹骻骽骾骿髃髄髆\",4,\"髍髎髏髐髒體髕髖髗髙髚髛髜\"],[\"f380\",\"髝髞髠髢髣髤髥髧髨髩髪髬髮髰\",8,\"髺髼\",6,\"鬄鬅鬆蟆螈螅螭螗螃螫蟥螬螵螳蟋蟓螽蟑蟀蟊蟛蟪蟠蟮蠖蠓蟾蠊蠛蠡蠹蠼缶罂罄罅舐竺竽笈笃笄笕笊笫笏筇笸笪笙笮笱笠笥笤笳笾笞筘筚筅筵筌筝筠筮筻筢筲筱箐箦箧箸箬箝箨箅箪箜箢箫箴篑篁篌篝篚篥篦篪簌篾篼簏簖簋\"],[\"f440\",\"鬇鬉\",5,\"鬐鬑鬒鬔\",10,\"鬠鬡鬢鬤\",10,\"鬰鬱鬳\",7,\"鬽鬾鬿魀魆魊魋魌魎魐魒魓魕\",5],[\"f480\",\"魛\",32,\"簟簪簦簸籁籀臾舁舂舄臬衄舡舢舣舭舯舨舫舸舻舳舴舾艄艉艋艏艚艟艨衾袅袈裘裟襞羝羟羧羯羰羲籼敉粑粝粜粞粢粲粼粽糁糇糌糍糈糅糗糨艮暨羿翎翕翥翡翦翩翮翳糸絷綦綮繇纛麸麴赳趄趔趑趱赧赭豇豉酊酐酎酏酤\"],[\"f540\",\"魼\",62],[\"f580\",\"鮻\",32,\"酢酡酰酩酯酽酾酲酴酹醌醅醐醍醑醢醣醪醭醮醯醵醴醺豕鹾趸跫踅蹙蹩趵趿趼趺跄跖跗跚跞跎跏跛跆跬跷跸跣跹跻跤踉跽踔踝踟踬踮踣踯踺蹀踹踵踽踱蹉蹁蹂蹑蹒蹊蹰蹶蹼蹯蹴躅躏躔躐躜躞豸貂貊貅貘貔斛觖觞觚觜\"],[\"f640\",\"鯜\",62],[\"f680\",\"鰛\",32,\"觥觫觯訾謦靓雩雳雯霆霁霈霏霎霪霭霰霾龀龃龅\",5,\"龌黾鼋鼍隹隼隽雎雒瞿雠銎銮鋈錾鍪鏊鎏鐾鑫鱿鲂鲅鲆鲇鲈稣鲋鲎鲐鲑鲒鲔鲕鲚鲛鲞\",5,\"鲥\",4,\"鲫鲭鲮鲰\",7,\"鲺鲻鲼鲽鳄鳅鳆鳇鳊鳋\"],[\"f740\",\"鰼\",62],[\"f780\",\"鱻鱽鱾鲀鲃鲄鲉鲊鲌鲏鲓鲖鲗鲘鲙鲝鲪鲬鲯鲹鲾\",4,\"鳈鳉鳑鳒鳚鳛鳠鳡鳌\",4,\"鳓鳔鳕鳗鳘鳙鳜鳝鳟鳢靼鞅鞑鞒鞔鞯鞫鞣鞲鞴骱骰骷鹘骶骺骼髁髀髅髂髋髌髑魅魃魇魉魈魍魑飨餍餮饕饔髟髡髦髯髫髻髭髹鬈鬏鬓鬟鬣麽麾縻麂麇麈麋麒鏖麝麟黛黜黝黠黟黢黩黧黥黪黯鼢鼬鼯鼹鼷鼽鼾齄\"],[\"f840\",\"鳣\",62],[\"f880\",\"鴢\",32],[\"f940\",\"鵃\",62],[\"f980\",\"鶂\",32],[\"fa40\",\"鶣\",62],[\"fa80\",\"鷢\",32],[\"fb40\",\"鸃\",27,\"鸤鸧鸮鸰鸴鸻鸼鹀鹍鹐鹒鹓鹔鹖鹙鹝鹟鹠鹡鹢鹥鹮鹯鹲鹴\",9,\"麀\"],[\"fb80\",\"麁麃麄麅麆麉麊麌\",5,\"麔\",8,\"麞麠\",5,\"麧麨麩麪\"],[\"fc40\",\"麫\",8,\"麵麶麷麹麺麼麿\",4,\"黅黆黇黈黊黋黌黐黒黓黕黖黗黙黚點黡黣黤黦黨黫黬黭黮黰\",8,\"黺黽黿\",6],[\"fc80\",\"鼆\",4,\"鼌鼏鼑鼒鼔鼕鼖鼘鼚\",5,\"鼡鼣\",8,\"鼭鼮鼰鼱\"],[\"fd40\",\"鼲\",4,\"鼸鼺鼼鼿\",4,\"齅\",10,\"齒\",38],[\"fd80\",\"齹\",5,\"龁龂龍\",11,\"龜龝龞龡\",4,\"郎凉秊裏隣\"],[\"fe40\",\"兀嗀﨎﨏﨑﨓﨔礼﨟蘒﨡﨣﨤﨧﨨﨩\"]]");
-})), $m = /* @__PURE__ */ c({ default: () => eh }), eh, th = o((() => {
-	eh = [
+})), Km = /* @__PURE__ */ c({ default: () => qm }), qm, Jm = o((() => {
+	qm = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",128],[\"a1\",\"｡\",62],[\"8140\",\"　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈\",9,\"＋－±×\"],[\"8180\",\"÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇◆□■△▲▽▼※〒→←↑↓〓\"],[\"81b8\",\"∈∋⊆⊇⊂⊃∪∩\"],[\"81c8\",\"∧∨￢⇒⇔∀∃\"],[\"81da\",\"∠⊥⌒∂∇≡≒≪≫√∽∝∵∫∬\"],[\"81f0\",\"Å‰♯♭♪†‡¶\"],[\"81fc\",\"◯\"],[\"824f\",\"０\",9],[\"8260\",\"Ａ\",25],[\"8281\",\"ａ\",25],[\"829f\",\"ぁ\",82],[\"8340\",\"ァ\",62],[\"8380\",\"ム\",22],[\"839f\",\"Α\",16,\"Σ\",6],[\"83bf\",\"α\",16,\"σ\",6],[\"8440\",\"А\",5,\"ЁЖ\",25],[\"8470\",\"а\",5,\"ёж\",7],[\"8480\",\"о\",17],[\"849f\",\"─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂\"],[\"8740\",\"①\",19,\"Ⅰ\",9],[\"875f\",\"㍉㌔㌢㍍㌘㌧㌃㌶㍑㍗㌍㌦㌣㌫㍊㌻㎜㎝㎞㎎㎏㏄㎡\"],[\"877e\",\"㍻\"],[\"8780\",\"〝〟№㏍℡㊤\",4,\"㈱㈲㈹㍾㍽㍼≒≡∫∮∑√⊥∠∟⊿∵∩∪\"],[\"889f\",\"亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭\"],[\"8940\",\"院陰隠韻吋右宇烏羽迂雨卯鵜窺丑碓臼渦嘘唄欝蔚鰻姥厩浦瓜閏噂云運雲荏餌叡営嬰影映曳栄永泳洩瑛盈穎頴英衛詠鋭液疫益駅悦謁越閲榎厭円\"],[\"8980\",\"園堰奄宴延怨掩援沿演炎焔煙燕猿縁艶苑薗遠鉛鴛塩於汚甥凹央奥往応押旺横欧殴王翁襖鴬鴎黄岡沖荻億屋憶臆桶牡乙俺卸恩温穏音下化仮何伽価佳加可嘉夏嫁家寡科暇果架歌河火珂禍禾稼箇花苛茄荷華菓蝦課嘩貨迦過霞蚊俄峨我牙画臥芽蛾賀雅餓駕介会解回塊壊廻快怪悔恢懐戒拐改\"],[\"8a40\",\"魁晦械海灰界皆絵芥蟹開階貝凱劾外咳害崖慨概涯碍蓋街該鎧骸浬馨蛙垣柿蛎鈎劃嚇各廓拡撹格核殻獲確穫覚角赫較郭閣隔革学岳楽額顎掛笠樫\"],[\"8a80\",\"橿梶鰍潟割喝恰括活渇滑葛褐轄且鰹叶椛樺鞄株兜竃蒲釜鎌噛鴨栢茅萱粥刈苅瓦乾侃冠寒刊勘勧巻喚堪姦完官寛干幹患感慣憾換敢柑桓棺款歓汗漢澗潅環甘監看竿管簡緩缶翰肝艦莞観諌貫還鑑間閑関陥韓館舘丸含岸巌玩癌眼岩翫贋雁頑顔願企伎危喜器基奇嬉寄岐希幾忌揮机旗既期棋棄\"],[\"8b40\",\"機帰毅気汽畿祈季稀紀徽規記貴起軌輝飢騎鬼亀偽儀妓宜戯技擬欺犠疑祇義蟻誼議掬菊鞠吉吃喫桔橘詰砧杵黍却客脚虐逆丘久仇休及吸宮弓急救\"],[\"8b80\",\"朽求汲泣灸球究窮笈級糾給旧牛去居巨拒拠挙渠虚許距鋸漁禦魚亨享京供侠僑兇競共凶協匡卿叫喬境峡強彊怯恐恭挟教橋況狂狭矯胸脅興蕎郷鏡響饗驚仰凝尭暁業局曲極玉桐粁僅勤均巾錦斤欣欽琴禁禽筋緊芹菌衿襟謹近金吟銀九倶句区狗玖矩苦躯駆駈駒具愚虞喰空偶寓遇隅串櫛釧屑屈\"],[\"8c40\",\"掘窟沓靴轡窪熊隈粂栗繰桑鍬勲君薫訓群軍郡卦袈祁係傾刑兄啓圭珪型契形径恵慶慧憩掲携敬景桂渓畦稽系経継繋罫茎荊蛍計詣警軽頚鶏芸迎鯨\"],[\"8c80\",\"劇戟撃激隙桁傑欠決潔穴結血訣月件倹倦健兼券剣喧圏堅嫌建憲懸拳捲検権牽犬献研硯絹県肩見謙賢軒遣鍵険顕験鹸元原厳幻弦減源玄現絃舷言諺限乎個古呼固姑孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓五互伍午呉吾娯後御悟梧檎瑚碁語誤護醐乞鯉交佼侯候倖光公功効勾厚口向\"],[\"8d40\",\"后喉坑垢好孔孝宏工巧巷幸広庚康弘恒慌抗拘控攻昂晃更杭校梗構江洪浩港溝甲皇硬稿糠紅紘絞綱耕考肯肱腔膏航荒行衡講貢購郊酵鉱砿鋼閤降\"],[\"8d80\",\"項香高鴻剛劫号合壕拷濠豪轟麹克刻告国穀酷鵠黒獄漉腰甑忽惚骨狛込此頃今困坤墾婚恨懇昏昆根梱混痕紺艮魂些佐叉唆嵯左差査沙瑳砂詐鎖裟坐座挫債催再最哉塞妻宰彩才採栽歳済災采犀砕砦祭斎細菜裁載際剤在材罪財冴坂阪堺榊肴咲崎埼碕鷺作削咋搾昨朔柵窄策索錯桜鮭笹匙冊刷\"],[\"8e40\",\"察拶撮擦札殺薩雑皐鯖捌錆鮫皿晒三傘参山惨撒散桟燦珊産算纂蚕讃賛酸餐斬暫残仕仔伺使刺司史嗣四士始姉姿子屍市師志思指支孜斯施旨枝止\"],[\"8e80\",\"死氏獅祉私糸紙紫肢脂至視詞詩試誌諮資賜雌飼歯事似侍児字寺慈持時次滋治爾璽痔磁示而耳自蒔辞汐鹿式識鴫竺軸宍雫七叱執失嫉室悉湿漆疾質実蔀篠偲柴芝屡蕊縞舎写射捨赦斜煮社紗者謝車遮蛇邪借勺尺杓灼爵酌釈錫若寂弱惹主取守手朱殊狩珠種腫趣酒首儒受呪寿授樹綬需囚収周\"],[\"8f40\",\"宗就州修愁拾洲秀秋終繍習臭舟蒐衆襲讐蹴輯週酋酬集醜什住充十従戎柔汁渋獣縦重銃叔夙宿淑祝縮粛塾熟出術述俊峻春瞬竣舜駿准循旬楯殉淳\"],[\"8f80\",\"準潤盾純巡遵醇順処初所暑曙渚庶緒署書薯藷諸助叙女序徐恕鋤除傷償勝匠升召哨商唱嘗奨妾娼宵将小少尚庄床廠彰承抄招掌捷昇昌昭晶松梢樟樵沼消渉湘焼焦照症省硝礁祥称章笑粧紹肖菖蒋蕉衝裳訟証詔詳象賞醤鉦鍾鐘障鞘上丈丞乗冗剰城場壌嬢常情擾条杖浄状畳穣蒸譲醸錠嘱埴飾\"],[\"9040\",\"拭植殖燭織職色触食蝕辱尻伸信侵唇娠寝審心慎振新晋森榛浸深申疹真神秦紳臣芯薪親診身辛進針震人仁刃塵壬尋甚尽腎訊迅陣靭笥諏須酢図厨\"],[\"9080\",\"逗吹垂帥推水炊睡粋翠衰遂酔錐錘随瑞髄崇嵩数枢趨雛据杉椙菅頗雀裾澄摺寸世瀬畝是凄制勢姓征性成政整星晴棲栖正清牲生盛精聖声製西誠誓請逝醒青静斉税脆隻席惜戚斥昔析石積籍績脊責赤跡蹟碩切拙接摂折設窃節説雪絶舌蝉仙先千占宣専尖川戦扇撰栓栴泉浅洗染潜煎煽旋穿箭線\"],[\"9140\",\"繊羨腺舛船薦詮賎践選遷銭銑閃鮮前善漸然全禅繕膳糎噌塑岨措曾曽楚狙疏疎礎祖租粗素組蘇訴阻遡鼠僧創双叢倉喪壮奏爽宋層匝惣想捜掃挿掻\"],[\"9180\",\"操早曹巣槍槽漕燥争痩相窓糟総綜聡草荘葬蒼藻装走送遭鎗霜騒像増憎臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖其揃存孫尊損村遜他多太汰詑唾堕妥惰打柁舵楕陀駄騨体堆対耐岱帯待怠態戴替泰滞胎腿苔袋貸退逮隊黛鯛代台大第醍題鷹滝瀧卓啄宅托択拓沢濯琢託鐸濁諾茸凧蛸只\"],[\"9240\",\"叩但達辰奪脱巽竪辿棚谷狸鱈樽誰丹単嘆坦担探旦歎淡湛炭短端箪綻耽胆蛋誕鍛団壇弾断暖檀段男談値知地弛恥智池痴稚置致蜘遅馳築畜竹筑蓄\"],[\"9280\",\"逐秩窒茶嫡着中仲宙忠抽昼柱注虫衷註酎鋳駐樗瀦猪苧著貯丁兆凋喋寵帖帳庁弔張彫徴懲挑暢朝潮牒町眺聴脹腸蝶調諜超跳銚長頂鳥勅捗直朕沈珍賃鎮陳津墜椎槌追鎚痛通塚栂掴槻佃漬柘辻蔦綴鍔椿潰坪壷嬬紬爪吊釣鶴亭低停偵剃貞呈堤定帝底庭廷弟悌抵挺提梯汀碇禎程締艇訂諦蹄逓\"],[\"9340\",\"邸鄭釘鼎泥摘擢敵滴的笛適鏑溺哲徹撤轍迭鉄典填天展店添纏甜貼転顛点伝殿澱田電兎吐堵塗妬屠徒斗杜渡登菟賭途都鍍砥砺努度土奴怒倒党冬\"],[\"9380\",\"凍刀唐塔塘套宕島嶋悼投搭東桃梼棟盗淘湯涛灯燈当痘祷等答筒糖統到董蕩藤討謄豆踏逃透鐙陶頭騰闘働動同堂導憧撞洞瞳童胴萄道銅峠鴇匿得徳涜特督禿篤毒独読栃橡凸突椴届鳶苫寅酉瀞噸屯惇敦沌豚遁頓呑曇鈍奈那内乍凪薙謎灘捺鍋楢馴縄畷南楠軟難汝二尼弐迩匂賑肉虹廿日乳入\"],[\"9440\",\"如尿韮任妊忍認濡禰祢寧葱猫熱年念捻撚燃粘乃廼之埜嚢悩濃納能脳膿農覗蚤巴把播覇杷波派琶破婆罵芭馬俳廃拝排敗杯盃牌背肺輩配倍培媒梅\"],[\"9480\",\"楳煤狽買売賠陪這蝿秤矧萩伯剥博拍柏泊白箔粕舶薄迫曝漠爆縛莫駁麦函箱硲箸肇筈櫨幡肌畑畠八鉢溌発醗髪伐罰抜筏閥鳩噺塙蛤隼伴判半反叛帆搬斑板氾汎版犯班畔繁般藩販範釆煩頒飯挽晩番盤磐蕃蛮匪卑否妃庇彼悲扉批披斐比泌疲皮碑秘緋罷肥被誹費避非飛樋簸備尾微枇毘琵眉美\"],[\"9540\",\"鼻柊稗匹疋髭彦膝菱肘弼必畢筆逼桧姫媛紐百謬俵彪標氷漂瓢票表評豹廟描病秒苗錨鋲蒜蛭鰭品彬斌浜瀕貧賓頻敏瓶不付埠夫婦富冨布府怖扶敷\"],[\"9580\",\"斧普浮父符腐膚芙譜負賦赴阜附侮撫武舞葡蕪部封楓風葺蕗伏副復幅服福腹複覆淵弗払沸仏物鮒分吻噴墳憤扮焚奮粉糞紛雰文聞丙併兵塀幣平弊柄並蔽閉陛米頁僻壁癖碧別瞥蔑箆偏変片篇編辺返遍便勉娩弁鞭保舗鋪圃捕歩甫補輔穂募墓慕戊暮母簿菩倣俸包呆報奉宝峰峯崩庖抱捧放方朋\"],[\"9640\",\"法泡烹砲縫胞芳萌蓬蜂褒訪豊邦鋒飽鳳鵬乏亡傍剖坊妨帽忘忙房暴望某棒冒紡肪膨謀貌貿鉾防吠頬北僕卜墨撲朴牧睦穆釦勃没殆堀幌奔本翻凡盆\"],[\"9680\",\"摩磨魔麻埋妹昧枚毎哩槙幕膜枕鮪柾鱒桝亦俣又抹末沫迄侭繭麿万慢満漫蔓味未魅巳箕岬密蜜湊蓑稔脈妙粍民眠務夢無牟矛霧鵡椋婿娘冥名命明盟迷銘鳴姪牝滅免棉綿緬面麺摸模茂妄孟毛猛盲網耗蒙儲木黙目杢勿餅尤戻籾貰問悶紋門匁也冶夜爺耶野弥矢厄役約薬訳躍靖柳薮鑓愉愈油癒\"],[\"9740\",\"諭輸唯佑優勇友宥幽悠憂揖有柚湧涌猶猷由祐裕誘遊邑郵雄融夕予余与誉輿預傭幼妖容庸揚揺擁曜楊様洋溶熔用窯羊耀葉蓉要謡踊遥陽養慾抑欲\"],[\"9780\",\"沃浴翌翼淀羅螺裸来莱頼雷洛絡落酪乱卵嵐欄濫藍蘭覧利吏履李梨理璃痢裏裡里離陸律率立葎掠略劉流溜琉留硫粒隆竜龍侶慮旅虜了亮僚両凌寮料梁涼猟療瞭稜糧良諒遼量陵領力緑倫厘林淋燐琳臨輪隣鱗麟瑠塁涙累類令伶例冷励嶺怜玲礼苓鈴隷零霊麗齢暦歴列劣烈裂廉恋憐漣煉簾練聯\"],[\"9840\",\"蓮連錬呂魯櫓炉賂路露労婁廊弄朗楼榔浪漏牢狼篭老聾蝋郎六麓禄肋録論倭和話歪賄脇惑枠鷲亙亘鰐詫藁蕨椀湾碗腕\"],[\"989f\",\"弌丐丕个丱丶丼丿乂乖乘亂亅豫亊舒弍于亞亟亠亢亰亳亶从仍仄仆仂仗仞仭仟价伉佚估佛佝佗佇佶侈侏侘佻佩佰侑佯來侖儘俔俟俎俘俛俑俚俐俤俥倚倨倔倪倥倅伜俶倡倩倬俾俯們倆偃假會偕偐偈做偖偬偸傀傚傅傴傲\"],[\"9940\",\"僉僊傳僂僖僞僥僭僣僮價僵儉儁儂儖儕儔儚儡儺儷儼儻儿兀兒兌兔兢竸兩兪兮冀冂囘册冉冏冑冓冕冖冤冦冢冩冪冫决冱冲冰况冽凅凉凛几處凩凭\"],[\"9980\",\"凰凵凾刄刋刔刎刧刪刮刳刹剏剄剋剌剞剔剪剴剩剳剿剽劍劔劒剱劈劑辨辧劬劭劼劵勁勍勗勞勣勦飭勠勳勵勸勹匆匈甸匍匐匏匕匚匣匯匱匳匸區卆卅丗卉卍凖卞卩卮夘卻卷厂厖厠厦厥厮厰厶參簒雙叟曼燮叮叨叭叺吁吽呀听吭吼吮吶吩吝呎咏呵咎呟呱呷呰咒呻咀呶咄咐咆哇咢咸咥咬哄哈咨\"],[\"9a40\",\"咫哂咤咾咼哘哥哦唏唔哽哮哭哺哢唹啀啣啌售啜啅啖啗唸唳啝喙喀咯喊喟啻啾喘喞單啼喃喩喇喨嗚嗅嗟嗄嗜嗤嗔嘔嗷嘖嗾嗽嘛嗹噎噐營嘴嘶嘲嘸\"],[\"9a80\",\"噫噤嘯噬噪嚆嚀嚊嚠嚔嚏嚥嚮嚶嚴囂嚼囁囃囀囈囎囑囓囗囮囹圀囿圄圉圈國圍圓團圖嗇圜圦圷圸坎圻址坏坩埀垈坡坿垉垓垠垳垤垪垰埃埆埔埒埓堊埖埣堋堙堝塲堡塢塋塰毀塒堽塹墅墹墟墫墺壞墻墸墮壅壓壑壗壙壘壥壜壤壟壯壺壹壻壼壽夂夊夐夛梦夥夬夭夲夸夾竒奕奐奎奚奘奢奠奧奬奩\"],[\"9b40\",\"奸妁妝佞侫妣妲姆姨姜妍姙姚娥娟娑娜娉娚婀婬婉娵娶婢婪媚媼媾嫋嫂媽嫣嫗嫦嫩嫖嫺嫻嬌嬋嬖嬲嫐嬪嬶嬾孃孅孀孑孕孚孛孥孩孰孳孵學斈孺宀\"],[\"9b80\",\"它宦宸寃寇寉寔寐寤實寢寞寥寫寰寶寳尅將專對尓尠尢尨尸尹屁屆屎屓屐屏孱屬屮乢屶屹岌岑岔妛岫岻岶岼岷峅岾峇峙峩峽峺峭嶌峪崋崕崗嵜崟崛崑崔崢崚崙崘嵌嵒嵎嵋嵬嵳嵶嶇嶄嶂嶢嶝嶬嶮嶽嶐嶷嶼巉巍巓巒巖巛巫已巵帋帚帙帑帛帶帷幄幃幀幎幗幔幟幢幤幇幵并幺麼广庠廁廂廈廐廏\"],[\"9c40\",\"廖廣廝廚廛廢廡廨廩廬廱廳廰廴廸廾弃弉彝彜弋弑弖弩弭弸彁彈彌彎弯彑彖彗彙彡彭彳彷徃徂彿徊很徑徇從徙徘徠徨徭徼忖忻忤忸忱忝悳忿怡恠\"],[\"9c80\",\"怙怐怩怎怱怛怕怫怦怏怺恚恁恪恷恟恊恆恍恣恃恤恂恬恫恙悁悍惧悃悚悄悛悖悗悒悧悋惡悸惠惓悴忰悽惆悵惘慍愕愆惶惷愀惴惺愃愡惻惱愍愎慇愾愨愧慊愿愼愬愴愽慂慄慳慷慘慙慚慫慴慯慥慱慟慝慓慵憙憖憇憬憔憚憊憑憫憮懌懊應懷懈懃懆憺懋罹懍懦懣懶懺懴懿懽懼懾戀戈戉戍戌戔戛\"],[\"9d40\",\"戞戡截戮戰戲戳扁扎扞扣扛扠扨扼抂抉找抒抓抖拔抃抔拗拑抻拏拿拆擔拈拜拌拊拂拇抛拉挌拮拱挧挂挈拯拵捐挾捍搜捏掖掎掀掫捶掣掏掉掟掵捫\"],[\"9d80\",\"捩掾揩揀揆揣揉插揶揄搖搴搆搓搦搶攝搗搨搏摧摯摶摎攪撕撓撥撩撈撼據擒擅擇撻擘擂擱擧舉擠擡抬擣擯攬擶擴擲擺攀擽攘攜攅攤攣攫攴攵攷收攸畋效敖敕敍敘敞敝敲數斂斃變斛斟斫斷旃旆旁旄旌旒旛旙无旡旱杲昊昃旻杳昵昶昴昜晏晄晉晁晞晝晤晧晨晟晢晰暃暈暎暉暄暘暝曁暹曉暾暼\"],[\"9e40\",\"曄暸曖曚曠昿曦曩曰曵曷朏朖朞朦朧霸朮朿朶杁朸朷杆杞杠杙杣杤枉杰枩杼杪枌枋枦枡枅枷柯枴柬枳柩枸柤柞柝柢柮枹柎柆柧檜栞框栩桀桍栲桎\"],[\"9e80\",\"梳栫桙档桷桿梟梏梭梔條梛梃檮梹桴梵梠梺椏梍桾椁棊椈棘椢椦棡椌棍棔棧棕椶椒椄棗棣椥棹棠棯椨椪椚椣椡棆楹楷楜楸楫楔楾楮椹楴椽楙椰楡楞楝榁楪榲榮槐榿槁槓榾槎寨槊槝榻槃榧樮榑榠榜榕榴槞槨樂樛槿權槹槲槧樅榱樞槭樔槫樊樒櫁樣樓橄樌橲樶橸橇橢橙橦橈樸樢檐檍檠檄檢檣\"],[\"9f40\",\"檗蘗檻櫃櫂檸檳檬櫞櫑櫟檪櫚櫪櫻欅蘖櫺欒欖鬱欟欸欷盜欹飮歇歃歉歐歙歔歛歟歡歸歹歿殀殄殃殍殘殕殞殤殪殫殯殲殱殳殷殼毆毋毓毟毬毫毳毯\"],[\"9f80\",\"麾氈氓气氛氤氣汞汕汢汪沂沍沚沁沛汾汨汳沒沐泄泱泓沽泗泅泝沮沱沾沺泛泯泙泪洟衍洶洫洽洸洙洵洳洒洌浣涓浤浚浹浙涎涕濤涅淹渕渊涵淇淦涸淆淬淞淌淨淒淅淺淙淤淕淪淮渭湮渮渙湲湟渾渣湫渫湶湍渟湃渺湎渤滿渝游溂溪溘滉溷滓溽溯滄溲滔滕溏溥滂溟潁漑灌滬滸滾漿滲漱滯漲滌\"],[\"e040\",\"漾漓滷澆潺潸澁澀潯潛濳潭澂潼潘澎澑濂潦澳澣澡澤澹濆澪濟濕濬濔濘濱濮濛瀉瀋濺瀑瀁瀏濾瀛瀚潴瀝瀘瀟瀰瀾瀲灑灣炙炒炯烱炬炸炳炮烟烋烝\"],[\"e080\",\"烙焉烽焜焙煥煕熈煦煢煌煖煬熏燻熄熕熨熬燗熹熾燒燉燔燎燠燬燧燵燼燹燿爍爐爛爨爭爬爰爲爻爼爿牀牆牋牘牴牾犂犁犇犒犖犢犧犹犲狃狆狄狎狒狢狠狡狹狷倏猗猊猜猖猝猴猯猩猥猾獎獏默獗獪獨獰獸獵獻獺珈玳珎玻珀珥珮珞璢琅瑯琥珸琲琺瑕琿瑟瑙瑁瑜瑩瑰瑣瑪瑶瑾璋璞璧瓊瓏瓔珱\"],[\"e140\",\"瓠瓣瓧瓩瓮瓲瓰瓱瓸瓷甄甃甅甌甎甍甕甓甞甦甬甼畄畍畊畉畛畆畚畩畤畧畫畭畸當疆疇畴疊疉疂疔疚疝疥疣痂疳痃疵疽疸疼疱痍痊痒痙痣痞痾痿\"],[\"e180\",\"痼瘁痰痺痲痳瘋瘍瘉瘟瘧瘠瘡瘢瘤瘴瘰瘻癇癈癆癜癘癡癢癨癩癪癧癬癰癲癶癸發皀皃皈皋皎皖皓皙皚皰皴皸皹皺盂盍盖盒盞盡盥盧盪蘯盻眈眇眄眩眤眞眥眦眛眷眸睇睚睨睫睛睥睿睾睹瞎瞋瞑瞠瞞瞰瞶瞹瞿瞼瞽瞻矇矍矗矚矜矣矮矼砌砒礦砠礪硅碎硴碆硼碚碌碣碵碪碯磑磆磋磔碾碼磅磊磬\"],[\"e240\",\"磧磚磽磴礇礒礑礙礬礫祀祠祗祟祚祕祓祺祿禊禝禧齋禪禮禳禹禺秉秕秧秬秡秣稈稍稘稙稠稟禀稱稻稾稷穃穗穉穡穢穩龝穰穹穽窈窗窕窘窖窩竈窰\"],[\"e280\",\"窶竅竄窿邃竇竊竍竏竕竓站竚竝竡竢竦竭竰笂笏笊笆笳笘笙笞笵笨笶筐筺笄筍笋筌筅筵筥筴筧筰筱筬筮箝箘箟箍箜箚箋箒箏筝箙篋篁篌篏箴篆篝篩簑簔篦篥籠簀簇簓篳篷簗簍篶簣簧簪簟簷簫簽籌籃籔籏籀籐籘籟籤籖籥籬籵粃粐粤粭粢粫粡粨粳粲粱粮粹粽糀糅糂糘糒糜糢鬻糯糲糴糶糺紆\"],[\"e340\",\"紂紜紕紊絅絋紮紲紿紵絆絳絖絎絲絨絮絏絣經綉絛綏絽綛綺綮綣綵緇綽綫總綢綯緜綸綟綰緘緝緤緞緻緲緡縅縊縣縡縒縱縟縉縋縢繆繦縻縵縹繃縷\"],[\"e380\",\"縲縺繧繝繖繞繙繚繹繪繩繼繻纃緕繽辮繿纈纉續纒纐纓纔纖纎纛纜缸缺罅罌罍罎罐网罕罔罘罟罠罨罩罧罸羂羆羃羈羇羌羔羞羝羚羣羯羲羹羮羶羸譱翅翆翊翕翔翡翦翩翳翹飜耆耄耋耒耘耙耜耡耨耿耻聊聆聒聘聚聟聢聨聳聲聰聶聹聽聿肄肆肅肛肓肚肭冐肬胛胥胙胝胄胚胖脉胯胱脛脩脣脯腋\"],[\"e440\",\"隋腆脾腓腑胼腱腮腥腦腴膃膈膊膀膂膠膕膤膣腟膓膩膰膵膾膸膽臀臂膺臉臍臑臙臘臈臚臟臠臧臺臻臾舁舂舅與舊舍舐舖舩舫舸舳艀艙艘艝艚艟艤\"],[\"e480\",\"艢艨艪艫舮艱艷艸艾芍芒芫芟芻芬苡苣苟苒苴苳苺莓范苻苹苞茆苜茉苙茵茴茖茲茱荀茹荐荅茯茫茗茘莅莚莪莟莢莖茣莎莇莊荼莵荳荵莠莉莨菴萓菫菎菽萃菘萋菁菷萇菠菲萍萢萠莽萸蔆菻葭萪萼蕚蒄葷葫蒭葮蒂葩葆萬葯葹萵蓊葢蒹蒿蒟蓙蓍蒻蓚蓐蓁蓆蓖蒡蔡蓿蓴蔗蔘蔬蔟蔕蔔蓼蕀蕣蕘蕈\"],[\"e540\",\"蕁蘂蕋蕕薀薤薈薑薊薨蕭薔薛藪薇薜蕷蕾薐藉薺藏薹藐藕藝藥藜藹蘊蘓蘋藾藺蘆蘢蘚蘰蘿虍乕虔號虧虱蚓蚣蚩蚪蚋蚌蚶蚯蛄蛆蚰蛉蠣蚫蛔蛞蛩蛬\"],[\"e580\",\"蛟蛛蛯蜒蜆蜈蜀蜃蛻蜑蜉蜍蛹蜊蜴蜿蜷蜻蜥蜩蜚蝠蝟蝸蝌蝎蝴蝗蝨蝮蝙蝓蝣蝪蠅螢螟螂螯蟋螽蟀蟐雖螫蟄螳蟇蟆螻蟯蟲蟠蠏蠍蟾蟶蟷蠎蟒蠑蠖蠕蠢蠡蠱蠶蠹蠧蠻衄衂衒衙衞衢衫袁衾袞衵衽袵衲袂袗袒袮袙袢袍袤袰袿袱裃裄裔裘裙裝裹褂裼裴裨裲褄褌褊褓襃褞褥褪褫襁襄褻褶褸襌褝襠襞\"],[\"e640\",\"襦襤襭襪襯襴襷襾覃覈覊覓覘覡覩覦覬覯覲覺覽覿觀觚觜觝觧觴觸訃訖訐訌訛訝訥訶詁詛詒詆詈詼詭詬詢誅誂誄誨誡誑誥誦誚誣諄諍諂諚諫諳諧\"],[\"e680\",\"諤諱謔諠諢諷諞諛謌謇謚諡謖謐謗謠謳鞫謦謫謾謨譁譌譏譎證譖譛譚譫譟譬譯譴譽讀讌讎讒讓讖讙讚谺豁谿豈豌豎豐豕豢豬豸豺貂貉貅貊貍貎貔豼貘戝貭貪貽貲貳貮貶賈賁賤賣賚賽賺賻贄贅贊贇贏贍贐齎贓賍贔贖赧赭赱赳趁趙跂趾趺跏跚跖跌跛跋跪跫跟跣跼踈踉跿踝踞踐踟蹂踵踰踴蹊\"],[\"e740\",\"蹇蹉蹌蹐蹈蹙蹤蹠踪蹣蹕蹶蹲蹼躁躇躅躄躋躊躓躑躔躙躪躡躬躰軆躱躾軅軈軋軛軣軼軻軫軾輊輅輕輒輙輓輜輟輛輌輦輳輻輹轅轂輾轌轉轆轎轗轜\"],[\"e780\",\"轢轣轤辜辟辣辭辯辷迚迥迢迪迯邇迴逅迹迺逑逕逡逍逞逖逋逧逶逵逹迸遏遐遑遒逎遉逾遖遘遞遨遯遶隨遲邂遽邁邀邊邉邏邨邯邱邵郢郤扈郛鄂鄒鄙鄲鄰酊酖酘酣酥酩酳酲醋醉醂醢醫醯醪醵醴醺釀釁釉釋釐釖釟釡釛釼釵釶鈞釿鈔鈬鈕鈑鉞鉗鉅鉉鉤鉈銕鈿鉋鉐銜銖銓銛鉚鋏銹銷鋩錏鋺鍄錮\"],[\"e840\",\"錙錢錚錣錺錵錻鍜鍠鍼鍮鍖鎰鎬鎭鎔鎹鏖鏗鏨鏥鏘鏃鏝鏐鏈鏤鐚鐔鐓鐃鐇鐐鐶鐫鐵鐡鐺鑁鑒鑄鑛鑠鑢鑞鑪鈩鑰鑵鑷鑽鑚鑼鑾钁鑿閂閇閊閔閖閘閙\"],[\"e880\",\"閠閨閧閭閼閻閹閾闊濶闃闍闌闕闔闖關闡闥闢阡阨阮阯陂陌陏陋陷陜陞陝陟陦陲陬隍隘隕隗險隧隱隲隰隴隶隸隹雎雋雉雍襍雜霍雕雹霄霆霈霓霎霑霏霖霙霤霪霰霹霽霾靄靆靈靂靉靜靠靤靦靨勒靫靱靹鞅靼鞁靺鞆鞋鞏鞐鞜鞨鞦鞣鞳鞴韃韆韈韋韜韭齏韲竟韶韵頏頌頸頤頡頷頽顆顏顋顫顯顰\"],[\"e940\",\"顱顴顳颪颯颱颶飄飃飆飩飫餃餉餒餔餘餡餝餞餤餠餬餮餽餾饂饉饅饐饋饑饒饌饕馗馘馥馭馮馼駟駛駝駘駑駭駮駱駲駻駸騁騏騅駢騙騫騷驅驂驀驃\"],[\"e980\",\"騾驕驍驛驗驟驢驥驤驩驫驪骭骰骼髀髏髑髓體髞髟髢髣髦髯髫髮髴髱髷髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬲魄魃魏魍魎魑魘魴鮓鮃鮑鮖鮗鮟鮠鮨鮴鯀鯊鮹鯆鯏鯑鯒鯣鯢鯤鯔鯡鰺鯲鯱鯰鰕鰔鰉鰓鰌鰆鰈鰒鰊鰄鰮鰛鰥鰤鰡鰰鱇鰲鱆鰾鱚鱠鱧鱶鱸鳧鳬鳰鴉鴈鳫鴃鴆鴪鴦鶯鴣鴟鵄鴕鴒鵁鴿鴾鵆鵈\"],[\"ea40\",\"鵝鵞鵤鵑鵐鵙鵲鶉鶇鶫鵯鵺鶚鶤鶩鶲鷄鷁鶻鶸鶺鷆鷏鷂鷙鷓鷸鷦鷭鷯鷽鸚鸛鸞鹵鹹鹽麁麈麋麌麒麕麑麝麥麩麸麪麭靡黌黎黏黐黔黜點黝黠黥黨黯\"],[\"ea80\",\"黴黶黷黹黻黼黽鼇鼈皷鼕鼡鼬鼾齊齒齔齣齟齠齡齦齧齬齪齷齲齶龕龜龠堯槇遙瑤凜熙\"],[\"ed40\",\"纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏\"],[\"ed80\",\"塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱\"],[\"ee40\",\"犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙\"],[\"ee80\",\"蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑\"],[\"eeef\",\"ⅰ\",9,\"￢￤＇＂\"],[\"f040\",\"\",62],[\"f080\",\"\",124],[\"f140\",\"\",62],[\"f180\",\"\",124],[\"f240\",\"\",62],[\"f280\",\"\",124],[\"f340\",\"\",62],[\"f380\",\"\",124],[\"f440\",\"\",62],[\"f480\",\"\",124],[\"f540\",\"\",62],[\"f580\",\"\",124],[\"f640\",\"\",62],[\"f680\",\"\",124],[\"f740\",\"\",62],[\"f780\",\"\",124],[\"f840\",\"\",62],[\"f880\",\"\",124],[\"f940\",\"\"],[\"fa40\",\"ⅰ\",9,\"Ⅰ\",9,\"￢￤＇＂㈱№℡∵纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊\"],[\"fa80\",\"兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯\"],[\"fb40\",\"涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神\"],[\"fb80\",\"祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙\"],[\"fc40\",\"髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑\"]]");
+})), Ym = /* @__PURE__ */ c({ default: () => Xm }), Xm, Zm = o((() => {
+	Xm = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127],[\"8ea1\",\"｡\",62],[\"a1a1\",\"　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈\",9,\"＋－±×÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇\"],[\"a2a1\",\"◆□■△▲▽▼※〒→←↑↓〓\"],[\"a2ba\",\"∈∋⊆⊇⊂⊃∪∩\"],[\"a2ca\",\"∧∨￢⇒⇔∀∃\"],[\"a2dc\",\"∠⊥⌒∂∇≡≒≪≫√∽∝∵∫∬\"],[\"a2f2\",\"Å‰♯♭♪†‡¶\"],[\"a2fe\",\"◯\"],[\"a3b0\",\"０\",9],[\"a3c1\",\"Ａ\",25],[\"a3e1\",\"ａ\",25],[\"a4a1\",\"ぁ\",82],[\"a5a1\",\"ァ\",85],[\"a6a1\",\"Α\",16,\"Σ\",6],[\"a6c1\",\"α\",16,\"σ\",6],[\"a7a1\",\"А\",5,\"ЁЖ\",25],[\"a7d1\",\"а\",5,\"ёж\",25],[\"a8a1\",\"─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂\"],[\"ada1\",\"①\",19,\"Ⅰ\",9],[\"adc0\",\"㍉㌔㌢㍍㌘㌧㌃㌶㍑㍗㌍㌦㌣㌫㍊㌻㎜㎝㎞㎎㎏㏄㎡\"],[\"addf\",\"㍻〝〟№㏍℡㊤\",4,\"㈱㈲㈹㍾㍽㍼≒≡∫∮∑√⊥∠∟⊿∵∩∪\"],[\"b0a1\",\"亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭\"],[\"b1a1\",\"院陰隠韻吋右宇烏羽迂雨卯鵜窺丑碓臼渦嘘唄欝蔚鰻姥厩浦瓜閏噂云運雲荏餌叡営嬰影映曳栄永泳洩瑛盈穎頴英衛詠鋭液疫益駅悦謁越閲榎厭円園堰奄宴延怨掩援沿演炎焔煙燕猿縁艶苑薗遠鉛鴛塩於汚甥凹央奥往応\"],[\"b2a1\",\"押旺横欧殴王翁襖鴬鴎黄岡沖荻億屋憶臆桶牡乙俺卸恩温穏音下化仮何伽価佳加可嘉夏嫁家寡科暇果架歌河火珂禍禾稼箇花苛茄荷華菓蝦課嘩貨迦過霞蚊俄峨我牙画臥芽蛾賀雅餓駕介会解回塊壊廻快怪悔恢懐戒拐改\"],[\"b3a1\",\"魁晦械海灰界皆絵芥蟹開階貝凱劾外咳害崖慨概涯碍蓋街該鎧骸浬馨蛙垣柿蛎鈎劃嚇各廓拡撹格核殻獲確穫覚角赫較郭閣隔革学岳楽額顎掛笠樫橿梶鰍潟割喝恰括活渇滑葛褐轄且鰹叶椛樺鞄株兜竃蒲釜鎌噛鴨栢茅萱\"],[\"b4a1\",\"粥刈苅瓦乾侃冠寒刊勘勧巻喚堪姦完官寛干幹患感慣憾換敢柑桓棺款歓汗漢澗潅環甘監看竿管簡緩缶翰肝艦莞観諌貫還鑑間閑関陥韓館舘丸含岸巌玩癌眼岩翫贋雁頑顔願企伎危喜器基奇嬉寄岐希幾忌揮机旗既期棋棄\"],[\"b5a1\",\"機帰毅気汽畿祈季稀紀徽規記貴起軌輝飢騎鬼亀偽儀妓宜戯技擬欺犠疑祇義蟻誼議掬菊鞠吉吃喫桔橘詰砧杵黍却客脚虐逆丘久仇休及吸宮弓急救朽求汲泣灸球究窮笈級糾給旧牛去居巨拒拠挙渠虚許距鋸漁禦魚亨享京\"],[\"b6a1\",\"供侠僑兇競共凶協匡卿叫喬境峡強彊怯恐恭挟教橋況狂狭矯胸脅興蕎郷鏡響饗驚仰凝尭暁業局曲極玉桐粁僅勤均巾錦斤欣欽琴禁禽筋緊芹菌衿襟謹近金吟銀九倶句区狗玖矩苦躯駆駈駒具愚虞喰空偶寓遇隅串櫛釧屑屈\"],[\"b7a1\",\"掘窟沓靴轡窪熊隈粂栗繰桑鍬勲君薫訓群軍郡卦袈祁係傾刑兄啓圭珪型契形径恵慶慧憩掲携敬景桂渓畦稽系経継繋罫茎荊蛍計詣警軽頚鶏芸迎鯨劇戟撃激隙桁傑欠決潔穴結血訣月件倹倦健兼券剣喧圏堅嫌建憲懸拳捲\"],[\"b8a1\",\"検権牽犬献研硯絹県肩見謙賢軒遣鍵険顕験鹸元原厳幻弦減源玄現絃舷言諺限乎個古呼固姑孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓五互伍午呉吾娯後御悟梧檎瑚碁語誤護醐乞鯉交佼侯候倖光公功効勾厚口向\"],[\"b9a1\",\"后喉坑垢好孔孝宏工巧巷幸広庚康弘恒慌抗拘控攻昂晃更杭校梗構江洪浩港溝甲皇硬稿糠紅紘絞綱耕考肯肱腔膏航荒行衡講貢購郊酵鉱砿鋼閤降項香高鴻剛劫号合壕拷濠豪轟麹克刻告国穀酷鵠黒獄漉腰甑忽惚骨狛込\"],[\"baa1\",\"此頃今困坤墾婚恨懇昏昆根梱混痕紺艮魂些佐叉唆嵯左差査沙瑳砂詐鎖裟坐座挫債催再最哉塞妻宰彩才採栽歳済災采犀砕砦祭斎細菜裁載際剤在材罪財冴坂阪堺榊肴咲崎埼碕鷺作削咋搾昨朔柵窄策索錯桜鮭笹匙冊刷\"],[\"bba1\",\"察拶撮擦札殺薩雑皐鯖捌錆鮫皿晒三傘参山惨撒散桟燦珊産算纂蚕讃賛酸餐斬暫残仕仔伺使刺司史嗣四士始姉姿子屍市師志思指支孜斯施旨枝止死氏獅祉私糸紙紫肢脂至視詞詩試誌諮資賜雌飼歯事似侍児字寺慈持時\"],[\"bca1\",\"次滋治爾璽痔磁示而耳自蒔辞汐鹿式識鴫竺軸宍雫七叱執失嫉室悉湿漆疾質実蔀篠偲柴芝屡蕊縞舎写射捨赦斜煮社紗者謝車遮蛇邪借勺尺杓灼爵酌釈錫若寂弱惹主取守手朱殊狩珠種腫趣酒首儒受呪寿授樹綬需囚収周\"],[\"bda1\",\"宗就州修愁拾洲秀秋終繍習臭舟蒐衆襲讐蹴輯週酋酬集醜什住充十従戎柔汁渋獣縦重銃叔夙宿淑祝縮粛塾熟出術述俊峻春瞬竣舜駿准循旬楯殉淳準潤盾純巡遵醇順処初所暑曙渚庶緒署書薯藷諸助叙女序徐恕鋤除傷償\"],[\"bea1\",\"勝匠升召哨商唱嘗奨妾娼宵将小少尚庄床廠彰承抄招掌捷昇昌昭晶松梢樟樵沼消渉湘焼焦照症省硝礁祥称章笑粧紹肖菖蒋蕉衝裳訟証詔詳象賞醤鉦鍾鐘障鞘上丈丞乗冗剰城場壌嬢常情擾条杖浄状畳穣蒸譲醸錠嘱埴飾\"],[\"bfa1\",\"拭植殖燭織職色触食蝕辱尻伸信侵唇娠寝審心慎振新晋森榛浸深申疹真神秦紳臣芯薪親診身辛進針震人仁刃塵壬尋甚尽腎訊迅陣靭笥諏須酢図厨逗吹垂帥推水炊睡粋翠衰遂酔錐錘随瑞髄崇嵩数枢趨雛据杉椙菅頗雀裾\"],[\"c0a1\",\"澄摺寸世瀬畝是凄制勢姓征性成政整星晴棲栖正清牲生盛精聖声製西誠誓請逝醒青静斉税脆隻席惜戚斥昔析石積籍績脊責赤跡蹟碩切拙接摂折設窃節説雪絶舌蝉仙先千占宣専尖川戦扇撰栓栴泉浅洗染潜煎煽旋穿箭線\"],[\"c1a1\",\"繊羨腺舛船薦詮賎践選遷銭銑閃鮮前善漸然全禅繕膳糎噌塑岨措曾曽楚狙疏疎礎祖租粗素組蘇訴阻遡鼠僧創双叢倉喪壮奏爽宋層匝惣想捜掃挿掻操早曹巣槍槽漕燥争痩相窓糟総綜聡草荘葬蒼藻装走送遭鎗霜騒像増憎\"],[\"c2a1\",\"臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖其揃存孫尊損村遜他多太汰詑唾堕妥惰打柁舵楕陀駄騨体堆対耐岱帯待怠態戴替泰滞胎腿苔袋貸退逮隊黛鯛代台大第醍題鷹滝瀧卓啄宅托択拓沢濯琢託鐸濁諾茸凧蛸只\"],[\"c3a1\",\"叩但達辰奪脱巽竪辿棚谷狸鱈樽誰丹単嘆坦担探旦歎淡湛炭短端箪綻耽胆蛋誕鍛団壇弾断暖檀段男談値知地弛恥智池痴稚置致蜘遅馳築畜竹筑蓄逐秩窒茶嫡着中仲宙忠抽昼柱注虫衷註酎鋳駐樗瀦猪苧著貯丁兆凋喋寵\"],[\"c4a1\",\"帖帳庁弔張彫徴懲挑暢朝潮牒町眺聴脹腸蝶調諜超跳銚長頂鳥勅捗直朕沈珍賃鎮陳津墜椎槌追鎚痛通塚栂掴槻佃漬柘辻蔦綴鍔椿潰坪壷嬬紬爪吊釣鶴亭低停偵剃貞呈堤定帝底庭廷弟悌抵挺提梯汀碇禎程締艇訂諦蹄逓\"],[\"c5a1\",\"邸鄭釘鼎泥摘擢敵滴的笛適鏑溺哲徹撤轍迭鉄典填天展店添纏甜貼転顛点伝殿澱田電兎吐堵塗妬屠徒斗杜渡登菟賭途都鍍砥砺努度土奴怒倒党冬凍刀唐塔塘套宕島嶋悼投搭東桃梼棟盗淘湯涛灯燈当痘祷等答筒糖統到\"],[\"c6a1\",\"董蕩藤討謄豆踏逃透鐙陶頭騰闘働動同堂導憧撞洞瞳童胴萄道銅峠鴇匿得徳涜特督禿篤毒独読栃橡凸突椴届鳶苫寅酉瀞噸屯惇敦沌豚遁頓呑曇鈍奈那内乍凪薙謎灘捺鍋楢馴縄畷南楠軟難汝二尼弐迩匂賑肉虹廿日乳入\"],[\"c7a1\",\"如尿韮任妊忍認濡禰祢寧葱猫熱年念捻撚燃粘乃廼之埜嚢悩濃納能脳膿農覗蚤巴把播覇杷波派琶破婆罵芭馬俳廃拝排敗杯盃牌背肺輩配倍培媒梅楳煤狽買売賠陪這蝿秤矧萩伯剥博拍柏泊白箔粕舶薄迫曝漠爆縛莫駁麦\"],[\"c8a1\",\"函箱硲箸肇筈櫨幡肌畑畠八鉢溌発醗髪伐罰抜筏閥鳩噺塙蛤隼伴判半反叛帆搬斑板氾汎版犯班畔繁般藩販範釆煩頒飯挽晩番盤磐蕃蛮匪卑否妃庇彼悲扉批披斐比泌疲皮碑秘緋罷肥被誹費避非飛樋簸備尾微枇毘琵眉美\"],[\"c9a1\",\"鼻柊稗匹疋髭彦膝菱肘弼必畢筆逼桧姫媛紐百謬俵彪標氷漂瓢票表評豹廟描病秒苗錨鋲蒜蛭鰭品彬斌浜瀕貧賓頻敏瓶不付埠夫婦富冨布府怖扶敷斧普浮父符腐膚芙譜負賦赴阜附侮撫武舞葡蕪部封楓風葺蕗伏副復幅服\"],[\"caa1\",\"福腹複覆淵弗払沸仏物鮒分吻噴墳憤扮焚奮粉糞紛雰文聞丙併兵塀幣平弊柄並蔽閉陛米頁僻壁癖碧別瞥蔑箆偏変片篇編辺返遍便勉娩弁鞭保舗鋪圃捕歩甫補輔穂募墓慕戊暮母簿菩倣俸包呆報奉宝峰峯崩庖抱捧放方朋\"],[\"cba1\",\"法泡烹砲縫胞芳萌蓬蜂褒訪豊邦鋒飽鳳鵬乏亡傍剖坊妨帽忘忙房暴望某棒冒紡肪膨謀貌貿鉾防吠頬北僕卜墨撲朴牧睦穆釦勃没殆堀幌奔本翻凡盆摩磨魔麻埋妹昧枚毎哩槙幕膜枕鮪柾鱒桝亦俣又抹末沫迄侭繭麿万慢満\"],[\"cca1\",\"漫蔓味未魅巳箕岬密蜜湊蓑稔脈妙粍民眠務夢無牟矛霧鵡椋婿娘冥名命明盟迷銘鳴姪牝滅免棉綿緬面麺摸模茂妄孟毛猛盲網耗蒙儲木黙目杢勿餅尤戻籾貰問悶紋門匁也冶夜爺耶野弥矢厄役約薬訳躍靖柳薮鑓愉愈油癒\"],[\"cda1\",\"諭輸唯佑優勇友宥幽悠憂揖有柚湧涌猶猷由祐裕誘遊邑郵雄融夕予余与誉輿預傭幼妖容庸揚揺擁曜楊様洋溶熔用窯羊耀葉蓉要謡踊遥陽養慾抑欲沃浴翌翼淀羅螺裸来莱頼雷洛絡落酪乱卵嵐欄濫藍蘭覧利吏履李梨理璃\"],[\"cea1\",\"痢裏裡里離陸律率立葎掠略劉流溜琉留硫粒隆竜龍侶慮旅虜了亮僚両凌寮料梁涼猟療瞭稜糧良諒遼量陵領力緑倫厘林淋燐琳臨輪隣鱗麟瑠塁涙累類令伶例冷励嶺怜玲礼苓鈴隷零霊麗齢暦歴列劣烈裂廉恋憐漣煉簾練聯\"],[\"cfa1\",\"蓮連錬呂魯櫓炉賂路露労婁廊弄朗楼榔浪漏牢狼篭老聾蝋郎六麓禄肋録論倭和話歪賄脇惑枠鷲亙亘鰐詫藁蕨椀湾碗腕\"],[\"d0a1\",\"弌丐丕个丱丶丼丿乂乖乘亂亅豫亊舒弍于亞亟亠亢亰亳亶从仍仄仆仂仗仞仭仟价伉佚估佛佝佗佇佶侈侏侘佻佩佰侑佯來侖儘俔俟俎俘俛俑俚俐俤俥倚倨倔倪倥倅伜俶倡倩倬俾俯們倆偃假會偕偐偈做偖偬偸傀傚傅傴傲\"],[\"d1a1\",\"僉僊傳僂僖僞僥僭僣僮價僵儉儁儂儖儕儔儚儡儺儷儼儻儿兀兒兌兔兢竸兩兪兮冀冂囘册冉冏冑冓冕冖冤冦冢冩冪冫决冱冲冰况冽凅凉凛几處凩凭凰凵凾刄刋刔刎刧刪刮刳刹剏剄剋剌剞剔剪剴剩剳剿剽劍劔劒剱劈劑辨\"],[\"d2a1\",\"辧劬劭劼劵勁勍勗勞勣勦飭勠勳勵勸勹匆匈甸匍匐匏匕匚匣匯匱匳匸區卆卅丗卉卍凖卞卩卮夘卻卷厂厖厠厦厥厮厰厶參簒雙叟曼燮叮叨叭叺吁吽呀听吭吼吮吶吩吝呎咏呵咎呟呱呷呰咒呻咀呶咄咐咆哇咢咸咥咬哄哈咨\"],[\"d3a1\",\"咫哂咤咾咼哘哥哦唏唔哽哮哭哺哢唹啀啣啌售啜啅啖啗唸唳啝喙喀咯喊喟啻啾喘喞單啼喃喩喇喨嗚嗅嗟嗄嗜嗤嗔嘔嗷嘖嗾嗽嘛嗹噎噐營嘴嘶嘲嘸噫噤嘯噬噪嚆嚀嚊嚠嚔嚏嚥嚮嚶嚴囂嚼囁囃囀囈囎囑囓囗囮囹圀囿圄圉\"],[\"d4a1\",\"圈國圍圓團圖嗇圜圦圷圸坎圻址坏坩埀垈坡坿垉垓垠垳垤垪垰埃埆埔埒埓堊埖埣堋堙堝塲堡塢塋塰毀塒堽塹墅墹墟墫墺壞墻墸墮壅壓壑壗壙壘壥壜壤壟壯壺壹壻壼壽夂夊夐夛梦夥夬夭夲夸夾竒奕奐奎奚奘奢奠奧奬奩\"],[\"d5a1\",\"奸妁妝佞侫妣妲姆姨姜妍姙姚娥娟娑娜娉娚婀婬婉娵娶婢婪媚媼媾嫋嫂媽嫣嫗嫦嫩嫖嫺嫻嬌嬋嬖嬲嫐嬪嬶嬾孃孅孀孑孕孚孛孥孩孰孳孵學斈孺宀它宦宸寃寇寉寔寐寤實寢寞寥寫寰寶寳尅將專對尓尠尢尨尸尹屁屆屎屓\"],[\"d6a1\",\"屐屏孱屬屮乢屶屹岌岑岔妛岫岻岶岼岷峅岾峇峙峩峽峺峭嶌峪崋崕崗嵜崟崛崑崔崢崚崙崘嵌嵒嵎嵋嵬嵳嵶嶇嶄嶂嶢嶝嶬嶮嶽嶐嶷嶼巉巍巓巒巖巛巫已巵帋帚帙帑帛帶帷幄幃幀幎幗幔幟幢幤幇幵并幺麼广庠廁廂廈廐廏\"],[\"d7a1\",\"廖廣廝廚廛廢廡廨廩廬廱廳廰廴廸廾弃弉彝彜弋弑弖弩弭弸彁彈彌彎弯彑彖彗彙彡彭彳彷徃徂彿徊很徑徇從徙徘徠徨徭徼忖忻忤忸忱忝悳忿怡恠怙怐怩怎怱怛怕怫怦怏怺恚恁恪恷恟恊恆恍恣恃恤恂恬恫恙悁悍惧悃悚\"],[\"d8a1\",\"悄悛悖悗悒悧悋惡悸惠惓悴忰悽惆悵惘慍愕愆惶惷愀惴惺愃愡惻惱愍愎慇愾愨愧慊愿愼愬愴愽慂慄慳慷慘慙慚慫慴慯慥慱慟慝慓慵憙憖憇憬憔憚憊憑憫憮懌懊應懷懈懃懆憺懋罹懍懦懣懶懺懴懿懽懼懾戀戈戉戍戌戔戛\"],[\"d9a1\",\"戞戡截戮戰戲戳扁扎扞扣扛扠扨扼抂抉找抒抓抖拔抃抔拗拑抻拏拿拆擔拈拜拌拊拂拇抛拉挌拮拱挧挂挈拯拵捐挾捍搜捏掖掎掀掫捶掣掏掉掟掵捫捩掾揩揀揆揣揉插揶揄搖搴搆搓搦搶攝搗搨搏摧摯摶摎攪撕撓撥撩撈撼\"],[\"daa1\",\"據擒擅擇撻擘擂擱擧舉擠擡抬擣擯攬擶擴擲擺攀擽攘攜攅攤攣攫攴攵攷收攸畋效敖敕敍敘敞敝敲數斂斃變斛斟斫斷旃旆旁旄旌旒旛旙无旡旱杲昊昃旻杳昵昶昴昜晏晄晉晁晞晝晤晧晨晟晢晰暃暈暎暉暄暘暝曁暹曉暾暼\"],[\"dba1\",\"曄暸曖曚曠昿曦曩曰曵曷朏朖朞朦朧霸朮朿朶杁朸朷杆杞杠杙杣杤枉杰枩杼杪枌枋枦枡枅枷柯枴柬枳柩枸柤柞柝柢柮枹柎柆柧檜栞框栩桀桍栲桎梳栫桙档桷桿梟梏梭梔條梛梃檮梹桴梵梠梺椏梍桾椁棊椈棘椢椦棡椌棍\"],[\"dca1\",\"棔棧棕椶椒椄棗棣椥棹棠棯椨椪椚椣椡棆楹楷楜楸楫楔楾楮椹楴椽楙椰楡楞楝榁楪榲榮槐榿槁槓榾槎寨槊槝榻槃榧樮榑榠榜榕榴槞槨樂樛槿權槹槲槧樅榱樞槭樔槫樊樒櫁樣樓橄樌橲樶橸橇橢橙橦橈樸樢檐檍檠檄檢檣\"],[\"dda1\",\"檗蘗檻櫃櫂檸檳檬櫞櫑櫟檪櫚櫪櫻欅蘖櫺欒欖鬱欟欸欷盜欹飮歇歃歉歐歙歔歛歟歡歸歹歿殀殄殃殍殘殕殞殤殪殫殯殲殱殳殷殼毆毋毓毟毬毫毳毯麾氈氓气氛氤氣汞汕汢汪沂沍沚沁沛汾汨汳沒沐泄泱泓沽泗泅泝沮沱沾\"],[\"dea1\",\"沺泛泯泙泪洟衍洶洫洽洸洙洵洳洒洌浣涓浤浚浹浙涎涕濤涅淹渕渊涵淇淦涸淆淬淞淌淨淒淅淺淙淤淕淪淮渭湮渮渙湲湟渾渣湫渫湶湍渟湃渺湎渤滿渝游溂溪溘滉溷滓溽溯滄溲滔滕溏溥滂溟潁漑灌滬滸滾漿滲漱滯漲滌\"],[\"dfa1\",\"漾漓滷澆潺潸澁澀潯潛濳潭澂潼潘澎澑濂潦澳澣澡澤澹濆澪濟濕濬濔濘濱濮濛瀉瀋濺瀑瀁瀏濾瀛瀚潴瀝瀘瀟瀰瀾瀲灑灣炙炒炯烱炬炸炳炮烟烋烝烙焉烽焜焙煥煕熈煦煢煌煖煬熏燻熄熕熨熬燗熹熾燒燉燔燎燠燬燧燵燼\"],[\"e0a1\",\"燹燿爍爐爛爨爭爬爰爲爻爼爿牀牆牋牘牴牾犂犁犇犒犖犢犧犹犲狃狆狄狎狒狢狠狡狹狷倏猗猊猜猖猝猴猯猩猥猾獎獏默獗獪獨獰獸獵獻獺珈玳珎玻珀珥珮珞璢琅瑯琥珸琲琺瑕琿瑟瑙瑁瑜瑩瑰瑣瑪瑶瑾璋璞璧瓊瓏瓔珱\"],[\"e1a1\",\"瓠瓣瓧瓩瓮瓲瓰瓱瓸瓷甄甃甅甌甎甍甕甓甞甦甬甼畄畍畊畉畛畆畚畩畤畧畫畭畸當疆疇畴疊疉疂疔疚疝疥疣痂疳痃疵疽疸疼疱痍痊痒痙痣痞痾痿痼瘁痰痺痲痳瘋瘍瘉瘟瘧瘠瘡瘢瘤瘴瘰瘻癇癈癆癜癘癡癢癨癩癪癧癬癰\"],[\"e2a1\",\"癲癶癸發皀皃皈皋皎皖皓皙皚皰皴皸皹皺盂盍盖盒盞盡盥盧盪蘯盻眈眇眄眩眤眞眥眦眛眷眸睇睚睨睫睛睥睿睾睹瞎瞋瞑瞠瞞瞰瞶瞹瞿瞼瞽瞻矇矍矗矚矜矣矮矼砌砒礦砠礪硅碎硴碆硼碚碌碣碵碪碯磑磆磋磔碾碼磅磊磬\"],[\"e3a1\",\"磧磚磽磴礇礒礑礙礬礫祀祠祗祟祚祕祓祺祿禊禝禧齋禪禮禳禹禺秉秕秧秬秡秣稈稍稘稙稠稟禀稱稻稾稷穃穗穉穡穢穩龝穰穹穽窈窗窕窘窖窩竈窰窶竅竄窿邃竇竊竍竏竕竓站竚竝竡竢竦竭竰笂笏笊笆笳笘笙笞笵笨笶筐\"],[\"e4a1\",\"筺笄筍笋筌筅筵筥筴筧筰筱筬筮箝箘箟箍箜箚箋箒箏筝箙篋篁篌篏箴篆篝篩簑簔篦篥籠簀簇簓篳篷簗簍篶簣簧簪簟簷簫簽籌籃籔籏籀籐籘籟籤籖籥籬籵粃粐粤粭粢粫粡粨粳粲粱粮粹粽糀糅糂糘糒糜糢鬻糯糲糴糶糺紆\"],[\"e5a1\",\"紂紜紕紊絅絋紮紲紿紵絆絳絖絎絲絨絮絏絣經綉絛綏絽綛綺綮綣綵緇綽綫總綢綯緜綸綟綰緘緝緤緞緻緲緡縅縊縣縡縒縱縟縉縋縢繆繦縻縵縹繃縷縲縺繧繝繖繞繙繚繹繪繩繼繻纃緕繽辮繿纈纉續纒纐纓纔纖纎纛纜缸缺\"],[\"e6a1\",\"罅罌罍罎罐网罕罔罘罟罠罨罩罧罸羂羆羃羈羇羌羔羞羝羚羣羯羲羹羮羶羸譱翅翆翊翕翔翡翦翩翳翹飜耆耄耋耒耘耙耜耡耨耿耻聊聆聒聘聚聟聢聨聳聲聰聶聹聽聿肄肆肅肛肓肚肭冐肬胛胥胙胝胄胚胖脉胯胱脛脩脣脯腋\"],[\"e7a1\",\"隋腆脾腓腑胼腱腮腥腦腴膃膈膊膀膂膠膕膤膣腟膓膩膰膵膾膸膽臀臂膺臉臍臑臙臘臈臚臟臠臧臺臻臾舁舂舅與舊舍舐舖舩舫舸舳艀艙艘艝艚艟艤艢艨艪艫舮艱艷艸艾芍芒芫芟芻芬苡苣苟苒苴苳苺莓范苻苹苞茆苜茉苙\"],[\"e8a1\",\"茵茴茖茲茱荀茹荐荅茯茫茗茘莅莚莪莟莢莖茣莎莇莊荼莵荳荵莠莉莨菴萓菫菎菽萃菘萋菁菷萇菠菲萍萢萠莽萸蔆菻葭萪萼蕚蒄葷葫蒭葮蒂葩葆萬葯葹萵蓊葢蒹蒿蒟蓙蓍蒻蓚蓐蓁蓆蓖蒡蔡蓿蓴蔗蔘蔬蔟蔕蔔蓼蕀蕣蕘蕈\"],[\"e9a1\",\"蕁蘂蕋蕕薀薤薈薑薊薨蕭薔薛藪薇薜蕷蕾薐藉薺藏薹藐藕藝藥藜藹蘊蘓蘋藾藺蘆蘢蘚蘰蘿虍乕虔號虧虱蚓蚣蚩蚪蚋蚌蚶蚯蛄蛆蚰蛉蠣蚫蛔蛞蛩蛬蛟蛛蛯蜒蜆蜈蜀蜃蛻蜑蜉蜍蛹蜊蜴蜿蜷蜻蜥蜩蜚蝠蝟蝸蝌蝎蝴蝗蝨蝮蝙\"],[\"eaa1\",\"蝓蝣蝪蠅螢螟螂螯蟋螽蟀蟐雖螫蟄螳蟇蟆螻蟯蟲蟠蠏蠍蟾蟶蟷蠎蟒蠑蠖蠕蠢蠡蠱蠶蠹蠧蠻衄衂衒衙衞衢衫袁衾袞衵衽袵衲袂袗袒袮袙袢袍袤袰袿袱裃裄裔裘裙裝裹褂裼裴裨裲褄褌褊褓襃褞褥褪褫襁襄褻褶褸襌褝襠襞\"],[\"eba1\",\"襦襤襭襪襯襴襷襾覃覈覊覓覘覡覩覦覬覯覲覺覽覿觀觚觜觝觧觴觸訃訖訐訌訛訝訥訶詁詛詒詆詈詼詭詬詢誅誂誄誨誡誑誥誦誚誣諄諍諂諚諫諳諧諤諱謔諠諢諷諞諛謌謇謚諡謖謐謗謠謳鞫謦謫謾謨譁譌譏譎證譖譛譚譫\"],[\"eca1\",\"譟譬譯譴譽讀讌讎讒讓讖讙讚谺豁谿豈豌豎豐豕豢豬豸豺貂貉貅貊貍貎貔豼貘戝貭貪貽貲貳貮貶賈賁賤賣賚賽賺賻贄贅贊贇贏贍贐齎贓賍贔贖赧赭赱赳趁趙跂趾趺跏跚跖跌跛跋跪跫跟跣跼踈踉跿踝踞踐踟蹂踵踰踴蹊\"],[\"eda1\",\"蹇蹉蹌蹐蹈蹙蹤蹠踪蹣蹕蹶蹲蹼躁躇躅躄躋躊躓躑躔躙躪躡躬躰軆躱躾軅軈軋軛軣軼軻軫軾輊輅輕輒輙輓輜輟輛輌輦輳輻輹轅轂輾轌轉轆轎轗轜轢轣轤辜辟辣辭辯辷迚迥迢迪迯邇迴逅迹迺逑逕逡逍逞逖逋逧逶逵逹迸\"],[\"eea1\",\"遏遐遑遒逎遉逾遖遘遞遨遯遶隨遲邂遽邁邀邊邉邏邨邯邱邵郢郤扈郛鄂鄒鄙鄲鄰酊酖酘酣酥酩酳酲醋醉醂醢醫醯醪醵醴醺釀釁釉釋釐釖釟釡釛釼釵釶鈞釿鈔鈬鈕鈑鉞鉗鉅鉉鉤鉈銕鈿鉋鉐銜銖銓銛鉚鋏銹銷鋩錏鋺鍄錮\"],[\"efa1\",\"錙錢錚錣錺錵錻鍜鍠鍼鍮鍖鎰鎬鎭鎔鎹鏖鏗鏨鏥鏘鏃鏝鏐鏈鏤鐚鐔鐓鐃鐇鐐鐶鐫鐵鐡鐺鑁鑒鑄鑛鑠鑢鑞鑪鈩鑰鑵鑷鑽鑚鑼鑾钁鑿閂閇閊閔閖閘閙閠閨閧閭閼閻閹閾闊濶闃闍闌闕闔闖關闡闥闢阡阨阮阯陂陌陏陋陷陜陞\"],[\"f0a1\",\"陝陟陦陲陬隍隘隕隗險隧隱隲隰隴隶隸隹雎雋雉雍襍雜霍雕雹霄霆霈霓霎霑霏霖霙霤霪霰霹霽霾靄靆靈靂靉靜靠靤靦靨勒靫靱靹鞅靼鞁靺鞆鞋鞏鞐鞜鞨鞦鞣鞳鞴韃韆韈韋韜韭齏韲竟韶韵頏頌頸頤頡頷頽顆顏顋顫顯顰\"],[\"f1a1\",\"顱顴顳颪颯颱颶飄飃飆飩飫餃餉餒餔餘餡餝餞餤餠餬餮餽餾饂饉饅饐饋饑饒饌饕馗馘馥馭馮馼駟駛駝駘駑駭駮駱駲駻駸騁騏騅駢騙騫騷驅驂驀驃騾驕驍驛驗驟驢驥驤驩驫驪骭骰骼髀髏髑髓體髞髟髢髣髦髯髫髮髴髱髷\"],[\"f2a1\",\"髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬲魄魃魏魍魎魑魘魴鮓鮃鮑鮖鮗鮟鮠鮨鮴鯀鯊鮹鯆鯏鯑鯒鯣鯢鯤鯔鯡鰺鯲鯱鯰鰕鰔鰉鰓鰌鰆鰈鰒鰊鰄鰮鰛鰥鰤鰡鰰鱇鰲鱆鰾鱚鱠鱧鱶鱸鳧鳬鳰鴉鴈鳫鴃鴆鴪鴦鶯鴣鴟鵄鴕鴒鵁鴿鴾鵆鵈\"],[\"f3a1\",\"鵝鵞鵤鵑鵐鵙鵲鶉鶇鶫鵯鵺鶚鶤鶩鶲鷄鷁鶻鶸鶺鷆鷏鷂鷙鷓鷸鷦鷭鷯鷽鸚鸛鸞鹵鹹鹽麁麈麋麌麒麕麑麝麥麩麸麪麭靡黌黎黏黐黔黜點黝黠黥黨黯黴黶黷黹黻黼黽鼇鼈皷鼕鼡鼬鼾齊齒齔齣齟齠齡齦齧齬齪齷齲齶龕龜龠\"],[\"f4a1\",\"堯槇遙瑤凜熙\"],[\"f9a1\",\"纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德\"],[\"faa1\",\"忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱\"],[\"fba1\",\"犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚\"],[\"fca1\",\"釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑\"],[\"fcf1\",\"ⅰ\",9,\"￢￤＇＂\"],[\"8fa2af\",\"˘ˇ¸˙˝¯˛˚～΄΅\"],[\"8fa2c2\",\"¡¦¿\"],[\"8fa2eb\",\"ºª©®™¤№\"],[\"8fa6e1\",\"ΆΈΉΊΪ\"],[\"8fa6e7\",\"Ό\"],[\"8fa6e9\",\"ΎΫ\"],[\"8fa6ec\",\"Ώ\"],[\"8fa6f1\",\"άέήίϊΐόςύϋΰώ\"],[\"8fa7c2\",\"Ђ\",10,\"ЎЏ\"],[\"8fa7f2\",\"ђ\",10,\"ўџ\"],[\"8fa9a1\",\"ÆĐ\"],[\"8fa9a4\",\"Ħ\"],[\"8fa9a6\",\"Ĳ\"],[\"8fa9a8\",\"ŁĿ\"],[\"8fa9ab\",\"ŊØŒ\"],[\"8fa9af\",\"ŦÞ\"],[\"8fa9c1\",\"æđðħıĳĸłŀŉŋøœßŧþ\"],[\"8faaa1\",\"ÁÀÄÂĂǍĀĄÅÃĆĈČÇĊĎÉÈËÊĚĖĒĘ\"],[\"8faaba\",\"ĜĞĢĠĤÍÌÏÎǏİĪĮĨĴĶĹĽĻŃŇŅÑÓÒÖÔǑŐŌÕŔŘŖŚŜŠŞŤŢÚÙÜÛŬǓŰŪŲŮŨǗǛǙǕŴÝŸŶŹŽŻ\"],[\"8faba1\",\"áàäâăǎāąåãćĉčçċďéèëêěėēęǵĝğ\"],[\"8fabbd\",\"ġĥíìïîǐ\"],[\"8fabc5\",\"īįĩĵķĺľļńňņñóòöôǒőōõŕřŗśŝšşťţúùüûŭǔűūųůũǘǜǚǖŵýÿŷźžż\"],[\"8fb0a1\",\"丂丄丅丌丒丟丣两丨丫丮丯丰丵乀乁乄乇乑乚乜乣乨乩乴乵乹乿亍亖亗亝亯亹仃仐仚仛仠仡仢仨仯仱仳仵份仾仿伀伂伃伈伋伌伒伕伖众伙伮伱你伳伵伷伹伻伾佀佂佈佉佋佌佒佔佖佘佟佣佪佬佮佱佷佸佹佺佽佾侁侂侄\"],[\"8fb1a1\",\"侅侉侊侌侎侐侒侓侔侗侙侚侞侟侲侷侹侻侼侽侾俀俁俅俆俈俉俋俌俍俏俒俜俠俢俰俲俼俽俿倀倁倄倇倊倌倎倐倓倗倘倛倜倝倞倢倧倮倰倲倳倵偀偁偂偅偆偊偌偎偑偒偓偗偙偟偠偢偣偦偧偪偭偰偱倻傁傃傄傆傊傎傏傐\"],[\"8fb2a1\",\"傒傓傔傖傛傜傞\",4,\"傪傯傰傹傺傽僀僃僄僇僌僎僐僓僔僘僜僝僟僢僤僦僨僩僯僱僶僺僾儃儆儇儈儋儌儍儎僲儐儗儙儛儜儝儞儣儧儨儬儭儯儱儳儴儵儸儹兂兊兏兓兕兗兘兟兤兦兾冃冄冋冎冘冝冡冣冭冸冺冼冾冿凂\"],[\"8fb3a1\",\"凈减凑凒凓凕凘凞凢凥凮凲凳凴凷刁刂刅划刓刕刖刘刢刨刱刲刵刼剅剉剕剗剘剚剜剟剠剡剦剮剷剸剹劀劂劅劊劌劓劕劖劗劘劚劜劤劥劦劧劯劰劶劷劸劺劻劽勀勄勆勈勌勏勑勔勖勛勜勡勥勨勩勪勬勰勱勴勶勷匀匃匊匋\"],[\"8fb4a1\",\"匌匑匓匘匛匜匞匟匥匧匨匩匫匬匭匰匲匵匼匽匾卂卌卋卙卛卡卣卥卬卭卲卹卾厃厇厈厎厓厔厙厝厡厤厪厫厯厲厴厵厷厸厺厽叀叅叏叒叓叕叚叝叞叠另叧叵吂吓吚吡吧吨吪启吱吴吵呃呄呇呍呏呞呢呤呦呧呩呫呭呮呴呿\"],[\"8fb5a1\",\"咁咃咅咈咉咍咑咕咖咜咟咡咦咧咩咪咭咮咱咷咹咺咻咿哆哊响哎哠哪哬哯哶哼哾哿唀唁唅唈唉唌唍唎唕唪唫唲唵唶唻唼唽啁啇啉啊啍啐啑啘啚啛啞啠啡啤啦啿喁喂喆喈喎喏喑喒喓喔喗喣喤喭喲喿嗁嗃嗆嗉嗋嗌嗎嗑嗒\"],[\"8fb6a1\",\"嗓嗗嗘嗛嗞嗢嗩嗶嗿嘅嘈嘊嘍\",5,\"嘙嘬嘰嘳嘵嘷嘹嘻嘼嘽嘿噀噁噃噄噆噉噋噍噏噔噞噠噡噢噣噦噩噭噯噱噲噵嚄嚅嚈嚋嚌嚕嚙嚚嚝嚞嚟嚦嚧嚨嚩嚫嚬嚭嚱嚳嚷嚾囅囉囊囋囏囐囌囍囙囜囝囟囡囤\",4,\"囱囫园\"],[\"8fb7a1\",\"囶囷圁圂圇圊圌圑圕圚圛圝圠圢圣圤圥圩圪圬圮圯圳圴圽圾圿坅坆坌坍坒坢坥坧坨坫坭\",4,\"坳坴坵坷坹坺坻坼坾垁垃垌垔垗垙垚垜垝垞垟垡垕垧垨垩垬垸垽埇埈埌埏埕埝埞埤埦埧埩埭埰埵埶埸埽埾埿堃堄堈堉埡\"],[\"8fb8a1\",\"堌堍堛堞堟堠堦堧堭堲堹堿塉塌塍塏塐塕塟塡塤塧塨塸塼塿墀墁墇墈墉墊墌墍墏墐墔墖墝墠墡墢墦墩墱墲壄墼壂壈壍壎壐壒壔壖壚壝壡壢壩壳夅夆夋夌夒夓夔虁夝夡夣夤夨夯夰夳夵夶夿奃奆奒奓奙奛奝奞奟奡奣奫奭\"],[\"8fb9a1\",\"奯奲奵奶她奻奼妋妌妎妒妕妗妟妤妧妭妮妯妰妳妷妺妼姁姃姄姈姊姍姒姝姞姟姣姤姧姮姯姱姲姴姷娀娄娌娍娎娒娓娞娣娤娧娨娪娭娰婄婅婇婈婌婐婕婞婣婥婧婭婷婺婻婾媋媐媓媖媙媜媞媟媠媢媧媬媱媲媳媵媸媺媻媿\"],[\"8fbaa1\",\"嫄嫆嫈嫏嫚嫜嫠嫥嫪嫮嫵嫶嫽嬀嬁嬈嬗嬴嬙嬛嬝嬡嬥嬭嬸孁孋孌孒孖孞孨孮孯孼孽孾孿宁宄宆宊宎宐宑宓宔宖宨宩宬宭宯宱宲宷宺宼寀寁寍寏寖\",4,\"寠寯寱寴寽尌尗尞尟尣尦尩尫尬尮尰尲尵尶屙屚屜屢屣屧屨屩\"],[\"8fbba1\",\"屭屰屴屵屺屻屼屽岇岈岊岏岒岝岟岠岢岣岦岪岲岴岵岺峉峋峒峝峗峮峱峲峴崁崆崍崒崫崣崤崦崧崱崴崹崽崿嵂嵃嵆嵈嵕嵑嵙嵊嵟嵠嵡嵢嵤嵪嵭嵰嵹嵺嵾嵿嶁嶃嶈嶊嶒嶓嶔嶕嶙嶛嶟嶠嶧嶫嶰嶴嶸嶹巃巇巋巐巎巘巙巠巤\"],[\"8fbca1\",\"巩巸巹帀帇帍帒帔帕帘帟帠帮帨帲帵帾幋幐幉幑幖幘幛幜幞幨幪\",4,\"幰庀庋庎庢庤庥庨庪庬庱庳庽庾庿廆廌廋廎廑廒廔廕廜廞廥廫异弆弇弈弎弙弜弝弡弢弣弤弨弫弬弮弰弴弶弻弽弿彀彄彅彇彍彐彔彘彛彠彣彤彧\"],[\"8fbda1\",\"彯彲彴彵彸彺彽彾徉徍徏徖徜徝徢徧徫徤徬徯徰徱徸忄忇忈忉忋忐\",4,\"忞忡忢忨忩忪忬忭忮忯忲忳忶忺忼怇怊怍怓怔怗怘怚怟怤怭怳怵恀恇恈恉恌恑恔恖恗恝恡恧恱恾恿悂悆悈悊悎悑悓悕悘悝悞悢悤悥您悰悱悷\"],[\"8fbea1\",\"悻悾惂惄惈惉惊惋惎惏惔惕惙惛惝惞惢惥惲惵惸惼惽愂愇愊愌愐\",4,\"愖愗愙愜愞愢愪愫愰愱愵愶愷愹慁慅慆慉慞慠慬慲慸慻慼慿憀憁憃憄憋憍憒憓憗憘憜憝憟憠憥憨憪憭憸憹憼懀懁懂懎懏懕懜懝懞懟懡懢懧懩懥\"],[\"8fbfa1\",\"懬懭懯戁戃戄戇戓戕戜戠戢戣戧戩戫戹戽扂扃扄扆扌扐扑扒扔扖扚扜扤扭扯扳扺扽抍抎抏抐抦抨抳抶抷抺抾抿拄拎拕拖拚拪拲拴拼拽挃挄挊挋挍挐挓挖挘挩挪挭挵挶挹挼捁捂捃捄捆捊捋捎捒捓捔捘捛捥捦捬捭捱捴捵\"],[\"8fc0a1\",\"捸捼捽捿掂掄掇掊掐掔掕掙掚掞掤掦掭掮掯掽揁揅揈揎揑揓揔揕揜揠揥揪揬揲揳揵揸揹搉搊搐搒搔搘搞搠搢搤搥搩搪搯搰搵搽搿摋摏摑摒摓摔摚摛摜摝摟摠摡摣摭摳摴摻摽撅撇撏撐撑撘撙撛撝撟撡撣撦撨撬撳撽撾撿\"],[\"8fc1a1\",\"擄擉擊擋擌擎擐擑擕擗擤擥擩擪擭擰擵擷擻擿攁攄攈攉攊攏攓攔攖攙攛攞攟攢攦攩攮攱攺攼攽敃敇敉敐敒敔敟敠敧敫敺敽斁斅斊斒斕斘斝斠斣斦斮斲斳斴斿旂旈旉旎旐旔旖旘旟旰旲旴旵旹旾旿昀昄昈昉昍昑昒昕昖昝\"],[\"8fc2a1\",\"昞昡昢昣昤昦昩昪昫昬昮昰昱昳昹昷晀晅晆晊晌晑晎晗晘晙晛晜晠晡曻晪晫晬晾晳晵晿晷晸晹晻暀晼暋暌暍暐暒暙暚暛暜暟暠暤暭暱暲暵暻暿曀曂曃曈曌曎曏曔曛曟曨曫曬曮曺朅朇朎朓朙朜朠朢朳朾杅杇杈杌杔杕杝\"],[\"8fc3a1\",\"杦杬杮杴杶杻极构枎枏枑枓枖枘枙枛枰枱枲枵枻枼枽柹柀柂柃柅柈柉柒柗柙柜柡柦柰柲柶柷桒栔栙栝栟栨栧栬栭栯栰栱栳栻栿桄桅桊桌桕桗桘桛桫桮\",4,\"桵桹桺桻桼梂梄梆梈梖梘梚梜梡梣梥梩梪梮梲梻棅棈棌棏\"],[\"8fc4a1\",\"棐棑棓棖棙棜棝棥棨棪棫棬棭棰棱棵棶棻棼棽椆椉椊椐椑椓椖椗椱椳椵椸椻楂楅楉楎楗楛楣楤楥楦楨楩楬楰楱楲楺楻楿榀榍榒榖榘榡榥榦榨榫榭榯榷榸榺榼槅槈槑槖槗槢槥槮槯槱槳槵槾樀樁樃樏樑樕樚樝樠樤樨樰樲\"],[\"8fc5a1\",\"樴樷樻樾樿橅橆橉橊橎橐橑橒橕橖橛橤橧橪橱橳橾檁檃檆檇檉檋檑檛檝檞檟檥檫檯檰檱檴檽檾檿櫆櫉櫈櫌櫐櫔櫕櫖櫜櫝櫤櫧櫬櫰櫱櫲櫼櫽欂欃欆欇欉欏欐欑欗欛欞欤欨欫欬欯欵欶欻欿歆歊歍歒歖歘歝歠歧歫歮歰歵歽\"],[\"8fc6a1\",\"歾殂殅殗殛殟殠殢殣殨殩殬殭殮殰殸殹殽殾毃毄毉毌毖毚毡毣毦毧毮毱毷毹毿氂氄氅氉氍氎氐氒氙氟氦氧氨氬氮氳氵氶氺氻氿汊汋汍汏汒汔汙汛汜汫汭汯汴汶汸汹汻沅沆沇沉沔沕沗沘沜沟沰沲沴泂泆泍泏泐泑泒泔泖\"],[\"8fc7a1\",\"泚泜泠泧泩泫泬泮泲泴洄洇洊洎洏洑洓洚洦洧洨汧洮洯洱洹洼洿浗浞浟浡浥浧浯浰浼涂涇涑涒涔涖涗涘涪涬涴涷涹涽涿淄淈淊淎淏淖淛淝淟淠淢淥淩淯淰淴淶淼渀渄渞渢渧渲渶渹渻渼湄湅湈湉湋湏湑湒湓湔湗湜湝湞\"],[\"8fc8a1\",\"湢湣湨湳湻湽溍溓溙溠溧溭溮溱溳溻溿滀滁滃滇滈滊滍滎滏滫滭滮滹滻滽漄漈漊漌漍漖漘漚漛漦漩漪漯漰漳漶漻漼漭潏潑潒潓潗潙潚潝潞潡潢潨潬潽潾澃澇澈澋澌澍澐澒澓澔澖澚澟澠澥澦澧澨澮澯澰澵澶澼濅濇濈濊\"],[\"8fc9a1\",\"濚濞濨濩濰濵濹濼濽瀀瀅瀆瀇瀍瀗瀠瀣瀯瀴瀷瀹瀼灃灄灈灉灊灋灔灕灝灞灎灤灥灬灮灵灶灾炁炅炆炔\",4,\"炛炤炫炰炱炴炷烊烑烓烔烕烖烘烜烤烺焃\",4,\"焋焌焏焞焠焫焭焯焰焱焸煁煅煆煇煊煋煐煒煗煚煜煞煠\"],[\"8fcaa1\",\"煨煹熀熅熇熌熒熚熛熠熢熯熰熲熳熺熿燀燁燄燋燌燓燖燙燚燜燸燾爀爇爈爉爓爗爚爝爟爤爫爯爴爸爹牁牂牃牅牎牏牐牓牕牖牚牜牞牠牣牨牫牮牯牱牷牸牻牼牿犄犉犍犎犓犛犨犭犮犱犴犾狁狇狉狌狕狖狘狟狥狳狴狺狻\"],[\"8fcba1\",\"狾猂猄猅猇猋猍猒猓猘猙猞猢猤猧猨猬猱猲猵猺猻猽獃獍獐獒獖獘獝獞獟獠獦獧獩獫獬獮獯獱獷獹獼玀玁玃玅玆玎玐玓玕玗玘玜玞玟玠玢玥玦玪玫玭玵玷玹玼玽玿珅珆珉珋珌珏珒珓珖珙珝珡珣珦珧珩珴珵珷珹珺珻珽\"],[\"8fcca1\",\"珿琀琁琄琇琊琑琚琛琤琦琨\",9,\"琹瑀瑃瑄瑆瑇瑋瑍瑑瑒瑗瑝瑢瑦瑧瑨瑫瑭瑮瑱瑲璀璁璅璆璇璉璏璐璑璒璘璙璚璜璟璠璡璣璦璨璩璪璫璮璯璱璲璵璹璻璿瓈瓉瓌瓐瓓瓘瓚瓛瓞瓟瓤瓨瓪瓫瓯瓴瓺瓻瓼瓿甆\"],[\"8fcda1\",\"甒甖甗甠甡甤甧甩甪甯甶甹甽甾甿畀畃畇畈畎畐畒畗畞畟畡畯畱畹\",5,\"疁疅疐疒疓疕疙疜疢疤疴疺疿痀痁痄痆痌痎痏痗痜痟痠痡痤痧痬痮痯痱痹瘀瘂瘃瘄瘇瘈瘊瘌瘏瘒瘓瘕瘖瘙瘛瘜瘝瘞瘣瘥瘦瘩瘭瘲瘳瘵瘸瘹\"],[\"8fcea1\",\"瘺瘼癊癀癁癃癄癅癉癋癕癙癟癤癥癭癮癯癱癴皁皅皌皍皕皛皜皝皟皠皢\",6,\"皪皭皽盁盅盉盋盌盎盔盙盠盦盨盬盰盱盶盹盼眀眆眊眎眒眔眕眗眙眚眜眢眨眭眮眯眴眵眶眹眽眾睂睅睆睊睍睎睏睒睖睗睜睞睟睠睢\"],[\"8fcfa1\",\"睤睧睪睬睰睲睳睴睺睽瞀瞄瞌瞍瞔瞕瞖瞚瞟瞢瞧瞪瞮瞯瞱瞵瞾矃矉矑矒矕矙矞矟矠矤矦矪矬矰矱矴矸矻砅砆砉砍砎砑砝砡砢砣砭砮砰砵砷硃硄硇硈硌硎硒硜硞硠硡硣硤硨硪确硺硾碊碏碔碘碡碝碞碟碤碨碬碭碰碱碲碳\"],[\"8fd0a1\",\"碻碽碿磇磈磉磌磎磒磓磕磖磤磛磟磠磡磦磪磲磳礀磶磷磺磻磿礆礌礐礚礜礞礟礠礥礧礩礭礱礴礵礻礽礿祄祅祆祊祋祏祑祔祘祛祜祧祩祫祲祹祻祼祾禋禌禑禓禔禕禖禘禛禜禡禨禩禫禯禱禴禸离秂秄秇秈秊秏秔秖秚秝秞\"],[\"8fd1a1\",\"秠秢秥秪秫秭秱秸秼稂稃稇稉稊稌稑稕稛稞稡稧稫稭稯稰稴稵稸稹稺穄穅穇穈穌穕穖穙穜穝穟穠穥穧穪穭穵穸穾窀窂窅窆窊窋窐窑窔窞窠窣窬窳窵窹窻窼竆竉竌竎竑竛竨竩竫竬竱竴竻竽竾笇笔笟笣笧笩笪笫笭笮笯笰\"],[\"8fd2a1\",\"笱笴笽笿筀筁筇筎筕筠筤筦筩筪筭筯筲筳筷箄箉箎箐箑箖箛箞箠箥箬箯箰箲箵箶箺箻箼箽篂篅篈篊篔篖篗篙篚篛篨篪篲篴篵篸篹篺篼篾簁簂簃簄簆簉簋簌簎簏簙簛簠簥簦簨簬簱簳簴簶簹簺籆籊籕籑籒籓籙\",5],[\"8fd3a1\",\"籡籣籧籩籭籮籰籲籹籼籽粆粇粏粔粞粠粦粰粶粷粺粻粼粿糄糇糈糉糍糏糓糔糕糗糙糚糝糦糩糫糵紃紇紈紉紏紑紒紓紖紝紞紣紦紪紭紱紼紽紾絀絁絇絈絍絑絓絗絙絚絜絝絥絧絪絰絸絺絻絿綁綂綃綅綆綈綋綌綍綑綖綗綝\"],[\"8fd4a1\",\"綞綦綧綪綳綶綷綹緂\",4,\"緌緍緎緗緙縀緢緥緦緪緫緭緱緵緶緹緺縈縐縑縕縗縜縝縠縧縨縬縭縯縳縶縿繄繅繇繎繐繒繘繟繡繢繥繫繮繯繳繸繾纁纆纇纊纍纑纕纘纚纝纞缼缻缽缾缿罃罄罇罏罒罓罛罜罝罡罣罤罥罦罭\"],[\"8fd5a1\",\"罱罽罾罿羀羋羍羏羐羑羖羗羜羡羢羦羪羭羴羼羿翀翃翈翎翏翛翟翣翥翨翬翮翯翲翺翽翾翿耇耈耊耍耎耏耑耓耔耖耝耞耟耠耤耦耬耮耰耴耵耷耹耺耼耾聀聄聠聤聦聭聱聵肁肈肎肜肞肦肧肫肸肹胈胍胏胒胔胕胗胘胠胭胮\"],[\"8fd6a1\",\"胰胲胳胶胹胺胾脃脋脖脗脘脜脞脠脤脧脬脰脵脺脼腅腇腊腌腒腗腠腡腧腨腩腭腯腷膁膐膄膅膆膋膎膖膘膛膞膢膮膲膴膻臋臃臅臊臎臏臕臗臛臝臞臡臤臫臬臰臱臲臵臶臸臹臽臿舀舃舏舓舔舙舚舝舡舢舨舲舴舺艃艄艅艆\"],[\"8fd7a1\",\"艋艎艏艑艖艜艠艣艧艭艴艻艽艿芀芁芃芄芇芉芊芎芑芔芖芘芚芛芠芡芣芤芧芨芩芪芮芰芲芴芷芺芼芾芿苆苐苕苚苠苢苤苨苪苭苯苶苷苽苾茀茁茇茈茊茋荔茛茝茞茟茡茢茬茭茮茰茳茷茺茼茽荂荃荄荇荍荎荑荕荖荗荰荸\"],[\"8fd8a1\",\"荽荿莀莂莄莆莍莒莔莕莘莙莛莜莝莦莧莩莬莾莿菀菇菉菏菐菑菔菝荓菨菪菶菸菹菼萁萆萊萏萑萕萙莭萯萹葅葇葈葊葍葏葑葒葖葘葙葚葜葠葤葥葧葪葰葳葴葶葸葼葽蒁蒅蒒蒓蒕蒞蒦蒨蒩蒪蒯蒱蒴蒺蒽蒾蓀蓂蓇蓈蓌蓏蓓\"],[\"8fd9a1\",\"蓜蓧蓪蓯蓰蓱蓲蓷蔲蓺蓻蓽蔂蔃蔇蔌蔎蔐蔜蔞蔢蔣蔤蔥蔧蔪蔫蔯蔳蔴蔶蔿蕆蕏\",4,\"蕖蕙蕜\",6,\"蕤蕫蕯蕹蕺蕻蕽蕿薁薅薆薉薋薌薏薓薘薝薟薠薢薥薧薴薶薷薸薼薽薾薿藂藇藊藋藎薭藘藚藟藠藦藨藭藳藶藼\"],[\"8fdaa1\",\"藿蘀蘄蘅蘍蘎蘐蘑蘒蘘蘙蘛蘞蘡蘧蘩蘶蘸蘺蘼蘽虀虂虆虒虓虖虗虘虙虝虠\",4,\"虩虬虯虵虶虷虺蚍蚑蚖蚘蚚蚜蚡蚦蚧蚨蚭蚱蚳蚴蚵蚷蚸蚹蚿蛀蛁蛃蛅蛑蛒蛕蛗蛚蛜蛠蛣蛥蛧蚈蛺蛼蛽蜄蜅蜇蜋蜎蜏蜐蜓蜔蜙蜞蜟蜡蜣\"],[\"8fdba1\",\"蜨蜮蜯蜱蜲蜹蜺蜼蜽蜾蝀蝃蝅蝍蝘蝝蝡蝤蝥蝯蝱蝲蝻螃\",6,\"螋螌螐螓螕螗螘螙螞螠螣螧螬螭螮螱螵螾螿蟁蟈蟉蟊蟎蟕蟖蟙蟚蟜蟟蟢蟣蟤蟪蟫蟭蟱蟳蟸蟺蟿蠁蠃蠆蠉蠊蠋蠐蠙蠒蠓蠔蠘蠚蠛蠜蠞蠟蠨蠭蠮蠰蠲蠵\"],[\"8fdca1\",\"蠺蠼衁衃衅衈衉衊衋衎衑衕衖衘衚衜衟衠衤衩衱衹衻袀袘袚袛袜袟袠袨袪袺袽袾裀裊\",4,\"裑裒裓裛裞裧裯裰裱裵裷褁褆褍褎褏褕褖褘褙褚褜褠褦褧褨褰褱褲褵褹褺褾襀襂襅襆襉襏襒襗襚襛襜襡襢襣襫襮襰襳襵襺\"],[\"8fdda1\",\"襻襼襽覉覍覐覔覕覛覜覟覠覥覰覴覵覶覷覼觔\",4,\"觥觩觫觭觱觳觶觹觽觿訄訅訇訏訑訒訔訕訞訠訢訤訦訫訬訯訵訷訽訾詀詃詅詇詉詍詎詓詖詗詘詜詝詡詥詧詵詶詷詹詺詻詾詿誀誃誆誋誏誐誒誖誗誙誟誧誩誮誯誳\"],[\"8fdea1\",\"誶誷誻誾諃諆諈諉諊諑諓諔諕諗諝諟諬諰諴諵諶諼諿謅謆謋謑謜謞謟謊謭謰謷謼譂\",4,\"譈譒譓譔譙譍譞譣譭譶譸譹譼譾讁讄讅讋讍讏讔讕讜讞讟谸谹谽谾豅豇豉豋豏豑豓豔豗豘豛豝豙豣豤豦豨豩豭豳豵豶豻豾貆\"],[\"8fdfa1\",\"貇貋貐貒貓貙貛貜貤貹貺賅賆賉賋賏賖賕賙賝賡賨賬賯賰賲賵賷賸賾賿贁贃贉贒贗贛赥赩赬赮赿趂趄趈趍趐趑趕趞趟趠趦趫趬趯趲趵趷趹趻跀跅跆跇跈跊跎跑跔跕跗跙跤跥跧跬跰趼跱跲跴跽踁踄踅踆踋踑踔踖踠踡踢\"],[\"8fe0a1\",\"踣踦踧踱踳踶踷踸踹踽蹀蹁蹋蹍蹎蹏蹔蹛蹜蹝蹞蹡蹢蹩蹬蹭蹯蹰蹱蹹蹺蹻躂躃躉躐躒躕躚躛躝躞躢躧躩躭躮躳躵躺躻軀軁軃軄軇軏軑軔軜軨軮軰軱軷軹軺軭輀輂輇輈輏輐輖輗輘輞輠輡輣輥輧輨輬輭輮輴輵輶輷輺轀轁\"],[\"8fe1a1\",\"轃轇轏轑\",4,\"轘轝轞轥辝辠辡辤辥辦辵辶辸达迀迁迆迊迋迍运迒迓迕迠迣迤迨迮迱迵迶迻迾适逄逈逌逘逛逨逩逯逪逬逭逳逴逷逿遃遄遌遛遝遢遦遧遬遰遴遹邅邈邋邌邎邐邕邗邘邙邛邠邡邢邥邰邲邳邴邶邽郌邾郃\"],[\"8fe2a1\",\"郄郅郇郈郕郗郘郙郜郝郟郥郒郶郫郯郰郴郾郿鄀鄄鄅鄆鄈鄍鄐鄔鄖鄗鄘鄚鄜鄞鄠鄥鄢鄣鄧鄩鄮鄯鄱鄴鄶鄷鄹鄺鄼鄽酃酇酈酏酓酗酙酚酛酡酤酧酭酴酹酺酻醁醃醅醆醊醎醑醓醔醕醘醞醡醦醨醬醭醮醰醱醲醳醶醻醼醽醿\"],[\"8fe3a1\",\"釂釃釅釓釔釗釙釚釞釤釥釩釪釬\",5,\"釷釹釻釽鈀鈁鈄鈅鈆鈇鈉鈊鈌鈐鈒鈓鈖鈘鈜鈝鈣鈤鈥鈦鈨鈮鈯鈰鈳鈵鈶鈸鈹鈺鈼鈾鉀鉂鉃鉆鉇鉊鉍鉎鉏鉑鉘鉙鉜鉝鉠鉡鉥鉧鉨鉩鉮鉯鉰鉵\",4,\"鉻鉼鉽鉿銈銉銊銍銎銒銗\"],[\"8fe4a1\",\"銙銟銠銤銥銧銨銫銯銲銶銸銺銻銼銽銿\",4,\"鋅鋆鋇鋈鋋鋌鋍鋎鋐鋓鋕鋗鋘鋙鋜鋝鋟鋠鋡鋣鋥鋧鋨鋬鋮鋰鋹鋻鋿錀錂錈錍錑錔錕錜錝錞錟錡錤錥錧錩錪錳錴錶錷鍇鍈鍉鍐鍑鍒鍕鍗鍘鍚鍞鍤鍥鍧鍩鍪鍭鍯鍰鍱鍳鍴鍶\"],[\"8fe5a1\",\"鍺鍽鍿鎀鎁鎂鎈鎊鎋鎍鎏鎒鎕鎘鎛鎞鎡鎣鎤鎦鎨鎫鎴鎵鎶鎺鎩鏁鏄鏅鏆鏇鏉\",4,\"鏓鏙鏜鏞鏟鏢鏦鏧鏹鏷鏸鏺鏻鏽鐁鐂鐄鐈鐉鐍鐎鐏鐕鐖鐗鐟鐮鐯鐱鐲鐳鐴鐻鐿鐽鑃鑅鑈鑊鑌鑕鑙鑜鑟鑡鑣鑨鑫鑭鑮鑯鑱鑲钄钃镸镹\"],[\"8fe6a1\",\"镾閄閈閌閍閎閝閞閟閡閦閩閫閬閴閶閺閽閿闆闈闉闋闐闑闒闓闙闚闝闞闟闠闤闦阝阞阢阤阥阦阬阱阳阷阸阹阺阼阽陁陒陔陖陗陘陡陮陴陻陼陾陿隁隂隃隄隉隑隖隚隝隟隤隥隦隩隮隯隳隺雊雒嶲雘雚雝雞雟雩雯雱雺霂\"],[\"8fe7a1\",\"霃霅霉霚霛霝霡霢霣霨霱霳靁靃靊靎靏靕靗靘靚靛靣靧靪靮靳靶靷靸靻靽靿鞀鞉鞕鞖鞗鞙鞚鞞鞟鞢鞬鞮鞱鞲鞵鞶鞸鞹鞺鞼鞾鞿韁韄韅韇韉韊韌韍韎韐韑韔韗韘韙韝韞韠韛韡韤韯韱韴韷韸韺頇頊頙頍頎頔頖頜頞頠頣頦\"],[\"8fe8a1\",\"頫頮頯頰頲頳頵頥頾顄顇顊顑顒顓顖顗顙顚顢顣顥顦顪顬颫颭颮颰颴颷颸颺颻颿飂飅飈飌飡飣飥飦飧飪飳飶餂餇餈餑餕餖餗餚餛餜餟餢餦餧餫餱\",4,\"餹餺餻餼饀饁饆饇饈饍饎饔饘饙饛饜饞饟饠馛馝馟馦馰馱馲馵\"],[\"8fe9a1\",\"馹馺馽馿駃駉駓駔駙駚駜駞駧駪駫駬駰駴駵駹駽駾騂騃騄騋騌騐騑騖騞騠騢騣騤騧騭騮騳騵騶騸驇驁驄驊驋驌驎驑驔驖驝骪骬骮骯骲骴骵骶骹骻骾骿髁髃髆髈髎髐髒髕髖髗髛髜髠髤髥髧髩髬髲髳髵髹髺髽髿\",4],[\"8feaa1\",\"鬄鬅鬈鬉鬋鬌鬍鬎鬐鬒鬖鬙鬛鬜鬠鬦鬫鬭鬳鬴鬵鬷鬹鬺鬽魈魋魌魕魖魗魛魞魡魣魥魦魨魪\",4,\"魳魵魷魸魹魿鮀鮄鮅鮆鮇鮉鮊鮋鮍鮏鮐鮔鮚鮝鮞鮦鮧鮩鮬鮰鮱鮲鮷鮸鮻鮼鮾鮿鯁鯇鯈鯎鯐鯗鯘鯝鯟鯥鯧鯪鯫鯯鯳鯷鯸\"],[\"8feba1\",\"鯹鯺鯽鯿鰀鰂鰋鰏鰑鰖鰘鰙鰚鰜鰞鰢鰣鰦\",4,\"鰱鰵鰶鰷鰽鱁鱃鱄鱅鱉鱊鱎鱏鱐鱓鱔鱖鱘鱛鱝鱞鱟鱣鱩鱪鱜鱫鱨鱮鱰鱲鱵鱷鱻鳦鳲鳷鳹鴋鴂鴑鴗鴘鴜鴝鴞鴯鴰鴲鴳鴴鴺鴼鵅鴽鵂鵃鵇鵊鵓鵔鵟鵣鵢鵥鵩鵪鵫鵰鵶鵷鵻\"],[\"8feca1\",\"鵼鵾鶃鶄鶆鶊鶍鶎鶒鶓鶕鶖鶗鶘鶡鶪鶬鶮鶱鶵鶹鶼鶿鷃鷇鷉鷊鷔鷕鷖鷗鷚鷞鷟鷠鷥鷧鷩鷫鷮鷰鷳鷴鷾鸊鸂鸇鸎鸐鸑鸒鸕鸖鸙鸜鸝鹺鹻鹼麀麂麃麄麅麇麎麏麖麘麛麞麤麨麬麮麯麰麳麴麵黆黈黋黕黟黤黧黬黭黮黰黱黲黵\"],[\"8feda1\",\"黸黿鼂鼃鼉鼏鼐鼑鼒鼔鼖鼗鼙鼚鼛鼟鼢鼦鼪鼫鼯鼱鼲鼴鼷鼹鼺鼼鼽鼿齁齃\",4,\"齓齕齖齗齘齚齝齞齨齩齭\",4,\"齳齵齺齽龏龐龑龒龔龖龗龞龡龢龣龥\"]]");
+})), Qm = /* @__PURE__ */ c({ default: () => $m }), $m, eh = o((() => {
+	$m = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127,\"€\"],[\"8140\",\"丂丄丅丆丏丒丗丟丠両丣並丩丮丯丱丳丵丷丼乀乁乂乄乆乊乑乕乗乚乛乢乣乤乥乧乨乪\",5,\"乲乴\",9,\"乿\",6,\"亇亊\"],[\"8180\",\"亐亖亗亙亜亝亞亣亪亯亰亱亴亶亷亸亹亼亽亾仈仌仏仐仒仚仛仜仠仢仦仧仩仭仮仯仱仴仸仹仺仼仾伀伂\",6,\"伋伌伒\",4,\"伜伝伡伣伨伩伬伭伮伱伳伵伷伹伻伾\",4,\"佄佅佇\",5,\"佒佔佖佡佢佦佨佪佫佭佮佱佲併佷佸佹佺佽侀侁侂侅來侇侊侌侎侐侒侓侕侖侘侙侚侜侞侟価侢\"],[\"8240\",\"侤侫侭侰\",4,\"侶\",8,\"俀俁係俆俇俈俉俋俌俍俒\",4,\"俙俛俠俢俤俥俧俫俬俰俲俴俵俶俷俹俻俼俽俿\",11],[\"8280\",\"個倎倐們倓倕倖倗倛倝倞倠倢倣値倧倫倯\",10,\"倻倽倿偀偁偂偄偅偆偉偊偋偍偐\",4,\"偖偗偘偙偛偝\",7,\"偦\",5,\"偭\",8,\"偸偹偺偼偽傁傂傃傄傆傇傉傊傋傌傎\",20,\"傤傦傪傫傭\",4,\"傳\",6,\"傼\"],[\"8340\",\"傽\",17,\"僐\",5,\"僗僘僙僛\",10,\"僨僩僪僫僯僰僱僲僴僶\",4,\"僼\",9,\"儈\"],[\"8380\",\"儉儊儌\",5,\"儓\",13,\"儢\",28,\"兂兇兊兌兎兏児兒兓兗兘兙兛兝\",4,\"兣兤兦內兩兪兯兲兺兾兿冃冄円冇冊冋冎冏冐冑冓冔冘冚冝冞冟冡冣冦\",4,\"冭冮冴冸冹冺冾冿凁凂凃凅凈凊凍凎凐凒\",5],[\"8440\",\"凘凙凚凜凞凟凢凣凥\",5,\"凬凮凱凲凴凷凾刄刅刉刋刌刏刐刓刔刕刜刞刟刡刢刣別刦刧刪刬刯刱刲刴刵刼刾剄\",5,\"剋剎剏剒剓剕剗剘\"],[\"8480\",\"剙剚剛剝剟剠剢剣剤剦剨剫剬剭剮剰剱剳\",9,\"剾劀劃\",4,\"劉\",6,\"劑劒劔\",6,\"劜劤劥劦劧劮劯劰労\",9,\"勀勁勂勄勅勆勈勊勌勍勎勏勑勓勔動勗務\",5,\"勠勡勢勣勥\",10,\"勱\",7,\"勻勼勽匁匂匃匄匇匉匊匋匌匎\"],[\"8540\",\"匑匒匓匔匘匛匜匞匟匢匤匥匧匨匩匫匬匭匯\",9,\"匼匽區卂卄卆卋卌卍卐協単卙卛卝卥卨卪卬卭卲卶卹卻卼卽卾厀厁厃厇厈厊厎厏\"],[\"8580\",\"厐\",4,\"厖厗厙厛厜厞厠厡厤厧厪厫厬厭厯\",6,\"厷厸厹厺厼厽厾叀參\",4,\"収叏叐叒叓叕叚叜叝叞叡叢叧叴叺叾叿吀吂吅吇吋吔吘吙吚吜吢吤吥吪吰吳吶吷吺吽吿呁呂呄呅呇呉呌呍呎呏呑呚呝\",4,\"呣呥呧呩\",7,\"呴呹呺呾呿咁咃咅咇咈咉咊咍咑咓咗咘咜咞咟咠咡\"],[\"8640\",\"咢咥咮咰咲咵咶咷咹咺咼咾哃哅哊哋哖哘哛哠\",4,\"哫哬哯哰哱哴\",5,\"哻哾唀唂唃唄唅唈唊\",4,\"唒唓唕\",5,\"唜唝唞唟唡唥唦\"],[\"8680\",\"唨唩唫唭唲唴唵唶唸唹唺唻唽啀啂啅啇啈啋\",4,\"啑啒啓啔啗\",4,\"啝啞啟啠啢啣啨啩啫啯\",5,\"啹啺啽啿喅喆喌喍喎喐喒喓喕喖喗喚喛喞喠\",6,\"喨\",8,\"喲喴営喸喺喼喿\",4,\"嗆嗇嗈嗊嗋嗎嗏嗐嗕嗗\",4,\"嗞嗠嗢嗧嗩嗭嗮嗰嗱嗴嗶嗸\",4,\"嗿嘂嘃嘄嘅\"],[\"8740\",\"嘆嘇嘊嘋嘍嘐\",7,\"嘙嘚嘜嘝嘠嘡嘢嘥嘦嘨嘩嘪嘫嘮嘯嘰嘳嘵嘷嘸嘺嘼嘽嘾噀\",11,\"噏\",4,\"噕噖噚噛噝\",4],[\"8780\",\"噣噥噦噧噭噮噯噰噲噳噴噵噷噸噹噺噽\",7,\"嚇\",6,\"嚐嚑嚒嚔\",14,\"嚤\",10,\"嚰\",6,\"嚸嚹嚺嚻嚽\",12,\"囋\",8,\"囕囖囘囙囜団囥\",5,\"囬囮囯囲図囶囷囸囻囼圀圁圂圅圇國\",6],[\"8840\",\"園\",9,\"圝圞圠圡圢圤圥圦圧圫圱圲圴\",4,\"圼圽圿坁坃坄坅坆坈坉坋坒\",4,\"坘坙坢坣坥坧坬坮坰坱坲坴坵坸坹坺坽坾坿垀\"],[\"8880\",\"垁垇垈垉垊垍\",4,\"垔\",6,\"垜垝垞垟垥垨垪垬垯垰垱垳垵垶垷垹\",8,\"埄\",6,\"埌埍埐埑埓埖埗埛埜埞埡埢埣埥\",7,\"埮埰埱埲埳埵埶執埻埼埾埿堁堃堄堅堈堉堊堌堎堏堐堒堓堔堖堗堘堚堛堜堝堟堢堣堥\",4,\"堫\",4,\"報堲堳場堶\",7],[\"8940\",\"堾\",5,\"塅\",6,\"塎塏塐塒塓塕塖塗塙\",4,\"塟\",5,\"塦\",4,\"塭\",16,\"塿墂墄墆墇墈墊墋墌\"],[\"8980\",\"墍\",4,\"墔\",4,\"墛墜墝墠\",7,\"墪\",17,\"墽墾墿壀壂壃壄壆\",10,\"壒壓壔壖\",13,\"壥\",5,\"壭壯壱売壴壵壷壸壺\",7,\"夃夅夆夈\",4,\"夎夐夑夒夓夗夘夛夝夞夠夡夢夣夦夨夬夰夲夳夵夶夻\"],[\"8a40\",\"夽夾夿奀奃奅奆奊奌奍奐奒奓奙奛\",4,\"奡奣奤奦\",12,\"奵奷奺奻奼奾奿妀妅妉妋妌妎妏妐妑妔妕妘妚妛妜妝妟妠妡妢妦\"],[\"8a80\",\"妧妬妭妰妱妳\",5,\"妺妼妽妿\",6,\"姇姈姉姌姍姎姏姕姖姙姛姞\",4,\"姤姦姧姩姪姫姭\",11,\"姺姼姽姾娀娂娊娋娍娎娏娐娒娔娕娖娗娙娚娛娝娞娡娢娤娦娧娨娪\",6,\"娳娵娷\",4,\"娽娾娿婁\",4,\"婇婈婋\",9,\"婖婗婘婙婛\",5],[\"8b40\",\"婡婣婤婥婦婨婩婫\",8,\"婸婹婻婼婽婾媀\",17,\"媓\",6,\"媜\",13,\"媫媬\"],[\"8b80\",\"媭\",4,\"媴媶媷媹\",4,\"媿嫀嫃\",5,\"嫊嫋嫍\",4,\"嫓嫕嫗嫙嫚嫛嫝嫞嫟嫢嫤嫥嫧嫨嫪嫬\",4,\"嫲\",22,\"嬊\",11,\"嬘\",25,\"嬳嬵嬶嬸\",7,\"孁\",6],[\"8c40\",\"孈\",7,\"孒孖孞孠孡孧孨孫孭孮孯孲孴孶孷學孹孻孼孾孿宂宆宊宍宎宐宑宒宔宖実宧宨宩宬宭宮宯宱宲宷宺宻宼寀寁寃寈寉寊寋寍寎寏\"],[\"8c80\",\"寑寔\",8,\"寠寢寣實寧審\",4,\"寯寱\",6,\"寽対尀専尃尅將專尋尌對導尐尒尓尗尙尛尞尟尠尡尣尦尨尩尪尫尭尮尯尰尲尳尵尶尷屃屄屆屇屌屍屒屓屔屖屗屘屚屛屜屝屟屢層屧\",6,\"屰屲\",6,\"屻屼屽屾岀岃\",4,\"岉岊岋岎岏岒岓岕岝\",4,\"岤\",4],[\"8d40\",\"岪岮岯岰岲岴岶岹岺岻岼岾峀峂峃峅\",5,\"峌\",5,\"峓\",5,\"峚\",6,\"峢峣峧峩峫峬峮峯峱\",9,\"峼\",4],[\"8d80\",\"崁崄崅崈\",5,\"崏\",4,\"崕崗崘崙崚崜崝崟\",4,\"崥崨崪崫崬崯\",4,\"崵\",7,\"崿\",7,\"嵈嵉嵍\",10,\"嵙嵚嵜嵞\",10,\"嵪嵭嵮嵰嵱嵲嵳嵵\",12,\"嶃\",21,\"嶚嶛嶜嶞嶟嶠\"],[\"8e40\",\"嶡\",21,\"嶸\",12,\"巆\",6,\"巎\",12,\"巜巟巠巣巤巪巬巭\"],[\"8e80\",\"巰巵巶巸\",4,\"巿帀帄帇帉帊帋帍帎帒帓帗帞\",7,\"帨\",4,\"帯帰帲\",4,\"帹帺帾帿幀幁幃幆\",5,\"幍\",6,\"幖\",4,\"幜幝幟幠幣\",14,\"幵幷幹幾庁庂広庅庈庉庌庍庎庒庘庛庝庡庢庣庤庨\",4,\"庮\",4,\"庴庺庻庼庽庿\",6],[\"8f40\",\"廆廇廈廋\",5,\"廔廕廗廘廙廚廜\",11,\"廩廫\",8,\"廵廸廹廻廼廽弅弆弇弉弌弍弎弐弒弔弖弙弚弜弝弞弡弢弣弤\"],[\"8f80\",\"弨弫弬弮弰弲\",6,\"弻弽弾弿彁\",14,\"彑彔彙彚彛彜彞彟彠彣彥彧彨彫彮彯彲彴彵彶彸彺彽彾彿徃徆徍徎徏徑従徔徖徚徛徝從徟徠徢\",5,\"復徫徬徯\",5,\"徶徸徹徺徻徾\",4,\"忇忈忊忋忎忓忔忕忚忛応忞忟忢忣忥忦忨忩忬忯忰忲忳忴忶忷忹忺忼怇\"],[\"9040\",\"怈怉怋怌怐怑怓怗怘怚怞怟怢怣怤怬怭怮怰\",4,\"怶\",4,\"怽怾恀恄\",6,\"恌恎恏恑恓恔恖恗恘恛恜恞恟恠恡恥恦恮恱恲恴恵恷恾悀\"],[\"9080\",\"悁悂悅悆悇悈悊悋悎悏悐悑悓悕悗悘悙悜悞悡悢悤悥悧悩悪悮悰悳悵悶悷悹悺悽\",7,\"惇惈惉惌\",4,\"惒惓惔惖惗惙惛惞惡\",4,\"惪惱惲惵惷惸惻\",4,\"愂愃愄愅愇愊愋愌愐\",4,\"愖愗愘愙愛愜愝愞愡愢愥愨愩愪愬\",18,\"慀\",6],[\"9140\",\"慇慉態慍慏慐慒慓慔慖\",6,\"慞慟慠慡慣慤慥慦慩\",6,\"慱慲慳慴慶慸\",18,\"憌憍憏\",4,\"憕\"],[\"9180\",\"憖\",6,\"憞\",8,\"憪憫憭\",9,\"憸\",5,\"憿懀懁懃\",4,\"應懌\",4,\"懓懕\",16,\"懧\",13,\"懶\",8,\"戀\",5,\"戇戉戓戔戙戜戝戞戠戣戦戧戨戩戫戭戯戰戱戲戵戶戸\",4,\"扂扄扅扆扊\"],[\"9240\",\"扏扐払扖扗扙扚扜\",6,\"扤扥扨扱扲扴扵扷扸扺扻扽抁抂抃抅抆抇抈抋\",5,\"抔抙抜抝択抣抦抧抩抪抭抮抯抰抲抳抴抶抷抸抺抾拀拁\"],[\"9280\",\"拃拋拏拑拕拝拞拠拡拤拪拫拰拲拵拸拹拺拻挀挃挄挅挆挊挋挌挍挏挐挒挓挔挕挗挘挙挜挦挧挩挬挭挮挰挱挳\",5,\"挻挼挾挿捀捁捄捇捈捊捑捒捓捔捖\",7,\"捠捤捥捦捨捪捫捬捯捰捲捳捴捵捸捹捼捽捾捿掁掃掄掅掆掋掍掑掓掔掕掗掙\",6,\"採掤掦掫掯掱掲掵掶掹掻掽掿揀\"],[\"9340\",\"揁揂揃揅揇揈揊揋揌揑揓揔揕揗\",6,\"揟揢揤\",4,\"揫揬揮揯揰揱揳揵揷揹揺揻揼揾搃搄搆\",4,\"損搎搑搒搕\",5,\"搝搟搢搣搤\"],[\"9380\",\"搥搧搨搩搫搮\",5,\"搵\",4,\"搻搼搾摀摂摃摉摋\",6,\"摓摕摖摗摙\",4,\"摟\",7,\"摨摪摫摬摮\",9,\"摻\",6,\"撃撆撈\",8,\"撓撔撗撘撚撛撜撝撟\",4,\"撥撦撧撨撪撫撯撱撲撳撴撶撹撻撽撾撿擁擃擄擆\",6,\"擏擑擓擔擕擖擙據\"],[\"9440\",\"擛擜擝擟擠擡擣擥擧\",24,\"攁\",7,\"攊\",7,\"攓\",4,\"攙\",8],[\"9480\",\"攢攣攤攦\",4,\"攬攭攰攱攲攳攷攺攼攽敀\",4,\"敆敇敊敋敍敎敐敒敓敔敗敘敚敜敟敠敡敤敥敧敨敩敪敭敮敯敱敳敵敶數\",14,\"斈斉斊斍斎斏斒斔斕斖斘斚斝斞斠斢斣斦斨斪斬斮斱\",7,\"斺斻斾斿旀旂旇旈旉旊旍旐旑旓旔旕旘\",7,\"旡旣旤旪旫\"],[\"9540\",\"旲旳旴旵旸旹旻\",4,\"昁昄昅昇昈昉昋昍昐昑昒昖昗昘昚昛昜昞昡昢昣昤昦昩昪昫昬昮昰昲昳昷\",4,\"昽昿晀時晄\",6,\"晍晎晐晑晘\"],[\"9580\",\"晙晛晜晝晞晠晢晣晥晧晩\",4,\"晱晲晳晵晸晹晻晼晽晿暀暁暃暅暆暈暉暊暋暍暎暏暐暒暓暔暕暘\",4,\"暞\",8,\"暩\",4,\"暯\",4,\"暵暶暷暸暺暻暼暽暿\",25,\"曚曞\",7,\"曧曨曪\",5,\"曱曵曶書曺曻曽朁朂會\"],[\"9640\",\"朄朅朆朇朌朎朏朑朒朓朖朘朙朚朜朞朠\",5,\"朧朩朮朰朲朳朶朷朸朹朻朼朾朿杁杄杅杇杊杋杍杒杔杕杗\",4,\"杝杢杣杤杦杧杫杬杮東杴杶\"],[\"9680\",\"杸杹杺杻杽枀枂枃枅枆枈枊枌枍枎枏枑枒枓枔枖枙枛枟枠枡枤枦枩枬枮枱枲枴枹\",7,\"柂柅\",9,\"柕柖柗柛柟柡柣柤柦柧柨柪柫柭柮柲柵\",7,\"柾栁栂栃栄栆栍栐栒栔栕栘\",4,\"栞栟栠栢\",6,\"栫\",6,\"栴栵栶栺栻栿桇桋桍桏桒桖\",5],[\"9740\",\"桜桝桞桟桪桬\",7,\"桵桸\",8,\"梂梄梇\",7,\"梐梑梒梔梕梖梘\",9,\"梣梤梥梩梪梫梬梮梱梲梴梶梷梸\"],[\"9780\",\"梹\",6,\"棁棃\",5,\"棊棌棎棏棐棑棓棔棖棗棙棛\",4,\"棡棢棤\",9,\"棯棲棳棴棶棷棸棻棽棾棿椀椂椃椄椆\",4,\"椌椏椑椓\",11,\"椡椢椣椥\",7,\"椮椯椱椲椳椵椶椷椸椺椻椼椾楀楁楃\",16,\"楕楖楘楙楛楜楟\"],[\"9840\",\"楡楢楤楥楧楨楩楪楬業楯楰楲\",4,\"楺楻楽楾楿榁榃榅榊榋榌榎\",5,\"榖榗榙榚榝\",9,\"榩榪榬榮榯榰榲榳榵榶榸榹榺榼榽\"],[\"9880\",\"榾榿槀槂\",7,\"構槍槏槑槒槓槕\",5,\"槜槝槞槡\",11,\"槮槯槰槱槳\",9,\"槾樀\",9,\"樋\",11,\"標\",5,\"樠樢\",5,\"権樫樬樭樮樰樲樳樴樶\",6,\"樿\",4,\"橅橆橈\",7,\"橑\",6,\"橚\"],[\"9940\",\"橜\",4,\"橢橣橤橦\",10,\"橲\",6,\"橺橻橽橾橿檁檂檃檅\",8,\"檏檒\",4,\"檘\",7,\"檡\",5],[\"9980\",\"檧檨檪檭\",114,\"欥欦欨\",6],[\"9a40\",\"欯欰欱欳欴欵欶欸欻欼欽欿歀歁歂歄歅歈歊歋歍\",11,\"歚\",7,\"歨歩歫\",13,\"歺歽歾歿殀殅殈\"],[\"9a80\",\"殌殎殏殐殑殔殕殗殘殙殜\",4,\"殢\",7,\"殫\",7,\"殶殸\",6,\"毀毃毄毆\",4,\"毌毎毐毑毘毚毜\",4,\"毢\",7,\"毬毭毮毰毱毲毴毶毷毸毺毻毼毾\",6,\"氈\",4,\"氎氒気氜氝氞氠氣氥氫氬氭氱氳氶氷氹氺氻氼氾氿汃汄汅汈汋\",4,\"汑汒汓汖汘\"],[\"9b40\",\"汙汚汢汣汥汦汧汫\",4,\"汱汳汵汷汸決汻汼汿沀沄沇沊沋沍沎沑沒沕沖沗沘沚沜沝沞沠沢沨沬沯沰沴沵沶沷沺泀況泂泃泆泇泈泋泍泎泏泑泒泘\"],[\"9b80\",\"泙泚泜泝泟泤泦泧泩泬泭泲泴泹泿洀洂洃洅洆洈洉洊洍洏洐洑洓洔洕洖洘洜洝洟\",5,\"洦洨洩洬洭洯洰洴洶洷洸洺洿浀浂浄浉浌浐浕浖浗浘浛浝浟浡浢浤浥浧浨浫浬浭浰浱浲浳浵浶浹浺浻浽\",4,\"涃涄涆涇涊涋涍涏涐涒涖\",4,\"涜涢涥涬涭涰涱涳涴涶涷涹\",5,\"淁淂淃淈淉淊\"],[\"9c40\",\"淍淎淏淐淒淓淔淕淗淚淛淜淟淢淣淥淧淨淩淪淭淯淰淲淴淵淶淸淺淽\",7,\"渆渇済渉渋渏渒渓渕渘渙減渜渞渟渢渦渧渨渪測渮渰渱渳渵\"],[\"9c80\",\"渶渷渹渻\",7,\"湅\",7,\"湏湐湑湒湕湗湙湚湜湝湞湠\",10,\"湬湭湯\",14,\"満溁溂溄溇溈溊\",4,\"溑\",6,\"溙溚溛溝溞溠溡溣溤溦溨溩溫溬溭溮溰溳溵溸溹溼溾溿滀滃滄滅滆滈滉滊滌滍滎滐滒滖滘滙滛滜滝滣滧滪\",5],[\"9d40\",\"滰滱滲滳滵滶滷滸滺\",7,\"漃漄漅漇漈漊\",4,\"漐漑漒漖\",9,\"漡漢漣漥漦漧漨漬漮漰漲漴漵漷\",6,\"漿潀潁潂\"],[\"9d80\",\"潃潄潅潈潉潊潌潎\",9,\"潙潚潛潝潟潠潡潣潤潥潧\",5,\"潯潰潱潳潵潶潷潹潻潽\",6,\"澅澆澇澊澋澏\",12,\"澝澞澟澠澢\",4,\"澨\",10,\"澴澵澷澸澺\",5,\"濁濃\",5,\"濊\",6,\"濓\",10,\"濟濢濣濤濥\"],[\"9e40\",\"濦\",7,\"濰\",32,\"瀒\",7,\"瀜\",6,\"瀤\",6],[\"9e80\",\"瀫\",9,\"瀶瀷瀸瀺\",17,\"灍灎灐\",13,\"灟\",11,\"灮灱灲灳灴灷灹灺灻災炁炂炃炄炆炇炈炋炌炍炏炐炑炓炗炘炚炛炞\",12,\"炰炲炴炵炶為炾炿烄烅烆烇烉烋\",12,\"烚\"],[\"9f40\",\"烜烝烞烠烡烢烣烥烪烮烰\",6,\"烸烺烻烼烾\",10,\"焋\",4,\"焑焒焔焗焛\",10,\"焧\",7,\"焲焳焴\"],[\"9f80\",\"焵焷\",13,\"煆煇煈煉煋煍煏\",12,\"煝煟\",4,\"煥煩\",4,\"煯煰煱煴煵煶煷煹煻煼煾\",5,\"熅\",4,\"熋熌熍熎熐熑熒熓熕熖熗熚\",4,\"熡\",6,\"熩熪熫熭\",5,\"熴熶熷熸熺\",8,\"燄\",9,\"燏\",4],[\"a040\",\"燖\",9,\"燡燢燣燤燦燨\",5,\"燯\",9,\"燺\",11,\"爇\",19],[\"a080\",\"爛爜爞\",9,\"爩爫爭爮爯爲爳爴爺爼爾牀\",6,\"牉牊牋牎牏牐牑牓牔牕牗牘牚牜牞牠牣牤牥牨牪牫牬牭牰牱牳牴牶牷牸牻牼牽犂犃犅\",4,\"犌犎犐犑犓\",11,\"犠\",11,\"犮犱犲犳犵犺\",6,\"狅狆狇狉狊狋狌狏狑狓狔狕狖狘狚狛\"],[\"a1a1\",\"　、。·ˉˇ¨〃々—～‖…‘’“”〔〕〈\",7,\"〖〗【】±×÷∶∧∨∑∏∪∩∈∷√⊥∥∠⌒⊙∫∮≡≌≈∽∝≠≮≯≤≥∞∵∴♂♀°′″℃＄¤￠￡‰§№☆★○●◎◇◆□■△▲※→←↑↓〓\"],[\"a2a1\",\"ⅰ\",9],[\"a2b1\",\"⒈\",19,\"⑴\",19,\"①\",9],[\"a2e5\",\"㈠\",9],[\"a2f1\",\"Ⅰ\",11],[\"a3a1\",\"！＂＃￥％\",88,\"￣\"],[\"a4a1\",\"ぁ\",82],[\"a5a1\",\"ァ\",85],[\"a6a1\",\"Α\",16,\"Σ\",6],[\"a6c1\",\"α\",16,\"σ\",6],[\"a6e0\",\"︵︶︹︺︿﹀︽︾﹁﹂﹃﹄\"],[\"a6ee\",\"︻︼︷︸︱\"],[\"a6f4\",\"︳︴\"],[\"a7a1\",\"А\",5,\"ЁЖ\",25],[\"a7d1\",\"а\",5,\"ёж\",25],[\"a840\",\"ˊˋ˙–―‥‵℅℉↖↗↘↙∕∟∣≒≦≧⊿═\",35,\"▁\",6],[\"a880\",\"█\",7,\"▓▔▕▼▽◢◣◤◥☉⊕〒〝〞\"],[\"a8a1\",\"āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüêɑ\"],[\"a8bd\",\"ńň\"],[\"a8c0\",\"ɡ\"],[\"a8c5\",\"ㄅ\",36],[\"a940\",\"〡\",8,\"㊣㎎㎏㎜㎝㎞㎡㏄㏎㏑㏒㏕︰￢￤\"],[\"a959\",\"℡㈱\"],[\"a95c\",\"‐\"],[\"a960\",\"ー゛゜ヽヾ〆ゝゞ﹉\",9,\"﹔﹕﹖﹗﹙\",8],[\"a980\",\"﹢\",4,\"﹨﹩﹪﹫\"],[\"a996\",\"〇\"],[\"a9a4\",\"─\",75],[\"aa40\",\"狜狝狟狢\",5,\"狪狫狵狶狹狽狾狿猀猂猄\",5,\"猋猌猍猏猐猑猒猔猘猙猚猟猠猣猤猦猧猨猭猯猰猲猳猵猶猺猻猼猽獀\",8],[\"aa80\",\"獉獊獋獌獎獏獑獓獔獕獖獘\",7,\"獡\",10,\"獮獰獱\"],[\"ab40\",\"獲\",11,\"獿\",4,\"玅玆玈玊玌玍玏玐玒玓玔玕玗玘玙玚玜玝玞玠玡玣\",5,\"玪玬玭玱玴玵玶玸玹玼玽玾玿珁珃\",4],[\"ab80\",\"珋珌珎珒\",6,\"珚珛珜珝珟珡珢珣珤珦珨珪珫珬珮珯珰珱珳\",4],[\"ac40\",\"珸\",10,\"琄琇琈琋琌琍琎琑\",8,\"琜\",5,\"琣琤琧琩琫琭琯琱琲琷\",4,\"琽琾琿瑀瑂\",11],[\"ac80\",\"瑎\",6,\"瑖瑘瑝瑠\",12,\"瑮瑯瑱\",4,\"瑸瑹瑺\"],[\"ad40\",\"瑻瑼瑽瑿璂璄璅璆璈璉璊璌璍璏璑\",10,\"璝璟\",7,\"璪\",15,\"璻\",12],[\"ad80\",\"瓈\",9,\"瓓\",8,\"瓝瓟瓡瓥瓧\",6,\"瓰瓱瓲\"],[\"ae40\",\"瓳瓵瓸\",6,\"甀甁甂甃甅\",7,\"甎甐甒甔甕甖甗甛甝甞甠\",4,\"甦甧甪甮甴甶甹甼甽甿畁畂畃畄畆畇畉畊畍畐畑畒畓畕畖畗畘\"],[\"ae80\",\"畝\",7,\"畧畨畩畫\",6,\"畳畵當畷畺\",4,\"疀疁疂疄疅疇\"],[\"af40\",\"疈疉疊疌疍疎疐疓疕疘疛疜疞疢疦\",4,\"疭疶疷疺疻疿痀痁痆痋痌痎痏痐痑痓痗痙痚痜痝痟痠痡痥痩痬痭痮痯痲痳痵痶痷痸痺痻痽痾瘂瘄瘆瘇\"],[\"af80\",\"瘈瘉瘋瘍瘎瘏瘑瘒瘓瘔瘖瘚瘜瘝瘞瘡瘣瘧瘨瘬瘮瘯瘱瘲瘶瘷瘹瘺瘻瘽癁療癄\"],[\"b040\",\"癅\",6,\"癎\",5,\"癕癗\",4,\"癝癟癠癡癢癤\",6,\"癬癭癮癰\",7,\"癹発發癿皀皁皃皅皉皊皌皍皏皐皒皔皕皗皘皚皛\"],[\"b080\",\"皜\",7,\"皥\",8,\"皯皰皳皵\",9,\"盀盁盃啊阿埃挨哎唉哀皑癌蔼矮艾碍爱隘鞍氨安俺按暗岸胺案肮昂盎凹敖熬翱袄傲奥懊澳芭捌扒叭吧笆八疤巴拔跋靶把耙坝霸罢爸白柏百摆佰败拜稗斑班搬扳般颁板版扮拌伴瓣半办绊邦帮梆榜膀绑棒磅蚌镑傍谤苞胞包褒剥\"],[\"b140\",\"盄盇盉盋盌盓盕盙盚盜盝盞盠\",4,\"盦\",7,\"盰盳盵盶盷盺盻盽盿眀眂眃眅眆眊県眎\",10,\"眛眜眝眞眡眣眤眥眧眪眫\"],[\"b180\",\"眬眮眰\",4,\"眹眻眽眾眿睂睄睅睆睈\",7,\"睒\",7,\"睜薄雹保堡饱宝抱报暴豹鲍爆杯碑悲卑北辈背贝钡倍狈备惫焙被奔苯本笨崩绷甭泵蹦迸逼鼻比鄙笔彼碧蓖蔽毕毙毖币庇痹闭敝弊必辟壁臂避陛鞭边编贬扁便变卞辨辩辫遍标彪膘表鳖憋别瘪彬斌濒滨宾摈兵冰柄丙秉饼炳\"],[\"b240\",\"睝睞睟睠睤睧睩睪睭\",11,\"睺睻睼瞁瞂瞃瞆\",5,\"瞏瞐瞓\",11,\"瞡瞣瞤瞦瞨瞫瞭瞮瞯瞱瞲瞴瞶\",4],[\"b280\",\"瞼瞾矀\",12,\"矎\",8,\"矘矙矚矝\",4,\"矤病并玻菠播拨钵波博勃搏铂箔伯帛舶脖膊渤泊驳捕卜哺补埠不布步簿部怖擦猜裁材才财睬踩采彩菜蔡餐参蚕残惭惨灿苍舱仓沧藏操糙槽曹草厕策侧册测层蹭插叉茬茶查碴搽察岔差诧拆柴豺搀掺蝉馋谗缠铲产阐颤昌猖\"],[\"b340\",\"矦矨矪矯矰矱矲矴矵矷矹矺矻矼砃\",5,\"砊砋砎砏砐砓砕砙砛砞砠砡砢砤砨砪砫砮砯砱砲砳砵砶砽砿硁硂硃硄硆硈硉硊硋硍硏硑硓硔硘硙硚\"],[\"b380\",\"硛硜硞\",11,\"硯\",7,\"硸硹硺硻硽\",6,\"场尝常长偿肠厂敞畅唱倡超抄钞朝嘲潮巢吵炒车扯撤掣彻澈郴臣辰尘晨忱沉陈趁衬撑称城橙成呈乘程惩澄诚承逞骋秤吃痴持匙池迟弛驰耻齿侈尺赤翅斥炽充冲虫崇宠抽酬畴踌稠愁筹仇绸瞅丑臭初出橱厨躇锄雏滁除楚\"],[\"b440\",\"碄碅碆碈碊碋碏碐碒碔碕碖碙碝碞碠碢碤碦碨\",7,\"碵碶碷碸確碻碼碽碿磀磂磃磄磆磇磈磌磍磎磏磑磒磓磖磗磘磚\",9],[\"b480\",\"磤磥磦磧磩磪磫磭\",4,\"磳磵磶磸磹磻\",5,\"礂礃礄礆\",6,\"础储矗搐触处揣川穿椽传船喘串疮窗幢床闯创吹炊捶锤垂春椿醇唇淳纯蠢戳绰疵茨磁雌辞慈瓷词此刺赐次聪葱囱匆从丛凑粗醋簇促蹿篡窜摧崔催脆瘁粹淬翠村存寸磋撮搓措挫错搭达答瘩打大呆歹傣戴带殆代贷袋待逮\"],[\"b540\",\"礍\",5,\"礔\",9,\"礟\",4,\"礥\",14,\"礵\",4,\"礽礿祂祃祄祅祇祊\",8,\"祔祕祘祙祡祣\"],[\"b580\",\"祤祦祩祪祫祬祮祰\",6,\"祹祻\",4,\"禂禃禆禇禈禉禋禌禍禎禐禑禒怠耽担丹单郸掸胆旦氮但惮淡诞弹蛋当挡党荡档刀捣蹈倒岛祷导到稻悼道盗德得的蹬灯登等瞪凳邓堤低滴迪敌笛狄涤翟嫡抵底地蒂第帝弟递缔颠掂滇碘点典靛垫电佃甸店惦奠淀殿碉叼雕凋刁掉吊钓调跌爹碟蝶迭谍叠\"],[\"b640\",\"禓\",6,\"禛\",11,\"禨\",10,\"禴\",4,\"禼禿秂秄秅秇秈秊秌秎秏秐秓秔秖秗秙\",5,\"秠秡秢秥秨秪\"],[\"b680\",\"秬秮秱\",6,\"秹秺秼秾秿稁稄稅稇稈稉稊稌稏\",4,\"稕稖稘稙稛稜丁盯叮钉顶鼎锭定订丢东冬董懂动栋侗恫冻洞兜抖斗陡豆逗痘都督毒犊独读堵睹赌杜镀肚度渡妒端短锻段断缎堆兑队对墩吨蹲敦顿囤钝盾遁掇哆多夺垛躲朵跺舵剁惰堕蛾峨鹅俄额讹娥恶厄扼遏鄂饿恩而儿耳尔饵洱二\"],[\"b740\",\"稝稟稡稢稤\",14,\"稴稵稶稸稺稾穀\",5,\"穇\",9,\"穒\",4,\"穘\",16],[\"b780\",\"穩\",6,\"穱穲穳穵穻穼穽穾窂窅窇窉窊窋窌窎窏窐窓窔窙窚窛窞窡窢贰发罚筏伐乏阀法珐藩帆番翻樊矾钒繁凡烦反返范贩犯饭泛坊芳方肪房防妨仿访纺放菲非啡飞肥匪诽吠肺废沸费芬酚吩氛分纷坟焚汾粉奋份忿愤粪丰封枫蜂峰锋风疯烽逢冯缝讽奉凤佛否夫敷肤孵扶拂辐幅氟符伏俘服\"],[\"b840\",\"窣窤窧窩窪窫窮\",4,\"窴\",10,\"竀\",10,\"竌\",9,\"竗竘竚竛竜竝竡竢竤竧\",5,\"竮竰竱竲竳\"],[\"b880\",\"竴\",4,\"竻竼竾笀笁笂笅笇笉笌笍笎笐笒笓笖笗笘笚笜笝笟笡笢笣笧笩笭浮涪福袱弗甫抚辅俯釜斧脯腑府腐赴副覆赋复傅付阜父腹负富讣附妇缚咐噶嘎该改概钙盖溉干甘杆柑竿肝赶感秆敢赣冈刚钢缸肛纲岗港杠篙皋高膏羔糕搞镐稿告哥歌搁戈鸽胳疙割革葛格蛤阁隔铬个各给根跟耕更庚羹\"],[\"b940\",\"笯笰笲笴笵笶笷笹笻笽笿\",5,\"筆筈筊筍筎筓筕筗筙筜筞筟筡筣\",10,\"筯筰筳筴筶筸筺筼筽筿箁箂箃箄箆\",6,\"箎箏\"],[\"b980\",\"箑箒箓箖箘箙箚箛箞箟箠箣箤箥箮箯箰箲箳箵箶箷箹\",7,\"篂篃範埂耿梗工攻功恭龚供躬公宫弓巩汞拱贡共钩勾沟苟狗垢构购够辜菇咕箍估沽孤姑鼓古蛊骨谷股故顾固雇刮瓜剐寡挂褂乖拐怪棺关官冠观管馆罐惯灌贯光广逛瑰规圭硅归龟闺轨鬼诡癸桂柜跪贵刽辊滚棍锅郭国果裹过哈\"],[\"ba40\",\"篅篈築篊篋篍篎篏篐篒篔\",4,\"篛篜篞篟篠篢篣篤篧篨篩篫篬篭篯篰篲\",4,\"篸篹篺篻篽篿\",7,\"簈簉簊簍簎簐\",5,\"簗簘簙\"],[\"ba80\",\"簚\",4,\"簠\",5,\"簨簩簫\",12,\"簹\",5,\"籂骸孩海氦亥害骇酣憨邯韩含涵寒函喊罕翰撼捍旱憾悍焊汗汉夯杭航壕嚎豪毫郝好耗号浩呵喝荷菏核禾和何合盒貉阂河涸赫褐鹤贺嘿黑痕很狠恨哼亨横衡恒轰哄烘虹鸿洪宏弘红喉侯猴吼厚候后呼乎忽瑚壶葫胡蝴狐糊湖\"],[\"bb40\",\"籃\",9,\"籎\",36,\"籵\",5,\"籾\",9],[\"bb80\",\"粈粊\",6,\"粓粔粖粙粚粛粠粡粣粦粧粨粩粫粬粭粯粰粴\",4,\"粺粻弧虎唬护互沪户花哗华猾滑画划化话槐徊怀淮坏欢环桓还缓换患唤痪豢焕涣宦幻荒慌黄磺蝗簧皇凰惶煌晃幌恍谎灰挥辉徽恢蛔回毁悔慧卉惠晦贿秽会烩汇讳诲绘荤昏婚魂浑混豁活伙火获或惑霍货祸击圾基机畸稽积箕\"],[\"bc40\",\"粿糀糂糃糄糆糉糋糎\",6,\"糘糚糛糝糞糡\",6,\"糩\",5,\"糰\",7,\"糹糺糼\",13,\"紋\",5],[\"bc80\",\"紑\",14,\"紡紣紤紥紦紨紩紪紬紭紮細\",6,\"肌饥迹激讥鸡姬绩缉吉极棘辑籍集及急疾汲即嫉级挤几脊己蓟技冀季伎祭剂悸济寄寂计记既忌际妓继纪嘉枷夹佳家加荚颊贾甲钾假稼价架驾嫁歼监坚尖笺间煎兼肩艰奸缄茧检柬碱硷拣捡简俭剪减荐槛鉴践贱见键箭件\"],[\"bd40\",\"紷\",54,\"絯\",7],[\"bd80\",\"絸\",32,\"健舰剑饯渐溅涧建僵姜将浆江疆蒋桨奖讲匠酱降蕉椒礁焦胶交郊浇骄娇嚼搅铰矫侥脚狡角饺缴绞剿教酵轿较叫窖揭接皆秸街阶截劫节桔杰捷睫竭洁结解姐戒藉芥界借介疥诫届巾筋斤金今津襟紧锦仅谨进靳晋禁近烬浸\"],[\"be40\",\"継\",12,\"綧\",6,\"綯\",42],[\"be80\",\"線\",32,\"尽劲荆兢茎睛晶鲸京惊精粳经井警景颈静境敬镜径痉靖竟竞净炯窘揪究纠玖韭久灸九酒厩救旧臼舅咎就疚鞠拘狙疽居驹菊局咀矩举沮聚拒据巨具距踞锯俱句惧炬剧捐鹃娟倦眷卷绢撅攫抉掘倔爵觉决诀绝均菌钧军君峻\"],[\"bf40\",\"緻\",62],[\"bf80\",\"縺縼\",4,\"繂\",4,\"繈\",21,\"俊竣浚郡骏喀咖卡咯开揩楷凯慨刊堪勘坎砍看康慷糠扛抗亢炕考拷烤靠坷苛柯棵磕颗科壳咳可渴克刻客课肯啃垦恳坑吭空恐孔控抠口扣寇枯哭窟苦酷库裤夸垮挎跨胯块筷侩快宽款匡筐狂框矿眶旷况亏盔岿窥葵奎魁傀\"],[\"c040\",\"繞\",35,\"纃\",23,\"纜纝纞\"],[\"c080\",\"纮纴纻纼绖绤绬绹缊缐缞缷缹缻\",6,\"罃罆\",9,\"罒罓馈愧溃坤昆捆困括扩廓阔垃拉喇蜡腊辣啦莱来赖蓝婪栏拦篮阑兰澜谰揽览懒缆烂滥琅榔狼廊郎朗浪捞劳牢老佬姥酪烙涝勒乐雷镭蕾磊累儡垒擂肋类泪棱楞冷厘梨犁黎篱狸离漓理李里鲤礼莉荔吏栗丽厉励砾历利傈例俐\"],[\"c140\",\"罖罙罛罜罝罞罠罣\",4,\"罫罬罭罯罰罳罵罶罷罸罺罻罼罽罿羀羂\",7,\"羋羍羏\",4,\"羕\",4,\"羛羜羠羢羣羥羦羨\",6,\"羱\"],[\"c180\",\"羳\",4,\"羺羻羾翀翂翃翄翆翇翈翉翋翍翏\",4,\"翖翗翙\",5,\"翢翣痢立粒沥隶力璃哩俩联莲连镰廉怜涟帘敛脸链恋炼练粮凉梁粱良两辆量晾亮谅撩聊僚疗燎寥辽潦了撂镣廖料列裂烈劣猎琳林磷霖临邻鳞淋凛赁吝拎玲菱零龄铃伶羚凌灵陵岭领另令溜琉榴硫馏留刘瘤流柳六龙聋咙笼窿\"],[\"c240\",\"翤翧翨翪翫翬翭翯翲翴\",6,\"翽翾翿耂耇耈耉耊耎耏耑耓耚耛耝耞耟耡耣耤耫\",5,\"耲耴耹耺耼耾聀聁聄聅聇聈聉聎聏聐聑聓聕聖聗\"],[\"c280\",\"聙聛\",13,\"聫\",5,\"聲\",11,\"隆垄拢陇楼娄搂篓漏陋芦卢颅庐炉掳卤虏鲁麓碌露路赂鹿潞禄录陆戮驴吕铝侣旅履屡缕虑氯律率滤绿峦挛孪滦卵乱掠略抡轮伦仑沦纶论萝螺罗逻锣箩骡裸落洛骆络妈麻玛码蚂马骂嘛吗埋买麦卖迈脉瞒馒蛮满蔓曼慢漫\"],[\"c340\",\"聾肁肂肅肈肊肍\",5,\"肔肕肗肙肞肣肦肧肨肬肰肳肵肶肸肹肻胅胇\",4,\"胏\",6,\"胘胟胠胢胣胦胮胵胷胹胻胾胿脀脁脃脄脅脇脈脋\"],[\"c380\",\"脌脕脗脙脛脜脝脟\",12,\"脭脮脰脳脴脵脷脹\",4,\"脿谩芒茫盲氓忙莽猫茅锚毛矛铆卯茂冒帽貌贸么玫枚梅酶霉煤没眉媒镁每美昧寐妹媚门闷们萌蒙檬盟锰猛梦孟眯醚靡糜迷谜弥米秘觅泌蜜密幂棉眠绵冕免勉娩缅面苗描瞄藐秒渺庙妙蔑灭民抿皿敏悯闽明螟鸣铭名命谬摸\"],[\"c440\",\"腀\",5,\"腇腉腍腎腏腒腖腗腘腛\",4,\"腡腢腣腤腦腨腪腫腬腯腲腳腵腶腷腸膁膃\",4,\"膉膋膌膍膎膐膒\",5,\"膙膚膞\",4,\"膤膥\"],[\"c480\",\"膧膩膫\",7,\"膴\",5,\"膼膽膾膿臄臅臇臈臉臋臍\",6,\"摹蘑模膜磨摩魔抹末莫墨默沫漠寞陌谋牟某拇牡亩姆母墓暮幕募慕木目睦牧穆拿哪呐钠那娜纳氖乃奶耐奈南男难囊挠脑恼闹淖呢馁内嫩能妮霓倪泥尼拟你匿腻逆溺蔫拈年碾撵捻念娘酿鸟尿捏聂孽啮镊镍涅您柠狞凝宁\"],[\"c540\",\"臔\",14,\"臤臥臦臨臩臫臮\",4,\"臵\",5,\"臽臿舃與\",4,\"舎舏舑舓舕\",5,\"舝舠舤舥舦舧舩舮舲舺舼舽舿\"],[\"c580\",\"艀艁艂艃艅艆艈艊艌艍艎艐\",7,\"艙艛艜艝艞艠\",7,\"艩拧泞牛扭钮纽脓浓农弄奴努怒女暖虐疟挪懦糯诺哦欧鸥殴藕呕偶沤啪趴爬帕怕琶拍排牌徘湃派攀潘盘磐盼畔判叛乓庞旁耪胖抛咆刨炮袍跑泡呸胚培裴赔陪配佩沛喷盆砰抨烹澎彭蓬棚硼篷膨朋鹏捧碰坯砒霹批披劈琵毗\"],[\"c640\",\"艪艫艬艭艱艵艶艷艸艻艼芀芁芃芅芆芇芉芌芐芓芔芕芖芚芛芞芠芢芣芧芲芵芶芺芻芼芿苀苂苃苅苆苉苐苖苙苚苝苢苧苨苩苪苬苭苮苰苲苳苵苶苸\"],[\"c680\",\"苺苼\",4,\"茊茋茍茐茒茓茖茘茙茝\",9,\"茩茪茮茰茲茷茻茽啤脾疲皮匹痞僻屁譬篇偏片骗飘漂瓢票撇瞥拼频贫品聘乒坪苹萍平凭瓶评屏坡泼颇婆破魄迫粕剖扑铺仆莆葡菩蒲埔朴圃普浦谱曝瀑期欺栖戚妻七凄漆柒沏其棋奇歧畦崎脐齐旗祈祁骑起岂乞企启契砌器气迄弃汽泣讫掐\"],[\"c740\",\"茾茿荁荂荄荅荈荊\",4,\"荓荕\",4,\"荝荢荰\",6,\"荹荺荾\",6,\"莇莈莊莋莌莍莏莐莑莔莕莖莗莙莚莝莟莡\",6,\"莬莭莮\"],[\"c780\",\"莯莵莻莾莿菂菃菄菆菈菉菋菍菎菐菑菒菓菕菗菙菚菛菞菢菣菤菦菧菨菫菬菭恰洽牵扦钎铅千迁签仟谦乾黔钱钳前潜遣浅谴堑嵌欠歉枪呛腔羌墙蔷强抢橇锹敲悄桥瞧乔侨巧鞘撬翘峭俏窍切茄且怯窃钦侵亲秦琴勤芹擒禽寝沁青轻氢倾卿清擎晴氰情顷请庆琼穷秋丘邱球求囚酋泅趋区蛆曲躯屈驱渠\"],[\"c840\",\"菮華菳\",4,\"菺菻菼菾菿萀萂萅萇萈萉萊萐萒\",5,\"萙萚萛萞\",5,\"萩\",7,\"萲\",5,\"萹萺萻萾\",7,\"葇葈葉\"],[\"c880\",\"葊\",6,\"葒\",4,\"葘葝葞葟葠葢葤\",4,\"葪葮葯葰葲葴葷葹葻葼取娶龋趣去圈颧权醛泉全痊拳犬券劝缺炔瘸却鹊榷确雀裙群然燃冉染瓤壤攘嚷让饶扰绕惹热壬仁人忍韧任认刃妊纫扔仍日戎茸蓉荣融熔溶容绒冗揉柔肉茹蠕儒孺如辱乳汝入褥软阮蕊瑞锐闰润若弱撒洒萨腮鳃塞赛三叁\"],[\"c940\",\"葽\",4,\"蒃蒄蒅蒆蒊蒍蒏\",7,\"蒘蒚蒛蒝蒞蒟蒠蒢\",12,\"蒰蒱蒳蒵蒶蒷蒻蒼蒾蓀蓂蓃蓅蓆蓇蓈蓋蓌蓎蓏蓒蓔蓕蓗\"],[\"c980\",\"蓘\",4,\"蓞蓡蓢蓤蓧\",4,\"蓭蓮蓯蓱\",10,\"蓽蓾蔀蔁蔂伞散桑嗓丧搔骚扫嫂瑟色涩森僧莎砂杀刹沙纱傻啥煞筛晒珊苫杉山删煽衫闪陕擅赡膳善汕扇缮墒伤商赏晌上尚裳梢捎稍烧芍勺韶少哨邵绍奢赊蛇舌舍赦摄射慑涉社设砷申呻伸身深娠绅神沈审婶甚肾慎渗声生甥牲升绳\"],[\"ca40\",\"蔃\",8,\"蔍蔎蔏蔐蔒蔔蔕蔖蔘蔙蔛蔜蔝蔞蔠蔢\",8,\"蔭\",9,\"蔾\",4,\"蕄蕅蕆蕇蕋\",10],[\"ca80\",\"蕗蕘蕚蕛蕜蕝蕟\",4,\"蕥蕦蕧蕩\",8,\"蕳蕵蕶蕷蕸蕼蕽蕿薀薁省盛剩胜圣师失狮施湿诗尸虱十石拾时什食蚀实识史矢使屎驶始式示士世柿事拭誓逝势是嗜噬适仕侍释饰氏市恃室视试收手首守寿授售受瘦兽蔬枢梳殊抒输叔舒淑疏书赎孰熟薯暑曙署蜀黍鼠属术述树束戍竖墅庶数漱\"],[\"cb40\",\"薂薃薆薈\",6,\"薐\",10,\"薝\",6,\"薥薦薧薩薫薬薭薱\",5,\"薸薺\",6,\"藂\",6,\"藊\",4,\"藑藒\"],[\"cb80\",\"藔藖\",5,\"藝\",6,\"藥藦藧藨藪\",14,\"恕刷耍摔衰甩帅栓拴霜双爽谁水睡税吮瞬顺舜说硕朔烁斯撕嘶思私司丝死肆寺嗣四伺似饲巳松耸怂颂送宋讼诵搜艘擞嗽苏酥俗素速粟僳塑溯宿诉肃酸蒜算虽隋随绥髓碎岁穗遂隧祟孙损笋蓑梭唆缩琐索锁所塌他它她塔\"],[\"cc40\",\"藹藺藼藽藾蘀\",4,\"蘆\",10,\"蘒蘓蘔蘕蘗\",15,\"蘨蘪\",13,\"蘹蘺蘻蘽蘾蘿虀\"],[\"cc80\",\"虁\",11,\"虒虓處\",4,\"虛虜虝號虠虡虣\",7,\"獭挞蹋踏胎苔抬台泰酞太态汰坍摊贪瘫滩坛檀痰潭谭谈坦毯袒碳探叹炭汤塘搪堂棠膛唐糖倘躺淌趟烫掏涛滔绦萄桃逃淘陶讨套特藤腾疼誊梯剔踢锑提题蹄啼体替嚏惕涕剃屉天添填田甜恬舔腆挑条迢眺跳贴铁帖厅听烃\"],[\"cd40\",\"虭虯虰虲\",6,\"蚃\",6,\"蚎\",4,\"蚔蚖\",5,\"蚞\",4,\"蚥蚦蚫蚭蚮蚲蚳蚷蚸蚹蚻\",4,\"蛁蛂蛃蛅蛈蛌蛍蛒蛓蛕蛖蛗蛚蛜\"],[\"cd80\",\"蛝蛠蛡蛢蛣蛥蛦蛧蛨蛪蛫蛬蛯蛵蛶蛷蛺蛻蛼蛽蛿蜁蜄蜅蜆蜋蜌蜎蜏蜐蜑蜔蜖汀廷停亭庭挺艇通桐酮瞳同铜彤童桶捅筒统痛偷投头透凸秃突图徒途涂屠土吐兔湍团推颓腿蜕褪退吞屯臀拖托脱鸵陀驮驼椭妥拓唾挖哇蛙洼娃瓦袜歪外豌弯湾玩顽丸烷完碗挽晚皖惋宛婉万腕汪王亡枉网往旺望忘妄威\"],[\"ce40\",\"蜙蜛蜝蜟蜠蜤蜦蜧蜨蜪蜫蜬蜭蜯蜰蜲蜳蜵蜶蜸蜹蜺蜼蜽蝀\",6,\"蝊蝋蝍蝏蝐蝑蝒蝔蝕蝖蝘蝚\",5,\"蝡蝢蝦\",7,\"蝯蝱蝲蝳蝵\"],[\"ce80\",\"蝷蝸蝹蝺蝿螀螁螄螆螇螉螊螌螎\",4,\"螔螕螖螘\",6,\"螠\",4,\"巍微危韦违桅围唯惟为潍维苇萎委伟伪尾纬未蔚味畏胃喂魏位渭谓尉慰卫瘟温蚊文闻纹吻稳紊问嗡翁瓮挝蜗涡窝我斡卧握沃巫呜钨乌污诬屋无芜梧吾吴毋武五捂午舞伍侮坞戊雾晤物勿务悟误昔熙析西硒矽晰嘻吸锡牺\"],[\"cf40\",\"螥螦螧螩螪螮螰螱螲螴螶螷螸螹螻螼螾螿蟁\",4,\"蟇蟈蟉蟌\",4,\"蟔\",6,\"蟜蟝蟞蟟蟡蟢蟣蟤蟦蟧蟨蟩蟫蟬蟭蟯\",9],[\"cf80\",\"蟺蟻蟼蟽蟿蠀蠁蠂蠄\",5,\"蠋\",7,\"蠔蠗蠘蠙蠚蠜\",4,\"蠣稀息希悉膝夕惜熄烯溪汐犀檄袭席习媳喜铣洗系隙戏细瞎虾匣霞辖暇峡侠狭下厦夏吓掀锨先仙鲜纤咸贤衔舷闲涎弦嫌显险现献县腺馅羡宪陷限线相厢镶香箱襄湘乡翔祥详想响享项巷橡像向象萧硝霄削哮嚣销消宵淆晓\"],[\"d040\",\"蠤\",13,\"蠳\",5,\"蠺蠻蠽蠾蠿衁衂衃衆\",5,\"衎\",5,\"衕衖衘衚\",6,\"衦衧衪衭衯衱衳衴衵衶衸衹衺\"],[\"d080\",\"衻衼袀袃袆袇袉袊袌袎袏袐袑袓袔袕袗\",4,\"袝\",4,\"袣袥\",5,\"小孝校肖啸笑效楔些歇蝎鞋协挟携邪斜胁谐写械卸蟹懈泄泻谢屑薪芯锌欣辛新忻心信衅星腥猩惺兴刑型形邢行醒幸杏性姓兄凶胸匈汹雄熊休修羞朽嗅锈秀袖绣墟戌需虚嘘须徐许蓄酗叙旭序畜恤絮婿绪续轩喧宣悬旋玄\"],[\"d140\",\"袬袮袯袰袲\",4,\"袸袹袺袻袽袾袿裀裃裄裇裈裊裋裌裍裏裐裑裓裖裗裚\",4,\"裠裡裦裧裩\",6,\"裲裵裶裷裺裻製裿褀褁褃\",5],[\"d180\",\"褉褋\",4,\"褑褔\",4,\"褜\",4,\"褢褣褤褦褧褨褩褬褭褮褯褱褲褳褵褷选癣眩绚靴薛学穴雪血勋熏循旬询寻驯巡殉汛训讯逊迅压押鸦鸭呀丫芽牙蚜崖衙涯雅哑亚讶焉咽阉烟淹盐严研蜒岩延言颜阎炎沿奄掩眼衍演艳堰燕厌砚雁唁彦焰宴谚验殃央鸯秧杨扬佯疡羊洋阳氧仰痒养样漾邀腰妖瑶\"],[\"d240\",\"褸\",8,\"襂襃襅\",24,\"襠\",5,\"襧\",19,\"襼\"],[\"d280\",\"襽襾覀覂覄覅覇\",26,\"摇尧遥窑谣姚咬舀药要耀椰噎耶爷野冶也页掖业叶曳腋夜液一壹医揖铱依伊衣颐夷遗移仪胰疑沂宜姨彝椅蚁倚已乙矣以艺抑易邑屹亿役臆逸肄疫亦裔意毅忆义益溢诣议谊译异翼翌绎茵荫因殷音阴姻吟银淫寅饮尹引隐\"],[\"d340\",\"覢\",30,\"觃觍觓觔觕觗觘觙觛觝觟觠觡觢觤觧觨觩觪觬觭觮觰觱觲觴\",6],[\"d380\",\"觻\",4,\"訁\",5,\"計\",21,\"印英樱婴鹰应缨莹萤营荧蝇迎赢盈影颖硬映哟拥佣臃痈庸雍踊蛹咏泳涌永恿勇用幽优悠忧尤由邮铀犹油游酉有友右佑釉诱又幼迂淤于盂榆虞愚舆余俞逾鱼愉渝渔隅予娱雨与屿禹宇语羽玉域芋郁吁遇喻峪御愈欲狱育誉\"],[\"d440\",\"訞\",31,\"訿\",8,\"詉\",21],[\"d480\",\"詟\",25,\"詺\",6,\"浴寓裕预豫驭鸳渊冤元垣袁原援辕园员圆猿源缘远苑愿怨院曰约越跃钥岳粤月悦阅耘云郧匀陨允运蕴酝晕韵孕匝砸杂栽哉灾宰载再在咱攒暂赞赃脏葬遭糟凿藻枣早澡蚤躁噪造皂灶燥责择则泽贼怎增憎曾赠扎喳渣札轧\"],[\"d540\",\"誁\",7,\"誋\",7,\"誔\",46],[\"d580\",\"諃\",32,\"铡闸眨栅榨咋乍炸诈摘斋宅窄债寨瞻毡詹粘沾盏斩辗崭展蘸栈占战站湛绽樟章彰漳张掌涨杖丈帐账仗胀瘴障招昭找沼赵照罩兆肇召遮折哲蛰辙者锗蔗这浙珍斟真甄砧臻贞针侦枕疹诊震振镇阵蒸挣睁征狰争怔整拯正政\"],[\"d640\",\"諤\",34,\"謈\",27],[\"d680\",\"謤謥謧\",30,\"帧症郑证芝枝支吱蜘知肢脂汁之织职直植殖执值侄址指止趾只旨纸志挚掷至致置帜峙制智秩稚质炙痔滞治窒中盅忠钟衷终种肿重仲众舟周州洲诌粥轴肘帚咒皱宙昼骤珠株蛛朱猪诸诛逐竹烛煮拄瞩嘱主著柱助蛀贮铸筑\"],[\"d740\",\"譆\",31,\"譧\",4,\"譭\",25],[\"d780\",\"讇\",24,\"讬讱讻诇诐诪谉谞住注祝驻抓爪拽专砖转撰赚篆桩庄装妆撞壮状椎锥追赘坠缀谆准捉拙卓桌琢茁酌啄着灼浊兹咨资姿滋淄孜紫仔籽滓子自渍字鬃棕踪宗综总纵邹走奏揍租足卒族祖诅阻组钻纂嘴醉最罪尊遵昨左佐柞做作坐座\"],[\"d840\",\"谸\",8,\"豂豃豄豅豈豊豋豍\",7,\"豖豗豘豙豛\",5,\"豣\",6,\"豬\",6,\"豴豵豶豷豻\",6,\"貃貄貆貇\"],[\"d880\",\"貈貋貍\",6,\"貕貖貗貙\",20,\"亍丌兀丐廿卅丕亘丞鬲孬噩丨禺丿匕乇夭爻卮氐囟胤馗毓睾鼗丶亟鼐乜乩亓芈孛啬嘏仄厍厝厣厥厮靥赝匚叵匦匮匾赜卦卣刂刈刎刭刳刿剀剌剞剡剜蒯剽劂劁劐劓冂罔亻仃仉仂仨仡仫仞伛仳伢佤仵伥伧伉伫佞佧攸佚佝\"],[\"d940\",\"貮\",62],[\"d980\",\"賭\",32,\"佟佗伲伽佶佴侑侉侃侏佾佻侪佼侬侔俦俨俪俅俚俣俜俑俟俸倩偌俳倬倏倮倭俾倜倌倥倨偾偃偕偈偎偬偻傥傧傩傺僖儆僭僬僦僮儇儋仝氽佘佥俎龠汆籴兮巽黉馘冁夔勹匍訇匐凫夙兕亠兖亳衮袤亵脔裒禀嬴蠃羸冫冱冽冼\"],[\"da40\",\"贎\",14,\"贠赑赒赗赟赥赨赩赪赬赮赯赱赲赸\",8,\"趂趃趆趇趈趉趌\",4,\"趒趓趕\",9,\"趠趡\"],[\"da80\",\"趢趤\",12,\"趲趶趷趹趻趽跀跁跂跅跇跈跉跊跍跐跒跓跔凇冖冢冥讠讦讧讪讴讵讷诂诃诋诏诎诒诓诔诖诘诙诜诟诠诤诨诩诮诰诳诶诹诼诿谀谂谄谇谌谏谑谒谔谕谖谙谛谘谝谟谠谡谥谧谪谫谮谯谲谳谵谶卩卺阝阢阡阱阪阽阼陂陉陔陟陧陬陲陴隈隍隗隰邗邛邝邙邬邡邴邳邶邺\"],[\"db40\",\"跕跘跙跜跠跡跢跥跦跧跩跭跮跰跱跲跴跶跼跾\",6,\"踆踇踈踋踍踎踐踑踒踓踕\",7,\"踠踡踤\",4,\"踫踭踰踲踳踴踶踷踸踻踼踾\"],[\"db80\",\"踿蹃蹅蹆蹌\",4,\"蹓\",5,\"蹚\",11,\"蹧蹨蹪蹫蹮蹱邸邰郏郅邾郐郄郇郓郦郢郜郗郛郫郯郾鄄鄢鄞鄣鄱鄯鄹酃酆刍奂劢劬劭劾哿勐勖勰叟燮矍廴凵凼鬯厶弁畚巯坌垩垡塾墼壅壑圩圬圪圳圹圮圯坜圻坂坩垅坫垆坼坻坨坭坶坳垭垤垌垲埏垧垴垓垠埕埘埚埙埒垸埴埯埸埤埝\"],[\"dc40\",\"蹳蹵蹷\",4,\"蹽蹾躀躂躃躄躆躈\",6,\"躑躒躓躕\",6,\"躝躟\",11,\"躭躮躰躱躳\",6,\"躻\",7],[\"dc80\",\"軃\",10,\"軏\",21,\"堋堍埽埭堀堞堙塄堠塥塬墁墉墚墀馨鼙懿艹艽艿芏芊芨芄芎芑芗芙芫芸芾芰苈苊苣芘芷芮苋苌苁芩芴芡芪芟苄苎芤苡茉苷苤茏茇苜苴苒苘茌苻苓茑茚茆茔茕苠苕茜荑荛荜茈莒茼茴茱莛荞茯荏荇荃荟荀茗荠茭茺茳荦荥\"],[\"dd40\",\"軥\",62],[\"dd80\",\"輤\",32,\"荨茛荩荬荪荭荮莰荸莳莴莠莪莓莜莅荼莶莩荽莸荻莘莞莨莺莼菁萁菥菘堇萘萋菝菽菖萜萸萑萆菔菟萏萃菸菹菪菅菀萦菰菡葜葑葚葙葳蒇蒈葺蒉葸萼葆葩葶蒌蒎萱葭蓁蓍蓐蓦蒽蓓蓊蒿蒺蓠蒡蒹蒴蒗蓥蓣蔌甍蔸蓰蔹蔟蔺\"],[\"de40\",\"轅\",32,\"轪辀辌辒辝辠辡辢辤辥辦辧辪辬辭辮辯農辳辴辵辷辸辺辻込辿迀迃迆\"],[\"de80\",\"迉\",4,\"迏迒迖迗迚迠迡迣迧迬迯迱迲迴迵迶迺迻迼迾迿逇逈逌逎逓逕逘蕖蔻蓿蓼蕙蕈蕨蕤蕞蕺瞢蕃蕲蕻薤薨薇薏蕹薮薜薅薹薷薰藓藁藜藿蘧蘅蘩蘖蘼廾弈夼奁耷奕奚奘匏尢尥尬尴扌扪抟抻拊拚拗拮挢拶挹捋捃掭揶捱捺掎掴捭掬掊捩掮掼揲揸揠揿揄揞揎摒揆掾摅摁搋搛搠搌搦搡摞撄摭撖\"],[\"df40\",\"這逜連逤逥逧\",5,\"逰\",4,\"逷逹逺逽逿遀遃遅遆遈\",4,\"過達違遖遙遚遜\",5,\"遤遦遧適遪遫遬遯\",4,\"遶\",6,\"遾邁\"],[\"df80\",\"還邅邆邇邉邊邌\",4,\"邒邔邖邘邚邜邞邟邠邤邥邧邨邩邫邭邲邷邼邽邿郀摺撷撸撙撺擀擐擗擤擢攉攥攮弋忒甙弑卟叱叽叩叨叻吒吖吆呋呒呓呔呖呃吡呗呙吣吲咂咔呷呱呤咚咛咄呶呦咝哐咭哂咴哒咧咦哓哔呲咣哕咻咿哌哙哚哜咩咪咤哝哏哞唛哧唠哽唔哳唢唣唏唑唧唪啧喏喵啉啭啁啕唿啐唼\"],[\"e040\",\"郂郃郆郈郉郋郌郍郒郔郕郖郘郙郚郞郟郠郣郤郥郩郪郬郮郰郱郲郳郵郶郷郹郺郻郼郿鄀鄁鄃鄅\",19,\"鄚鄛鄜\"],[\"e080\",\"鄝鄟鄠鄡鄤\",10,\"鄰鄲\",6,\"鄺\",8,\"酄唷啖啵啶啷唳唰啜喋嗒喃喱喹喈喁喟啾嗖喑啻嗟喽喾喔喙嗪嗷嗉嘟嗑嗫嗬嗔嗦嗝嗄嗯嗥嗲嗳嗌嗍嗨嗵嗤辔嘞嘈嘌嘁嘤嘣嗾嘀嘧嘭噘嘹噗嘬噍噢噙噜噌噔嚆噤噱噫噻噼嚅嚓嚯囔囗囝囡囵囫囹囿圄圊圉圜帏帙帔帑帱帻帼\"],[\"e140\",\"酅酇酈酑酓酔酕酖酘酙酛酜酟酠酦酧酨酫酭酳酺酻酼醀\",4,\"醆醈醊醎醏醓\",6,\"醜\",5,\"醤\",5,\"醫醬醰醱醲醳醶醷醸醹醻\"],[\"e180\",\"醼\",10,\"釈釋釐釒\",9,\"針\",8,\"帷幄幔幛幞幡岌屺岍岐岖岈岘岙岑岚岜岵岢岽岬岫岱岣峁岷峄峒峤峋峥崂崃崧崦崮崤崞崆崛嵘崾崴崽嵬嵛嵯嵝嵫嵋嵊嵩嵴嶂嶙嶝豳嶷巅彳彷徂徇徉後徕徙徜徨徭徵徼衢彡犭犰犴犷犸狃狁狎狍狒狨狯狩狲狴狷猁狳猃狺\"],[\"e240\",\"釦\",62],[\"e280\",\"鈥\",32,\"狻猗猓猡猊猞猝猕猢猹猥猬猸猱獐獍獗獠獬獯獾舛夥飧夤夂饣饧\",5,\"饴饷饽馀馄馇馊馍馐馑馓馔馕庀庑庋庖庥庠庹庵庾庳赓廒廑廛廨廪膺忄忉忖忏怃忮怄忡忤忾怅怆忪忭忸怙怵怦怛怏怍怩怫怊怿怡恸恹恻恺恂\"],[\"e340\",\"鉆\",45,\"鉵\",16],[\"e380\",\"銆\",7,\"銏\",24,\"恪恽悖悚悭悝悃悒悌悛惬悻悱惝惘惆惚悴愠愦愕愣惴愀愎愫慊慵憬憔憧憷懔懵忝隳闩闫闱闳闵闶闼闾阃阄阆阈阊阋阌阍阏阒阕阖阗阙阚丬爿戕氵汔汜汊沣沅沐沔沌汨汩汴汶沆沩泐泔沭泷泸泱泗沲泠泖泺泫泮沱泓泯泾\"],[\"e440\",\"銨\",5,\"銯\",24,\"鋉\",31],[\"e480\",\"鋩\",32,\"洹洧洌浃浈洇洄洙洎洫浍洮洵洚浏浒浔洳涑浯涞涠浞涓涔浜浠浼浣渚淇淅淞渎涿淠渑淦淝淙渖涫渌涮渫湮湎湫溲湟溆湓湔渲渥湄滟溱溘滠漭滢溥溧溽溻溷滗溴滏溏滂溟潢潆潇漤漕滹漯漶潋潴漪漉漩澉澍澌潸潲潼潺濑\"],[\"e540\",\"錊\",51,\"錿\",10],[\"e580\",\"鍊\",31,\"鍫濉澧澹澶濂濡濮濞濠濯瀚瀣瀛瀹瀵灏灞宀宄宕宓宥宸甯骞搴寤寮褰寰蹇謇辶迓迕迥迮迤迩迦迳迨逅逄逋逦逑逍逖逡逵逶逭逯遄遑遒遐遨遘遢遛暹遴遽邂邈邃邋彐彗彖彘尻咫屐屙孱屣屦羼弪弩弭艴弼鬻屮妁妃妍妩妪妣\"],[\"e640\",\"鍬\",34,\"鎐\",27],[\"e680\",\"鎬\",29,\"鏋鏌鏍妗姊妫妞妤姒妲妯姗妾娅娆姝娈姣姘姹娌娉娲娴娑娣娓婀婧婊婕娼婢婵胬媪媛婷婺媾嫫媲嫒嫔媸嫠嫣嫱嫖嫦嫘嫜嬉嬗嬖嬲嬷孀尕尜孚孥孳孑孓孢驵驷驸驺驿驽骀骁骅骈骊骐骒骓骖骘骛骜骝骟骠骢骣骥骧纟纡纣纥纨纩\"],[\"e740\",\"鏎\",7,\"鏗\",54],[\"e780\",\"鐎\",32,\"纭纰纾绀绁绂绉绋绌绐绔绗绛绠绡绨绫绮绯绱绲缍绶绺绻绾缁缂缃缇缈缋缌缏缑缒缗缙缜缛缟缡\",6,\"缪缫缬缭缯\",4,\"缵幺畿巛甾邕玎玑玮玢玟珏珂珑玷玳珀珉珈珥珙顼琊珩珧珞玺珲琏琪瑛琦琥琨琰琮琬\"],[\"e840\",\"鐯\",14,\"鐿\",43,\"鑬鑭鑮鑯\"],[\"e880\",\"鑰\",20,\"钑钖钘铇铏铓铔铚铦铻锜锠琛琚瑁瑜瑗瑕瑙瑷瑭瑾璜璎璀璁璇璋璞璨璩璐璧瓒璺韪韫韬杌杓杞杈杩枥枇杪杳枘枧杵枨枞枭枋杷杼柰栉柘栊柩枰栌柙枵柚枳柝栀柃枸柢栎柁柽栲栳桠桡桎桢桄桤梃栝桕桦桁桧桀栾桊桉栩梵梏桴桷梓桫棂楮棼椟椠棹\"],[\"e940\",\"锧锳锽镃镈镋镕镚镠镮镴镵長\",7,\"門\",42],[\"e980\",\"閫\",32,\"椤棰椋椁楗棣椐楱椹楠楂楝榄楫榀榘楸椴槌榇榈槎榉楦楣楹榛榧榻榫榭槔榱槁槊槟榕槠榍槿樯槭樗樘橥槲橄樾檠橐橛樵檎橹樽樨橘橼檑檐檩檗檫猷獒殁殂殇殄殒殓殍殚殛殡殪轫轭轱轲轳轵轶轸轷轹轺轼轾辁辂辄辇辋\"],[\"ea40\",\"闌\",27,\"闬闿阇阓阘阛阞阠阣\",6,\"阫阬阭阯阰阷阸阹阺阾陁陃陊陎陏陑陒陓陖陗\"],[\"ea80\",\"陘陙陚陜陝陞陠陣陥陦陫陭\",4,\"陳陸\",12,\"隇隉隊辍辎辏辘辚軎戋戗戛戟戢戡戥戤戬臧瓯瓴瓿甏甑甓攴旮旯旰昊昙杲昃昕昀炅曷昝昴昱昶昵耆晟晔晁晏晖晡晗晷暄暌暧暝暾曛曜曦曩贲贳贶贻贽赀赅赆赈赉赇赍赕赙觇觊觋觌觎觏觐觑牮犟牝牦牯牾牿犄犋犍犏犒挈挲掰\"],[\"eb40\",\"隌階隑隒隓隕隖隚際隝\",9,\"隨\",7,\"隱隲隴隵隷隸隺隻隿雂雃雈雊雋雐雑雓雔雖\",9,\"雡\",6,\"雫\"],[\"eb80\",\"雬雭雮雰雱雲雴雵雸雺電雼雽雿霂霃霅霊霋霌霐霑霒霔霕霗\",4,\"霝霟霠搿擘耄毪毳毽毵毹氅氇氆氍氕氘氙氚氡氩氤氪氲攵敕敫牍牒牖爰虢刖肟肜肓肼朊肽肱肫肭肴肷胧胨胩胪胛胂胄胙胍胗朐胝胫胱胴胭脍脎胲胼朕脒豚脶脞脬脘脲腈腌腓腴腙腚腱腠腩腼腽腭腧塍媵膈膂膑滕膣膪臌朦臊膻\"],[\"ec40\",\"霡\",8,\"霫霬霮霯霱霳\",4,\"霺霻霼霽霿\",18,\"靔靕靗靘靚靜靝靟靣靤靦靧靨靪\",7],[\"ec80\",\"靲靵靷\",4,\"靽\",7,\"鞆\",4,\"鞌鞎鞏鞐鞓鞕鞖鞗鞙\",4,\"臁膦欤欷欹歃歆歙飑飒飓飕飙飚殳彀毂觳斐齑斓於旆旄旃旌旎旒旖炀炜炖炝炻烀炷炫炱烨烊焐焓焖焯焱煳煜煨煅煲煊煸煺熘熳熵熨熠燠燔燧燹爝爨灬焘煦熹戾戽扃扈扉礻祀祆祉祛祜祓祚祢祗祠祯祧祺禅禊禚禧禳忑忐\"],[\"ed40\",\"鞞鞟鞡鞢鞤\",6,\"鞬鞮鞰鞱鞳鞵\",46],[\"ed80\",\"韤韥韨韮\",4,\"韴韷\",23,\"怼恝恚恧恁恙恣悫愆愍慝憩憝懋懑戆肀聿沓泶淼矶矸砀砉砗砘砑斫砭砜砝砹砺砻砟砼砥砬砣砩硎硭硖硗砦硐硇硌硪碛碓碚碇碜碡碣碲碹碥磔磙磉磬磲礅磴礓礤礞礴龛黹黻黼盱眄眍盹眇眈眚眢眙眭眦眵眸睐睑睇睃睚睨\"],[\"ee40\",\"頏\",62],[\"ee80\",\"顎\",32,\"睢睥睿瞍睽瞀瞌瞑瞟瞠瞰瞵瞽町畀畎畋畈畛畲畹疃罘罡罟詈罨罴罱罹羁罾盍盥蠲钅钆钇钋钊钌钍钏钐钔钗钕钚钛钜钣钤钫钪钭钬钯钰钲钴钶\",4,\"钼钽钿铄铈\",6,\"铐铑铒铕铖铗铙铘铛铞铟铠铢铤铥铧铨铪\"],[\"ef40\",\"顯\",5,\"颋颎颒颕颙颣風\",37,\"飏飐飔飖飗飛飜飝飠\",4],[\"ef80\",\"飥飦飩\",30,\"铩铫铮铯铳铴铵铷铹铼铽铿锃锂锆锇锉锊锍锎锏锒\",4,\"锘锛锝锞锟锢锪锫锩锬锱锲锴锶锷锸锼锾锿镂锵镄镅镆镉镌镎镏镒镓镔镖镗镘镙镛镞镟镝镡镢镤\",8,\"镯镱镲镳锺矧矬雉秕秭秣秫稆嵇稃稂稞稔\"],[\"f040\",\"餈\",4,\"餎餏餑\",28,\"餯\",26],[\"f080\",\"饊\",9,\"饖\",12,\"饤饦饳饸饹饻饾馂馃馉稹稷穑黏馥穰皈皎皓皙皤瓞瓠甬鸠鸢鸨\",4,\"鸲鸱鸶鸸鸷鸹鸺鸾鹁鹂鹄鹆鹇鹈鹉鹋鹌鹎鹑鹕鹗鹚鹛鹜鹞鹣鹦\",6,\"鹱鹭鹳疒疔疖疠疝疬疣疳疴疸痄疱疰痃痂痖痍痣痨痦痤痫痧瘃痱痼痿瘐瘀瘅瘌瘗瘊瘥瘘瘕瘙\"],[\"f140\",\"馌馎馚\",10,\"馦馧馩\",47],[\"f180\",\"駙\",32,\"瘛瘼瘢瘠癀瘭瘰瘿瘵癃瘾瘳癍癞癔癜癖癫癯翊竦穸穹窀窆窈窕窦窠窬窨窭窳衤衩衲衽衿袂袢裆袷袼裉裢裎裣裥裱褚裼裨裾裰褡褙褓褛褊褴褫褶襁襦襻疋胥皲皴矜耒耔耖耜耠耢耥耦耧耩耨耱耋耵聃聆聍聒聩聱覃顸颀颃\"],[\"f240\",\"駺\",62],[\"f280\",\"騹\",32,\"颉颌颍颏颔颚颛颞颟颡颢颥颦虍虔虬虮虿虺虼虻蚨蚍蚋蚬蚝蚧蚣蚪蚓蚩蚶蛄蚵蛎蚰蚺蚱蚯蛉蛏蚴蛩蛱蛲蛭蛳蛐蜓蛞蛴蛟蛘蛑蜃蜇蛸蜈蜊蜍蜉蜣蜻蜞蜥蜮蜚蜾蝈蜴蜱蜩蜷蜿螂蜢蝽蝾蝻蝠蝰蝌蝮螋蝓蝣蝼蝤蝙蝥螓螯螨蟒\"],[\"f340\",\"驚\",17,\"驲骃骉骍骎骔骕骙骦骩\",6,\"骲骳骴骵骹骻骽骾骿髃髄髆\",4,\"髍髎髏髐髒體髕髖髗髙髚髛髜\"],[\"f380\",\"髝髞髠髢髣髤髥髧髨髩髪髬髮髰\",8,\"髺髼\",6,\"鬄鬅鬆蟆螈螅螭螗螃螫蟥螬螵螳蟋蟓螽蟑蟀蟊蟛蟪蟠蟮蠖蠓蟾蠊蠛蠡蠹蠼缶罂罄罅舐竺竽笈笃笄笕笊笫笏筇笸笪笙笮笱笠笥笤笳笾笞筘筚筅筵筌筝筠筮筻筢筲筱箐箦箧箸箬箝箨箅箪箜箢箫箴篑篁篌篝篚篥篦篪簌篾篼簏簖簋\"],[\"f440\",\"鬇鬉\",5,\"鬐鬑鬒鬔\",10,\"鬠鬡鬢鬤\",10,\"鬰鬱鬳\",7,\"鬽鬾鬿魀魆魊魋魌魎魐魒魓魕\",5],[\"f480\",\"魛\",32,\"簟簪簦簸籁籀臾舁舂舄臬衄舡舢舣舭舯舨舫舸舻舳舴舾艄艉艋艏艚艟艨衾袅袈裘裟襞羝羟羧羯羰羲籼敉粑粝粜粞粢粲粼粽糁糇糌糍糈糅糗糨艮暨羿翎翕翥翡翦翩翮翳糸絷綦綮繇纛麸麴赳趄趔趑趱赧赭豇豉酊酐酎酏酤\"],[\"f540\",\"魼\",62],[\"f580\",\"鮻\",32,\"酢酡酰酩酯酽酾酲酴酹醌醅醐醍醑醢醣醪醭醮醯醵醴醺豕鹾趸跫踅蹙蹩趵趿趼趺跄跖跗跚跞跎跏跛跆跬跷跸跣跹跻跤踉跽踔踝踟踬踮踣踯踺蹀踹踵踽踱蹉蹁蹂蹑蹒蹊蹰蹶蹼蹯蹴躅躏躔躐躜躞豸貂貊貅貘貔斛觖觞觚觜\"],[\"f640\",\"鯜\",62],[\"f680\",\"鰛\",32,\"觥觫觯訾謦靓雩雳雯霆霁霈霏霎霪霭霰霾龀龃龅\",5,\"龌黾鼋鼍隹隼隽雎雒瞿雠銎銮鋈錾鍪鏊鎏鐾鑫鱿鲂鲅鲆鲇鲈稣鲋鲎鲐鲑鲒鲔鲕鲚鲛鲞\",5,\"鲥\",4,\"鲫鲭鲮鲰\",7,\"鲺鲻鲼鲽鳄鳅鳆鳇鳊鳋\"],[\"f740\",\"鰼\",62],[\"f780\",\"鱻鱽鱾鲀鲃鲄鲉鲊鲌鲏鲓鲖鲗鲘鲙鲝鲪鲬鲯鲹鲾\",4,\"鳈鳉鳑鳒鳚鳛鳠鳡鳌\",4,\"鳓鳔鳕鳗鳘鳙鳜鳝鳟鳢靼鞅鞑鞒鞔鞯鞫鞣鞲鞴骱骰骷鹘骶骺骼髁髀髅髂髋髌髑魅魃魇魉魈魍魑飨餍餮饕饔髟髡髦髯髫髻髭髹鬈鬏鬓鬟鬣麽麾縻麂麇麈麋麒鏖麝麟黛黜黝黠黟黢黩黧黥黪黯鼢鼬鼯鼹鼷鼽鼾齄\"],[\"f840\",\"鳣\",62],[\"f880\",\"鴢\",32],[\"f940\",\"鵃\",62],[\"f980\",\"鶂\",32],[\"fa40\",\"鶣\",62],[\"fa80\",\"鷢\",32],[\"fb40\",\"鸃\",27,\"鸤鸧鸮鸰鸴鸻鸼鹀鹍鹐鹒鹓鹔鹖鹙鹝鹟鹠鹡鹢鹥鹮鹯鹲鹴\",9,\"麀\"],[\"fb80\",\"麁麃麄麅麆麉麊麌\",5,\"麔\",8,\"麞麠\",5,\"麧麨麩麪\"],[\"fc40\",\"麫\",8,\"麵麶麷麹麺麼麿\",4,\"黅黆黇黈黊黋黌黐黒黓黕黖黗黙黚點黡黣黤黦黨黫黬黭黮黰\",8,\"黺黽黿\",6],[\"fc80\",\"鼆\",4,\"鼌鼏鼑鼒鼔鼕鼖鼘鼚\",5,\"鼡鼣\",8,\"鼭鼮鼰鼱\"],[\"fd40\",\"鼲\",4,\"鼸鼺鼼鼿\",4,\"齅\",10,\"齒\",38],[\"fd80\",\"齹\",5,\"龁龂龍\",11,\"龜龝龞龡\",4,\"郎凉秊裏隣\"],[\"fe40\",\"兀嗀﨎﨏﨑﨓﨔礼﨟蘒﨡﨣﨤﨧﨨﨩\"]]");
+})), th = /* @__PURE__ */ c({ default: () => nh }), nh, rh = o((() => {
+	nh = [
 		[
 			"a140",
 			"",
@@ -73417,12 +73605,12 @@ var Om = /* @__PURE__ */ s(((e) => {
 		],
 		["8135f437", ""]
 	];
-})), nh = /* @__PURE__ */ c({
-	default: () => ah,
-	gbChars: () => ih,
-	uChars: () => rh
-}), rh, ih, ah, oh = o((() => {
-	rh = [
+})), ih = /* @__PURE__ */ c({
+	default: () => sh,
+	gbChars: () => oh,
+	uChars: () => ah
+}), ah, oh, sh, ch = o((() => {
+	ah = [
 		128,
 		165,
 		169,
@@ -73630,7 +73818,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		65375,
 		65510,
 		65536
-	], ih = [
+	], oh = [
 		0,
 		36,
 		38,
@@ -73838,22 +74026,22 @@ var Om = /* @__PURE__ */ s(((e) => {
 		39265,
 		39394,
 		189e3
-	], ah = {
-		uChars: rh,
-		gbChars: ih
+	], sh = {
+		uChars: ah,
+		gbChars: oh
 	};
-})), sh = /* @__PURE__ */ c({ default: () => ch }), ch, lh = o((() => {
-	ch = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127],[\"8141\",\"갂갃갅갆갋\",4,\"갘갞갟갡갢갣갥\",6,\"갮갲갳갴\"],[\"8161\",\"갵갶갷갺갻갽갾갿걁\",9,\"걌걎\",5,\"걕\"],[\"8181\",\"걖걗걙걚걛걝\",18,\"걲걳걵걶걹걻\",4,\"겂겇겈겍겎겏겑겒겓겕\",6,\"겞겢\",5,\"겫겭겮겱\",6,\"겺겾겿곀곂곃곅곆곇곉곊곋곍\",7,\"곖곘\",7,\"곢곣곥곦곩곫곭곮곲곴곷\",4,\"곾곿괁괂괃괅괇\",4,\"괎괐괒괓\"],[\"8241\",\"괔괕괖괗괙괚괛괝괞괟괡\",7,\"괪괫괮\",5],[\"8261\",\"괶괷괹괺괻괽\",6,\"굆굈굊\",5,\"굑굒굓굕굖굗\"],[\"8281\",\"굙\",7,\"굢굤\",7,\"굮굯굱굲굷굸굹굺굾궀궃\",4,\"궊궋궍궎궏궑\",10,\"궞\",5,\"궥\",17,\"궸\",7,\"귂귃귅귆귇귉\",6,\"귒귔\",7,\"귝귞귟귡귢귣귥\",18],[\"8341\",\"귺귻귽귾긂\",5,\"긊긌긎\",5,\"긕\",7],[\"8361\",\"긝\",18,\"긲긳긵긶긹긻긼\"],[\"8381\",\"긽긾긿깂깄깇깈깉깋깏깑깒깓깕깗\",4,\"깞깢깣깤깦깧깪깫깭깮깯깱\",6,\"깺깾\",5,\"꺆\",5,\"꺍\",46,\"꺿껁껂껃껅\",6,\"껎껒\",5,\"껚껛껝\",8],[\"8441\",\"껦껧껩껪껬껮\",5,\"껵껶껷껹껺껻껽\",8],[\"8461\",\"꼆꼉꼊꼋꼌꼎꼏꼑\",18],[\"8481\",\"꼤\",7,\"꼮꼯꼱꼳꼵\",6,\"꼾꽀꽄꽅꽆꽇꽊\",5,\"꽑\",10,\"꽞\",5,\"꽦\",18,\"꽺\",5,\"꾁꾂꾃꾅꾆꾇꾉\",6,\"꾒꾓꾔꾖\",5,\"꾝\",26,\"꾺꾻꾽꾾\"],[\"8541\",\"꾿꿁\",5,\"꿊꿌꿏\",4,\"꿕\",6,\"꿝\",4],[\"8561\",\"꿢\",5,\"꿪\",5,\"꿲꿳꿵꿶꿷꿹\",6,\"뀂뀃\"],[\"8581\",\"뀅\",6,\"뀍뀎뀏뀑뀒뀓뀕\",6,\"뀞\",9,\"뀩\",26,\"끆끇끉끋끍끏끐끑끒끖끘끚끛끜끞\",29,\"끾끿낁낂낃낅\",6,\"낎낐낒\",5,\"낛낝낞낣낤\"],[\"8641\",\"낥낦낧낪낰낲낶낷낹낺낻낽\",6,\"냆냊\",5,\"냒\"],[\"8661\",\"냓냕냖냗냙\",6,\"냡냢냣냤냦\",10],[\"8681\",\"냱\",22,\"넊넍넎넏넑넔넕넖넗넚넞\",4,\"넦넧넩넪넫넭\",6,\"넶넺\",5,\"녂녃녅녆녇녉\",6,\"녒녓녖녗녙녚녛녝녞녟녡\",22,\"녺녻녽녾녿놁놃\",4,\"놊놌놎놏놐놑놕놖놗놙놚놛놝\"],[\"8741\",\"놞\",9,\"놩\",15],[\"8761\",\"놹\",18,\"뇍뇎뇏뇑뇒뇓뇕\"],[\"8781\",\"뇖\",5,\"뇞뇠\",7,\"뇪뇫뇭뇮뇯뇱\",7,\"뇺뇼뇾\",5,\"눆눇눉눊눍\",6,\"눖눘눚\",5,\"눡\",18,\"눵\",6,\"눽\",26,\"뉙뉚뉛뉝뉞뉟뉡\",6,\"뉪\",4],[\"8841\",\"뉯\",4,\"뉶\",5,\"뉽\",6,\"늆늇늈늊\",4],[\"8861\",\"늏늒늓늕늖늗늛\",4,\"늢늤늧늨늩늫늭늮늯늱늲늳늵늶늷\"],[\"8881\",\"늸\",15,\"닊닋닍닎닏닑닓\",4,\"닚닜닞닟닠닡닣닧닩닪닰닱닲닶닼닽닾댂댃댅댆댇댉\",6,\"댒댖\",5,\"댝\",54,\"덗덙덚덝덠덡덢덣\"],[\"8941\",\"덦덨덪덬덭덯덲덳덵덶덷덹\",6,\"뎂뎆\",5,\"뎍\"],[\"8961\",\"뎎뎏뎑뎒뎓뎕\",10,\"뎢\",5,\"뎩뎪뎫뎭\"],[\"8981\",\"뎮\",21,\"돆돇돉돊돍돏돑돒돓돖돘돚돜돞돟돡돢돣돥돦돧돩\",18,\"돽\",18,\"됑\",6,\"됙됚됛됝됞됟됡\",6,\"됪됬\",7,\"됵\",15],[\"8a41\",\"둅\",10,\"둒둓둕둖둗둙\",6,\"둢둤둦\"],[\"8a61\",\"둧\",4,\"둭\",18,\"뒁뒂\"],[\"8a81\",\"뒃\",4,\"뒉\",19,\"뒞\",5,\"뒥뒦뒧뒩뒪뒫뒭\",7,\"뒶뒸뒺\",5,\"듁듂듃듅듆듇듉\",6,\"듑듒듓듔듖\",5,\"듞듟듡듢듥듧\",4,\"듮듰듲\",5,\"듹\",26,\"딖딗딙딚딝\"],[\"8b41\",\"딞\",5,\"딦딫\",4,\"딲딳딵딶딷딹\",6,\"땂땆\"],[\"8b61\",\"땇땈땉땊땎땏땑땒땓땕\",6,\"땞땢\",8],[\"8b81\",\"땫\",52,\"떢떣떥떦떧떩떬떭떮떯떲떶\",4,\"떾떿뗁뗂뗃뗅\",6,\"뗎뗒\",5,\"뗙\",18,\"뗭\",18],[\"8c41\",\"똀\",15,\"똒똓똕똖똗똙\",4],[\"8c61\",\"똞\",6,\"똦\",5,\"똭\",6,\"똵\",5],[\"8c81\",\"똻\",12,\"뙉\",26,\"뙥뙦뙧뙩\",50,\"뚞뚟뚡뚢뚣뚥\",5,\"뚭뚮뚯뚰뚲\",16],[\"8d41\",\"뛃\",16,\"뛕\",8],[\"8d61\",\"뛞\",17,\"뛱뛲뛳뛵뛶뛷뛹뛺\"],[\"8d81\",\"뛻\",4,\"뜂뜃뜄뜆\",33,\"뜪뜫뜭뜮뜱\",6,\"뜺뜼\",7,\"띅띆띇띉띊띋띍\",6,\"띖\",9,\"띡띢띣띥띦띧띩\",6,\"띲띴띶\",5,\"띾띿랁랂랃랅\",6,\"랎랓랔랕랚랛랝랞\"],[\"8e41\",\"랟랡\",6,\"랪랮\",5,\"랶랷랹\",8],[\"8e61\",\"럂\",4,\"럈럊\",19],[\"8e81\",\"럞\",13,\"럮럯럱럲럳럵\",6,\"럾렂\",4,\"렊렋렍렎렏렑\",6,\"렚렜렞\",5,\"렦렧렩렪렫렭\",6,\"렶렺\",5,\"롁롂롃롅\",11,\"롒롔\",7,\"롞롟롡롢롣롥\",6,\"롮롰롲\",5,\"롹롺롻롽\",7],[\"8f41\",\"뢅\",7,\"뢎\",17],[\"8f61\",\"뢠\",7,\"뢩\",6,\"뢱뢲뢳뢵뢶뢷뢹\",4],[\"8f81\",\"뢾뢿룂룄룆\",5,\"룍룎룏룑룒룓룕\",7,\"룞룠룢\",5,\"룪룫룭룮룯룱\",6,\"룺룼룾\",5,\"뤅\",18,\"뤙\",6,\"뤡\",26,\"뤾뤿륁륂륃륅\",6,\"륍륎륐륒\",5],[\"9041\",\"륚륛륝륞륟륡\",6,\"륪륬륮\",5,\"륶륷륹륺륻륽\"],[\"9061\",\"륾\",5,\"릆릈릋릌릏\",15],[\"9081\",\"릟\",12,\"릮릯릱릲릳릵\",6,\"릾맀맂\",5,\"맊맋맍맓\",4,\"맚맜맟맠맢맦맧맩맪맫맭\",6,\"맶맻\",4,\"먂\",5,\"먉\",11,\"먖\",33,\"먺먻먽먾먿멁멃멄멅멆\"],[\"9141\",\"멇멊멌멏멐멑멒멖멗멙멚멛멝\",6,\"멦멪\",5],[\"9161\",\"멲멳멵멶멷멹\",9,\"몆몈몉몊몋몍\",5],[\"9181\",\"몓\",20,\"몪몭몮몯몱몳\",4,\"몺몼몾\",5,\"뫅뫆뫇뫉\",14,\"뫚\",33,\"뫽뫾뫿묁묂묃묅\",7,\"묎묐묒\",5,\"묙묚묛묝묞묟묡\",6],[\"9241\",\"묨묪묬\",7,\"묷묹묺묿\",4,\"뭆뭈뭊뭋뭌뭎뭑뭒\"],[\"9261\",\"뭓뭕뭖뭗뭙\",7,\"뭢뭤\",7,\"뭭\",4],[\"9281\",\"뭲\",21,\"뮉뮊뮋뮍뮎뮏뮑\",18,\"뮥뮦뮧뮩뮪뮫뮭\",6,\"뮵뮶뮸\",7,\"믁믂믃믅믆믇믉\",6,\"믑믒믔\",35,\"믺믻믽믾밁\"],[\"9341\",\"밃\",4,\"밊밎밐밒밓밙밚밠밡밢밣밦밨밪밫밬밮밯밲밳밵\"],[\"9361\",\"밶밷밹\",6,\"뱂뱆뱇뱈뱊뱋뱎뱏뱑\",8],[\"9381\",\"뱚뱛뱜뱞\",37,\"벆벇벉벊벍벏\",4,\"벖벘벛\",4,\"벢벣벥벦벩\",6,\"벲벶\",5,\"벾벿볁볂볃볅\",7,\"볎볒볓볔볖볗볙볚볛볝\",22,\"볷볹볺볻볽\"],[\"9441\",\"볾\",5,\"봆봈봊\",5,\"봑봒봓봕\",8],[\"9461\",\"봞\",5,\"봥\",6,\"봭\",12],[\"9481\",\"봺\",5,\"뵁\",6,\"뵊뵋뵍뵎뵏뵑\",6,\"뵚\",9,\"뵥뵦뵧뵩\",22,\"붂붃붅붆붋\",4,\"붒붔붖붗붘붛붝\",6,\"붥\",10,\"붱\",6,\"붹\",24],[\"9541\",\"뷒뷓뷖뷗뷙뷚뷛뷝\",11,\"뷪\",5,\"뷱\"],[\"9561\",\"뷲뷳뷵뷶뷷뷹\",6,\"븁븂븄븆\",5,\"븎븏븑븒븓\"],[\"9581\",\"븕\",6,\"븞븠\",35,\"빆빇빉빊빋빍빏\",4,\"빖빘빜빝빞빟빢빣빥빦빧빩빫\",4,\"빲빶\",4,\"빾빿뺁뺂뺃뺅\",6,\"뺎뺒\",5,\"뺚\",13,\"뺩\",14],[\"9641\",\"뺸\",23,\"뻒뻓\"],[\"9661\",\"뻕뻖뻙\",6,\"뻡뻢뻦\",5,\"뻭\",8],[\"9681\",\"뻶\",10,\"뼂\",5,\"뼊\",13,\"뼚뼞\",33,\"뽂뽃뽅뽆뽇뽉\",6,\"뽒뽓뽔뽖\",44],[\"9741\",\"뾃\",16,\"뾕\",8],[\"9761\",\"뾞\",17,\"뾱\",7],[\"9781\",\"뾹\",11,\"뿆\",5,\"뿎뿏뿑뿒뿓뿕\",6,\"뿝뿞뿠뿢\",89,\"쀽쀾쀿\"],[\"9841\",\"쁀\",16,\"쁒\",5,\"쁙쁚쁛\"],[\"9861\",\"쁝쁞쁟쁡\",6,\"쁪\",15],[\"9881\",\"쁺\",21,\"삒삓삕삖삗삙\",6,\"삢삤삦\",5,\"삮삱삲삷\",4,\"삾샂샃샄샆샇샊샋샍샎샏샑\",6,\"샚샞\",5,\"샦샧샩샪샫샭\",6,\"샶샸샺\",5,\"섁섂섃섅섆섇섉\",6,\"섑섒섓섔섖\",5,\"섡섢섥섨섩섪섫섮\"],[\"9941\",\"섲섳섴섵섷섺섻섽섾섿셁\",6,\"셊셎\",5,\"셖셗\"],[\"9961\",\"셙셚셛셝\",6,\"셦셪\",5,\"셱셲셳셵셶셷셹셺셻\"],[\"9981\",\"셼\",8,\"솆\",5,\"솏솑솒솓솕솗\",4,\"솞솠솢솣솤솦솧솪솫솭솮솯솱\",11,\"솾\",5,\"쇅쇆쇇쇉쇊쇋쇍\",6,\"쇕쇖쇙\",6,\"쇡쇢쇣쇥쇦쇧쇩\",6,\"쇲쇴\",7,\"쇾쇿숁숂숃숅\",6,\"숎숐숒\",5,\"숚숛숝숞숡숢숣\"],[\"9a41\",\"숤숥숦숧숪숬숮숰숳숵\",16],[\"9a61\",\"쉆쉇쉉\",6,\"쉒쉓쉕쉖쉗쉙\",6,\"쉡쉢쉣쉤쉦\"],[\"9a81\",\"쉧\",4,\"쉮쉯쉱쉲쉳쉵\",6,\"쉾슀슂\",5,\"슊\",5,\"슑\",6,\"슙슚슜슞\",5,\"슦슧슩슪슫슮\",5,\"슶슸슺\",33,\"싞싟싡싢싥\",5,\"싮싰싲싳싴싵싷싺싽싾싿쌁\",6,\"쌊쌋쌎쌏\"],[\"9b41\",\"쌐쌑쌒쌖쌗쌙쌚쌛쌝\",6,\"쌦쌧쌪\",8],[\"9b61\",\"쌳\",17,\"썆\",7],[\"9b81\",\"썎\",25,\"썪썫썭썮썯썱썳\",4,\"썺썻썾\",5,\"쎅쎆쎇쎉쎊쎋쎍\",50,\"쏁\",22,\"쏚\"],[\"9c41\",\"쏛쏝쏞쏡쏣\",4,\"쏪쏫쏬쏮\",5,\"쏶쏷쏹\",5],[\"9c61\",\"쏿\",8,\"쐉\",6,\"쐑\",9],[\"9c81\",\"쐛\",8,\"쐥\",6,\"쐭쐮쐯쐱쐲쐳쐵\",6,\"쐾\",9,\"쑉\",26,\"쑦쑧쑩쑪쑫쑭\",6,\"쑶쑷쑸쑺\",5,\"쒁\",18,\"쒕\",6,\"쒝\",12],[\"9d41\",\"쒪\",13,\"쒹쒺쒻쒽\",8],[\"9d61\",\"쓆\",25],[\"9d81\",\"쓠\",8,\"쓪\",5,\"쓲쓳쓵쓶쓷쓹쓻쓼쓽쓾씂\",9,\"씍씎씏씑씒씓씕\",6,\"씝\",10,\"씪씫씭씮씯씱\",6,\"씺씼씾\",5,\"앆앇앋앏앐앑앒앖앚앛앜앟앢앣앥앦앧앩\",6,\"앲앶\",5,\"앾앿얁얂얃얅얆얈얉얊얋얎얐얒얓얔\"],[\"9e41\",\"얖얙얚얛얝얞얟얡\",7,\"얪\",9,\"얶\"],[\"9e61\",\"얷얺얿\",4,\"엋엍엏엒엓엕엖엗엙\",6,\"엢엤엦엧\"],[\"9e81\",\"엨엩엪엫엯엱엲엳엵엸엹엺엻옂옃옄옉옊옋옍옎옏옑\",6,\"옚옝\",6,\"옦옧옩옪옫옯옱옲옶옸옺옼옽옾옿왂왃왅왆왇왉\",6,\"왒왖\",5,\"왞왟왡\",10,\"왭왮왰왲\",5,\"왺왻왽왾왿욁\",6,\"욊욌욎\",5,\"욖욗욙욚욛욝\",6,\"욦\"],[\"9f41\",\"욨욪\",5,\"욲욳욵욶욷욻\",4,\"웂웄웆\",5,\"웎\"],[\"9f61\",\"웏웑웒웓웕\",6,\"웞웟웢\",5,\"웪웫웭웮웯웱웲\"],[\"9f81\",\"웳\",4,\"웺웻웼웾\",5,\"윆윇윉윊윋윍\",6,\"윖윘윚\",5,\"윢윣윥윦윧윩\",6,\"윲윴윶윸윹윺윻윾윿읁읂읃읅\",4,\"읋읎읐읙읚읛읝읞읟읡\",6,\"읩읪읬\",7,\"읶읷읹읺읻읿잀잁잂잆잋잌잍잏잒잓잕잙잛\",4,\"잢잧\",4,\"잮잯잱잲잳잵잶잷\"],[\"a041\",\"잸잹잺잻잾쟂\",5,\"쟊쟋쟍쟏쟑\",6,\"쟙쟚쟛쟜\"],[\"a061\",\"쟞\",5,\"쟥쟦쟧쟩쟪쟫쟭\",13],[\"a081\",\"쟻\",4,\"젂젃젅젆젇젉젋\",4,\"젒젔젗\",4,\"젞젟젡젢젣젥\",6,\"젮젰젲\",5,\"젹젺젻젽젾젿졁\",6,\"졊졋졎\",5,\"졕\",26,\"졲졳졵졶졷졹졻\",4,\"좂좄좈좉좊좎\",5,\"좕\",7,\"좞좠좢좣좤\"],[\"a141\",\"좥좦좧좩\",18,\"좾좿죀죁\"],[\"a161\",\"죂죃죅죆죇죉죊죋죍\",6,\"죖죘죚\",5,\"죢죣죥\"],[\"a181\",\"죦\",14,\"죶\",5,\"죾죿줁줂줃줇\",4,\"줎　、。·‥…¨〃­―∥＼∼‘’“”〔〕〈\",9,\"±×÷≠≤≥∞∴°′″℃Å￠￡￥♂♀∠⊥⌒∂∇≡≒§※☆★○●◎◇◆□■△▲▽▼→←↑↓↔〓≪≫√∽∝∵∫∬∈∋⊆⊇⊂⊃∪∩∧∨￢\"],[\"a241\",\"줐줒\",5,\"줙\",18],[\"a261\",\"줭\",6,\"줵\",18],[\"a281\",\"쥈\",7,\"쥒쥓쥕쥖쥗쥙\",6,\"쥢쥤\",7,\"쥭쥮쥯⇒⇔∀∃´～ˇ˘˝˚˙¸˛¡¿ː∮∑∏¤℉‰◁◀▷▶♤♠♡♥♧♣⊙◈▣◐◑▒▤▥▨▧▦▩♨☏☎☜☞¶†‡↕↗↙↖↘♭♩♪♬㉿㈜№㏇™㏂㏘℡€®\"],[\"a341\",\"쥱쥲쥳쥵\",6,\"쥽\",10,\"즊즋즍즎즏\"],[\"a361\",\"즑\",6,\"즚즜즞\",16],[\"a381\",\"즯\",16,\"짂짃짅짆짉짋\",4,\"짒짔짗짘짛！\",58,\"￦］\",32,\"￣\"],[\"a441\",\"짞짟짡짣짥짦짨짩짪짫짮짲\",5,\"짺짻짽짾짿쨁쨂쨃쨄\"],[\"a461\",\"쨅쨆쨇쨊쨎\",5,\"쨕쨖쨗쨙\",12],[\"a481\",\"쨦쨧쨨쨪\",28,\"ㄱ\",93],[\"a541\",\"쩇\",4,\"쩎쩏쩑쩒쩓쩕\",6,\"쩞쩢\",5,\"쩩쩪\"],[\"a561\",\"쩫\",17,\"쩾\",5,\"쪅쪆\"],[\"a581\",\"쪇\",16,\"쪙\",14,\"ⅰ\",9],[\"a5b0\",\"Ⅰ\",9],[\"a5c1\",\"Α\",16,\"Σ\",6],[\"a5e1\",\"α\",16,\"σ\",6],[\"a641\",\"쪨\",19,\"쪾쪿쫁쫂쫃쫅\"],[\"a661\",\"쫆\",5,\"쫎쫐쫒쫔쫕쫖쫗쫚\",5,\"쫡\",6],[\"a681\",\"쫨쫩쫪쫫쫭\",6,\"쫵\",18,\"쬉쬊─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂┒┑┚┙┖┕┎┍┞┟┡┢┦┧┩┪┭┮┱┲┵┶┹┺┽┾╀╁╃\",7],[\"a741\",\"쬋\",4,\"쬑쬒쬓쬕쬖쬗쬙\",6,\"쬢\",7],[\"a761\",\"쬪\",22,\"쭂쭃쭄\"],[\"a781\",\"쭅쭆쭇쭊쭋쭍쭎쭏쭑\",6,\"쭚쭛쭜쭞\",5,\"쭥\",7,\"㎕㎖㎗ℓ㎘㏄㎣㎤㎥㎦㎙\",9,\"㏊㎍㎎㎏㏏㎈㎉㏈㎧㎨㎰\",9,\"㎀\",4,\"㎺\",5,\"㎐\",4,\"Ω㏀㏁㎊㎋㎌㏖㏅㎭㎮㎯㏛㎩㎪㎫㎬㏝㏐㏓㏃㏉㏜㏆\"],[\"a841\",\"쭭\",10,\"쭺\",14],[\"a861\",\"쮉\",18,\"쮝\",6],[\"a881\",\"쮤\",19,\"쮹\",11,\"ÆÐªĦ\"],[\"a8a6\",\"Ĳ\"],[\"a8a8\",\"ĿŁØŒºÞŦŊ\"],[\"a8b1\",\"㉠\",27,\"ⓐ\",25,\"①\",14,\"½⅓⅔¼¾⅛⅜⅝⅞\"],[\"a941\",\"쯅\",14,\"쯕\",10],[\"a961\",\"쯠쯡쯢쯣쯥쯦쯨쯪\",18],[\"a981\",\"쯽\",14,\"찎찏찑찒찓찕\",6,\"찞찟찠찣찤æđðħıĳĸŀłøœßþŧŋŉ㈀\",27,\"⒜\",25,\"⑴\",14,\"¹²³⁴ⁿ₁₂₃₄\"],[\"aa41\",\"찥찦찪찫찭찯찱\",6,\"찺찿\",4,\"챆챇챉챊챋챍챎\"],[\"aa61\",\"챏\",4,\"챖챚\",5,\"챡챢챣챥챧챩\",6,\"챱챲\"],[\"aa81\",\"챳챴챶\",29,\"ぁ\",82],[\"ab41\",\"첔첕첖첗첚첛첝첞첟첡\",6,\"첪첮\",5,\"첶첷첹\"],[\"ab61\",\"첺첻첽\",6,\"쳆쳈쳊\",5,\"쳑쳒쳓쳕\",5],[\"ab81\",\"쳛\",8,\"쳥\",6,\"쳭쳮쳯쳱\",12,\"ァ\",85],[\"ac41\",\"쳾쳿촀촂\",5,\"촊촋촍촎촏촑\",6,\"촚촜촞촟촠\"],[\"ac61\",\"촡촢촣촥촦촧촩촪촫촭\",11,\"촺\",4],[\"ac81\",\"촿\",28,\"쵝쵞쵟А\",5,\"ЁЖ\",25],[\"acd1\",\"а\",5,\"ёж\",25],[\"ad41\",\"쵡쵢쵣쵥\",6,\"쵮쵰쵲\",5,\"쵹\",7],[\"ad61\",\"춁\",6,\"춉\",10,\"춖춗춙춚춛춝춞춟\"],[\"ad81\",\"춠춡춢춣춦춨춪\",5,\"춱\",18,\"췅\"],[\"ae41\",\"췆\",5,\"췍췎췏췑\",16],[\"ae61\",\"췢\",5,\"췩췪췫췭췮췯췱\",6,\"췺췼췾\",4],[\"ae81\",\"츃츅츆츇츉츊츋츍\",6,\"츕츖츗츘츚\",5,\"츢츣츥츦츧츩츪츫\"],[\"af41\",\"츬츭츮츯츲츴츶\",19],[\"af61\",\"칊\",13,\"칚칛칝칞칢\",5,\"칪칬\"],[\"af81\",\"칮\",5,\"칶칷칹칺칻칽\",6,\"캆캈캊\",5,\"캒캓캕캖캗캙\"],[\"b041\",\"캚\",5,\"캢캦\",5,\"캮\",12],[\"b061\",\"캻\",5,\"컂\",19],[\"b081\",\"컖\",13,\"컦컧컩컪컭\",6,\"컶컺\",5,\"가각간갇갈갉갊감\",7,\"같\",4,\"갠갤갬갭갯갰갱갸갹갼걀걋걍걔걘걜거걱건걷걸걺검겁것겄겅겆겉겊겋게겐겔겜겝겟겠겡겨격겪견겯결겸겹겻겼경곁계곈곌곕곗고곡곤곧골곪곬곯곰곱곳공곶과곽관괄괆\"],[\"b141\",\"켂켃켅켆켇켉\",6,\"켒켔켖\",5,\"켝켞켟켡켢켣\"],[\"b161\",\"켥\",6,\"켮켲\",5,\"켹\",11],[\"b181\",\"콅\",14,\"콖콗콙콚콛콝\",6,\"콦콨콪콫콬괌괍괏광괘괜괠괩괬괭괴괵괸괼굄굅굇굉교굔굘굡굣구국군굳굴굵굶굻굼굽굿궁궂궈궉권궐궜궝궤궷귀귁귄귈귐귑귓규균귤그극근귿글긁금급긋긍긔기긱긴긷길긺김깁깃깅깆깊까깍깎깐깔깖깜깝깟깠깡깥깨깩깬깰깸\"],[\"b241\",\"콭콮콯콲콳콵콶콷콹\",6,\"쾁쾂쾃쾄쾆\",5,\"쾍\"],[\"b261\",\"쾎\",18,\"쾢\",5,\"쾩\"],[\"b281\",\"쾪\",5,\"쾱\",18,\"쿅\",6,\"깹깻깼깽꺄꺅꺌꺼꺽꺾껀껄껌껍껏껐껑께껙껜껨껫껭껴껸껼꼇꼈꼍꼐꼬꼭꼰꼲꼴꼼꼽꼿꽁꽂꽃꽈꽉꽐꽜꽝꽤꽥꽹꾀꾄꾈꾐꾑꾕꾜꾸꾹꾼꿀꿇꿈꿉꿋꿍꿎꿔꿜꿨꿩꿰꿱꿴꿸뀀뀁뀄뀌뀐뀔뀜뀝뀨끄끅끈끊끌끎끓끔끕끗끙\"],[\"b341\",\"쿌\",19,\"쿢쿣쿥쿦쿧쿩\"],[\"b361\",\"쿪\",5,\"쿲쿴쿶\",5,\"쿽쿾쿿퀁퀂퀃퀅\",5],[\"b381\",\"퀋\",5,\"퀒\",5,\"퀙\",19,\"끝끼끽낀낄낌낍낏낑나낙낚난낟날낡낢남납낫\",4,\"낱낳내낵낸낼냄냅냇냈냉냐냑냔냘냠냥너넉넋넌널넒넓넘넙넛넜넝넣네넥넨넬넴넵넷넸넹녀녁년녈념녑녔녕녘녜녠노녹논놀놂놈놉놋농높놓놔놘놜놨뇌뇐뇔뇜뇝\"],[\"b441\",\"퀮\",5,\"퀶퀷퀹퀺퀻퀽\",6,\"큆큈큊\",5],[\"b461\",\"큑큒큓큕큖큗큙\",6,\"큡\",10,\"큮큯\"],[\"b481\",\"큱큲큳큵\",6,\"큾큿킀킂\",18,\"뇟뇨뇩뇬뇰뇹뇻뇽누눅눈눋눌눔눕눗눙눠눴눼뉘뉜뉠뉨뉩뉴뉵뉼늄늅늉느늑는늘늙늚늠늡늣능늦늪늬늰늴니닉닌닐닒님닙닛닝닢다닥닦단닫\",4,\"닳담답닷\",4,\"닿대댁댄댈댐댑댓댔댕댜더덕덖던덛덜덞덟덤덥\"],[\"b541\",\"킕\",14,\"킦킧킩킪킫킭\",5],[\"b561\",\"킳킶킸킺\",5,\"탂탃탅탆탇탊\",5,\"탒탖\",4],[\"b581\",\"탛탞탟탡탢탣탥\",6,\"탮탲\",5,\"탹\",11,\"덧덩덫덮데덱덴델뎀뎁뎃뎄뎅뎌뎐뎔뎠뎡뎨뎬도독돈돋돌돎돐돔돕돗동돛돝돠돤돨돼됐되된될됨됩됫됴두둑둔둘둠둡둣둥둬뒀뒈뒝뒤뒨뒬뒵뒷뒹듀듄듈듐듕드득든듣들듦듬듭듯등듸디딕딘딛딜딤딥딧딨딩딪따딱딴딸\"],[\"b641\",\"턅\",7,\"턎\",17],[\"b661\",\"턠\",15,\"턲턳턵턶턷턹턻턼턽턾\"],[\"b681\",\"턿텂텆\",5,\"텎텏텑텒텓텕\",6,\"텞텠텢\",5,\"텩텪텫텭땀땁땃땄땅땋때땍땐땔땜땝땟땠땡떠떡떤떨떪떫떰떱떳떴떵떻떼떽뗀뗄뗌뗍뗏뗐뗑뗘뗬또똑똔똘똥똬똴뙈뙤뙨뚜뚝뚠뚤뚫뚬뚱뛔뛰뛴뛸뜀뜁뜅뜨뜩뜬뜯뜰뜸뜹뜻띄띈띌띔띕띠띤띨띰띱띳띵라락란랄람랍랏랐랑랒랖랗\"],[\"b741\",\"텮\",13,\"텽\",6,\"톅톆톇톉톊\"],[\"b761\",\"톋\",20,\"톢톣톥톦톧\"],[\"b781\",\"톩\",6,\"톲톴톶톷톸톹톻톽톾톿퇁\",14,\"래랙랜랠램랩랫랬랭랴략랸럇량러럭런럴럼럽럿렀렁렇레렉렌렐렘렙렛렝려력련렬렴렵렷렸령례롄롑롓로록론롤롬롭롯롱롸롼뢍뢨뢰뢴뢸룀룁룃룅료룐룔룝룟룡루룩룬룰룸룹룻룽뤄뤘뤠뤼뤽륀륄륌륏륑류륙륜률륨륩\"],[\"b841\",\"퇐\",7,\"퇙\",17],[\"b861\",\"퇫\",8,\"퇵퇶퇷퇹\",13],[\"b881\",\"툈툊\",5,\"툑\",24,\"륫륭르륵른를름릅릇릉릊릍릎리릭린릴림립릿링마막만많\",4,\"맘맙맛망맞맡맣매맥맨맬맴맵맷맸맹맺먀먁먈먕머먹먼멀멂멈멉멋멍멎멓메멕멘멜멤멥멧멨멩며멱면멸몃몄명몇몌모목몫몬몰몲몸몹못몽뫄뫈뫘뫙뫼\"],[\"b941\",\"툪툫툮툯툱툲툳툵\",6,\"툾퉀퉂\",5,\"퉉퉊퉋퉌\"],[\"b961\",\"퉍\",14,\"퉝\",6,\"퉥퉦퉧퉨\"],[\"b981\",\"퉩\",22,\"튂튃튅튆튇튉튊튋튌묀묄묍묏묑묘묜묠묩묫무묵묶문묻물묽묾뭄뭅뭇뭉뭍뭏뭐뭔뭘뭡뭣뭬뮈뮌뮐뮤뮨뮬뮴뮷므믄믈믐믓미믹민믿밀밂밈밉밋밌밍및밑바\",4,\"받\",4,\"밤밥밧방밭배백밴밸뱀뱁뱃뱄뱅뱉뱌뱍뱐뱝버벅번벋벌벎범법벗\"],[\"ba41\",\"튍튎튏튒튓튔튖\",5,\"튝튞튟튡튢튣튥\",6,\"튭\"],[\"ba61\",\"튮튯튰튲\",5,\"튺튻튽튾틁틃\",4,\"틊틌\",5],[\"ba81\",\"틒틓틕틖틗틙틚틛틝\",6,\"틦\",9,\"틲틳틵틶틷틹틺벙벚베벡벤벧벨벰벱벳벴벵벼벽변별볍볏볐병볕볘볜보복볶본볼봄봅봇봉봐봔봤봬뵀뵈뵉뵌뵐뵘뵙뵤뵨부북분붇불붉붊붐붑붓붕붙붚붜붤붰붸뷔뷕뷘뷜뷩뷰뷴뷸븀븃븅브븍븐블븜븝븟비빅빈빌빎빔빕빗빙빚빛빠빡빤\"],[\"bb41\",\"틻\",4,\"팂팄팆\",5,\"팏팑팒팓팕팗\",4,\"팞팢팣\"],[\"bb61\",\"팤팦팧팪팫팭팮팯팱\",6,\"팺팾\",5,\"퍆퍇퍈퍉\"],[\"bb81\",\"퍊\",31,\"빨빪빰빱빳빴빵빻빼빽뺀뺄뺌뺍뺏뺐뺑뺘뺙뺨뻐뻑뻔뻗뻘뻠뻣뻤뻥뻬뼁뼈뼉뼘뼙뼛뼜뼝뽀뽁뽄뽈뽐뽑뽕뾔뾰뿅뿌뿍뿐뿔뿜뿟뿡쀼쁑쁘쁜쁠쁨쁩삐삑삔삘삠삡삣삥사삭삯산삳살삵삶삼삽삿샀상샅새색샌샐샘샙샛샜생샤\"],[\"bc41\",\"퍪\",17,\"퍾퍿펁펂펃펅펆펇\"],[\"bc61\",\"펈펉펊펋펎펒\",5,\"펚펛펝펞펟펡\",6,\"펪펬펮\"],[\"bc81\",\"펯\",4,\"펵펶펷펹펺펻펽\",6,\"폆폇폊\",5,\"폑\",5,\"샥샨샬샴샵샷샹섀섄섈섐섕서\",4,\"섣설섦섧섬섭섯섰성섶세섹센셀셈셉셋셌셍셔셕션셜셤셥셧셨셩셰셴셸솅소속솎손솔솖솜솝솟송솥솨솩솬솰솽쇄쇈쇌쇔쇗쇘쇠쇤쇨쇰쇱쇳쇼쇽숀숄숌숍숏숑수숙순숟술숨숩숫숭\"],[\"bd41\",\"폗폙\",7,\"폢폤\",7,\"폮폯폱폲폳폵폶폷\"],[\"bd61\",\"폸폹폺폻폾퐀퐂\",5,\"퐉\",13],[\"bd81\",\"퐗\",5,\"퐞\",25,\"숯숱숲숴쉈쉐쉑쉔쉘쉠쉥쉬쉭쉰쉴쉼쉽쉿슁슈슉슐슘슛슝스슥슨슬슭슴습슷승시식신싣실싫심십싯싱싶싸싹싻싼쌀쌈쌉쌌쌍쌓쌔쌕쌘쌜쌤쌥쌨쌩썅써썩썬썰썲썸썹썼썽쎄쎈쎌쏀쏘쏙쏜쏟쏠쏢쏨쏩쏭쏴쏵쏸쐈쐐쐤쐬쐰\"],[\"be41\",\"퐸\",7,\"푁푂푃푅\",14],[\"be61\",\"푔\",7,\"푝푞푟푡푢푣푥\",7,\"푮푰푱푲\"],[\"be81\",\"푳\",4,\"푺푻푽푾풁풃\",4,\"풊풌풎\",5,\"풕\",8,\"쐴쐼쐽쑈쑤쑥쑨쑬쑴쑵쑹쒀쒔쒜쒸쒼쓩쓰쓱쓴쓸쓺쓿씀씁씌씐씔씜씨씩씬씰씸씹씻씽아악안앉않알앍앎앓암압앗았앙앝앞애액앤앨앰앱앳앴앵야약얀얄얇얌얍얏양얕얗얘얜얠얩어억언얹얻얼얽얾엄\",6,\"엌엎\"],[\"bf41\",\"풞\",10,\"풪\",14],[\"bf61\",\"풹\",18,\"퓍퓎퓏퓑퓒퓓퓕\"],[\"bf81\",\"퓖\",5,\"퓝퓞퓠\",7,\"퓩퓪퓫퓭퓮퓯퓱\",6,\"퓹퓺퓼에엑엔엘엠엡엣엥여역엮연열엶엷염\",5,\"옅옆옇예옌옐옘옙옛옜오옥온올옭옮옰옳옴옵옷옹옻와왁완왈왐왑왓왔왕왜왝왠왬왯왱외왹왼욀욈욉욋욍요욕욘욜욤욥욧용우욱운울욹욺움웁웃웅워웍원월웜웝웠웡웨\"],[\"c041\",\"퓾\",5,\"픅픆픇픉픊픋픍\",6,\"픖픘\",5],[\"c061\",\"픞\",25],[\"c081\",\"픸픹픺픻픾픿핁핂핃핅\",6,\"핎핐핒\",5,\"핚핛핝핞핟핡핢핣웩웬웰웸웹웽위윅윈윌윔윕윗윙유육윤율윰윱윳융윷으윽은을읊음읍읏응\",7,\"읜읠읨읫이익인일읽읾잃임입잇있잉잊잎자작잔잖잗잘잚잠잡잣잤장잦재잭잰잴잼잽잿쟀쟁쟈쟉쟌쟎쟐쟘쟝쟤쟨쟬저적전절젊\"],[\"c141\",\"핤핦핧핪핬핮\",5,\"핶핷핹핺핻핽\",6,\"햆햊햋\"],[\"c161\",\"햌햍햎햏햑\",19,\"햦햧\"],[\"c181\",\"햨\",31,\"점접젓정젖제젝젠젤젬젭젯젱져젼졀졈졉졌졍졔조족존졸졺좀좁좃종좆좇좋좌좍좔좝좟좡좨좼좽죄죈죌죔죕죗죙죠죡죤죵주죽준줄줅줆줌줍줏중줘줬줴쥐쥑쥔쥘쥠쥡쥣쥬쥰쥴쥼즈즉즌즐즘즙즛증지직진짇질짊짐집짓\"],[\"c241\",\"헊헋헍헎헏헑헓\",4,\"헚헜헞\",5,\"헦헧헩헪헫헭헮\"],[\"c261\",\"헯\",4,\"헶헸헺\",5,\"혂혃혅혆혇혉\",6,\"혒\"],[\"c281\",\"혖\",5,\"혝혞혟혡혢혣혥\",7,\"혮\",9,\"혺혻징짖짙짚짜짝짠짢짤짧짬짭짯짰짱째짹짼쨀쨈쨉쨋쨌쨍쨔쨘쨩쩌쩍쩐쩔쩜쩝쩟쩠쩡쩨쩽쪄쪘쪼쪽쫀쫄쫌쫍쫏쫑쫓쫘쫙쫠쫬쫴쬈쬐쬔쬘쬠쬡쭁쭈쭉쭌쭐쭘쭙쭝쭤쭸쭹쮜쮸쯔쯤쯧쯩찌찍찐찔찜찝찡찢찧차착찬찮찰참찹찻\"],[\"c341\",\"혽혾혿홁홂홃홄홆홇홊홌홎홏홐홒홓홖홗홙홚홛홝\",4],[\"c361\",\"홢\",4,\"홨홪\",5,\"홲홳홵\",11],[\"c381\",\"횁횂횄횆\",5,\"횎횏횑횒횓횕\",7,\"횞횠횢\",5,\"횩횪찼창찾채책챈챌챔챕챗챘챙챠챤챦챨챰챵처척천철첨첩첫첬청체첵첸첼쳄쳅쳇쳉쳐쳔쳤쳬쳰촁초촉촌촐촘촙촛총촤촨촬촹최쵠쵤쵬쵭쵯쵱쵸춈추축춘출춤춥춧충춰췄췌췐취췬췰췸췹췻췽츄츈츌츔츙츠측츤츨츰츱츳층\"],[\"c441\",\"횫횭횮횯횱\",7,\"횺횼\",7,\"훆훇훉훊훋\"],[\"c461\",\"훍훎훏훐훒훓훕훖훘훚\",5,\"훡훢훣훥훦훧훩\",4],[\"c481\",\"훮훯훱훲훳훴훶\",5,\"훾훿휁휂휃휅\",11,\"휒휓휔치칙친칟칠칡침칩칫칭카칵칸칼캄캅캇캉캐캑캔캘캠캡캣캤캥캬캭컁커컥컨컫컬컴컵컷컸컹케켁켄켈켐켑켓켕켜켠켤켬켭켯켰켱켸코콕콘콜콤콥콧콩콰콱콴콸쾀쾅쾌쾡쾨쾰쿄쿠쿡쿤쿨쿰쿱쿳쿵쿼퀀퀄퀑퀘퀭퀴퀵퀸퀼\"],[\"c541\",\"휕휖휗휚휛휝휞휟휡\",6,\"휪휬휮\",5,\"휶휷휹\"],[\"c561\",\"휺휻휽\",6,\"흅흆흈흊\",5,\"흒흓흕흚\",4],[\"c581\",\"흟흢흤흦흧흨흪흫흭흮흯흱흲흳흵\",6,\"흾흿힀힂\",5,\"힊힋큄큅큇큉큐큔큘큠크큭큰클큼큽킁키킥킨킬킴킵킷킹타탁탄탈탉탐탑탓탔탕태택탠탤탬탭탯탰탱탸턍터턱턴털턺텀텁텃텄텅테텍텐텔템텝텟텡텨텬텼톄톈토톡톤톨톰톱톳통톺톼퇀퇘퇴퇸툇툉툐투툭툰툴툼툽툿퉁퉈퉜\"],[\"c641\",\"힍힎힏힑\",6,\"힚힜힞\",5],[\"c6a1\",\"퉤튀튁튄튈튐튑튕튜튠튤튬튱트특튼튿틀틂틈틉틋틔틘틜틤틥티틱틴틸팀팁팃팅파팍팎판팔팖팜팝팟팠팡팥패팩팬팰팸팹팻팼팽퍄퍅퍼퍽펀펄펌펍펏펐펑페펙펜펠펨펩펫펭펴편펼폄폅폈평폐폘폡폣포폭폰폴폼폽폿퐁\"],[\"c7a1\",\"퐈퐝푀푄표푠푤푭푯푸푹푼푿풀풂품풉풋풍풔풩퓌퓐퓔퓜퓟퓨퓬퓰퓸퓻퓽프픈플픔픕픗피픽핀필핌핍핏핑하학한할핥함합핫항해핵핸핼햄햅햇했행햐향허헉헌헐헒험헙헛헝헤헥헨헬헴헵헷헹혀혁현혈혐협혓혔형혜혠\"],[\"c8a1\",\"혤혭호혹혼홀홅홈홉홋홍홑화확환활홧황홰홱홴횃횅회획횐횔횝횟횡효횬횰횹횻후훅훈훌훑훔훗훙훠훤훨훰훵훼훽휀휄휑휘휙휜휠휨휩휫휭휴휵휸휼흄흇흉흐흑흔흖흗흘흙흠흡흣흥흩희흰흴흼흽힁히힉힌힐힘힙힛힝\"],[\"caa1\",\"伽佳假價加可呵哥嘉嫁家暇架枷柯歌珂痂稼苛茄街袈訶賈跏軻迦駕刻却各恪慤殼珏脚覺角閣侃刊墾奸姦干幹懇揀杆柬桿澗癎看磵稈竿簡肝艮艱諫間乫喝曷渴碣竭葛褐蝎鞨勘坎堪嵌感憾戡敢柑橄減甘疳監瞰紺邯鑑鑒龕\"],[\"cba1\",\"匣岬甲胛鉀閘剛堈姜岡崗康强彊慷江畺疆糠絳綱羌腔舡薑襁講鋼降鱇介价個凱塏愷愾慨改槪漑疥皆盖箇芥蓋豈鎧開喀客坑更粳羹醵倨去居巨拒据據擧渠炬祛距踞車遽鉅鋸乾件健巾建愆楗腱虔蹇鍵騫乞傑杰桀儉劍劒檢\"],[\"cca1\",\"瞼鈐黔劫怯迲偈憩揭擊格檄激膈覡隔堅牽犬甄絹繭肩見譴遣鵑抉決潔結缺訣兼慊箝謙鉗鎌京俓倞傾儆勁勍卿坰境庚徑慶憬擎敬景暻更梗涇炅烱璟璥瓊痙硬磬竟競絅經耕耿脛莖警輕逕鏡頃頸驚鯨係啓堺契季屆悸戒桂械\"],[\"cda1\",\"棨溪界癸磎稽系繫繼計誡谿階鷄古叩告呱固姑孤尻庫拷攷故敲暠枯槁沽痼皐睾稿羔考股膏苦苽菰藁蠱袴誥賈辜錮雇顧高鼓哭斛曲梏穀谷鵠困坤崑昆梱棍滾琨袞鯤汨滑骨供公共功孔工恐恭拱控攻珙空蚣貢鞏串寡戈果瓜\"],[\"cea1\",\"科菓誇課跨過鍋顆廓槨藿郭串冠官寬慣棺款灌琯瓘管罐菅觀貫關館刮恝括适侊光匡壙廣曠洸炚狂珖筐胱鑛卦掛罫乖傀塊壞怪愧拐槐魁宏紘肱轟交僑咬喬嬌嶠巧攪敎校橋狡皎矯絞翹膠蕎蛟較轎郊餃驕鮫丘久九仇俱具勾\"],[\"cfa1\",\"區口句咎嘔坵垢寇嶇廐懼拘救枸柩構歐毆毬求溝灸狗玖球瞿矩究絿耉臼舅舊苟衢謳購軀逑邱鉤銶駒驅鳩鷗龜國局菊鞠鞫麴君窘群裙軍郡堀屈掘窟宮弓穹窮芎躬倦券勸卷圈拳捲權淃眷厥獗蕨蹶闕机櫃潰詭軌饋句晷歸貴\"],[\"d0a1\",\"鬼龜叫圭奎揆槻珪硅窺竅糾葵規赳逵閨勻均畇筠菌鈞龜橘克剋劇戟棘極隙僅劤勤懃斤根槿瑾筋芹菫覲謹近饉契今妗擒昑檎琴禁禽芩衾衿襟金錦伋及急扱汲級給亘兢矜肯企伎其冀嗜器圻基埼夔奇妓寄岐崎己幾忌技旗旣\"],[\"d1a1\",\"朞期杞棋棄機欺氣汽沂淇玘琦琪璂璣畸畿碁磯祁祇祈祺箕紀綺羈耆耭肌記譏豈起錡錤飢饑騎騏驥麒緊佶吉拮桔金喫儺喇奈娜懦懶拏拿癩\",5,\"那樂\",4,\"諾酪駱亂卵暖欄煖爛蘭難鸞捏捺南嵐枏楠湳濫男藍襤拉\"],[\"d2a1\",\"納臘蠟衲囊娘廊\",4,\"乃來內奈柰耐冷女年撚秊念恬拈捻寧寗努勞奴弩怒擄櫓爐瑙盧\",5,\"駑魯\",10,\"濃籠聾膿農惱牢磊腦賂雷尿壘\",7,\"嫩訥杻紐勒\",5,\"能菱陵尼泥匿溺多茶\"],[\"d3a1\",\"丹亶但單團壇彖斷旦檀段湍短端簞緞蛋袒鄲鍛撻澾獺疸達啖坍憺擔曇淡湛潭澹痰聃膽蕁覃談譚錟沓畓答踏遝唐堂塘幢戇撞棠當糖螳黨代垈坮大對岱帶待戴擡玳臺袋貸隊黛宅德悳倒刀到圖堵塗導屠島嶋度徒悼挑掉搗桃\"],[\"d4a1\",\"棹櫂淘渡滔濤燾盜睹禱稻萄覩賭跳蹈逃途道都鍍陶韜毒瀆牘犢獨督禿篤纛讀墩惇敦旽暾沌焞燉豚頓乭突仝冬凍動同憧東桐棟洞潼疼瞳童胴董銅兜斗杜枓痘竇荳讀豆逗頭屯臀芚遁遯鈍得嶝橙燈登等藤謄鄧騰喇懶拏癩羅\"],[\"d5a1\",\"蘿螺裸邏樂洛烙珞絡落諾酪駱丹亂卵欄欒瀾爛蘭鸞剌辣嵐擥攬欖濫籃纜藍襤覽拉臘蠟廊朗浪狼琅瑯螂郞來崍徠萊冷掠略亮倆兩凉梁樑粮粱糧良諒輛量侶儷勵呂廬慮戾旅櫚濾礪藜蠣閭驢驪麗黎力曆歷瀝礫轢靂憐戀攣漣\"],[\"d6a1\",\"煉璉練聯蓮輦連鍊冽列劣洌烈裂廉斂殮濂簾獵令伶囹寧岺嶺怜玲笭羚翎聆逞鈴零靈領齡例澧禮醴隷勞怒撈擄櫓潞瀘爐盧老蘆虜路輅露魯鷺鹵碌祿綠菉錄鹿麓論壟弄朧瀧瓏籠聾儡瀨牢磊賂賚賴雷了僚寮廖料燎療瞭聊蓼\"],[\"d7a1\",\"遼鬧龍壘婁屢樓淚漏瘻累縷蔞褸鏤陋劉旒柳榴流溜瀏琉瑠留瘤硫謬類六戮陸侖倫崙淪綸輪律慄栗率隆勒肋凜凌楞稜綾菱陵俚利厘吏唎履悧李梨浬犁狸理璃異痢籬罹羸莉裏裡里釐離鯉吝潾燐璘藺躪隣鱗麟林淋琳臨霖砬\"],[\"d8a1\",\"立笠粒摩瑪痲碼磨馬魔麻寞幕漠膜莫邈万卍娩巒彎慢挽晩曼滿漫灣瞞萬蔓蠻輓饅鰻唜抹末沫茉襪靺亡妄忘忙望網罔芒茫莽輞邙埋妹媒寐昧枚梅每煤罵買賣邁魅脈貊陌驀麥孟氓猛盲盟萌冪覓免冕勉棉沔眄眠綿緬面麵滅\"],[\"d9a1\",\"蔑冥名命明暝椧溟皿瞑茗蓂螟酩銘鳴袂侮冒募姆帽慕摸摹暮某模母毛牟牡瑁眸矛耗芼茅謀謨貌木沐牧目睦穆鶩歿沒夢朦蒙卯墓妙廟描昴杳渺猫竗苗錨務巫憮懋戊拇撫无楙武毋無珷畝繆舞茂蕪誣貿霧鵡墨默們刎吻問文\"],[\"daa1\",\"汶紊紋聞蚊門雯勿沕物味媚尾嵋彌微未梶楣渼湄眉米美薇謎迷靡黴岷悶愍憫敏旻旼民泯玟珉緡閔密蜜謐剝博拍搏撲朴樸泊珀璞箔粕縛膊舶薄迫雹駁伴半反叛拌搬攀斑槃泮潘班畔瘢盤盼磐磻礬絆般蟠返頒飯勃拔撥渤潑\"],[\"dba1\",\"發跋醱鉢髮魃倣傍坊妨尨幇彷房放方旁昉枋榜滂磅紡肪膀舫芳蒡蚌訪謗邦防龐倍俳北培徘拜排杯湃焙盃背胚裴裵褙賠輩配陪伯佰帛柏栢白百魄幡樊煩燔番磻繁蕃藩飜伐筏罰閥凡帆梵氾汎泛犯範范法琺僻劈壁擘檗璧癖\"],[\"dca1\",\"碧蘗闢霹便卞弁變辨辯邊別瞥鱉鼈丙倂兵屛幷昞昺柄棅炳甁病秉竝輧餠騈保堡報寶普步洑湺潽珤甫菩補褓譜輔伏僕匐卜宓復服福腹茯蔔複覆輹輻馥鰒本乶俸奉封峯峰捧棒烽熢琫縫蓬蜂逢鋒鳳不付俯傅剖副否咐埠夫婦\"],[\"dda1\",\"孚孵富府復扶敷斧浮溥父符簿缶腐腑膚艀芙莩訃負賦賻赴趺部釜阜附駙鳧北分吩噴墳奔奮忿憤扮昐汾焚盆粉糞紛芬賁雰不佛弗彿拂崩朋棚硼繃鵬丕備匕匪卑妃婢庇悲憊扉批斐枇榧比毖毗毘沸泌琵痺砒碑秕秘粃緋翡肥\"],[\"dea1\",\"脾臂菲蜚裨誹譬費鄙非飛鼻嚬嬪彬斌檳殯浜濱瀕牝玭貧賓頻憑氷聘騁乍事些仕伺似使俟僿史司唆嗣四士奢娑寫寺射巳師徙思捨斜斯柶査梭死沙泗渣瀉獅砂社祀祠私篩紗絲肆舍莎蓑蛇裟詐詞謝賜赦辭邪飼駟麝削數朔索\"],[\"dfa1\",\"傘刪山散汕珊産疝算蒜酸霰乷撒殺煞薩三參杉森渗芟蔘衫揷澁鈒颯上傷像償商喪嘗孀尙峠常床庠廂想桑橡湘爽牀狀相祥箱翔裳觴詳象賞霜塞璽賽嗇塞穡索色牲生甥省笙墅壻嶼序庶徐恕抒捿敍暑曙書栖棲犀瑞筮絮緖署\"],[\"e0a1\",\"胥舒薯西誓逝鋤黍鼠夕奭席惜昔晳析汐淅潟石碩蓆釋錫仙僊先善嬋宣扇敾旋渲煽琁瑄璇璿癬禪線繕羨腺膳船蘚蟬詵跣選銑鐥饍鮮卨屑楔泄洩渫舌薛褻設說雪齧剡暹殲纖蟾贍閃陝攝涉燮葉城姓宬性惺成星晟猩珹盛省筬\"],[\"e1a1\",\"聖聲腥誠醒世勢歲洗稅笹細說貰召嘯塑宵小少巢所掃搔昭梳沼消溯瀟炤燒甦疏疎瘙笑篠簫素紹蔬蕭蘇訴逍遡邵銷韶騷俗屬束涑粟續謖贖速孫巽損蓀遜飡率宋悚松淞訟誦送頌刷殺灑碎鎖衰釗修受嗽囚垂壽嫂守岫峀帥愁\"],[\"e2a1\",\"戍手授搜收數樹殊水洙漱燧狩獸琇璲瘦睡秀穗竪粹綏綬繡羞脩茱蒐蓚藪袖誰讐輸遂邃酬銖銹隋隧隨雖需須首髓鬚叔塾夙孰宿淑潚熟琡璹肅菽巡徇循恂旬栒楯橓殉洵淳珣盾瞬筍純脣舜荀蓴蕣詢諄醇錞順馴戌術述鉥崇崧\"],[\"e3a1\",\"嵩瑟膝蝨濕拾習褶襲丞乘僧勝升承昇繩蠅陞侍匙嘶始媤尸屎屍市弑恃施是時枾柴猜矢示翅蒔蓍視試詩諡豕豺埴寔式息拭植殖湜熄篒蝕識軾食飾伸侁信呻娠宸愼新晨燼申神紳腎臣莘薪藎蜃訊身辛辰迅失室實悉審尋心沁\"],[\"e4a1\",\"沈深瀋甚芯諶什十拾雙氏亞俄兒啞娥峨我牙芽莪蛾衙訝阿雅餓鴉鵝堊岳嶽幄惡愕握樂渥鄂鍔顎鰐齷安岸按晏案眼雁鞍顔鮟斡謁軋閼唵岩巖庵暗癌菴闇壓押狎鴨仰央怏昻殃秧鴦厓哀埃崖愛曖涯碍艾隘靄厄扼掖液縊腋額\"],[\"e5a1\",\"櫻罌鶯鸚也倻冶夜惹揶椰爺耶若野弱掠略約若葯蒻藥躍亮佯兩凉壤孃恙揚攘敭暘梁楊樣洋瀁煬痒瘍禳穰糧羊良襄諒讓釀陽量養圄御於漁瘀禦語馭魚齬億憶抑檍臆偃堰彦焉言諺孼蘖俺儼嚴奄掩淹嶪業円予余勵呂女如廬\"],[\"e6a1\",\"旅歟汝濾璵礖礪與艅茹輿轝閭餘驪麗黎亦力域役易曆歷疫繹譯轢逆驛嚥堧姸娟宴年延憐戀捐挻撚椽沇沿涎涓淵演漣烟然煙煉燃燕璉硏硯秊筵緣練縯聯衍軟輦蓮連鉛鍊鳶列劣咽悅涅烈熱裂說閱厭廉念捻染殮炎焰琰艶苒\"],[\"e7a1\",\"簾閻髥鹽曄獵燁葉令囹塋寧嶺嶸影怜映暎楹榮永泳渶潁濚瀛瀯煐營獰玲瑛瑩瓔盈穎纓羚聆英詠迎鈴鍈零霙靈領乂倪例刈叡曳汭濊猊睿穢芮藝蘂禮裔詣譽豫醴銳隸霓預五伍俉傲午吾吳嗚塢墺奧娛寤悟惡懊敖旿晤梧汚澳\"],[\"e8a1\",\"烏熬獒筽蜈誤鰲鼇屋沃獄玉鈺溫瑥瘟穩縕蘊兀壅擁瓮甕癰翁邕雍饔渦瓦窩窪臥蛙蝸訛婉完宛梡椀浣玩琓琬碗緩翫脘腕莞豌阮頑曰往旺枉汪王倭娃歪矮外嵬巍猥畏了僚僥凹堯夭妖姚寥寮尿嶢拗搖撓擾料曜樂橈燎燿瑤療\"],[\"e9a1\",\"窈窯繇繞耀腰蓼蟯要謠遙遼邀饒慾欲浴縟褥辱俑傭冗勇埇墉容庸慂榕涌湧溶熔瑢用甬聳茸蓉踊鎔鏞龍于佑偶優又友右宇寓尤愚憂旴牛玗瑀盂祐禑禹紆羽芋藕虞迂遇郵釪隅雨雩勖彧旭昱栯煜稶郁頊云暈橒殞澐熉耘芸蕓\"],[\"eaa1\",\"運隕雲韻蔚鬱亐熊雄元原員圓園垣媛嫄寃怨愿援沅洹湲源爰猿瑗苑袁轅遠阮院願鴛月越鉞位偉僞危圍委威尉慰暐渭爲瑋緯胃萎葦蔿蝟衛褘謂違韋魏乳侑儒兪劉唯喩孺宥幼幽庾悠惟愈愉揄攸有杻柔柚柳楡楢油洧流游溜\"],[\"eba1\",\"濡猶猷琉瑜由留癒硫紐維臾萸裕誘諛諭踰蹂遊逾遺酉釉鍮類六堉戮毓肉育陸倫允奫尹崙淪潤玧胤贇輪鈗閏律慄栗率聿戎瀜絨融隆垠恩慇殷誾銀隱乙吟淫蔭陰音飮揖泣邑凝應膺鷹依倚儀宜意懿擬椅毅疑矣義艤薏蟻衣誼\"],[\"eca1\",\"議醫二以伊利吏夷姨履已弛彛怡易李梨泥爾珥理異痍痢移罹而耳肄苡荑裏裡貽貳邇里離飴餌匿溺瀷益翊翌翼謚人仁刃印吝咽因姻寅引忍湮燐璘絪茵藺蚓認隣靭靷鱗麟一佚佾壹日溢逸鎰馹任壬妊姙恁林淋稔臨荏賃入卄\"],[\"eda1\",\"立笠粒仍剩孕芿仔刺咨姉姿子字孜恣慈滋炙煮玆瓷疵磁紫者自茨蔗藉諮資雌作勺嚼斫昨灼炸爵綽芍酌雀鵲孱棧殘潺盞岑暫潛箴簪蠶雜丈仗匠場墻壯奬將帳庄張掌暲杖樟檣欌漿牆狀獐璋章粧腸臟臧莊葬蔣薔藏裝贓醬長\"],[\"eea1\",\"障再哉在宰才材栽梓渽滓災縡裁財載齋齎爭箏諍錚佇低儲咀姐底抵杵楮樗沮渚狙猪疽箸紵苧菹著藷詛貯躇這邸雎齟勣吊嫡寂摘敵滴狄炙的積笛籍績翟荻謫賊赤跡蹟迪迹適鏑佃佺傳全典前剪塡塼奠專展廛悛戰栓殿氈澱\"],[\"efa1\",\"煎琠田甸畑癲筌箋箭篆纏詮輾轉鈿銓錢鐫電顚顫餞切截折浙癤竊節絶占岾店漸点粘霑鮎點接摺蝶丁井亭停偵呈姃定幀庭廷征情挺政整旌晶晸柾楨檉正汀淀淨渟湞瀞炡玎珽町睛碇禎程穽精綎艇訂諪貞鄭酊釘鉦鋌錠霆靖\"],[\"f0a1\",\"靜頂鼎制劑啼堤帝弟悌提梯濟祭第臍薺製諸蹄醍除際霽題齊俎兆凋助嘲弔彫措操早晁曺曹朝條棗槽漕潮照燥爪璪眺祖祚租稠窕粗糟組繰肇藻蚤詔調趙躁造遭釣阻雕鳥族簇足鏃存尊卒拙猝倧宗從悰慫棕淙琮種終綜縱腫\"],[\"f1a1\",\"踪踵鍾鐘佐坐左座挫罪主住侏做姝胄呪周嗾奏宙州廚晝朱柱株注洲湊澍炷珠疇籌紂紬綢舟蛛註誅走躊輳週酎酒鑄駐竹粥俊儁准埈寯峻晙樽浚準濬焌畯竣蠢逡遵雋駿茁中仲衆重卽櫛楫汁葺增憎曾拯烝甑症繒蒸證贈之只\"],[\"f2a1\",\"咫地址志持指摯支旨智枝枳止池沚漬知砥祉祗紙肢脂至芝芷蜘誌識贄趾遲直稙稷織職唇嗔塵振搢晉晋桭榛殄津溱珍瑨璡畛疹盡眞瞋秦縉縝臻蔯袗診賑軫辰進鎭陣陳震侄叱姪嫉帙桎瓆疾秩窒膣蛭質跌迭斟朕什執潗緝輯\"],[\"f3a1\",\"鏶集徵懲澄且侘借叉嗟嵯差次此磋箚茶蹉車遮捉搾着窄錯鑿齪撰澯燦璨瓚竄簒纂粲纘讚贊鑽餐饌刹察擦札紮僭參塹慘慙懺斬站讒讖倉倡創唱娼廠彰愴敞昌昶暢槍滄漲猖瘡窓脹艙菖蒼債埰寀寨彩採砦綵菜蔡采釵冊柵策\"],[\"f4a1\",\"責凄妻悽處倜刺剔尺慽戚拓擲斥滌瘠脊蹠陟隻仟千喘天川擅泉淺玔穿舛薦賤踐遷釧闡阡韆凸哲喆徹撤澈綴輟轍鐵僉尖沾添甛瞻簽籤詹諂堞妾帖捷牒疊睫諜貼輒廳晴淸聽菁請靑鯖切剃替涕滯締諦逮遞體初剿哨憔抄招梢\"],[\"f5a1\",\"椒楚樵炒焦硝礁礎秒稍肖艸苕草蕉貂超酢醋醮促囑燭矗蜀觸寸忖村邨叢塚寵悤憁摠總聰蔥銃撮催崔最墜抽推椎楸樞湫皺秋芻萩諏趨追鄒酋醜錐錘鎚雛騶鰍丑畜祝竺筑築縮蓄蹙蹴軸逐春椿瑃出朮黜充忠沖蟲衝衷悴膵萃\"],[\"f6a1\",\"贅取吹嘴娶就炊翠聚脆臭趣醉驟鷲側仄厠惻測層侈値嗤峙幟恥梔治淄熾痔痴癡稚穉緇緻置致蚩輜雉馳齒則勅飭親七柒漆侵寢枕沈浸琛砧針鍼蟄秤稱快他咤唾墮妥惰打拖朶楕舵陀馱駝倬卓啄坼度托拓擢晫柝濁濯琢琸託\"],[\"f7a1\",\"鐸呑嘆坦彈憚歎灘炭綻誕奪脫探眈耽貪塔搭榻宕帑湯糖蕩兌台太怠態殆汰泰笞胎苔跆邰颱宅擇澤撑攄兎吐土討慟桶洞痛筒統通堆槌腿褪退頹偸套妬投透鬪慝特闖坡婆巴把播擺杷波派爬琶破罷芭跛頗判坂板版瓣販辦鈑\"],[\"f8a1\",\"阪八叭捌佩唄悖敗沛浿牌狽稗覇貝彭澎烹膨愎便偏扁片篇編翩遍鞭騙貶坪平枰萍評吠嬖幣廢弊斃肺蔽閉陛佈包匍匏咆哺圃布怖抛抱捕暴泡浦疱砲胞脯苞葡蒲袍褒逋鋪飽鮑幅暴曝瀑爆輻俵剽彪慓杓標漂瓢票表豹飇飄驃\"],[\"f9a1\",\"品稟楓諷豊風馮彼披疲皮被避陂匹弼必泌珌畢疋筆苾馝乏逼下何厦夏廈昰河瑕荷蝦賀遐霞鰕壑學虐謔鶴寒恨悍旱汗漢澣瀚罕翰閑閒限韓割轄函含咸啣喊檻涵緘艦銜陷鹹合哈盒蛤閤闔陜亢伉姮嫦巷恒抗杭桁沆港缸肛航\"],[\"faa1\",\"行降項亥偕咳垓奚孩害懈楷海瀣蟹解該諧邂駭骸劾核倖幸杏荇行享向嚮珦鄕響餉饗香噓墟虛許憲櫶獻軒歇險驗奕爀赫革俔峴弦懸晛泫炫玄玹現眩睍絃絢縣舷衒見賢鉉顯孑穴血頁嫌俠協夾峽挾浹狹脅脇莢鋏頰亨兄刑型\"],[\"fba1\",\"形泂滎瀅灐炯熒珩瑩荊螢衡逈邢鎣馨兮彗惠慧暳蕙蹊醯鞋乎互呼壕壺好岵弧戶扈昊晧毫浩淏湖滸澔濠濩灝狐琥瑚瓠皓祜糊縞胡芦葫蒿虎號蝴護豪鎬頀顥惑或酷婚昏混渾琿魂忽惚笏哄弘汞泓洪烘紅虹訌鴻化和嬅樺火畵\"],[\"fca1\",\"禍禾花華話譁貨靴廓擴攫確碻穫丸喚奐宦幻患換歡晥桓渙煥環紈還驩鰥活滑猾豁闊凰幌徨恍惶愰慌晃晄榥況湟滉潢煌璜皇篁簧荒蝗遑隍黃匯回廻徊恢悔懷晦會檜淮澮灰獪繪膾茴蛔誨賄劃獲宖橫鐄哮嚆孝效斅曉梟涍淆\"],[\"fda1\",\"爻肴酵驍侯候厚后吼喉嗅帿後朽煦珝逅勛勳塤壎焄熏燻薰訓暈薨喧暄煊萱卉喙毁彙徽揮暉煇諱輝麾休携烋畦虧恤譎鷸兇凶匈洶胸黑昕欣炘痕吃屹紇訖欠欽歆吸恰洽翕興僖凞喜噫囍姬嬉希憙憘戱晞曦熙熹熺犧禧稀羲詰\"]]");
-})), uh = /* @__PURE__ */ c({ default: () => dh }), dh, fh = o((() => {
-	dh = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127],[\"a140\",\"　，、。．‧；：？！︰…‥﹐﹑﹒·﹔﹕﹖﹗｜–︱—︳╴︴﹏（）︵︶｛｝︷︸〔〕︹︺【】︻︼《》︽︾〈〉︿﹀「」﹁﹂『』﹃﹄﹙﹚\"],[\"a1a1\",\"﹛﹜﹝﹞‘’“”〝〞‵′＃＆＊※§〃○●△▲◎☆★◇◆□■▽▼㊣℅¯￣＿ˍ﹉﹊﹍﹎﹋﹌﹟﹠﹡＋－×÷±√＜＞＝≦≧≠∞≒≡﹢\",4,\"～∩∪⊥∠∟⊿㏒㏑∫∮∵∴♀♂⊕⊙↑↓←→↖↗↙↘∥∣／\"],[\"a240\",\"＼∕﹨＄￥〒￠￡％＠℃℉﹩﹪﹫㏕㎜㎝㎞㏎㎡㎎㎏㏄°兙兛兞兝兡兣嗧瓩糎▁\",7,\"▏▎▍▌▋▊▉┼┴┬┤├▔─│▕┌┐└┘╭\"],[\"a2a1\",\"╮╰╯═╞╪╡◢◣◥◤╱╲╳０\",9,\"Ⅰ\",9,\"〡\",8,\"十卄卅Ａ\",25,\"ａ\",21],[\"a340\",\"ｗｘｙｚΑ\",16,\"Σ\",6,\"α\",16,\"σ\",6,\"ㄅ\",10],[\"a3a1\",\"ㄐ\",25,\"˙ˉˊˇˋ\"],[\"a3e1\",\"€\"],[\"a440\",\"一乙丁七乃九了二人儿入八几刀刁力匕十卜又三下丈上丫丸凡久么也乞于亡兀刃勺千叉口土士夕大女子孑孓寸小尢尸山川工己已巳巾干廾弋弓才\"],[\"a4a1\",\"丑丐不中丰丹之尹予云井互五亢仁什仃仆仇仍今介仄元允內六兮公冗凶分切刈勻勾勿化匹午升卅卞厄友及反壬天夫太夭孔少尤尺屯巴幻廿弔引心戈戶手扎支文斗斤方日曰月木欠止歹毋比毛氏水火爪父爻片牙牛犬王丙\"],[\"a540\",\"世丕且丘主乍乏乎以付仔仕他仗代令仙仞充兄冉冊冬凹出凸刊加功包匆北匝仟半卉卡占卯卮去可古右召叮叩叨叼司叵叫另只史叱台句叭叻四囚外\"],[\"a5a1\",\"央失奴奶孕它尼巨巧左市布平幼弁弘弗必戊打扔扒扑斥旦朮本未末札正母民氐永汁汀氾犯玄玉瓜瓦甘生用甩田由甲申疋白皮皿目矛矢石示禾穴立丞丟乒乓乩亙交亦亥仿伉伙伊伕伍伐休伏仲件任仰仳份企伋光兇兆先全\"],[\"a640\",\"共再冰列刑划刎刖劣匈匡匠印危吉吏同吊吐吁吋各向名合吃后吆吒因回囝圳地在圭圬圯圩夙多夷夸妄奸妃好她如妁字存宇守宅安寺尖屹州帆并年\"],[\"a6a1\",\"式弛忙忖戎戌戍成扣扛托收早旨旬旭曲曳有朽朴朱朵次此死氖汝汗汙江池汐汕污汛汍汎灰牟牝百竹米糸缶羊羽老考而耒耳聿肉肋肌臣自至臼舌舛舟艮色艾虫血行衣西阡串亨位住佇佗佞伴佛何估佐佑伽伺伸佃佔似但佣\"],[\"a740\",\"作你伯低伶余佝佈佚兌克免兵冶冷別判利刪刨劫助努劬匣即卵吝吭吞吾否呎吧呆呃吳呈呂君吩告吹吻吸吮吵吶吠吼呀吱含吟听囪困囤囫坊坑址坍\"],[\"a7a1\",\"均坎圾坐坏圻壯夾妝妒妨妞妣妙妖妍妤妓妊妥孝孜孚孛完宋宏尬局屁尿尾岐岑岔岌巫希序庇床廷弄弟彤形彷役忘忌志忍忱快忸忪戒我抄抗抖技扶抉扭把扼找批扳抒扯折扮投抓抑抆改攻攸旱更束李杏材村杜杖杞杉杆杠\"],[\"a840\",\"杓杗步每求汞沙沁沈沉沅沛汪決沐汰沌汨沖沒汽沃汲汾汴沆汶沍沔沘沂灶灼災灸牢牡牠狄狂玖甬甫男甸皂盯矣私秀禿究系罕肖肓肝肘肛肚育良芒\"],[\"a8a1\",\"芋芍見角言谷豆豕貝赤走足身車辛辰迂迆迅迄巡邑邢邪邦那酉釆里防阮阱阪阬並乖乳事些亞享京佯依侍佳使佬供例來侃佰併侈佩佻侖佾侏侑佺兔兒兕兩具其典冽函刻券刷刺到刮制剁劾劻卒協卓卑卦卷卸卹取叔受味呵\"],[\"a940\",\"咖呸咕咀呻呷咄咒咆呼咐呱呶和咚呢周咋命咎固垃坷坪坩坡坦坤坼夜奉奇奈奄奔妾妻委妹妮姑姆姐姍始姓姊妯妳姒姅孟孤季宗定官宜宙宛尚屈居\"],[\"a9a1\",\"屆岷岡岸岩岫岱岳帘帚帖帕帛帑幸庚店府底庖延弦弧弩往征彿彼忝忠忽念忿怏怔怯怵怖怪怕怡性怩怫怛或戕房戾所承拉拌拄抿拂抹拒招披拓拔拋拈抨抽押拐拙拇拍抵拚抱拘拖拗拆抬拎放斧於旺昔易昌昆昂明昀昏昕昊\"],[\"aa40\",\"昇服朋杭枋枕東果杳杷枇枝林杯杰板枉松析杵枚枓杼杪杲欣武歧歿氓氛泣注泳沱泌泥河沽沾沼波沫法泓沸泄油況沮泗泅泱沿治泡泛泊沬泯泜泖泠\"],[\"aaa1\",\"炕炎炒炊炙爬爭爸版牧物狀狎狙狗狐玩玨玟玫玥甽疝疙疚的盂盲直知矽社祀祁秉秈空穹竺糾罔羌羋者肺肥肢肱股肫肩肴肪肯臥臾舍芳芝芙芭芽芟芹花芬芥芯芸芣芰芾芷虎虱初表軋迎返近邵邸邱邶采金長門阜陀阿阻附\"],[\"ab40\",\"陂隹雨青非亟亭亮信侵侯便俠俑俏保促侶俘俟俊俗侮俐俄係俚俎俞侷兗冒冑冠剎剃削前剌剋則勇勉勃勁匍南卻厚叛咬哀咨哎哉咸咦咳哇哂咽咪品\"],[\"aba1\",\"哄哈咯咫咱咻咩咧咿囿垂型垠垣垢城垮垓奕契奏奎奐姜姘姿姣姨娃姥姪姚姦威姻孩宣宦室客宥封屎屏屍屋峙峒巷帝帥帟幽庠度建弈弭彥很待徊律徇後徉怒思怠急怎怨恍恰恨恢恆恃恬恫恪恤扁拜挖按拼拭持拮拽指拱拷\"],[\"ac40\",\"拯括拾拴挑挂政故斫施既春昭映昧是星昨昱昤曷柿染柱柔某柬架枯柵柩柯柄柑枴柚查枸柏柞柳枰柙柢柝柒歪殃殆段毒毗氟泉洋洲洪流津洌洱洞洗\"],[\"aca1\",\"活洽派洶洛泵洹洧洸洩洮洵洎洫炫為炳炬炯炭炸炮炤爰牲牯牴狩狠狡玷珊玻玲珍珀玳甚甭畏界畎畋疫疤疥疢疣癸皆皇皈盈盆盃盅省盹相眉看盾盼眇矜砂研砌砍祆祉祈祇禹禺科秒秋穿突竿竽籽紂紅紀紉紇約紆缸美羿耄\"],[\"ad40\",\"耐耍耑耶胖胥胚胃胄背胡胛胎胞胤胝致舢苧范茅苣苛苦茄若茂茉苒苗英茁苜苔苑苞苓苟苯茆虐虹虻虺衍衫要觔計訂訃貞負赴赳趴軍軌述迦迢迪迥\"],[\"ada1\",\"迭迫迤迨郊郎郁郃酋酊重閂限陋陌降面革韋韭音頁風飛食首香乘亳倌倍倣俯倦倥俸倩倖倆值借倚倒們俺倀倔倨俱倡個候倘俳修倭倪俾倫倉兼冤冥冢凍凌准凋剖剜剔剛剝匪卿原厝叟哨唐唁唷哼哥哲唆哺唔哩哭員唉哮哪\"],[\"ae40\",\"哦唧唇哽唏圃圄埂埔埋埃堉夏套奘奚娑娘娜娟娛娓姬娠娣娩娥娌娉孫屘宰害家宴宮宵容宸射屑展屐峭峽峻峪峨峰島崁峴差席師庫庭座弱徒徑徐恙\"],[\"aea1\",\"恣恥恐恕恭恩息悄悟悚悍悔悌悅悖扇拳挈拿捎挾振捕捂捆捏捉挺捐挽挪挫挨捍捌效敉料旁旅時晉晏晃晒晌晅晁書朔朕朗校核案框桓根桂桔栩梳栗桌桑栽柴桐桀格桃株桅栓栘桁殊殉殷氣氧氨氦氤泰浪涕消涇浦浸海浙涓\"],[\"af40\",\"浬涉浮浚浴浩涌涊浹涅浥涔烊烘烤烙烈烏爹特狼狹狽狸狷玆班琉珮珠珪珞畔畝畜畚留疾病症疲疳疽疼疹痂疸皋皰益盍盎眩真眠眨矩砰砧砸砝破砷\"],[\"afa1\",\"砥砭砠砟砲祕祐祠祟祖神祝祗祚秤秣秧租秦秩秘窄窈站笆笑粉紡紗紋紊素索純紐紕級紜納紙紛缺罟羔翅翁耆耘耕耙耗耽耿胱脂胰脅胭胴脆胸胳脈能脊胼胯臭臬舀舐航舫舨般芻茫荒荔荊茸荐草茵茴荏茲茹茶茗荀茱茨荃\"],[\"b040\",\"虔蚊蚪蚓蚤蚩蚌蚣蚜衰衷袁袂衽衹記訐討訌訕訊託訓訖訏訑豈豺豹財貢起躬軒軔軏辱送逆迷退迺迴逃追逅迸邕郡郝郢酒配酌釘針釗釜釙閃院陣陡\"],[\"b0a1\",\"陛陝除陘陞隻飢馬骨高鬥鬲鬼乾偺偽停假偃偌做偉健偶偎偕偵側偷偏倏偯偭兜冕凰剪副勒務勘動匐匏匙匿區匾參曼商啪啦啄啞啡啃啊唱啖問啕唯啤唸售啜唬啣唳啁啗圈國圉域堅堊堆埠埤基堂堵執培夠奢娶婁婉婦婪婀\"],[\"b140\",\"娼婢婚婆婊孰寇寅寄寂宿密尉專將屠屜屝崇崆崎崛崖崢崑崩崔崙崤崧崗巢常帶帳帷康庸庶庵庾張強彗彬彩彫得徙從徘御徠徜恿患悉悠您惋悴惦悽\"],[\"b1a1\",\"情悻悵惜悼惘惕惆惟悸惚惇戚戛扈掠控捲掖探接捷捧掘措捱掩掉掃掛捫推掄授掙採掬排掏掀捻捩捨捺敝敖救教敗啟敏敘敕敔斜斛斬族旋旌旎晝晚晤晨晦晞曹勗望梁梯梢梓梵桿桶梱梧梗械梃棄梭梆梅梔條梨梟梡梂欲殺\"],[\"b240\",\"毫毬氫涎涼淳淙液淡淌淤添淺清淇淋涯淑涮淞淹涸混淵淅淒渚涵淚淫淘淪深淮淨淆淄涪淬涿淦烹焉焊烽烯爽牽犁猜猛猖猓猙率琅琊球理現琍瓠瓶\"],[\"b2a1\",\"瓷甜產略畦畢異疏痔痕疵痊痍皎盔盒盛眷眾眼眶眸眺硫硃硎祥票祭移窒窕笠笨笛第符笙笞笮粒粗粕絆絃統紮紹紼絀細紳組累終紲紱缽羞羚翌翎習耜聊聆脯脖脣脫脩脰脤舂舵舷舶船莎莞莘荸莢莖莽莫莒莊莓莉莠荷荻荼\"],[\"b340\",\"莆莧處彪蛇蛀蚶蛄蚵蛆蛋蚱蚯蛉術袞袈被袒袖袍袋覓規訪訝訣訥許設訟訛訢豉豚販責貫貨貪貧赧赦趾趺軛軟這逍通逗連速逝逐逕逞造透逢逖逛途\"],[\"b3a1\",\"部郭都酗野釵釦釣釧釭釩閉陪陵陳陸陰陴陶陷陬雀雪雩章竟頂頃魚鳥鹵鹿麥麻傢傍傅備傑傀傖傘傚最凱割剴創剩勞勝勛博厥啻喀喧啼喊喝喘喂喜喪喔喇喋喃喳單喟唾喲喚喻喬喱啾喉喫喙圍堯堪場堤堰報堡堝堠壹壺奠\"],[\"b440\",\"婷媚婿媒媛媧孳孱寒富寓寐尊尋就嵌嵐崴嵇巽幅帽幀幃幾廊廁廂廄弼彭復循徨惑惡悲悶惠愜愣惺愕惰惻惴慨惱愎惶愉愀愒戟扉掣掌描揀揩揉揆揍\"],[\"b4a1\",\"插揣提握揖揭揮捶援揪換摒揚揹敞敦敢散斑斐斯普晰晴晶景暑智晾晷曾替期朝棺棕棠棘棗椅棟棵森棧棹棒棲棣棋棍植椒椎棉棚楮棻款欺欽殘殖殼毯氮氯氬港游湔渡渲湧湊渠渥渣減湛湘渤湖湮渭渦湯渴湍渺測湃渝渾滋\"],[\"b540\",\"溉渙湎湣湄湲湩湟焙焚焦焰無然煮焜牌犄犀猶猥猴猩琺琪琳琢琥琵琶琴琯琛琦琨甥甦畫番痢痛痣痙痘痞痠登發皖皓皴盜睏短硝硬硯稍稈程稅稀窘\"],[\"b5a1\",\"窗窖童竣等策筆筐筒答筍筋筏筑粟粥絞結絨絕紫絮絲絡給絢絰絳善翔翕耋聒肅腕腔腋腑腎脹腆脾腌腓腴舒舜菩萃菸萍菠菅萋菁華菱菴著萊菰萌菌菽菲菊萸萎萄菜萇菔菟虛蛟蛙蛭蛔蛛蛤蛐蛞街裁裂袱覃視註詠評詞証詁\"],[\"b640\",\"詔詛詐詆訴診訶詖象貂貯貼貳貽賁費賀貴買貶貿貸越超趁跎距跋跚跑跌跛跆軻軸軼辜逮逵週逸進逶鄂郵鄉郾酣酥量鈔鈕鈣鈉鈞鈍鈐鈇鈑閔閏開閑\"],[\"b6a1\",\"間閒閎隊階隋陽隅隆隍陲隄雁雅雄集雇雯雲韌項順須飧飪飯飩飲飭馮馭黃黍黑亂傭債傲傳僅傾催傷傻傯僇剿剷剽募勦勤勢勣匯嗟嗨嗓嗦嗎嗜嗇嗑嗣嗤嗯嗚嗡嗅嗆嗥嗉園圓塞塑塘塗塚塔填塌塭塊塢塒塋奧嫁嫉嫌媾媽媼\"],[\"b740\",\"媳嫂媲嵩嵯幌幹廉廈弒彙徬微愚意慈感想愛惹愁愈慎慌慄慍愾愴愧愍愆愷戡戢搓搾搞搪搭搽搬搏搜搔損搶搖搗搆敬斟新暗暉暇暈暖暄暘暍會榔業\"],[\"b7a1\",\"楚楷楠楔極椰概楊楨楫楞楓楹榆楝楣楛歇歲毀殿毓毽溢溯滓溶滂源溝滇滅溥溘溼溺溫滑準溜滄滔溪溧溴煎煙煩煤煉照煜煬煦煌煥煞煆煨煖爺牒猷獅猿猾瑯瑚瑕瑟瑞瑁琿瑙瑛瑜當畸瘀痰瘁痲痱痺痿痴痳盞盟睛睫睦睞督\"],[\"b840\",\"睹睪睬睜睥睨睢矮碎碰碗碘碌碉硼碑碓硿祺祿禁萬禽稜稚稠稔稟稞窟窠筷節筠筮筧粱粳粵經絹綑綁綏絛置罩罪署義羨群聖聘肆肄腱腰腸腥腮腳腫\"],[\"b8a1\",\"腹腺腦舅艇蒂葷落萱葵葦葫葉葬葛萼萵葡董葩葭葆虞虜號蛹蜓蜈蜇蜀蛾蛻蜂蜃蜆蜊衙裟裔裙補裘裝裡裊裕裒覜解詫該詳試詩詰誇詼詣誠話誅詭詢詮詬詹詻訾詨豢貊貉賊資賈賄貲賃賂賅跡跟跨路跳跺跪跤跦躲較載軾輊\"],[\"b940\",\"辟農運遊道遂達逼違遐遇遏過遍遑逾遁鄒鄗酬酪酩釉鈷鉗鈸鈽鉀鈾鉛鉋鉤鉑鈴鉉鉍鉅鈹鈿鉚閘隘隔隕雍雋雉雊雷電雹零靖靴靶預頑頓頊頒頌飼飴\"],[\"b9a1\",\"飽飾馳馱馴髡鳩麂鼎鼓鼠僧僮僥僖僭僚僕像僑僱僎僩兢凳劃劂匱厭嗾嘀嘛嘗嗽嘔嘆嘉嘍嘎嗷嘖嘟嘈嘐嗶團圖塵塾境墓墊塹墅塽壽夥夢夤奪奩嫡嫦嫩嫗嫖嫘嫣孵寞寧寡寥實寨寢寤察對屢嶄嶇幛幣幕幗幔廓廖弊彆彰徹慇\"],[\"ba40\",\"愿態慷慢慣慟慚慘慵截撇摘摔撤摸摟摺摑摧搴摭摻敲斡旗旖暢暨暝榜榨榕槁榮槓構榛榷榻榫榴槐槍榭槌榦槃榣歉歌氳漳演滾漓滴漩漾漠漬漏漂漢\"],[\"baa1\",\"滿滯漆漱漸漲漣漕漫漯澈漪滬漁滲滌滷熔熙煽熊熄熒爾犒犖獄獐瑤瑣瑪瑰瑭甄疑瘧瘍瘋瘉瘓盡監瞄睽睿睡磁碟碧碳碩碣禎福禍種稱窪窩竭端管箕箋筵算箝箔箏箸箇箄粹粽精綻綰綜綽綾綠緊綴網綱綺綢綿綵綸維緒緇綬\"],[\"bb40\",\"罰翠翡翟聞聚肇腐膀膏膈膊腿膂臧臺與舔舞艋蓉蒿蓆蓄蒙蒞蒲蒜蓋蒸蓀蓓蒐蒼蓑蓊蜿蜜蜻蜢蜥蜴蜘蝕蜷蜩裳褂裴裹裸製裨褚裯誦誌語誣認誡誓誤\"],[\"bba1\",\"說誥誨誘誑誚誧豪貍貌賓賑賒赫趙趕跼輔輒輕輓辣遠遘遜遣遙遞遢遝遛鄙鄘鄞酵酸酷酴鉸銀銅銘銖鉻銓銜銨鉼銑閡閨閩閣閥閤隙障際雌雒需靼鞅韶頗領颯颱餃餅餌餉駁骯骰髦魁魂鳴鳶鳳麼鼻齊億儀僻僵價儂儈儉儅凜\"],[\"bc40\",\"劇劈劉劍劊勰厲嘮嘻嘹嘲嘿嘴嘩噓噎噗噴嘶嘯嘰墀墟增墳墜墮墩墦奭嬉嫻嬋嫵嬌嬈寮寬審寫層履嶝嶔幢幟幡廢廚廟廝廣廠彈影德徵慶慧慮慝慕憂\"],[\"bca1\",\"慼慰慫慾憧憐憫憎憬憚憤憔憮戮摩摯摹撞撲撈撐撰撥撓撕撩撒撮播撫撚撬撙撢撳敵敷數暮暫暴暱樣樟槨樁樞標槽模樓樊槳樂樅槭樑歐歎殤毅毆漿潼澄潑潦潔澆潭潛潸潮澎潺潰潤澗潘滕潯潠潟熟熬熱熨牖犛獎獗瑩璋璃\"],[\"bd40\",\"瑾璀畿瘠瘩瘟瘤瘦瘡瘢皚皺盤瞎瞇瞌瞑瞋磋磅確磊碾磕碼磐稿稼穀稽稷稻窯窮箭箱範箴篆篇篁箠篌糊締練緯緻緘緬緝編緣線緞緩綞緙緲緹罵罷羯\"],[\"bda1\",\"翩耦膛膜膝膠膚膘蔗蔽蔚蓮蔬蔭蔓蔑蔣蔡蔔蓬蔥蓿蔆螂蝴蝶蝠蝦蝸蝨蝙蝗蝌蝓衛衝褐複褒褓褕褊誼諒談諄誕請諸課諉諂調誰論諍誶誹諛豌豎豬賠賞賦賤賬賭賢賣賜質賡赭趟趣踫踐踝踢踏踩踟踡踞躺輝輛輟輩輦輪輜輞\"],[\"be40\",\"輥適遮遨遭遷鄰鄭鄧鄱醇醉醋醃鋅銻銷鋪銬鋤鋁銳銼鋒鋇鋰銲閭閱霄霆震霉靠鞍鞋鞏頡頫頜颳養餓餒餘駝駐駟駛駑駕駒駙骷髮髯鬧魅魄魷魯鴆鴉\"],[\"bea1\",\"鴃麩麾黎墨齒儒儘儔儐儕冀冪凝劑劓勳噙噫噹噩噤噸噪器噥噱噯噬噢噶壁墾壇壅奮嬝嬴學寰導彊憲憑憩憊懍憶憾懊懈戰擅擁擋撻撼據擄擇擂操撿擒擔撾整曆曉暹曄曇暸樽樸樺橙橫橘樹橄橢橡橋橇樵機橈歙歷氅濂澱澡\"],[\"bf40\",\"濃澤濁澧澳激澹澶澦澠澴熾燉燐燒燈燕熹燎燙燜燃燄獨璜璣璘璟璞瓢甌甍瘴瘸瘺盧盥瞠瞞瞟瞥磨磚磬磧禦積穎穆穌穋窺篙簑築篤篛篡篩篦糕糖縊\"],[\"bfa1\",\"縑縈縛縣縞縝縉縐罹羲翰翱翮耨膳膩膨臻興艘艙蕊蕙蕈蕨蕩蕃蕉蕭蕪蕞螃螟螞螢融衡褪褲褥褫褡親覦諦諺諫諱謀諜諧諮諾謁謂諷諭諳諶諼豫豭貓賴蹄踱踴蹂踹踵輻輯輸輳辨辦遵遴選遲遼遺鄴醒錠錶鋸錳錯錢鋼錫錄錚\"],[\"c040\",\"錐錦錡錕錮錙閻隧隨險雕霎霑霖霍霓霏靛靜靦鞘頰頸頻頷頭頹頤餐館餞餛餡餚駭駢駱骸骼髻髭鬨鮑鴕鴣鴦鴨鴒鴛默黔龍龜優償儡儲勵嚎嚀嚐嚅嚇\"],[\"c0a1\",\"嚏壕壓壑壎嬰嬪嬤孺尷屨嶼嶺嶽嶸幫彌徽應懂懇懦懋戲戴擎擊擘擠擰擦擬擱擢擭斂斃曙曖檀檔檄檢檜櫛檣橾檗檐檠歜殮毚氈濘濱濟濠濛濤濫濯澀濬濡濩濕濮濰燧營燮燦燥燭燬燴燠爵牆獰獲璩環璦璨癆療癌盪瞳瞪瞰瞬\"],[\"c140\",\"瞧瞭矯磷磺磴磯礁禧禪穗窿簇簍篾篷簌篠糠糜糞糢糟糙糝縮績繆縷縲繃縫總縱繅繁縴縹繈縵縿縯罄翳翼聱聲聰聯聳臆臃膺臂臀膿膽臉膾臨舉艱薪\"],[\"c1a1\",\"薄蕾薜薑薔薯薛薇薨薊虧蟀蟑螳蟒蟆螫螻螺蟈蟋褻褶襄褸褽覬謎謗謙講謊謠謝謄謐豁谿豳賺賽購賸賻趨蹉蹋蹈蹊轄輾轂轅輿避遽還邁邂邀鄹醣醞醜鍍鎂錨鍵鍊鍥鍋錘鍾鍬鍛鍰鍚鍔闊闋闌闈闆隱隸雖霜霞鞠韓顆颶餵騁\"],[\"c240\",\"駿鮮鮫鮪鮭鴻鴿麋黏點黜黝黛鼾齋叢嚕嚮壙壘嬸彝懣戳擴擲擾攆擺擻擷斷曜朦檳檬櫃檻檸櫂檮檯歟歸殯瀉瀋濾瀆濺瀑瀏燻燼燾燸獷獵璧璿甕癖癘\"],[\"c2a1\",\"癒瞽瞿瞻瞼礎禮穡穢穠竄竅簫簧簪簞簣簡糧織繕繞繚繡繒繙罈翹翻職聶臍臏舊藏薩藍藐藉薰薺薹薦蟯蟬蟲蟠覆覲觴謨謹謬謫豐贅蹙蹣蹦蹤蹟蹕軀轉轍邇邃邈醫醬釐鎔鎊鎖鎢鎳鎮鎬鎰鎘鎚鎗闔闖闐闕離雜雙雛雞霤鞣鞦\"],[\"c340\",\"鞭韹額顏題顎顓颺餾餿餽餮馥騎髁鬃鬆魏魎魍鯊鯉鯽鯈鯀鵑鵝鵠黠鼕鼬儳嚥壞壟壢寵龐廬懲懷懶懵攀攏曠曝櫥櫝櫚櫓瀛瀟瀨瀚瀝瀕瀘爆爍牘犢獸\"],[\"c3a1\",\"獺璽瓊瓣疇疆癟癡矇礙禱穫穩簾簿簸簽簷籀繫繭繹繩繪羅繳羶羹羸臘藩藝藪藕藤藥藷蟻蠅蠍蟹蟾襠襟襖襞譁譜識證譚譎譏譆譙贈贊蹼蹲躇蹶蹬蹺蹴轔轎辭邊邋醱醮鏡鏑鏟鏃鏈鏜鏝鏖鏢鏍鏘鏤鏗鏨關隴難霪霧靡韜韻類\"],[\"c440\",\"願顛颼饅饉騖騙鬍鯨鯧鯖鯛鶉鵡鵲鵪鵬麒麗麓麴勸嚨嚷嚶嚴嚼壤孀孃孽寶巉懸懺攘攔攙曦朧櫬瀾瀰瀲爐獻瓏癢癥礦礪礬礫竇競籌籃籍糯糰辮繽繼\"],[\"c4a1\",\"纂罌耀臚艦藻藹蘑藺蘆蘋蘇蘊蠔蠕襤覺觸議譬警譯譟譫贏贍躉躁躅躂醴釋鐘鐃鏽闡霰飄饒饑馨騫騰騷騵鰓鰍鹹麵黨鼯齟齣齡儷儸囁囀囂夔屬巍懼懾攝攜斕曩櫻欄櫺殲灌爛犧瓖瓔癩矓籐纏續羼蘗蘭蘚蠣蠢蠡蠟襪襬覽譴\"],[\"c540\",\"護譽贓躊躍躋轟辯醺鐮鐳鐵鐺鐸鐲鐫闢霸霹露響顧顥饗驅驃驀騾髏魔魑鰭鰥鶯鶴鷂鶸麝黯鼙齜齦齧儼儻囈囊囉孿巔巒彎懿攤權歡灑灘玀瓤疊癮癬\"],[\"c5a1\",\"禳籠籟聾聽臟襲襯觼讀贖贗躑躓轡酈鑄鑑鑒霽霾韃韁顫饕驕驍髒鬚鱉鰱鰾鰻鷓鷗鼴齬齪龔囌巖戀攣攫攪曬欐瓚竊籤籣籥纓纖纔臢蘸蘿蠱變邐邏鑣鑠鑤靨顯饜驚驛驗髓體髑鱔鱗鱖鷥麟黴囑壩攬灞癱癲矗罐羈蠶蠹衢讓讒\"],[\"c640\",\"讖艷贛釀鑪靂靈靄韆顰驟鬢魘鱟鷹鷺鹼鹽鼇齷齲廳欖灣籬籮蠻觀躡釁鑲鑰顱饞髖鬣黌灤矚讚鑷韉驢驥纜讜躪釅鑽鑾鑼鱷鱸黷豔鑿鸚爨驪鬱鸛鸞籲\"],[\"c940\",\"乂乜凵匚厂万丌乇亍囗兀屮彳丏冇与丮亓仂仉仈冘勼卬厹圠夃夬尐巿旡殳毌气爿丱丼仨仜仩仡仝仚刌匜卌圢圣夗夯宁宄尒尻屴屳帄庀庂忉戉扐氕\"],[\"c9a1\",\"氶汃氿氻犮犰玊禸肊阞伎优伬仵伔仱伀价伈伝伂伅伢伓伄仴伒冱刓刉刐劦匢匟卍厊吇囡囟圮圪圴夼妀奼妅奻奾奷奿孖尕尥屼屺屻屾巟幵庄异弚彴忕忔忏扜扞扤扡扦扢扙扠扚扥旯旮朾朹朸朻机朿朼朳氘汆汒汜汏汊汔汋\"],[\"ca40\",\"汌灱牞犴犵玎甪癿穵网艸艼芀艽艿虍襾邙邗邘邛邔阢阤阠阣佖伻佢佉体佤伾佧佒佟佁佘伭伳伿佡冏冹刜刞刡劭劮匉卣卲厎厏吰吷吪呔呅吙吜吥吘\"],[\"caa1\",\"吽呏呁吨吤呇囮囧囥坁坅坌坉坋坒夆奀妦妘妠妗妎妢妐妏妧妡宎宒尨尪岍岏岈岋岉岒岊岆岓岕巠帊帎庋庉庌庈庍弅弝彸彶忒忑忐忭忨忮忳忡忤忣忺忯忷忻怀忴戺抃抌抎抏抔抇扱扻扺扰抁抈扷扽扲扴攷旰旴旳旲旵杅杇\"],[\"cb40\",\"杙杕杌杈杝杍杚杋毐氙氚汸汧汫沄沋沏汱汯汩沚汭沇沕沜汦汳汥汻沎灴灺牣犿犽狃狆狁犺狅玕玗玓玔玒町甹疔疕皁礽耴肕肙肐肒肜芐芏芅芎芑芓\"],[\"cba1\",\"芊芃芄豸迉辿邟邡邥邞邧邠阰阨阯阭丳侘佼侅佽侀侇佶佴侉侄佷佌侗佪侚佹侁佸侐侜侔侞侒侂侕佫佮冞冼冾刵刲刳剆刱劼匊匋匼厒厔咇呿咁咑咂咈呫呺呾呥呬呴呦咍呯呡呠咘呣呧呤囷囹坯坲坭坫坱坰坶垀坵坻坳坴坢\"],[\"cc40\",\"坨坽夌奅妵妺姏姎妲姌姁妶妼姃姖妱妽姀姈妴姇孢孥宓宕屄屇岮岤岠岵岯岨岬岟岣岭岢岪岧岝岥岶岰岦帗帔帙弨弢弣弤彔徂彾彽忞忥怭怦怙怲怋\"],[\"cca1\",\"怴怊怗怳怚怞怬怢怍怐怮怓怑怌怉怜戔戽抭抴拑抾抪抶拊抮抳抯抻抩抰抸攽斨斻昉旼昄昒昈旻昃昋昍昅旽昑昐曶朊枅杬枎枒杶杻枘枆构杴枍枌杺枟枑枙枃杽极杸杹枔欥殀歾毞氝沓泬泫泮泙沶泔沭泧沷泐泂沺泃泆泭泲\"],[\"cd40\",\"泒泝沴沊沝沀泞泀洰泍泇沰泹泏泩泑炔炘炅炓炆炄炑炖炂炚炃牪狖狋狘狉狜狒狔狚狌狑玤玡玭玦玢玠玬玝瓝瓨甿畀甾疌疘皯盳盱盰盵矸矼矹矻矺\"],[\"cda1\",\"矷祂礿秅穸穻竻籵糽耵肏肮肣肸肵肭舠芠苀芫芚芘芛芵芧芮芼芞芺芴芨芡芩苂芤苃芶芢虰虯虭虮豖迒迋迓迍迖迕迗邲邴邯邳邰阹阽阼阺陃俍俅俓侲俉俋俁俔俜俙侻侳俛俇俖侺俀侹俬剄剉勀勂匽卼厗厖厙厘咺咡咭咥哏\"],[\"ce40\",\"哃茍咷咮哖咶哅哆咠呰咼咢咾呲哞咰垵垞垟垤垌垗垝垛垔垘垏垙垥垚垕壴复奓姡姞姮娀姱姝姺姽姼姶姤姲姷姛姩姳姵姠姾姴姭宨屌峐峘峌峗峋峛\"],[\"cea1\",\"峞峚峉峇峊峖峓峔峏峈峆峎峟峸巹帡帢帣帠帤庰庤庢庛庣庥弇弮彖徆怷怹恔恲恞恅恓恇恉恛恌恀恂恟怤恄恘恦恮扂扃拏挍挋拵挎挃拫拹挏挌拸拶挀挓挔拺挕拻拰敁敃斪斿昶昡昲昵昜昦昢昳昫昺昝昴昹昮朏朐柁柲柈枺\"],[\"cf40\",\"柜枻柸柘柀枷柅柫柤柟枵柍枳柷柶柮柣柂枹柎柧柰枲柼柆柭柌枮柦柛柺柉柊柃柪柋欨殂殄殶毖毘毠氠氡洨洴洭洟洼洿洒洊泚洳洄洙洺洚洑洀洝浂\"],[\"cfa1\",\"洁洘洷洃洏浀洇洠洬洈洢洉洐炷炟炾炱炰炡炴炵炩牁牉牊牬牰牳牮狊狤狨狫狟狪狦狣玅珌珂珈珅玹玶玵玴珫玿珇玾珃珆玸珋瓬瓮甮畇畈疧疪癹盄眈眃眄眅眊盷盻盺矧矨砆砑砒砅砐砏砎砉砃砓祊祌祋祅祄秕种秏秖秎窀\"],[\"d040\",\"穾竑笀笁籺籸籹籿粀粁紃紈紁罘羑羍羾耇耎耏耔耷胘胇胠胑胈胂胐胅胣胙胜胊胕胉胏胗胦胍臿舡芔苙苾苹茇苨茀苕茺苫苖苴苬苡苲苵茌苻苶苰苪\"],[\"d0a1\",\"苤苠苺苳苭虷虴虼虳衁衎衧衪衩觓訄訇赲迣迡迮迠郱邽邿郕郅邾郇郋郈釔釓陔陏陑陓陊陎倞倅倇倓倢倰倛俵俴倳倷倬俶俷倗倜倠倧倵倯倱倎党冔冓凊凄凅凈凎剡剚剒剞剟剕剢勍匎厞唦哢唗唒哧哳哤唚哿唄唈哫唑唅哱\"],[\"d140\",\"唊哻哷哸哠唎唃唋圁圂埌堲埕埒垺埆垽垼垸垶垿埇埐垹埁夎奊娙娖娭娮娕娏娗娊娞娳孬宧宭宬尃屖屔峬峿峮峱峷崀峹帩帨庨庮庪庬弳弰彧恝恚恧\"],[\"d1a1\",\"恁悢悈悀悒悁悝悃悕悛悗悇悜悎戙扆拲挐捖挬捄捅挶捃揤挹捋捊挼挩捁挴捘捔捙挭捇挳捚捑挸捗捀捈敊敆旆旃旄旂晊晟晇晑朒朓栟栚桉栲栳栻桋桏栖栱栜栵栫栭栯桎桄栴栝栒栔栦栨栮桍栺栥栠欬欯欭欱欴歭肂殈毦毤\"],[\"d240\",\"毨毣毢毧氥浺浣浤浶洍浡涒浘浢浭浯涑涍淯浿涆浞浧浠涗浰浼浟涂涘洯浨涋浾涀涄洖涃浻浽浵涐烜烓烑烝烋缹烢烗烒烞烠烔烍烅烆烇烚烎烡牂牸\"],[\"d2a1\",\"牷牶猀狺狴狾狶狳狻猁珓珙珥珖玼珧珣珩珜珒珛珔珝珚珗珘珨瓞瓟瓴瓵甡畛畟疰痁疻痄痀疿疶疺皊盉眝眛眐眓眒眣眑眕眙眚眢眧砣砬砢砵砯砨砮砫砡砩砳砪砱祔祛祏祜祓祒祑秫秬秠秮秭秪秜秞秝窆窉窅窋窌窊窇竘笐\"],[\"d340\",\"笄笓笅笏笈笊笎笉笒粄粑粊粌粈粍粅紞紝紑紎紘紖紓紟紒紏紌罜罡罞罠罝罛羖羒翃翂翀耖耾耹胺胲胹胵脁胻脀舁舯舥茳茭荄茙荑茥荖茿荁茦茜茢\"],[\"d3a1\",\"荂荎茛茪茈茼荍茖茤茠茷茯茩荇荅荌荓茞茬荋茧荈虓虒蚢蚨蚖蚍蚑蚞蚇蚗蚆蚋蚚蚅蚥蚙蚡蚧蚕蚘蚎蚝蚐蚔衃衄衭衵衶衲袀衱衿衯袃衾衴衼訒豇豗豻貤貣赶赸趵趷趶軑軓迾迵适迿迻逄迼迶郖郠郙郚郣郟郥郘郛郗郜郤酐\"],[\"d440\",\"酎酏釕釢釚陜陟隼飣髟鬯乿偰偪偡偞偠偓偋偝偲偈偍偁偛偊偢倕偅偟偩偫偣偤偆偀偮偳偗偑凐剫剭剬剮勖勓匭厜啵啶唼啍啐唴唪啑啢唶唵唰啒啅\"],[\"d4a1\",\"唌唲啥啎唹啈唭唻啀啋圊圇埻堔埢埶埜埴堀埭埽堈埸堋埳埏堇埮埣埲埥埬埡堎埼堐埧堁堌埱埩埰堍堄奜婠婘婕婧婞娸娵婭婐婟婥婬婓婤婗婃婝婒婄婛婈媎娾婍娹婌婰婩婇婑婖婂婜孲孮寁寀屙崞崋崝崚崠崌崨崍崦崥崏\"],[\"d540\",\"崰崒崣崟崮帾帴庱庴庹庲庳弶弸徛徖徟悊悐悆悾悰悺惓惔惏惤惙惝惈悱惛悷惊悿惃惍惀挲捥掊掂捽掽掞掭掝掗掫掎捯掇掐据掯捵掜捭掮捼掤挻掟\"],[\"d5a1\",\"捸掅掁掑掍捰敓旍晥晡晛晙晜晢朘桹梇梐梜桭桮梮梫楖桯梣梬梩桵桴梲梏桷梒桼桫桲梪梀桱桾梛梖梋梠梉梤桸桻梑梌梊桽欶欳欷欸殑殏殍殎殌氪淀涫涴涳湴涬淩淢涷淶淔渀淈淠淟淖涾淥淜淝淛淴淊涽淭淰涺淕淂淏淉\"],[\"d640\",\"淐淲淓淽淗淍淣涻烺焍烷焗烴焌烰焄烳焐烼烿焆焓焀烸烶焋焂焎牾牻牼牿猝猗猇猑猘猊猈狿猏猞玈珶珸珵琄琁珽琇琀珺珼珿琌琋珴琈畤畣痎痒痏\"],[\"d6a1\",\"痋痌痑痐皏皉盓眹眯眭眱眲眴眳眽眥眻眵硈硒硉硍硊硌砦硅硐祤祧祩祪祣祫祡离秺秸秶秷窏窔窐笵筇笴笥笰笢笤笳笘笪笝笱笫笭笯笲笸笚笣粔粘粖粣紵紽紸紶紺絅紬紩絁絇紾紿絊紻紨罣羕羜羝羛翊翋翍翐翑翇翏翉耟\"],[\"d740\",\"耞耛聇聃聈脘脥脙脛脭脟脬脞脡脕脧脝脢舑舸舳舺舴舲艴莐莣莨莍荺荳莤荴莏莁莕莙荵莔莩荽莃莌莝莛莪莋荾莥莯莈莗莰荿莦莇莮荶莚虙虖蚿蚷\"],[\"d7a1\",\"蛂蛁蛅蚺蚰蛈蚹蚳蚸蛌蚴蚻蚼蛃蚽蚾衒袉袕袨袢袪袚袑袡袟袘袧袙袛袗袤袬袌袓袎覂觖觙觕訰訧訬訞谹谻豜豝豽貥赽赻赹趼跂趹趿跁軘軞軝軜軗軠軡逤逋逑逜逌逡郯郪郰郴郲郳郔郫郬郩酖酘酚酓酕釬釴釱釳釸釤釹釪\"],[\"d840\",\"釫釷釨釮镺閆閈陼陭陫陱陯隿靪頄飥馗傛傕傔傞傋傣傃傌傎傝偨傜傒傂傇兟凔匒匑厤厧喑喨喥喭啷噅喢喓喈喏喵喁喣喒喤啽喌喦啿喕喡喎圌堩堷\"],[\"d8a1\",\"堙堞堧堣堨埵塈堥堜堛堳堿堶堮堹堸堭堬堻奡媯媔媟婺媢媞婸媦婼媥媬媕媮娷媄媊媗媃媋媩婻婽媌媜媏媓媝寪寍寋寔寑寊寎尌尰崷嵃嵫嵁嵋崿崵嵑嵎嵕崳崺嵒崽崱嵙嵂崹嵉崸崼崲崶嵀嵅幄幁彘徦徥徫惉悹惌惢惎惄愔\"],[\"d940\",\"惲愊愖愅惵愓惸惼惾惁愃愘愝愐惿愄愋扊掔掱掰揎揥揨揯揃撝揳揊揠揶揕揲揵摡揟掾揝揜揄揘揓揂揇揌揋揈揰揗揙攲敧敪敤敜敨敥斌斝斞斮旐旒\"],[\"d9a1\",\"晼晬晻暀晱晹晪晲朁椌棓椄棜椪棬棪棱椏棖棷棫棤棶椓椐棳棡椇棌椈楰梴椑棯棆椔棸棐棽棼棨椋椊椗棎棈棝棞棦棴棑椆棔棩椕椥棇欹欻欿欼殔殗殙殕殽毰毲毳氰淼湆湇渟湉溈渼渽湅湢渫渿湁湝湳渜渳湋湀湑渻渃渮湞\"],[\"da40\",\"湨湜湡渱渨湠湱湫渹渢渰湓湥渧湸湤湷湕湹湒湦渵渶湚焠焞焯烻焮焱焣焥焢焲焟焨焺焛牋牚犈犉犆犅犋猒猋猰猢猱猳猧猲猭猦猣猵猌琮琬琰琫琖\"],[\"daa1\",\"琚琡琭琱琤琣琝琩琠琲瓻甯畯畬痧痚痡痦痝痟痤痗皕皒盚睆睇睄睍睅睊睎睋睌矞矬硠硤硥硜硭硱硪确硰硩硨硞硢祴祳祲祰稂稊稃稌稄窙竦竤筊笻筄筈筌筎筀筘筅粢粞粨粡絘絯絣絓絖絧絪絏絭絜絫絒絔絩絑絟絎缾缿罥\"],[\"db40\",\"罦羢羠羡翗聑聏聐胾胔腃腊腒腏腇脽腍脺臦臮臷臸臹舄舼舽舿艵茻菏菹萣菀菨萒菧菤菼菶萐菆菈菫菣莿萁菝菥菘菿菡菋菎菖菵菉萉萏菞萑萆菂菳\"],[\"dba1\",\"菕菺菇菑菪萓菃菬菮菄菻菗菢萛菛菾蛘蛢蛦蛓蛣蛚蛪蛝蛫蛜蛬蛩蛗蛨蛑衈衖衕袺裗袹袸裀袾袶袼袷袽袲褁裉覕覘覗觝觚觛詎詍訹詙詀詗詘詄詅詒詈詑詊詌詏豟貁貀貺貾貰貹貵趄趀趉跘跓跍跇跖跜跏跕跙跈跗跅軯軷軺\"],[\"dc40\",\"軹軦軮軥軵軧軨軶軫軱軬軴軩逭逴逯鄆鄬鄄郿郼鄈郹郻鄁鄀鄇鄅鄃酡酤酟酢酠鈁鈊鈥鈃鈚鈦鈏鈌鈀鈒釿釽鈆鈄鈧鈂鈜鈤鈙鈗鈅鈖镻閍閌閐隇陾隈\"],[\"dca1\",\"隉隃隀雂雈雃雱雰靬靰靮頇颩飫鳦黹亃亄亶傽傿僆傮僄僊傴僈僂傰僁傺傱僋僉傶傸凗剺剸剻剼嗃嗛嗌嗐嗋嗊嗝嗀嗔嗄嗩喿嗒喍嗏嗕嗢嗖嗈嗲嗍嗙嗂圔塓塨塤塏塍塉塯塕塎塝塙塥塛堽塣塱壼嫇嫄嫋媺媸媱媵媰媿嫈媻嫆\"],[\"dd40\",\"媷嫀嫊媴媶嫍媹媐寖寘寙尟尳嵱嵣嵊嵥嵲嵬嵞嵨嵧嵢巰幏幎幊幍幋廅廌廆廋廇彀徯徭惷慉慊愫慅愶愲愮慆愯慏愩慀戠酨戣戥戤揅揱揫搐搒搉搠搤\"],[\"dda1\",\"搳摃搟搕搘搹搷搢搣搌搦搰搨摁搵搯搊搚摀搥搧搋揧搛搮搡搎敯斒旓暆暌暕暐暋暊暙暔晸朠楦楟椸楎楢楱椿楅楪椹楂楗楙楺楈楉椵楬椳椽楥棰楸椴楩楀楯楄楶楘楁楴楌椻楋椷楜楏楑椲楒椯楻椼歆歅歃歂歈歁殛嗀毻毼\"],[\"de40\",\"毹毷毸溛滖滈溏滀溟溓溔溠溱溹滆滒溽滁溞滉溷溰滍溦滏溲溾滃滜滘溙溒溎溍溤溡溿溳滐滊溗溮溣煇煔煒煣煠煁煝煢煲煸煪煡煂煘煃煋煰煟煐煓\"],[\"dea1\",\"煄煍煚牏犍犌犑犐犎猼獂猻猺獀獊獉瑄瑊瑋瑒瑑瑗瑀瑏瑐瑎瑂瑆瑍瑔瓡瓿瓾瓽甝畹畷榃痯瘏瘃痷痾痼痹痸瘐痻痶痭痵痽皙皵盝睕睟睠睒睖睚睩睧睔睙睭矠碇碚碔碏碄碕碅碆碡碃硹碙碀碖硻祼禂祽祹稑稘稙稒稗稕稢稓\"],[\"df40\",\"稛稐窣窢窞竫筦筤筭筴筩筲筥筳筱筰筡筸筶筣粲粴粯綈綆綀綍絿綅絺綎絻綃絼綌綔綄絽綒罭罫罧罨罬羦羥羧翛翜耡腤腠腷腜腩腛腢腲朡腞腶腧腯\"],[\"dfa1\",\"腄腡舝艉艄艀艂艅蓱萿葖葶葹蒏蒍葥葑葀蒆葧萰葍葽葚葙葴葳葝蔇葞萷萺萴葺葃葸萲葅萩菙葋萯葂萭葟葰萹葎葌葒葯蓅蒎萻葇萶萳葨葾葄萫葠葔葮葐蜋蜄蛷蜌蛺蛖蛵蝍蛸蜎蜉蜁蛶蜍蜅裖裋裍裎裞裛裚裌裐覅覛觟觥觤\"],[\"e040\",\"觡觠觢觜触詶誆詿詡訿詷誂誄詵誃誁詴詺谼豋豊豥豤豦貆貄貅賌赨赩趑趌趎趏趍趓趔趐趒跰跠跬跱跮跐跩跣跢跧跲跫跴輆軿輁輀輅輇輈輂輋遒逿\"],[\"e0a1\",\"遄遉逽鄐鄍鄏鄑鄖鄔鄋鄎酮酯鉈鉒鈰鈺鉦鈳鉥鉞銃鈮鉊鉆鉭鉬鉏鉠鉧鉯鈶鉡鉰鈱鉔鉣鉐鉲鉎鉓鉌鉖鈲閟閜閞閛隒隓隑隗雎雺雽雸雵靳靷靸靲頏頍頎颬飶飹馯馲馰馵骭骫魛鳪鳭鳧麀黽僦僔僗僨僳僛僪僝僤僓僬僰僯僣僠\"],[\"e140\",\"凘劀劁勩勫匰厬嘧嘕嘌嘒嗼嘏嘜嘁嘓嘂嗺嘝嘄嗿嗹墉塼墐墘墆墁塿塴墋塺墇墑墎塶墂墈塻墔墏壾奫嫜嫮嫥嫕嫪嫚嫭嫫嫳嫢嫠嫛嫬嫞嫝嫙嫨嫟孷寠\"],[\"e1a1\",\"寣屣嶂嶀嵽嶆嵺嶁嵷嶊嶉嶈嵾嵼嶍嵹嵿幘幙幓廘廑廗廎廜廕廙廒廔彄彃彯徶愬愨慁慞慱慳慒慓慲慬憀慴慔慺慛慥愻慪慡慖戩戧戫搫摍摛摝摴摶摲摳摽摵摦撦摎撂摞摜摋摓摠摐摿搿摬摫摙摥摷敳斠暡暠暟朅朄朢榱榶槉\"],[\"e240\",\"榠槎榖榰榬榼榑榙榎榧榍榩榾榯榿槄榽榤槔榹槊榚槏榳榓榪榡榞槙榗榐槂榵榥槆歊歍歋殞殟殠毃毄毾滎滵滱漃漥滸漷滻漮漉潎漙漚漧漘漻漒滭漊\"],[\"e2a1\",\"漶潳滹滮漭潀漰漼漵滫漇漎潃漅滽滶漹漜滼漺漟漍漞漈漡熇熐熉熀熅熂熏煻熆熁熗牄牓犗犕犓獃獍獑獌瑢瑳瑱瑵瑲瑧瑮甀甂甃畽疐瘖瘈瘌瘕瘑瘊瘔皸瞁睼瞅瞂睮瞀睯睾瞃碲碪碴碭碨硾碫碞碥碠碬碢碤禘禊禋禖禕禔禓\"],[\"e340\",\"禗禈禒禐稫穊稰稯稨稦窨窫窬竮箈箜箊箑箐箖箍箌箛箎箅箘劄箙箤箂粻粿粼粺綧綷緂綣綪緁緀緅綝緎緄緆緋緌綯綹綖綼綟綦綮綩綡緉罳翢翣翥翞\"],[\"e3a1\",\"耤聝聜膉膆膃膇膍膌膋舕蒗蒤蒡蒟蒺蓎蓂蒬蒮蒫蒹蒴蓁蓍蒪蒚蒱蓐蒝蒧蒻蒢蒔蓇蓌蒛蒩蒯蒨蓖蒘蒶蓏蒠蓗蓔蓒蓛蒰蒑虡蜳蜣蜨蝫蝀蜮蜞蜡蜙蜛蝃蜬蝁蜾蝆蜠蜲蜪蜭蜼蜒蜺蜱蜵蝂蜦蜧蜸蜤蜚蜰蜑裷裧裱裲裺裾裮裼裶裻\"],[\"e440\",\"裰裬裫覝覡覟覞觩觫觨誫誙誋誒誏誖谽豨豩賕賏賗趖踉踂跿踍跽踊踃踇踆踅跾踀踄輐輑輎輍鄣鄜鄠鄢鄟鄝鄚鄤鄡鄛酺酲酹酳銥銤鉶銛鉺銠銔銪銍\"],[\"e4a1\",\"銦銚銫鉹銗鉿銣鋮銎銂銕銢鉽銈銡銊銆銌銙銧鉾銇銩銝銋鈭隞隡雿靘靽靺靾鞃鞀鞂靻鞄鞁靿韎韍頖颭颮餂餀餇馝馜駃馹馻馺駂馽駇骱髣髧鬾鬿魠魡魟鳱鳲鳵麧僿儃儰僸儆儇僶僾儋儌僽儊劋劌勱勯噈噂噌嘵噁噊噉噆噘\"],[\"e540\",\"噚噀嘳嘽嘬嘾嘸嘪嘺圚墫墝墱墠墣墯墬墥墡壿嫿嫴嫽嫷嫶嬃嫸嬂嫹嬁嬇嬅嬏屧嶙嶗嶟嶒嶢嶓嶕嶠嶜嶡嶚嶞幩幝幠幜緳廛廞廡彉徲憋憃慹憱憰憢憉\"],[\"e5a1\",\"憛憓憯憭憟憒憪憡憍慦憳戭摮摰撖撠撅撗撜撏撋撊撌撣撟摨撱撘敶敺敹敻斲斳暵暰暩暲暷暪暯樀樆樗槥槸樕槱槤樠槿槬槢樛樝槾樧槲槮樔槷槧橀樈槦槻樍槼槫樉樄樘樥樏槶樦樇槴樖歑殥殣殢殦氁氀毿氂潁漦潾澇濆澒\"],[\"e640\",\"澍澉澌潢潏澅潚澖潶潬澂潕潲潒潐潗澔澓潝漀潡潫潽潧澐潓澋潩潿澕潣潷潪潻熲熯熛熰熠熚熩熵熝熥熞熤熡熪熜熧熳犘犚獘獒獞獟獠獝獛獡獚獙\"],[\"e6a1\",\"獢璇璉璊璆璁瑽璅璈瑼瑹甈甇畾瘥瘞瘙瘝瘜瘣瘚瘨瘛皜皝皞皛瞍瞏瞉瞈磍碻磏磌磑磎磔磈磃磄磉禚禡禠禜禢禛歶稹窲窴窳箷篋箾箬篎箯箹篊箵糅糈糌糋緷緛緪緧緗緡縃緺緦緶緱緰緮緟罶羬羰羭翭翫翪翬翦翨聤聧膣膟\"],[\"e740\",\"膞膕膢膙膗舖艏艓艒艐艎艑蔤蔻蔏蔀蔩蔎蔉蔍蔟蔊蔧蔜蓻蔫蓺蔈蔌蓴蔪蓲蔕蓷蓫蓳蓼蔒蓪蓩蔖蓾蔨蔝蔮蔂蓽蔞蓶蔱蔦蓧蓨蓰蓯蓹蔘蔠蔰蔋蔙蔯虢\"],[\"e7a1\",\"蝖蝣蝤蝷蟡蝳蝘蝔蝛蝒蝡蝚蝑蝞蝭蝪蝐蝎蝟蝝蝯蝬蝺蝮蝜蝥蝏蝻蝵蝢蝧蝩衚褅褌褔褋褗褘褙褆褖褑褎褉覢覤覣觭觰觬諏諆誸諓諑諔諕誻諗誾諀諅諘諃誺誽諙谾豍貏賥賟賙賨賚賝賧趠趜趡趛踠踣踥踤踮踕踛踖踑踙踦踧\"],[\"e840\",\"踔踒踘踓踜踗踚輬輤輘輚輠輣輖輗遳遰遯遧遫鄯鄫鄩鄪鄲鄦鄮醅醆醊醁醂醄醀鋐鋃鋄鋀鋙銶鋏鋱鋟鋘鋩鋗鋝鋌鋯鋂鋨鋊鋈鋎鋦鋍鋕鋉鋠鋞鋧鋑鋓\"],[\"e8a1\",\"銵鋡鋆銴镼閬閫閮閰隤隢雓霅霈霂靚鞊鞎鞈韐韏頞頝頦頩頨頠頛頧颲餈飺餑餔餖餗餕駜駍駏駓駔駎駉駖駘駋駗駌骳髬髫髳髲髱魆魃魧魴魱魦魶魵魰魨魤魬鳼鳺鳽鳿鳷鴇鴀鳹鳻鴈鴅鴄麃黓鼏鼐儜儓儗儚儑凞匴叡噰噠噮\"],[\"e940\",\"噳噦噣噭噲噞噷圜圛壈墽壉墿墺壂墼壆嬗嬙嬛嬡嬔嬓嬐嬖嬨嬚嬠嬞寯嶬嶱嶩嶧嶵嶰嶮嶪嶨嶲嶭嶯嶴幧幨幦幯廩廧廦廨廥彋徼憝憨憖懅憴懆懁懌憺\"],[\"e9a1\",\"憿憸憌擗擖擐擏擉撽撉擃擛擳擙攳敿敼斢曈暾曀曊曋曏暽暻暺曌朣樴橦橉橧樲橨樾橝橭橶橛橑樨橚樻樿橁橪橤橐橏橔橯橩橠樼橞橖橕橍橎橆歕歔歖殧殪殫毈毇氄氃氆澭濋澣濇澼濎濈潞濄澽澞濊澨瀄澥澮澺澬澪濏澿澸\"],[\"ea40\",\"澢濉澫濍澯澲澰燅燂熿熸燖燀燁燋燔燊燇燏熽燘熼燆燚燛犝犞獩獦獧獬獥獫獪瑿璚璠璔璒璕璡甋疀瘯瘭瘱瘽瘳瘼瘵瘲瘰皻盦瞚瞝瞡瞜瞛瞢瞣瞕瞙\"],[\"eaa1\",\"瞗磝磩磥磪磞磣磛磡磢磭磟磠禤穄穈穇窶窸窵窱窷篞篣篧篝篕篥篚篨篹篔篪篢篜篫篘篟糒糔糗糐糑縒縡縗縌縟縠縓縎縜縕縚縢縋縏縖縍縔縥縤罃罻罼罺羱翯耪耩聬膱膦膮膹膵膫膰膬膴膲膷膧臲艕艖艗蕖蕅蕫蕍蕓蕡蕘\"],[\"eb40\",\"蕀蕆蕤蕁蕢蕄蕑蕇蕣蔾蕛蕱蕎蕮蕵蕕蕧蕠薌蕦蕝蕔蕥蕬虣虥虤螛螏螗螓螒螈螁螖螘蝹螇螣螅螐螑螝螄螔螜螚螉褞褦褰褭褮褧褱褢褩褣褯褬褟觱諠\"],[\"eba1\",\"諢諲諴諵諝謔諤諟諰諈諞諡諨諿諯諻貑貒貐賵賮賱賰賳赬赮趥趧踳踾踸蹀蹅踶踼踽蹁踰踿躽輶輮輵輲輹輷輴遶遹遻邆郺鄳鄵鄶醓醐醑醍醏錧錞錈錟錆錏鍺錸錼錛錣錒錁鍆錭錎錍鋋錝鋺錥錓鋹鋷錴錂錤鋿錩錹錵錪錔錌\"],[\"ec40\",\"錋鋾錉錀鋻錖閼闍閾閹閺閶閿閵閽隩雔霋霒霐鞙鞗鞔韰韸頵頯頲餤餟餧餩馞駮駬駥駤駰駣駪駩駧骹骿骴骻髶髺髹髷鬳鮀鮅鮇魼魾魻鮂鮓鮒鮐魺鮕\"],[\"eca1\",\"魽鮈鴥鴗鴠鴞鴔鴩鴝鴘鴢鴐鴙鴟麈麆麇麮麭黕黖黺鼒鼽儦儥儢儤儠儩勴嚓嚌嚍嚆嚄嚃噾嚂噿嚁壖壔壏壒嬭嬥嬲嬣嬬嬧嬦嬯嬮孻寱寲嶷幬幪徾徻懃憵憼懧懠懥懤懨懞擯擩擣擫擤擨斁斀斶旚曒檍檖檁檥檉檟檛檡檞檇檓檎\"],[\"ed40\",\"檕檃檨檤檑橿檦檚檅檌檒歛殭氉濌澩濴濔濣濜濭濧濦濞濲濝濢濨燡燱燨燲燤燰燢獳獮獯璗璲璫璐璪璭璱璥璯甐甑甒甏疄癃癈癉癇皤盩瞵瞫瞲瞷瞶\"],[\"eda1\",\"瞴瞱瞨矰磳磽礂磻磼磲礅磹磾礄禫禨穜穛穖穘穔穚窾竀竁簅簏篲簀篿篻簎篴簋篳簂簉簃簁篸篽簆篰篱簐簊糨縭縼繂縳顈縸縪繉繀繇縩繌縰縻縶繄縺罅罿罾罽翴翲耬膻臄臌臊臅臇膼臩艛艚艜薃薀薏薧薕薠薋薣蕻薤薚薞\"],[\"ee40\",\"蕷蕼薉薡蕺蕸蕗薎薖薆薍薙薝薁薢薂薈薅蕹蕶薘薐薟虨螾螪螭蟅螰螬螹螵螼螮蟉蟃蟂蟌螷螯蟄蟊螴螶螿螸螽蟞螲褵褳褼褾襁襒褷襂覭覯覮觲觳謞\"],[\"eea1\",\"謘謖謑謅謋謢謏謒謕謇謍謈謆謜謓謚豏豰豲豱豯貕貔賹赯蹎蹍蹓蹐蹌蹇轃轀邅遾鄸醚醢醛醙醟醡醝醠鎡鎃鎯鍤鍖鍇鍼鍘鍜鍶鍉鍐鍑鍠鍭鎏鍌鍪鍹鍗鍕鍒鍏鍱鍷鍻鍡鍞鍣鍧鎀鍎鍙闇闀闉闃闅閷隮隰隬霠霟霘霝霙鞚鞡鞜\"],[\"ef40\",\"鞞鞝韕韔韱顁顄顊顉顅顃餥餫餬餪餳餲餯餭餱餰馘馣馡騂駺駴駷駹駸駶駻駽駾駼騃骾髾髽鬁髼魈鮚鮨鮞鮛鮦鮡鮥鮤鮆鮢鮠鮯鴳鵁鵧鴶鴮鴯鴱鴸鴰\"],[\"efa1\",\"鵅鵂鵃鴾鴷鵀鴽翵鴭麊麉麍麰黈黚黻黿鼤鼣鼢齔龠儱儭儮嚘嚜嚗嚚嚝嚙奰嬼屩屪巀幭幮懘懟懭懮懱懪懰懫懖懩擿攄擽擸攁攃擼斔旛曚曛曘櫅檹檽櫡櫆檺檶檷櫇檴檭歞毉氋瀇瀌瀍瀁瀅瀔瀎濿瀀濻瀦濼濷瀊爁燿燹爃燽獶\"],[\"f040\",\"璸瓀璵瓁璾璶璻瓂甔甓癜癤癙癐癓癗癚皦皽盬矂瞺磿礌礓礔礉礐礒礑禭禬穟簜簩簙簠簟簭簝簦簨簢簥簰繜繐繖繣繘繢繟繑繠繗繓羵羳翷翸聵臑臒\"],[\"f0a1\",\"臐艟艞薴藆藀藃藂薳薵薽藇藄薿藋藎藈藅薱薶藒蘤薸薷薾虩蟧蟦蟢蟛蟫蟪蟥蟟蟳蟤蟔蟜蟓蟭蟘蟣螤蟗蟙蠁蟴蟨蟝襓襋襏襌襆襐襑襉謪謧謣謳謰謵譇謯謼謾謱謥謷謦謶謮謤謻謽謺豂豵貙貘貗賾贄贂贀蹜蹢蹠蹗蹖蹞蹥蹧\"],[\"f140\",\"蹛蹚蹡蹝蹩蹔轆轇轈轋鄨鄺鄻鄾醨醥醧醯醪鎵鎌鎒鎷鎛鎝鎉鎧鎎鎪鎞鎦鎕鎈鎙鎟鎍鎱鎑鎲鎤鎨鎴鎣鎥闒闓闑隳雗雚巂雟雘雝霣霢霥鞬鞮鞨鞫鞤鞪\"],[\"f1a1\",\"鞢鞥韗韙韖韘韺顐顑顒颸饁餼餺騏騋騉騍騄騑騊騅騇騆髀髜鬈鬄鬅鬩鬵魊魌魋鯇鯆鯃鮿鯁鮵鮸鯓鮶鯄鮹鮽鵜鵓鵏鵊鵛鵋鵙鵖鵌鵗鵒鵔鵟鵘鵚麎麌黟鼁鼀鼖鼥鼫鼪鼩鼨齌齕儴儵劖勷厴嚫嚭嚦嚧嚪嚬壚壝壛夒嬽嬾嬿巃幰\"],[\"f240\",\"徿懻攇攐攍攉攌攎斄旞旝曞櫧櫠櫌櫑櫙櫋櫟櫜櫐櫫櫏櫍櫞歠殰氌瀙瀧瀠瀖瀫瀡瀢瀣瀩瀗瀤瀜瀪爌爊爇爂爅犥犦犤犣犡瓋瓅璷瓃甖癠矉矊矄矱礝礛\"],[\"f2a1\",\"礡礜礗礞禰穧穨簳簼簹簬簻糬糪繶繵繸繰繷繯繺繲繴繨罋罊羃羆羷翽翾聸臗臕艤艡艣藫藱藭藙藡藨藚藗藬藲藸藘藟藣藜藑藰藦藯藞藢蠀蟺蠃蟶蟷蠉蠌蠋蠆蟼蠈蟿蠊蠂襢襚襛襗襡襜襘襝襙覈覷覶觶譐譈譊譀譓譖譔譋譕\"],[\"f340\",\"譑譂譒譗豃豷豶貚贆贇贉趬趪趭趫蹭蹸蹳蹪蹯蹻軂轒轑轏轐轓辴酀鄿醰醭鏞鏇鏏鏂鏚鏐鏹鏬鏌鏙鎩鏦鏊鏔鏮鏣鏕鏄鏎鏀鏒鏧镽闚闛雡霩霫霬霨霦\"],[\"f3a1\",\"鞳鞷鞶韝韞韟顜顙顝顗颿颽颻颾饈饇饃馦馧騚騕騥騝騤騛騢騠騧騣騞騜騔髂鬋鬊鬎鬌鬷鯪鯫鯠鯞鯤鯦鯢鯰鯔鯗鯬鯜鯙鯥鯕鯡鯚鵷鶁鶊鶄鶈鵱鶀鵸鶆鶋鶌鵽鵫鵴鵵鵰鵩鶅鵳鵻鶂鵯鵹鵿鶇鵨麔麑黀黼鼭齀齁齍齖齗齘匷嚲\"],[\"f440\",\"嚵嚳壣孅巆巇廮廯忀忁懹攗攖攕攓旟曨曣曤櫳櫰櫪櫨櫹櫱櫮櫯瀼瀵瀯瀷瀴瀱灂瀸瀿瀺瀹灀瀻瀳灁爓爔犨獽獼璺皫皪皾盭矌矎矏矍矲礥礣礧礨礤礩\"],[\"f4a1\",\"禲穮穬穭竷籉籈籊籇籅糮繻繾纁纀羺翿聹臛臙舋艨艩蘢藿蘁藾蘛蘀藶蘄蘉蘅蘌藽蠙蠐蠑蠗蠓蠖襣襦覹觷譠譪譝譨譣譥譧譭趮躆躈躄轙轖轗轕轘轚邍酃酁醷醵醲醳鐋鐓鏻鐠鐏鐔鏾鐕鐐鐨鐙鐍鏵鐀鏷鐇鐎鐖鐒鏺鐉鏸鐊鏿\"],[\"f540\",\"鏼鐌鏶鐑鐆闞闠闟霮霯鞹鞻韽韾顠顢顣顟飁飂饐饎饙饌饋饓騲騴騱騬騪騶騩騮騸騭髇髊髆鬐鬒鬑鰋鰈鯷鰅鰒鯸鱀鰇鰎鰆鰗鰔鰉鶟鶙鶤鶝鶒鶘鶐鶛\"],[\"f5a1\",\"鶠鶔鶜鶪鶗鶡鶚鶢鶨鶞鶣鶿鶩鶖鶦鶧麙麛麚黥黤黧黦鼰鼮齛齠齞齝齙龑儺儹劘劗囃嚽嚾孈孇巋巏廱懽攛欂櫼欃櫸欀灃灄灊灈灉灅灆爝爚爙獾甗癪矐礭礱礯籔籓糲纊纇纈纋纆纍罍羻耰臝蘘蘪蘦蘟蘣蘜蘙蘧蘮蘡蘠蘩蘞蘥\"],[\"f640\",\"蠩蠝蠛蠠蠤蠜蠫衊襭襩襮襫觺譹譸譅譺譻贐贔趯躎躌轞轛轝酆酄酅醹鐿鐻鐶鐩鐽鐼鐰鐹鐪鐷鐬鑀鐱闥闤闣霵霺鞿韡顤飉飆飀饘饖騹騽驆驄驂驁騺\"],[\"f6a1\",\"騿髍鬕鬗鬘鬖鬺魒鰫鰝鰜鰬鰣鰨鰩鰤鰡鶷鶶鶼鷁鷇鷊鷏鶾鷅鷃鶻鶵鷎鶹鶺鶬鷈鶱鶭鷌鶳鷍鶲鹺麜黫黮黭鼛鼘鼚鼱齎齥齤龒亹囆囅囋奱孋孌巕巑廲攡攠攦攢欋欈欉氍灕灖灗灒爞爟犩獿瓘瓕瓙瓗癭皭礵禴穰穱籗籜籙籛籚\"],[\"f740\",\"糴糱纑罏羇臞艫蘴蘵蘳蘬蘲蘶蠬蠨蠦蠪蠥襱覿覾觻譾讄讂讆讅譿贕躕躔躚躒躐躖躗轠轢酇鑌鑐鑊鑋鑏鑇鑅鑈鑉鑆霿韣顪顩飋饔饛驎驓驔驌驏驈驊\"],[\"f7a1\",\"驉驒驐髐鬙鬫鬻魖魕鱆鱈鰿鱄鰹鰳鱁鰼鰷鰴鰲鰽鰶鷛鷒鷞鷚鷋鷐鷜鷑鷟鷩鷙鷘鷖鷵鷕鷝麶黰鼵鼳鼲齂齫龕龢儽劙壨壧奲孍巘蠯彏戁戃戄攩攥斖曫欑欒欏毊灛灚爢玂玁玃癰矔籧籦纕艬蘺虀蘹蘼蘱蘻蘾蠰蠲蠮蠳襶襴襳觾\"],[\"f840\",\"讌讎讋讈豅贙躘轤轣醼鑢鑕鑝鑗鑞韄韅頀驖驙鬞鬟鬠鱒鱘鱐鱊鱍鱋鱕鱙鱌鱎鷻鷷鷯鷣鷫鷸鷤鷶鷡鷮鷦鷲鷰鷢鷬鷴鷳鷨鷭黂黐黲黳鼆鼜鼸鼷鼶齃齏\"],[\"f8a1\",\"齱齰齮齯囓囍孎屭攭曭曮欓灟灡灝灠爣瓛瓥矕礸禷禶籪纗羉艭虃蠸蠷蠵衋讔讕躞躟躠躝醾醽釂鑫鑨鑩雥靆靃靇韇韥驞髕魙鱣鱧鱦鱢鱞鱠鸂鷾鸇鸃鸆鸅鸀鸁鸉鷿鷽鸄麠鼞齆齴齵齶囔攮斸欘欙欗欚灢爦犪矘矙礹籩籫糶纚\"],[\"f940\",\"纘纛纙臠臡虆虇虈襹襺襼襻觿讘讙躥躤躣鑮鑭鑯鑱鑳靉顲饟鱨鱮鱭鸋鸍鸐鸏鸒鸑麡黵鼉齇齸齻齺齹圞灦籯蠼趲躦釃鑴鑸鑶鑵驠鱴鱳鱱鱵鸔鸓黶鼊\"],[\"f9a1\",\"龤灨灥糷虪蠾蠽蠿讞貜躩軉靋顳顴飌饡馫驤驦驧鬤鸕鸗齈戇欞爧虌躨钂钀钁驩驨鬮鸙爩虋讟钃鱹麷癵驫鱺鸝灩灪麤齾齉龘碁銹裏墻恒粧嫺╔╦╗╠╬╣╚╩╝╒╤╕╞╪╡╘╧╛╓╥╖╟╫╢╙╨╜║═╭╮╰╯▓\"]]");
-})), ph = /* @__PURE__ */ c({ default: () => mh }), mh, hh = o((() => {
-	mh = /*#__PURE__*/ JSON.parse("[[\"8740\",\"䏰䰲䘃䖦䕸𧉧䵷䖳𧲱䳢𧳅㮕䜶䝄䱇䱀𤊿𣘗𧍒𦺋𧃒䱗𪍑䝏䗚䲅𧱬䴇䪤䚡𦬣爥𥩔𡩣𣸆𣽡晍囻\"],[\"8767\",\"綕夝𨮹㷴霴𧯯寛𡵞媤㘥𩺰嫑宷峼杮薓𩥅瑡璝㡵𡵓𣚞𦀡㻬\"],[\"87a1\",\"𥣞㫵竼龗𤅡𨤍𣇪𠪊𣉞䌊蒄龖鐯䤰蘓墖靊鈘秐稲晠権袝瑌篅枂稬剏遆㓦珄𥶹瓆鿇垳䤯呌䄱𣚎堘穲𧭥讏䚮𦺈䆁𥶙箮𢒼鿈𢓁𢓉𢓌鿉蔄𣖻䂴鿊䓡𪷿拁灮鿋\"],[\"8840\",\"㇀\",4,\"𠄌㇅𠃑𠃍㇆㇇𠃋𡿨㇈𠃊㇉㇊㇋㇌𠄎㇍㇎ĀÁǍÀĒÉĚÈŌÓǑÒ࿿Ê̄Ế࿿Ê̌ỀÊāáǎàɑēéěèīíǐìōóǒòūúǔùǖǘǚ\"],[\"88a1\",\"ǜü࿿ê̄ế࿿ê̌ềêɡ⏚⏛\"],[\"8940\",\"𪎩𡅅\"],[\"8943\",\"攊\"],[\"8946\",\"丽滝鵎釟\"],[\"894c\",\"𧜵撑会伨侨兖兴农凤务动医华发变团声处备夲头学实実岚庆总斉柾栄桥济炼电纤纬纺织经统缆缷艺苏药视设询车轧轮\"],[\"89a1\",\"琑糼緍楆竉刧\"],[\"89ab\",\"醌碸酞肼\"],[\"89b0\",\"贋胶𠧧\"],[\"89b5\",\"肟黇䳍鷉鸌䰾𩷶𧀎鸊𪄳㗁\"],[\"89c1\",\"溚舾甙\"],[\"89c5\",\"䤑马骏龙禇𨑬𡷊𠗐𢫦两亁亀亇亿仫伷㑌侽㹈倃傈㑽㒓㒥円夅凛凼刅争剹劐匧㗇厩㕑厰㕓参吣㕭㕲㚁咓咣咴咹哐哯唘唣唨㖘唿㖥㖿嗗㗅\"],[\"8a40\",\"𧶄唥\"],[\"8a43\",\"𠱂𠴕𥄫喐𢳆㧬𠍁蹆𤶸𩓥䁓𨂾睺𢰸㨴䟕𨅝𦧲𤷪擝𠵼𠾴𠳕𡃴撍蹾𠺖𠰋𠽤𢲩𨉖𤓓\"],[\"8a64\",\"𠵆𩩍𨃩䟴𤺧𢳂骲㩧𩗴㿭㔆𥋇𩟔𧣈𢵄鵮頕\"],[\"8a76\",\"䏙𦂥撴哣𢵌𢯊𡁷㧻𡁯\"],[\"8aa1\",\"𦛚𦜖𧦠擪𥁒𠱃蹨𢆡𨭌𠜱\"],[\"8aac\",\"䠋𠆩㿺塳𢶍\"],[\"8ab2\",\"𤗈𠓼𦂗𠽌𠶖啹䂻䎺\"],[\"8abb\",\"䪴𢩦𡂝膪飵𠶜捹㧾𢝵跀嚡摼㹃\"],[\"8ac9\",\"𪘁𠸉𢫏𢳉\"],[\"8ace\",\"𡃈𣧂㦒㨆𨊛㕸𥹉𢃇噒𠼱𢲲𩜠㒼氽𤸻\"],[\"8adf\",\"𧕴𢺋𢈈𪙛𨳍𠹺𠰴𦠜羓𡃏𢠃𢤹㗻𥇣𠺌𠾍𠺪㾓𠼰𠵇𡅏𠹌\"],[\"8af6\",\"𠺫𠮩𠵈𡃀𡄽㿹𢚖搲𠾭\"],[\"8b40\",\"𣏴𧘹𢯎𠵾𠵿𢱑𢱕㨘𠺘𡃇𠼮𪘲𦭐𨳒𨶙𨳊閪哌苄喹\"],[\"8b55\",\"𩻃鰦骶𧝞𢷮煀腭胬尜𦕲脴㞗卟𨂽醶𠻺𠸏𠹷𠻻㗝𤷫㘉𠳖嚯𢞵𡃉𠸐𠹸𡁸𡅈𨈇𡑕𠹹𤹐𢶤婔𡀝𡀞𡃵𡃶垜𠸑\"],[\"8ba1\",\"𧚔𨋍𠾵𠹻𥅾㜃𠾶𡆀𥋘𪊽𤧚𡠺𤅷𨉼墙剨㘚𥜽箲孨䠀䬬鼧䧧鰟鮍𥭴𣄽嗻㗲嚉丨夂𡯁屮靑𠂆乛亻㔾尣彑忄㣺扌攵歺氵氺灬爫丬犭𤣩罒礻糹罓𦉪㓁\"],[\"8bde\",\"𦍋耂肀𦘒𦥑卝衤见𧢲讠贝钅镸长门𨸏韦页风飞饣𩠐鱼鸟黄歯龜丷𠂇阝户钢\"],[\"8c40\",\"倻淾𩱳龦㷉袏𤅎灷峵䬠𥇍㕙𥴰愢𨨲辧釶熑朙玺𣊁𪄇㲋𡦀䬐磤琂冮𨜏䀉橣𪊺䈣蘏𠩯稪𩥇𨫪靕灍匤𢁾鏴盙𨧣龧矝亣俰傼丯众龨吴綋墒壐𡶶庒庙忂𢜒斋\"],[\"8ca1\",\"𣏹椙橃𣱣泿\"],[\"8ca7\",\"爀𤔅玌㻛𤨓嬕璹讃𥲤𥚕窓篬糃繬苸薗龩袐龪躹龫迏蕟駠鈡龬𨶹𡐿䁱䊢娚\"],[\"8cc9\",\"顨杫䉶圽\"],[\"8cce\",\"藖𤥻芿𧄍䲁𦵴嵻𦬕𦾾龭龮宖龯曧繛湗秊㶈䓃𣉖𢞖䎚䔶\"],[\"8ce6\",\"峕𣬚諹屸㴒𣕑嵸龲煗䕘𤃬𡸣䱷㥸㑊𠆤𦱁諌侴𠈹妿腬顖𩣺弻\"],[\"8d40\",\"𠮟\"],[\"8d42\",\"𢇁𨥭䄂䚻𩁹㼇龳𪆵䃸㟖䛷𦱆䅼𨚲𧏿䕭㣔𥒚䕡䔛䶉䱻䵶䗪㿈𤬏㙡䓞䒽䇭崾嵈嵖㷼㠏嶤嶹㠠㠸幂庽弥徃㤈㤔㤿㥍惗愽峥㦉憷憹懏㦸戬抐拥挘㧸嚱\"],[\"8da1\",\"㨃揢揻搇摚㩋擀崕嘡龟㪗斆㪽旿晓㫲暒㬢朖㭂枤栀㭘桊梄㭲㭱㭻椉楃牜楤榟榅㮼槖㯝橥橴橱檂㯬檙㯲檫檵櫔櫶殁毁毪汵沪㳋洂洆洦涁㳯涤涱渕渘温溆𨧀溻滢滚齿滨滩漤漴㵆𣽁澁澾㵪㵵熷岙㶊瀬㶑灐灔灯灿炉𠌥䏁㗱𠻘\"],[\"8e40\",\"𣻗垾𦻓焾𥟠㙎榢𨯩孴穉𥣡𩓙穥穽𥦬窻窰竂竃燑𦒍䇊竚竝竪䇯咲𥰁笋筕笩𥌎𥳾箢筯莜𥮴𦱿篐萡箒箸𥴠㶭𥱥蒒篺簆簵𥳁籄粃𤢂粦晽𤕸糉糇糦籴糳糵糎\"],[\"8ea1\",\"繧䔝𦹄絝𦻖璍綉綫焵綳緒𤁗𦀩緤㴓緵𡟹緥𨍭縝𦄡𦅚繮纒䌫鑬縧罀罁罇礶𦋐駡羗𦍑羣𡙡𠁨䕜𣝦䔃𨌺翺𦒉者耈耝耨耯𪂇𦳃耻耼聡𢜔䦉𦘦𣷣𦛨朥肧𨩈脇脚墰𢛶汿𦒘𤾸擧𡒊舘𡡞橓𤩥𤪕䑺舩𠬍𦩒𣵾俹𡓽蓢荢𦬊𤦧𣔰𡝳𣷸芪椛芳䇛\"],[\"8f40\",\"蕋苐茚𠸖𡞴㛁𣅽𣕚艻苢茘𣺋𦶣𦬅𦮗𣗎㶿茝嗬莅䔋𦶥莬菁菓㑾𦻔橗蕚㒖𦹂𢻯葘𥯤葱㷓䓤檧葊𣲵祘蒨𦮖𦹷𦹃蓞萏莑䒠蒓蓤𥲑䉀𥳀䕃蔴嫲𦺙䔧蕳䔖枿蘖\"],[\"8fa1\",\"𨘥𨘻藁𧂈蘂𡖂𧃍䕫䕪蘨㙈𡢢号𧎚虾蝱𪃸蟮𢰧螱蟚蠏噡虬桖䘏衅衆𧗠𣶹𧗤衞袜䙛袴袵揁装睷𧜏覇覊覦覩覧覼𨨥觧𧤤𧪽誜瞓釾誐𧩙竩𧬺𣾏䜓𧬸煼謌謟𥐰𥕥謿譌譍誩𤩺讐讛誯𡛟䘕衏貛𧵔𧶏貫㜥𧵓賖𧶘𧶽贒贃𡤐賛灜贑𤳉㻐起\"],[\"9040\",\"趩𨀂𡀔𤦊㭼𨆼𧄌竧躭躶軃鋔輙輭𨍥𨐒辥錃𪊟𠩐辳䤪𨧞𨔽𣶻廸𣉢迹𪀔𨚼𨔁𢌥㦀𦻗逷𨔼𧪾遡𨕬𨘋邨𨜓郄𨛦邮都酧㫰醩釄粬𨤳𡺉鈎沟鉁鉢𥖹銹𨫆𣲛𨬌𥗛\"],[\"90a1\",\"𠴱錬鍫𨫡𨯫炏嫃𨫢𨫥䥥鉄𨯬𨰹𨯿鍳鑛躼閅閦鐦閠濶䊹𢙺𨛘𡉼𣸮䧟氜陻隖䅬隣𦻕懚隶磵𨫠隽双䦡𦲸𠉴𦐐𩂯𩃥𤫑𡤕𣌊霱虂霶䨏䔽䖅𤫩灵孁霛靜𩇕靗孊𩇫靟鐥僐𣂷𣂼鞉鞟鞱鞾韀韒韠𥑬韮琜𩐳響韵𩐝𧥺䫑頴頳顋顦㬎𧅵㵑𠘰𤅜\"],[\"9140\",\"𥜆飊颷飈飇䫿𦴧𡛓喰飡飦飬鍸餹𤨩䭲𩡗𩤅駵騌騻騐驘𥜥㛄𩂱𩯕髠髢𩬅髴䰎鬔鬭𨘀倴鬴𦦨㣃𣁽魐魀𩴾婅𡡣鮎𤉋鰂鯿鰌𩹨鷔𩾷𪆒𪆫𪃡𪄣𪇟鵾鶃𪄴鸎梈\"],[\"91a1\",\"鷄𢅛𪆓𪈠𡤻𪈳鴹𪂹𪊴麐麕麞麢䴴麪麯𤍤黁㭠㧥㴝伲㞾𨰫鼂鼈䮖鐤𦶢鼗鼖鼹嚟嚊齅馸𩂋韲葿齢齩竜龎爖䮾𤥵𤦻煷𤧸𤍈𤩑玞𨯚𡣺禟𨥾𨸶鍩鏳𨩄鋬鎁鏋𨥬𤒹爗㻫睲穃烐𤑳𤏸煾𡟯炣𡢾𣖙㻇𡢅𥐯𡟸㜢𡛻𡠹㛡𡝴𡣑𥽋㜣𡛀坛𤨥𡏾𡊨\"],[\"9240\",\"𡏆𡒶蔃𣚦蔃葕𤦔𧅥𣸱𥕜𣻻𧁒䓴𣛮𩦝𦼦柹㜳㰕㷧塬𡤢栐䁗𣜿𤃡𤂋𤄏𦰡哋嚞𦚱嚒𠿟𠮨𠸍鏆𨬓鎜仸儫㠙𤐶亼𠑥𠍿佋侊𥙑婨𠆫𠏋㦙𠌊𠐔㐵伩𠋀𨺳𠉵諚𠈌亘\"],[\"92a1\",\"働儍侢伃𤨎𣺊佂倮偬傁俌俥偘僼兙兛兝兞湶𣖕𣸹𣺿浲𡢄𣺉冨凃𠗠䓝𠒣𠒒𠒑赺𨪜𠜎剙劤𠡳勡鍮䙺熌𤎌𠰠𤦬𡃤槑𠸝瑹㻞璙琔瑖玘䮎𤪼𤂍叐㖄爏𤃉喴𠍅响𠯆圝鉝雴鍦埝垍坿㘾壋媙𨩆𡛺𡝯𡜐娬妸銏婾嫏娒𥥆𡧳𡡡𤊕㛵洅瑃娡𥺃\"],[\"9340\",\"媁𨯗𠐓鏠璌𡌃焅䥲鐈𨧻鎽㞠尞岞幞幈𡦖𡥼𣫮廍孏𡤃𡤄㜁𡢠㛝𡛾㛓脪𨩇𡶺𣑲𨦨弌弎𡤧𡞫婫𡜻孄蘔𧗽衠恾𢡠𢘫忛㺸𢖯𢖾𩂈𦽳懀𠀾𠁆𢘛憙憘恵𢲛𢴇𤛔𩅍\"],[\"93a1\",\"摱𤙥𢭪㨩𢬢𣑐𩣪𢹸挷𪑛撶挱揑𤧣𢵧护𢲡搻敫楲㯴𣂎𣊭𤦉𣊫唍𣋠𡣙𩐿曎𣊉𣆳㫠䆐𥖄𨬢𥖏𡛼𥕛𥐥磮𣄃𡠪𣈴㑤𣈏𣆂𤋉暎𦴤晫䮓昰𧡰𡷫晣𣋒𣋡昞𥡲㣑𣠺𣞼㮙𣞢𣏾瓐㮖枏𤘪梶栞㯄檾㡣𣟕𤒇樳橒櫉欅𡤒攑梘橌㯗橺歗𣿀𣲚鎠鋲𨯪𨫋\"],[\"9440\",\"銉𨀞𨧜鑧涥漋𤧬浧𣽿㶏渄𤀼娽渊塇洤硂焻𤌚𤉶烱牐犇犔𤞏𤜥兹𤪤𠗫瑺𣻸𣙟𤩊𤤗𥿡㼆㺱𤫟𨰣𣼵悧㻳瓌琼鎇琷䒟𦷪䕑疃㽣𤳙𤴆㽘畕癳𪗆㬙瑨𨫌𤦫𤦎㫻\"],[\"94a1\",\"㷍𤩎㻿𤧅𤣳釺圲鍂𨫣𡡤僟𥈡𥇧睸𣈲眎眏睻𤚗𣞁㩞𤣰琸璛㺿𤪺𤫇䃈𤪖𦆮錇𥖁砞碍碈磒珐祙𧝁𥛣䄎禛蒖禥樭𣻺稺秴䅮𡛦䄲鈵秱𠵌𤦌𠊙𣶺𡝮㖗啫㕰㚪𠇔𠰍竢婙𢛵𥪯𥪜娍𠉛磰娪𥯆竾䇹籝籭䈑𥮳𥺼𥺦糍𤧹𡞰粎籼粮檲緜縇緓罎𦉡\"],[\"9540\",\"𦅜𧭈綗𥺂䉪𦭵𠤖柖𠁎𣗏埄𦐒𦏸𤥢翝笧𠠬𥫩𥵃笌𥸎駦虅驣樜𣐿㧢𤧷𦖭騟𦖠蒀𧄧𦳑䓪脷䐂胆脉腂𦞴飃𦩂艢艥𦩑葓𦶧蘐𧈛媆䅿𡡀嬫𡢡嫤𡣘蚠蜨𣶏蠭𧐢娂\"],[\"95a1\",\"衮佅袇袿裦襥襍𥚃襔𧞅𧞄𨯵𨯙𨮜𨧹㺭蒣䛵䛏㟲訽訜𩑈彍鈫𤊄旔焩烄𡡅鵭貟賩𧷜妚矃姰䍮㛔踪躧𤰉輰轊䋴汘澻𢌡䢛潹溋𡟚鯩㚵𤤯邻邗啱䤆醻鐄𨩋䁢𨫼鐧𨰝𨰻蓥訫閙閧閗閖𨴴瑅㻂𤣿𤩂𤏪㻧𣈥随𨻧𨹦𨹥㻌𤧭𤩸𣿮琒瑫㻼靁𩂰\"],[\"9640\",\"桇䨝𩂓𥟟靝鍨𨦉𨰦𨬯𦎾銺嬑譩䤼珹𤈛鞛靱餸𠼦巁𨯅𤪲頟𩓚鋶𩗗釥䓀𨭐𤩧𨭤飜𨩅㼀鈪䤥萔餻饍𧬆㷽馛䭯馪驜𨭥𥣈檏騡嫾騯𩣱䮐𩥈馼䮽䮗鍽塲𡌂堢𤦸\"],[\"96a1\",\"𡓨硄𢜟𣶸棅㵽鑘㤧慐𢞁𢥫愇鱏鱓鱻鰵鰐魿鯏𩸭鮟𪇵𪃾鴡䲮𤄄鸘䲰鴌𪆴𪃭𪃳𩤯鶥蒽𦸒𦿟𦮂藼䔳𦶤𦺄𦷰萠藮𦸀𣟗𦁤秢𣖜𣙀䤭𤧞㵢鏛銾鍈𠊿碹鉷鑍俤㑀遤𥕝砽硔碶硋𡝗𣇉𤥁㚚佲濚濙瀞瀞吔𤆵垻壳垊鴖埗焴㒯𤆬燫𦱀𤾗嬨𡞵𨩉\"],[\"9740\",\"愌嫎娋䊼𤒈㜬䭻𨧼鎻鎸𡣖𠼝葲𦳀𡐓𤋺𢰦𤏁妔𣶷𦝁綨𦅛𦂤𤦹𤦋𨧺鋥珢㻩璴𨭣𡢟㻡𤪳櫘珳珻㻖𤨾𤪔𡟙𤩦𠎧𡐤𤧥瑈𤤖炥𤥶銄珦鍟𠓾錱𨫎𨨖鎆𨯧𥗕䤵𨪂煫\"],[\"97a1\",\"𤥃𠳿嚤𠘚𠯫𠲸唂秄𡟺緾𡛂𤩐𡡒䔮鐁㜊𨫀𤦭妰𡢿𡢃𧒄媡㛢𣵛㚰鉟婹𨪁𡡢鍴㳍𠪴䪖㦊僴㵩㵌𡎜煵䋻𨈘渏𩃤䓫浗𧹏灧沯㳖𣿭𣸭渂漌㵯𠏵畑㚼㓈䚀㻚䡱姄鉮䤾轁𨰜𦯀堒埈㛖𡑒烾𤍢𤩱𢿣𡊰𢎽梹楧𡎘𣓥𧯴𣛟𨪃𣟖𣏺𤲟樚𣚭𦲷萾䓟䓎\"],[\"9840\",\"𦴦𦵑𦲂𦿞漗𧄉茽𡜺菭𦲀𧁓𡟛妉媂𡞳婡婱𡤅𤇼㜭姯𡜼㛇熎鎐暚𤊥婮娫𤊓樫𣻹𧜶𤑛𤋊焝𤉙𨧡侰𦴨峂𤓎𧹍𤎽樌𤉖𡌄炦焳𤏩㶥泟勇𤩏繥姫崯㷳彜𤩝𡟟綤萦\"],[\"98a1\",\"咅𣫺𣌀𠈔坾𠣕𠘙㿥𡾞𪊶瀃𩅛嵰玏糓𨩙𩐠俈翧狍猐𧫴猸猹𥛶獁獈㺩𧬘遬燵𤣲珡臶㻊県㻑沢国琙琞琟㻢㻰㻴㻺瓓㼎㽓畂畭畲疍㽼痈痜㿀癍㿗癴㿜発𤽜熈嘣覀塩䀝睃䀹条䁅㗛瞘䁪䁯属瞾矋売砘点砜䂨砹硇硑硦葈𥔵礳栃礲䄃\"],[\"9940\",\"䄉禑禙辻稆込䅧窑䆲窼艹䇄竏竛䇏両筢筬筻簒簛䉠䉺类粜䊌粸䊔糭输烀𠳏総緔緐緽羮羴犟䎗耠耥笹耮耱联㷌垴炠肷胩䏭脌猪脎脒畠脔䐁㬹腖腙腚\"],[\"99a1\",\"䐓堺腼膄䐥膓䐭膥埯臁臤艔䒏芦艶苊苘苿䒰荗险榊萅烵葤惣蒈䔄蒾蓡蓸蔐蔸蕒䔻蕯蕰藠䕷虲蚒蚲蛯际螋䘆䘗袮裿褤襇覑𧥧訩訸誔誴豑賔賲贜䞘塟跃䟭仮踺嗘坔蹱嗵躰䠷軎転軤軭軲辷迁迊迌逳駄䢭飠鈓䤞鈨鉘鉫銱銮銿\"],[\"9a40\",\"鋣鋫鋳鋴鋽鍃鎄鎭䥅䥑麿鐗匁鐝鐭鐾䥪鑔鑹锭関䦧间阳䧥枠䨤靀䨵鞲韂噔䫤惨颹䬙飱塄餎餙冴餜餷饂饝饢䭰駅䮝騼鬏窃魩鮁鯝鯱鯴䱭鰠㝯𡯂鵉鰺\"],[\"9aa1\",\"黾噐鶓鶽鷀鷼银辶鹻麬麱麽黆铜黢黱黸竈齄𠂔𠊷𠎠椚铃妬𠓗塀铁㞹𠗕𠘕𠙶𡚺块煳𠫂𠫍𠮿呪吆𠯋咞𠯻𠰻𠱓𠱥𠱼惧𠲍噺𠲵𠳝𠳭𠵯𠶲𠷈楕鰯螥𠸄𠸎𠻗𠾐𠼭𠹳尠𠾼帋𡁜𡁏𡁶朞𡁻𡂈𡂖㙇𡂿𡃓𡄯𡄻卤蒭𡋣𡍵𡌶讁𡕷𡘙𡟃𡟇乸炻𡠭𡥪\"],[\"9b40\",\"𡨭𡩅𡰪𡱰𡲬𡻈拃𡻕𡼕熘桕𢁅槩㛈𢉼𢏗𢏺𢜪𢡱𢥏苽𢥧𢦓𢫕覥𢫨辠𢬎鞸𢬿顇骽𢱌\"],[\"9b62\",\"𢲈𢲷𥯨𢴈𢴒𢶷𢶕𢹂𢽴𢿌𣀳𣁦𣌟𣏞徱晈暿𧩹𣕧𣗳爁𤦺矗𣘚𣜖纇𠍆墵朎\"],[\"9ba1\",\"椘𣪧𧙗𥿢𣸑𣺹𧗾𢂚䣐䪸𤄙𨪚𤋮𤌍𤀻𤌴𤎖𤩅𠗊凒𠘑妟𡺨㮾𣳿𤐄𤓖垈𤙴㦛𤜯𨗨𩧉㝢𢇃譞𨭎駖𤠒𤣻𤨕爉𤫀𠱸奥𤺥𤾆𠝹軚𥀬劏圿煱𥊙𥐙𣽊𤪧喼𥑆𥑮𦭒釔㑳𥔿𧘲𥕞䜘𥕢𥕦𥟇𤤿𥡝偦㓻𣏌惞𥤃䝼𨥈𥪮𥮉𥰆𡶐垡煑澶𦄂𧰒遖𦆲𤾚譢𦐂𦑊\"],[\"9c40\",\"嵛𦯷輶𦒄𡤜諪𤧶𦒈𣿯𦔒䯀𦖿𦚵𢜛鑥𥟡憕娧晉侻嚹𤔡𦛼乪𤤴陖涏𦲽㘘襷𦞙𦡮𦐑𦡞營𦣇筂𩃀𠨑𦤦鄄𦤹穅鷰𦧺騦𦨭㙟𦑩𠀡禃𦨴𦭛崬𣔙菏𦮝䛐𦲤画补𦶮墶\"],[\"9ca1\",\"㜜𢖍𧁋𧇍㱔𧊀𧊅銁𢅺𧊋錰𧋦𤧐氹钟𧑐𠻸蠧裵𢤦𨑳𡞱溸𤨪𡠠㦤㚹尐秣䔿暶𩲭𩢤襃𧟌𧡘囖䃟𡘊㦡𣜯𨃨𡏅熭荦𧧝𩆨婧䲷𧂯𨦫𧧽𧨊𧬋𧵦𤅺筃祾𨀉澵𪋟樃𨌘厢𦸇鎿栶靝𨅯𨀣𦦵𡏭𣈯𨁈嶅𨰰𨂃圕頣𨥉嶫𤦈斾槕叒𤪥𣾁㰑朶𨂐𨃴𨄮𡾡𨅏\"],[\"9d40\",\"𨆉𨆯𨈚𨌆𨌯𨎊㗊𨑨𨚪䣺揦𨥖砈鉕𨦸䏲𨧧䏟𨧨𨭆𨯔姸𨰉輋𨿅𩃬筑𩄐𩄼㷷𩅞𤫊运犏嚋𩓧𩗩𩖰𩖸𩜲𩣑𩥉𩥪𩧃𩨨𩬎𩵚𩶛纟𩻸𩼣䲤镇𪊓熢𪋿䶑递𪗋䶜𠲜达嗁\"],[\"9da1\",\"辺𢒰边𤪓䔉繿潖檱仪㓤𨬬𧢝㜺躀𡟵𨀤𨭬𨮙𧨾𦚯㷫𧙕𣲷𥘵𥥖亚𥺁𦉘嚿𠹭踎孭𣺈𤲞揞拐𡟶𡡻攰嘭𥱊吚𥌑㷆𩶘䱽嘢嘞罉𥻘奵𣵀蝰东𠿪𠵉𣚺脗鵞贘瘻鱅癎瞹鍅吲腈苷嘥脲萘肽嗪祢噃吖𠺝㗎嘅嗱曱𨋢㘭甴嗰喺咗啲𠱁𠲖廐𥅈𠹶𢱢\"],[\"9e40\",\"𠺢麫絚嗞𡁵抝靭咔賍燶酶揼掹揾啩𢭃鱲𢺳冚㓟𠶧冧呍唞唓癦踭𦢊疱肶蠄螆裇膶萜𡃁䓬猄𤜆宐茋𦢓噻𢛴𧴯𤆣𧵳𦻐𧊶酰𡇙鈈𣳼𪚩𠺬𠻹牦𡲢䝎𤿂𧿹𠿫䃺\"],[\"9ea1\",\"鱝攟𢶠䣳𤟠𩵼𠿬𠸊恢𧖣𠿭\"],[\"9ead\",\"𦁈𡆇熣纎鵐业丄㕷嬍沲卧㚬㧜卽㚥𤘘墚𤭮舭呋垪𥪕𠥹\"],[\"9ec5\",\"㩒𢑥獴𩺬䴉鯭𣳾𩼰䱛𤾩𩖞𩿞葜𣶶𧊲𦞳𣜠挮紥𣻷𣸬㨪逈勌㹴㙺䗩𠒎癀嫰𠺶硺𧼮墧䂿噼鮋嵴癔𪐴麅䳡痹㟻愙𣃚𤏲\"],[\"9ef5\",\"噝𡊩垧𤥣𩸆刴𧂮㖭汊鵼\"],[\"9f40\",\"籖鬹埞𡝬屓擓𩓐𦌵𧅤蚭𠴨𦴢𤫢𠵱\"],[\"9f4f\",\"凾𡼏嶎霃𡷑麁遌笟鬂峑箣扨挵髿篏鬪籾鬮籂粆鰕篼鬉鼗鰛𤤾齚啳寃俽麘俲剠㸆勑坧偖妷帒韈鶫轜呩鞴饀鞺匬愰\"],[\"9fa1\",\"椬叚鰊鴂䰻陁榀傦畆𡝭駚剳\"],[\"9fae\",\"酙隁酜\"],[\"9fb2\",\"酑𨺗捿𦴣櫊嘑醎畺抅𠏼獏籰𥰡𣳽\"],[\"9fc1\",\"𤤙盖鮝个𠳔莾衂\"],[\"9fc9\",\"届槀僭坺刟巵从氱𠇲伹咜哚劚趂㗾弌㗳\"],[\"9fdb\",\"歒酼龥鮗頮颴骺麨麄煺笔\"],[\"9fe7\",\"毺蠘罸\"],[\"9feb\",\"嘠𪙊蹷齓\"],[\"9ff0\",\"跔蹏鸜踁抂𨍽踨蹵竓𤩷稾磘泪詧瘇\"],[\"a040\",\"𨩚鼦泎蟖痃𪊲硓咢贌狢獱謭猂瓱賫𤪻蘯徺袠䒷\"],[\"a055\",\"𡠻𦸅\"],[\"a058\",\"詾𢔛\"],[\"a05b\",\"惽癧髗鵄鍮鮏蟵\"],[\"a063\",\"蠏賷猬霡鮰㗖犲䰇籑饊𦅙慙䰄麖慽\"],[\"a073\",\"坟慯抦戹拎㩜懢厪𣏵捤栂㗒\"],[\"a0a1\",\"嵗𨯂迚𨸹\"],[\"a0a6\",\"僙𡵆礆匲阸𠼻䁥\"],[\"a0ae\",\"矾\"],[\"a0b0\",\"糂𥼚糚稭聦聣絍甅瓲覔舚朌聢𧒆聛瓰脃眤覉𦟌畓𦻑螩蟎臈螌詉貭譃眫瓸蓚㘵榲趦\"],[\"a0d4\",\"覩瑨涹蟁𤀑瓧㷛煶悤憜㳑煢恷\"],[\"a0e2\",\"罱𨬭牐惩䭾删㰘𣳇𥻗𧙖𥔱𡥄𡋾𩤃𦷜𧂭峁𦆭𨨏𣙷𠃮𦡆𤼎䕢嬟𦍌齐麦𦉫\"],[\"a3c0\",\"␀\",31,\"␡\"],[\"c6a1\",\"①\",9,\"⑴\",9,\"ⅰ\",9,\"丶丿亅亠冂冖冫勹匸卩厶夊宀巛⼳广廴彐彡攴无疒癶辵隶¨ˆヽヾゝゞ〃仝々〆〇ー［］✽ぁ\",23],[\"c740\",\"す\",58,\"ァアィイ\"],[\"c7a1\",\"ゥ\",81,\"А\",5,\"ЁЖ\",4],[\"c840\",\"Л\",26,\"ёж\",25,\"⇧↸↹㇏𠃌乚𠂊刂䒑\"],[\"c8a1\",\"龰冈龱𧘇\"],[\"c8cd\",\"￢￤＇＂㈱№℡゛゜⺀⺄⺆⺇⺈⺊⺌⺍⺕⺜⺝⺥⺧⺪⺬⺮⺶⺼⺾⻆⻊⻌⻍⻏⻖⻗⻞⻣\"],[\"c8f5\",\"ʃɐɛɔɵœøŋʊɪ\"],[\"f9fe\",\"￭\"],[\"fa40\",\"𠕇鋛𠗟𣿅蕌䊵珯况㙉𤥂𨧤鍄𡧛苮𣳈砼杄拟𤤳𨦪𠊠𦮳𡌅侫𢓭倈𦴩𧪄𣘀𤪱𢔓倩𠍾徤𠎀𠍇滛𠐟偽儁㑺儎顬㝃萖𤦤𠒇兠𣎴兪𠯿𢃼𠋥𢔰𠖎𣈳𡦃宂蝽𠖳𣲙冲冸\"],[\"faa1\",\"鴴凉减凑㳜凓𤪦决凢卂凭菍椾𣜭彻刋刦刼劵剗劔効勅簕蕂勠蘍𦬓包𨫞啉滙𣾀𠥔𣿬匳卄𠯢泋𡜦栛珕恊㺪㣌𡛨燝䒢卭却𨚫卾卿𡖖𡘓矦厓𨪛厠厫厮玧𥝲㽙玜叁叅汉义埾叙㪫𠮏叠𣿫𢶣叶𠱷吓灹唫晗浛呭𦭓𠵴啝咏咤䞦𡜍𠻝㶴𠵍\"],[\"fb40\",\"𨦼𢚘啇䳭启琗喆喩嘅𡣗𤀺䕒𤐵暳𡂴嘷曍𣊊暤暭噍噏磱囱鞇叾圀囯园𨭦㘣𡉏坆𤆥汮炋坂㚱𦱾埦𡐖堃𡑔𤍣堦𤯵塜墪㕡壠壜𡈼壻寿坃𪅐𤉸鏓㖡够梦㛃湙\"],[\"fba1\",\"𡘾娤啓𡚒蔅姉𠵎𦲁𦴪𡟜姙𡟻𡞲𦶦浱𡠨𡛕姹𦹅媫婣㛦𤦩婷㜈媖瑥嫓𦾡𢕔㶅𡤑㜲𡚸広勐孶斈孼𧨎䀄䡝𠈄寕慠𡨴𥧌𠖥寳宝䴐尅𡭄尓珎尔𡲥𦬨屉䣝岅峩峯嶋𡷹𡸷崐崘嵆𡺤岺巗苼㠭𤤁𢁉𢅳芇㠶㯂帮檊幵幺𤒼𠳓厦亷廐厨𡝱帉廴𨒂\"],[\"fc40\",\"廹廻㢠廼栾鐛弍𠇁弢㫞䢮𡌺强𦢈𢏐彘𢑱彣鞽𦹮彲鍀𨨶徧嶶㵟𥉐𡽪𧃸𢙨釖𠊞𨨩怱暅𡡷㥣㷇㘹垐𢞴祱㹀悞悤悳𤦂𤦏𧩓璤僡媠慤萤慂慈𦻒憁凴𠙖憇宪𣾷\"],[\"fca1\",\"𢡟懓𨮝𩥝懐㤲𢦀𢣁怣慜攞掋𠄘担𡝰拕𢸍捬𤧟㨗搸揸𡎎𡟼撐澊𢸶頔𤂌𥜝擡擥鑻㩦携㩗敍漖𤨨𤨣斅敭敟𣁾斵𤥀䬷旑䃘𡠩无旣忟𣐀昘𣇷𣇸晄𣆤𣆥晋𠹵晧𥇦晳晴𡸽𣈱𨗴𣇈𥌓矅𢣷馤朂𤎜𤨡㬫槺𣟂杞杧杢𤇍𩃭柗䓩栢湐鈼栁𣏦𦶠桝\"],[\"fd40\",\"𣑯槡樋𨫟楳棃𣗍椁椀㴲㨁𣘼㮀枬楡𨩊䋼椶榘㮡𠏉荣傐槹𣙙𢄪橅𣜃檝㯳枱櫈𩆜㰍欝𠤣惞欵歴𢟍溵𣫛𠎵𡥘㝀吡𣭚毡𣻼毜氷𢒋𤣱𦭑汚舦汹𣶼䓅𣶽𤆤𤤌𤤀\"],[\"fda1\",\"𣳉㛥㳫𠴲鮃𣇹𢒑羏样𦴥𦶡𦷫涖浜湼漄𤥿𤂅𦹲蔳𦽴凇沜渝萮𨬡港𣸯瑓𣾂秌湏媑𣁋濸㜍澝𣸰滺𡒗𤀽䕕鏰潄潜㵎潴𩅰㴻澟𤅄濓𤂑𤅕𤀹𣿰𣾴𤄿凟𤅖𤅗𤅀𦇝灋灾炧炁烌烕烖烟䄄㷨熴熖𤉷焫煅媈煊煮岜𤍥煏鍢𤋁焬𤑚𤨧𤨢熺𨯨炽爎\"],[\"fe40\",\"鑂爕夑鑃爤鍁𥘅爮牀𤥴梽牕牗㹕𣁄栍漽犂猪猫𤠣𨠫䣭𨠄猨献珏玪𠰺𦨮珉瑉𤇢𡛧𤨤昣㛅𤦷𤦍𤧻珷琕椃𤨦琹𠗃㻗瑜𢢭瑠𨺲瑇珤瑶莹瑬㜰瑴鏱樬璂䥓𤪌\"],[\"fea1\",\"𤅟𤩹𨮏孆𨰃𡢞瓈𡦈甎瓩甞𨻙𡩋寗𨺬鎅畍畊畧畮𤾂㼄𤴓疎瑝疞疴瘂瘬癑癏癯癶𦏵皐臯㟸𦤑𦤎皡皥皷盌𦾟葢𥂝𥅽𡸜眞眦着撯𥈠睘𣊬瞯𨥤𨥨𡛁矴砉𡍶𤨒棊碯磇磓隥礮𥗠磗礴碱𧘌辸袄𨬫𦂃𢘜禆褀椂禀𥡗禝𧬹礼禩渪𧄦㺨秆𩄍秔\"]]");
-})), gh = /* @__PURE__ */ s(((e, t) => {
+})), lh = /* @__PURE__ */ c({ default: () => uh }), uh, dh = o((() => {
+	uh = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127],[\"8141\",\"갂갃갅갆갋\",4,\"갘갞갟갡갢갣갥\",6,\"갮갲갳갴\"],[\"8161\",\"갵갶갷갺갻갽갾갿걁\",9,\"걌걎\",5,\"걕\"],[\"8181\",\"걖걗걙걚걛걝\",18,\"걲걳걵걶걹걻\",4,\"겂겇겈겍겎겏겑겒겓겕\",6,\"겞겢\",5,\"겫겭겮겱\",6,\"겺겾겿곀곂곃곅곆곇곉곊곋곍\",7,\"곖곘\",7,\"곢곣곥곦곩곫곭곮곲곴곷\",4,\"곾곿괁괂괃괅괇\",4,\"괎괐괒괓\"],[\"8241\",\"괔괕괖괗괙괚괛괝괞괟괡\",7,\"괪괫괮\",5],[\"8261\",\"괶괷괹괺괻괽\",6,\"굆굈굊\",5,\"굑굒굓굕굖굗\"],[\"8281\",\"굙\",7,\"굢굤\",7,\"굮굯굱굲굷굸굹굺굾궀궃\",4,\"궊궋궍궎궏궑\",10,\"궞\",5,\"궥\",17,\"궸\",7,\"귂귃귅귆귇귉\",6,\"귒귔\",7,\"귝귞귟귡귢귣귥\",18],[\"8341\",\"귺귻귽귾긂\",5,\"긊긌긎\",5,\"긕\",7],[\"8361\",\"긝\",18,\"긲긳긵긶긹긻긼\"],[\"8381\",\"긽긾긿깂깄깇깈깉깋깏깑깒깓깕깗\",4,\"깞깢깣깤깦깧깪깫깭깮깯깱\",6,\"깺깾\",5,\"꺆\",5,\"꺍\",46,\"꺿껁껂껃껅\",6,\"껎껒\",5,\"껚껛껝\",8],[\"8441\",\"껦껧껩껪껬껮\",5,\"껵껶껷껹껺껻껽\",8],[\"8461\",\"꼆꼉꼊꼋꼌꼎꼏꼑\",18],[\"8481\",\"꼤\",7,\"꼮꼯꼱꼳꼵\",6,\"꼾꽀꽄꽅꽆꽇꽊\",5,\"꽑\",10,\"꽞\",5,\"꽦\",18,\"꽺\",5,\"꾁꾂꾃꾅꾆꾇꾉\",6,\"꾒꾓꾔꾖\",5,\"꾝\",26,\"꾺꾻꾽꾾\"],[\"8541\",\"꾿꿁\",5,\"꿊꿌꿏\",4,\"꿕\",6,\"꿝\",4],[\"8561\",\"꿢\",5,\"꿪\",5,\"꿲꿳꿵꿶꿷꿹\",6,\"뀂뀃\"],[\"8581\",\"뀅\",6,\"뀍뀎뀏뀑뀒뀓뀕\",6,\"뀞\",9,\"뀩\",26,\"끆끇끉끋끍끏끐끑끒끖끘끚끛끜끞\",29,\"끾끿낁낂낃낅\",6,\"낎낐낒\",5,\"낛낝낞낣낤\"],[\"8641\",\"낥낦낧낪낰낲낶낷낹낺낻낽\",6,\"냆냊\",5,\"냒\"],[\"8661\",\"냓냕냖냗냙\",6,\"냡냢냣냤냦\",10],[\"8681\",\"냱\",22,\"넊넍넎넏넑넔넕넖넗넚넞\",4,\"넦넧넩넪넫넭\",6,\"넶넺\",5,\"녂녃녅녆녇녉\",6,\"녒녓녖녗녙녚녛녝녞녟녡\",22,\"녺녻녽녾녿놁놃\",4,\"놊놌놎놏놐놑놕놖놗놙놚놛놝\"],[\"8741\",\"놞\",9,\"놩\",15],[\"8761\",\"놹\",18,\"뇍뇎뇏뇑뇒뇓뇕\"],[\"8781\",\"뇖\",5,\"뇞뇠\",7,\"뇪뇫뇭뇮뇯뇱\",7,\"뇺뇼뇾\",5,\"눆눇눉눊눍\",6,\"눖눘눚\",5,\"눡\",18,\"눵\",6,\"눽\",26,\"뉙뉚뉛뉝뉞뉟뉡\",6,\"뉪\",4],[\"8841\",\"뉯\",4,\"뉶\",5,\"뉽\",6,\"늆늇늈늊\",4],[\"8861\",\"늏늒늓늕늖늗늛\",4,\"늢늤늧늨늩늫늭늮늯늱늲늳늵늶늷\"],[\"8881\",\"늸\",15,\"닊닋닍닎닏닑닓\",4,\"닚닜닞닟닠닡닣닧닩닪닰닱닲닶닼닽닾댂댃댅댆댇댉\",6,\"댒댖\",5,\"댝\",54,\"덗덙덚덝덠덡덢덣\"],[\"8941\",\"덦덨덪덬덭덯덲덳덵덶덷덹\",6,\"뎂뎆\",5,\"뎍\"],[\"8961\",\"뎎뎏뎑뎒뎓뎕\",10,\"뎢\",5,\"뎩뎪뎫뎭\"],[\"8981\",\"뎮\",21,\"돆돇돉돊돍돏돑돒돓돖돘돚돜돞돟돡돢돣돥돦돧돩\",18,\"돽\",18,\"됑\",6,\"됙됚됛됝됞됟됡\",6,\"됪됬\",7,\"됵\",15],[\"8a41\",\"둅\",10,\"둒둓둕둖둗둙\",6,\"둢둤둦\"],[\"8a61\",\"둧\",4,\"둭\",18,\"뒁뒂\"],[\"8a81\",\"뒃\",4,\"뒉\",19,\"뒞\",5,\"뒥뒦뒧뒩뒪뒫뒭\",7,\"뒶뒸뒺\",5,\"듁듂듃듅듆듇듉\",6,\"듑듒듓듔듖\",5,\"듞듟듡듢듥듧\",4,\"듮듰듲\",5,\"듹\",26,\"딖딗딙딚딝\"],[\"8b41\",\"딞\",5,\"딦딫\",4,\"딲딳딵딶딷딹\",6,\"땂땆\"],[\"8b61\",\"땇땈땉땊땎땏땑땒땓땕\",6,\"땞땢\",8],[\"8b81\",\"땫\",52,\"떢떣떥떦떧떩떬떭떮떯떲떶\",4,\"떾떿뗁뗂뗃뗅\",6,\"뗎뗒\",5,\"뗙\",18,\"뗭\",18],[\"8c41\",\"똀\",15,\"똒똓똕똖똗똙\",4],[\"8c61\",\"똞\",6,\"똦\",5,\"똭\",6,\"똵\",5],[\"8c81\",\"똻\",12,\"뙉\",26,\"뙥뙦뙧뙩\",50,\"뚞뚟뚡뚢뚣뚥\",5,\"뚭뚮뚯뚰뚲\",16],[\"8d41\",\"뛃\",16,\"뛕\",8],[\"8d61\",\"뛞\",17,\"뛱뛲뛳뛵뛶뛷뛹뛺\"],[\"8d81\",\"뛻\",4,\"뜂뜃뜄뜆\",33,\"뜪뜫뜭뜮뜱\",6,\"뜺뜼\",7,\"띅띆띇띉띊띋띍\",6,\"띖\",9,\"띡띢띣띥띦띧띩\",6,\"띲띴띶\",5,\"띾띿랁랂랃랅\",6,\"랎랓랔랕랚랛랝랞\"],[\"8e41\",\"랟랡\",6,\"랪랮\",5,\"랶랷랹\",8],[\"8e61\",\"럂\",4,\"럈럊\",19],[\"8e81\",\"럞\",13,\"럮럯럱럲럳럵\",6,\"럾렂\",4,\"렊렋렍렎렏렑\",6,\"렚렜렞\",5,\"렦렧렩렪렫렭\",6,\"렶렺\",5,\"롁롂롃롅\",11,\"롒롔\",7,\"롞롟롡롢롣롥\",6,\"롮롰롲\",5,\"롹롺롻롽\",7],[\"8f41\",\"뢅\",7,\"뢎\",17],[\"8f61\",\"뢠\",7,\"뢩\",6,\"뢱뢲뢳뢵뢶뢷뢹\",4],[\"8f81\",\"뢾뢿룂룄룆\",5,\"룍룎룏룑룒룓룕\",7,\"룞룠룢\",5,\"룪룫룭룮룯룱\",6,\"룺룼룾\",5,\"뤅\",18,\"뤙\",6,\"뤡\",26,\"뤾뤿륁륂륃륅\",6,\"륍륎륐륒\",5],[\"9041\",\"륚륛륝륞륟륡\",6,\"륪륬륮\",5,\"륶륷륹륺륻륽\"],[\"9061\",\"륾\",5,\"릆릈릋릌릏\",15],[\"9081\",\"릟\",12,\"릮릯릱릲릳릵\",6,\"릾맀맂\",5,\"맊맋맍맓\",4,\"맚맜맟맠맢맦맧맩맪맫맭\",6,\"맶맻\",4,\"먂\",5,\"먉\",11,\"먖\",33,\"먺먻먽먾먿멁멃멄멅멆\"],[\"9141\",\"멇멊멌멏멐멑멒멖멗멙멚멛멝\",6,\"멦멪\",5],[\"9161\",\"멲멳멵멶멷멹\",9,\"몆몈몉몊몋몍\",5],[\"9181\",\"몓\",20,\"몪몭몮몯몱몳\",4,\"몺몼몾\",5,\"뫅뫆뫇뫉\",14,\"뫚\",33,\"뫽뫾뫿묁묂묃묅\",7,\"묎묐묒\",5,\"묙묚묛묝묞묟묡\",6],[\"9241\",\"묨묪묬\",7,\"묷묹묺묿\",4,\"뭆뭈뭊뭋뭌뭎뭑뭒\"],[\"9261\",\"뭓뭕뭖뭗뭙\",7,\"뭢뭤\",7,\"뭭\",4],[\"9281\",\"뭲\",21,\"뮉뮊뮋뮍뮎뮏뮑\",18,\"뮥뮦뮧뮩뮪뮫뮭\",6,\"뮵뮶뮸\",7,\"믁믂믃믅믆믇믉\",6,\"믑믒믔\",35,\"믺믻믽믾밁\"],[\"9341\",\"밃\",4,\"밊밎밐밒밓밙밚밠밡밢밣밦밨밪밫밬밮밯밲밳밵\"],[\"9361\",\"밶밷밹\",6,\"뱂뱆뱇뱈뱊뱋뱎뱏뱑\",8],[\"9381\",\"뱚뱛뱜뱞\",37,\"벆벇벉벊벍벏\",4,\"벖벘벛\",4,\"벢벣벥벦벩\",6,\"벲벶\",5,\"벾벿볁볂볃볅\",7,\"볎볒볓볔볖볗볙볚볛볝\",22,\"볷볹볺볻볽\"],[\"9441\",\"볾\",5,\"봆봈봊\",5,\"봑봒봓봕\",8],[\"9461\",\"봞\",5,\"봥\",6,\"봭\",12],[\"9481\",\"봺\",5,\"뵁\",6,\"뵊뵋뵍뵎뵏뵑\",6,\"뵚\",9,\"뵥뵦뵧뵩\",22,\"붂붃붅붆붋\",4,\"붒붔붖붗붘붛붝\",6,\"붥\",10,\"붱\",6,\"붹\",24],[\"9541\",\"뷒뷓뷖뷗뷙뷚뷛뷝\",11,\"뷪\",5,\"뷱\"],[\"9561\",\"뷲뷳뷵뷶뷷뷹\",6,\"븁븂븄븆\",5,\"븎븏븑븒븓\"],[\"9581\",\"븕\",6,\"븞븠\",35,\"빆빇빉빊빋빍빏\",4,\"빖빘빜빝빞빟빢빣빥빦빧빩빫\",4,\"빲빶\",4,\"빾빿뺁뺂뺃뺅\",6,\"뺎뺒\",5,\"뺚\",13,\"뺩\",14],[\"9641\",\"뺸\",23,\"뻒뻓\"],[\"9661\",\"뻕뻖뻙\",6,\"뻡뻢뻦\",5,\"뻭\",8],[\"9681\",\"뻶\",10,\"뼂\",5,\"뼊\",13,\"뼚뼞\",33,\"뽂뽃뽅뽆뽇뽉\",6,\"뽒뽓뽔뽖\",44],[\"9741\",\"뾃\",16,\"뾕\",8],[\"9761\",\"뾞\",17,\"뾱\",7],[\"9781\",\"뾹\",11,\"뿆\",5,\"뿎뿏뿑뿒뿓뿕\",6,\"뿝뿞뿠뿢\",89,\"쀽쀾쀿\"],[\"9841\",\"쁀\",16,\"쁒\",5,\"쁙쁚쁛\"],[\"9861\",\"쁝쁞쁟쁡\",6,\"쁪\",15],[\"9881\",\"쁺\",21,\"삒삓삕삖삗삙\",6,\"삢삤삦\",5,\"삮삱삲삷\",4,\"삾샂샃샄샆샇샊샋샍샎샏샑\",6,\"샚샞\",5,\"샦샧샩샪샫샭\",6,\"샶샸샺\",5,\"섁섂섃섅섆섇섉\",6,\"섑섒섓섔섖\",5,\"섡섢섥섨섩섪섫섮\"],[\"9941\",\"섲섳섴섵섷섺섻섽섾섿셁\",6,\"셊셎\",5,\"셖셗\"],[\"9961\",\"셙셚셛셝\",6,\"셦셪\",5,\"셱셲셳셵셶셷셹셺셻\"],[\"9981\",\"셼\",8,\"솆\",5,\"솏솑솒솓솕솗\",4,\"솞솠솢솣솤솦솧솪솫솭솮솯솱\",11,\"솾\",5,\"쇅쇆쇇쇉쇊쇋쇍\",6,\"쇕쇖쇙\",6,\"쇡쇢쇣쇥쇦쇧쇩\",6,\"쇲쇴\",7,\"쇾쇿숁숂숃숅\",6,\"숎숐숒\",5,\"숚숛숝숞숡숢숣\"],[\"9a41\",\"숤숥숦숧숪숬숮숰숳숵\",16],[\"9a61\",\"쉆쉇쉉\",6,\"쉒쉓쉕쉖쉗쉙\",6,\"쉡쉢쉣쉤쉦\"],[\"9a81\",\"쉧\",4,\"쉮쉯쉱쉲쉳쉵\",6,\"쉾슀슂\",5,\"슊\",5,\"슑\",6,\"슙슚슜슞\",5,\"슦슧슩슪슫슮\",5,\"슶슸슺\",33,\"싞싟싡싢싥\",5,\"싮싰싲싳싴싵싷싺싽싾싿쌁\",6,\"쌊쌋쌎쌏\"],[\"9b41\",\"쌐쌑쌒쌖쌗쌙쌚쌛쌝\",6,\"쌦쌧쌪\",8],[\"9b61\",\"쌳\",17,\"썆\",7],[\"9b81\",\"썎\",25,\"썪썫썭썮썯썱썳\",4,\"썺썻썾\",5,\"쎅쎆쎇쎉쎊쎋쎍\",50,\"쏁\",22,\"쏚\"],[\"9c41\",\"쏛쏝쏞쏡쏣\",4,\"쏪쏫쏬쏮\",5,\"쏶쏷쏹\",5],[\"9c61\",\"쏿\",8,\"쐉\",6,\"쐑\",9],[\"9c81\",\"쐛\",8,\"쐥\",6,\"쐭쐮쐯쐱쐲쐳쐵\",6,\"쐾\",9,\"쑉\",26,\"쑦쑧쑩쑪쑫쑭\",6,\"쑶쑷쑸쑺\",5,\"쒁\",18,\"쒕\",6,\"쒝\",12],[\"9d41\",\"쒪\",13,\"쒹쒺쒻쒽\",8],[\"9d61\",\"쓆\",25],[\"9d81\",\"쓠\",8,\"쓪\",5,\"쓲쓳쓵쓶쓷쓹쓻쓼쓽쓾씂\",9,\"씍씎씏씑씒씓씕\",6,\"씝\",10,\"씪씫씭씮씯씱\",6,\"씺씼씾\",5,\"앆앇앋앏앐앑앒앖앚앛앜앟앢앣앥앦앧앩\",6,\"앲앶\",5,\"앾앿얁얂얃얅얆얈얉얊얋얎얐얒얓얔\"],[\"9e41\",\"얖얙얚얛얝얞얟얡\",7,\"얪\",9,\"얶\"],[\"9e61\",\"얷얺얿\",4,\"엋엍엏엒엓엕엖엗엙\",6,\"엢엤엦엧\"],[\"9e81\",\"엨엩엪엫엯엱엲엳엵엸엹엺엻옂옃옄옉옊옋옍옎옏옑\",6,\"옚옝\",6,\"옦옧옩옪옫옯옱옲옶옸옺옼옽옾옿왂왃왅왆왇왉\",6,\"왒왖\",5,\"왞왟왡\",10,\"왭왮왰왲\",5,\"왺왻왽왾왿욁\",6,\"욊욌욎\",5,\"욖욗욙욚욛욝\",6,\"욦\"],[\"9f41\",\"욨욪\",5,\"욲욳욵욶욷욻\",4,\"웂웄웆\",5,\"웎\"],[\"9f61\",\"웏웑웒웓웕\",6,\"웞웟웢\",5,\"웪웫웭웮웯웱웲\"],[\"9f81\",\"웳\",4,\"웺웻웼웾\",5,\"윆윇윉윊윋윍\",6,\"윖윘윚\",5,\"윢윣윥윦윧윩\",6,\"윲윴윶윸윹윺윻윾윿읁읂읃읅\",4,\"읋읎읐읙읚읛읝읞읟읡\",6,\"읩읪읬\",7,\"읶읷읹읺읻읿잀잁잂잆잋잌잍잏잒잓잕잙잛\",4,\"잢잧\",4,\"잮잯잱잲잳잵잶잷\"],[\"a041\",\"잸잹잺잻잾쟂\",5,\"쟊쟋쟍쟏쟑\",6,\"쟙쟚쟛쟜\"],[\"a061\",\"쟞\",5,\"쟥쟦쟧쟩쟪쟫쟭\",13],[\"a081\",\"쟻\",4,\"젂젃젅젆젇젉젋\",4,\"젒젔젗\",4,\"젞젟젡젢젣젥\",6,\"젮젰젲\",5,\"젹젺젻젽젾젿졁\",6,\"졊졋졎\",5,\"졕\",26,\"졲졳졵졶졷졹졻\",4,\"좂좄좈좉좊좎\",5,\"좕\",7,\"좞좠좢좣좤\"],[\"a141\",\"좥좦좧좩\",18,\"좾좿죀죁\"],[\"a161\",\"죂죃죅죆죇죉죊죋죍\",6,\"죖죘죚\",5,\"죢죣죥\"],[\"a181\",\"죦\",14,\"죶\",5,\"죾죿줁줂줃줇\",4,\"줎　、。·‥…¨〃­―∥＼∼‘’“”〔〕〈\",9,\"±×÷≠≤≥∞∴°′″℃Å￠￡￥♂♀∠⊥⌒∂∇≡≒§※☆★○●◎◇◆□■△▲▽▼→←↑↓↔〓≪≫√∽∝∵∫∬∈∋⊆⊇⊂⊃∪∩∧∨￢\"],[\"a241\",\"줐줒\",5,\"줙\",18],[\"a261\",\"줭\",6,\"줵\",18],[\"a281\",\"쥈\",7,\"쥒쥓쥕쥖쥗쥙\",6,\"쥢쥤\",7,\"쥭쥮쥯⇒⇔∀∃´～ˇ˘˝˚˙¸˛¡¿ː∮∑∏¤℉‰◁◀▷▶♤♠♡♥♧♣⊙◈▣◐◑▒▤▥▨▧▦▩♨☏☎☜☞¶†‡↕↗↙↖↘♭♩♪♬㉿㈜№㏇™㏂㏘℡€®\"],[\"a341\",\"쥱쥲쥳쥵\",6,\"쥽\",10,\"즊즋즍즎즏\"],[\"a361\",\"즑\",6,\"즚즜즞\",16],[\"a381\",\"즯\",16,\"짂짃짅짆짉짋\",4,\"짒짔짗짘짛！\",58,\"￦］\",32,\"￣\"],[\"a441\",\"짞짟짡짣짥짦짨짩짪짫짮짲\",5,\"짺짻짽짾짿쨁쨂쨃쨄\"],[\"a461\",\"쨅쨆쨇쨊쨎\",5,\"쨕쨖쨗쨙\",12],[\"a481\",\"쨦쨧쨨쨪\",28,\"ㄱ\",93],[\"a541\",\"쩇\",4,\"쩎쩏쩑쩒쩓쩕\",6,\"쩞쩢\",5,\"쩩쩪\"],[\"a561\",\"쩫\",17,\"쩾\",5,\"쪅쪆\"],[\"a581\",\"쪇\",16,\"쪙\",14,\"ⅰ\",9],[\"a5b0\",\"Ⅰ\",9],[\"a5c1\",\"Α\",16,\"Σ\",6],[\"a5e1\",\"α\",16,\"σ\",6],[\"a641\",\"쪨\",19,\"쪾쪿쫁쫂쫃쫅\"],[\"a661\",\"쫆\",5,\"쫎쫐쫒쫔쫕쫖쫗쫚\",5,\"쫡\",6],[\"a681\",\"쫨쫩쫪쫫쫭\",6,\"쫵\",18,\"쬉쬊─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂┒┑┚┙┖┕┎┍┞┟┡┢┦┧┩┪┭┮┱┲┵┶┹┺┽┾╀╁╃\",7],[\"a741\",\"쬋\",4,\"쬑쬒쬓쬕쬖쬗쬙\",6,\"쬢\",7],[\"a761\",\"쬪\",22,\"쭂쭃쭄\"],[\"a781\",\"쭅쭆쭇쭊쭋쭍쭎쭏쭑\",6,\"쭚쭛쭜쭞\",5,\"쭥\",7,\"㎕㎖㎗ℓ㎘㏄㎣㎤㎥㎦㎙\",9,\"㏊㎍㎎㎏㏏㎈㎉㏈㎧㎨㎰\",9,\"㎀\",4,\"㎺\",5,\"㎐\",4,\"Ω㏀㏁㎊㎋㎌㏖㏅㎭㎮㎯㏛㎩㎪㎫㎬㏝㏐㏓㏃㏉㏜㏆\"],[\"a841\",\"쭭\",10,\"쭺\",14],[\"a861\",\"쮉\",18,\"쮝\",6],[\"a881\",\"쮤\",19,\"쮹\",11,\"ÆÐªĦ\"],[\"a8a6\",\"Ĳ\"],[\"a8a8\",\"ĿŁØŒºÞŦŊ\"],[\"a8b1\",\"㉠\",27,\"ⓐ\",25,\"①\",14,\"½⅓⅔¼¾⅛⅜⅝⅞\"],[\"a941\",\"쯅\",14,\"쯕\",10],[\"a961\",\"쯠쯡쯢쯣쯥쯦쯨쯪\",18],[\"a981\",\"쯽\",14,\"찎찏찑찒찓찕\",6,\"찞찟찠찣찤æđðħıĳĸŀłøœßþŧŋŉ㈀\",27,\"⒜\",25,\"⑴\",14,\"¹²³⁴ⁿ₁₂₃₄\"],[\"aa41\",\"찥찦찪찫찭찯찱\",6,\"찺찿\",4,\"챆챇챉챊챋챍챎\"],[\"aa61\",\"챏\",4,\"챖챚\",5,\"챡챢챣챥챧챩\",6,\"챱챲\"],[\"aa81\",\"챳챴챶\",29,\"ぁ\",82],[\"ab41\",\"첔첕첖첗첚첛첝첞첟첡\",6,\"첪첮\",5,\"첶첷첹\"],[\"ab61\",\"첺첻첽\",6,\"쳆쳈쳊\",5,\"쳑쳒쳓쳕\",5],[\"ab81\",\"쳛\",8,\"쳥\",6,\"쳭쳮쳯쳱\",12,\"ァ\",85],[\"ac41\",\"쳾쳿촀촂\",5,\"촊촋촍촎촏촑\",6,\"촚촜촞촟촠\"],[\"ac61\",\"촡촢촣촥촦촧촩촪촫촭\",11,\"촺\",4],[\"ac81\",\"촿\",28,\"쵝쵞쵟А\",5,\"ЁЖ\",25],[\"acd1\",\"а\",5,\"ёж\",25],[\"ad41\",\"쵡쵢쵣쵥\",6,\"쵮쵰쵲\",5,\"쵹\",7],[\"ad61\",\"춁\",6,\"춉\",10,\"춖춗춙춚춛춝춞춟\"],[\"ad81\",\"춠춡춢춣춦춨춪\",5,\"춱\",18,\"췅\"],[\"ae41\",\"췆\",5,\"췍췎췏췑\",16],[\"ae61\",\"췢\",5,\"췩췪췫췭췮췯췱\",6,\"췺췼췾\",4],[\"ae81\",\"츃츅츆츇츉츊츋츍\",6,\"츕츖츗츘츚\",5,\"츢츣츥츦츧츩츪츫\"],[\"af41\",\"츬츭츮츯츲츴츶\",19],[\"af61\",\"칊\",13,\"칚칛칝칞칢\",5,\"칪칬\"],[\"af81\",\"칮\",5,\"칶칷칹칺칻칽\",6,\"캆캈캊\",5,\"캒캓캕캖캗캙\"],[\"b041\",\"캚\",5,\"캢캦\",5,\"캮\",12],[\"b061\",\"캻\",5,\"컂\",19],[\"b081\",\"컖\",13,\"컦컧컩컪컭\",6,\"컶컺\",5,\"가각간갇갈갉갊감\",7,\"같\",4,\"갠갤갬갭갯갰갱갸갹갼걀걋걍걔걘걜거걱건걷걸걺검겁것겄겅겆겉겊겋게겐겔겜겝겟겠겡겨격겪견겯결겸겹겻겼경곁계곈곌곕곗고곡곤곧골곪곬곯곰곱곳공곶과곽관괄괆\"],[\"b141\",\"켂켃켅켆켇켉\",6,\"켒켔켖\",5,\"켝켞켟켡켢켣\"],[\"b161\",\"켥\",6,\"켮켲\",5,\"켹\",11],[\"b181\",\"콅\",14,\"콖콗콙콚콛콝\",6,\"콦콨콪콫콬괌괍괏광괘괜괠괩괬괭괴괵괸괼굄굅굇굉교굔굘굡굣구국군굳굴굵굶굻굼굽굿궁궂궈궉권궐궜궝궤궷귀귁귄귈귐귑귓규균귤그극근귿글긁금급긋긍긔기긱긴긷길긺김깁깃깅깆깊까깍깎깐깔깖깜깝깟깠깡깥깨깩깬깰깸\"],[\"b241\",\"콭콮콯콲콳콵콶콷콹\",6,\"쾁쾂쾃쾄쾆\",5,\"쾍\"],[\"b261\",\"쾎\",18,\"쾢\",5,\"쾩\"],[\"b281\",\"쾪\",5,\"쾱\",18,\"쿅\",6,\"깹깻깼깽꺄꺅꺌꺼꺽꺾껀껄껌껍껏껐껑께껙껜껨껫껭껴껸껼꼇꼈꼍꼐꼬꼭꼰꼲꼴꼼꼽꼿꽁꽂꽃꽈꽉꽐꽜꽝꽤꽥꽹꾀꾄꾈꾐꾑꾕꾜꾸꾹꾼꿀꿇꿈꿉꿋꿍꿎꿔꿜꿨꿩꿰꿱꿴꿸뀀뀁뀄뀌뀐뀔뀜뀝뀨끄끅끈끊끌끎끓끔끕끗끙\"],[\"b341\",\"쿌\",19,\"쿢쿣쿥쿦쿧쿩\"],[\"b361\",\"쿪\",5,\"쿲쿴쿶\",5,\"쿽쿾쿿퀁퀂퀃퀅\",5],[\"b381\",\"퀋\",5,\"퀒\",5,\"퀙\",19,\"끝끼끽낀낄낌낍낏낑나낙낚난낟날낡낢남납낫\",4,\"낱낳내낵낸낼냄냅냇냈냉냐냑냔냘냠냥너넉넋넌널넒넓넘넙넛넜넝넣네넥넨넬넴넵넷넸넹녀녁년녈념녑녔녕녘녜녠노녹논놀놂놈놉놋농높놓놔놘놜놨뇌뇐뇔뇜뇝\"],[\"b441\",\"퀮\",5,\"퀶퀷퀹퀺퀻퀽\",6,\"큆큈큊\",5],[\"b461\",\"큑큒큓큕큖큗큙\",6,\"큡\",10,\"큮큯\"],[\"b481\",\"큱큲큳큵\",6,\"큾큿킀킂\",18,\"뇟뇨뇩뇬뇰뇹뇻뇽누눅눈눋눌눔눕눗눙눠눴눼뉘뉜뉠뉨뉩뉴뉵뉼늄늅늉느늑는늘늙늚늠늡늣능늦늪늬늰늴니닉닌닐닒님닙닛닝닢다닥닦단닫\",4,\"닳담답닷\",4,\"닿대댁댄댈댐댑댓댔댕댜더덕덖던덛덜덞덟덤덥\"],[\"b541\",\"킕\",14,\"킦킧킩킪킫킭\",5],[\"b561\",\"킳킶킸킺\",5,\"탂탃탅탆탇탊\",5,\"탒탖\",4],[\"b581\",\"탛탞탟탡탢탣탥\",6,\"탮탲\",5,\"탹\",11,\"덧덩덫덮데덱덴델뎀뎁뎃뎄뎅뎌뎐뎔뎠뎡뎨뎬도독돈돋돌돎돐돔돕돗동돛돝돠돤돨돼됐되된될됨됩됫됴두둑둔둘둠둡둣둥둬뒀뒈뒝뒤뒨뒬뒵뒷뒹듀듄듈듐듕드득든듣들듦듬듭듯등듸디딕딘딛딜딤딥딧딨딩딪따딱딴딸\"],[\"b641\",\"턅\",7,\"턎\",17],[\"b661\",\"턠\",15,\"턲턳턵턶턷턹턻턼턽턾\"],[\"b681\",\"턿텂텆\",5,\"텎텏텑텒텓텕\",6,\"텞텠텢\",5,\"텩텪텫텭땀땁땃땄땅땋때땍땐땔땜땝땟땠땡떠떡떤떨떪떫떰떱떳떴떵떻떼떽뗀뗄뗌뗍뗏뗐뗑뗘뗬또똑똔똘똥똬똴뙈뙤뙨뚜뚝뚠뚤뚫뚬뚱뛔뛰뛴뛸뜀뜁뜅뜨뜩뜬뜯뜰뜸뜹뜻띄띈띌띔띕띠띤띨띰띱띳띵라락란랄람랍랏랐랑랒랖랗\"],[\"b741\",\"텮\",13,\"텽\",6,\"톅톆톇톉톊\"],[\"b761\",\"톋\",20,\"톢톣톥톦톧\"],[\"b781\",\"톩\",6,\"톲톴톶톷톸톹톻톽톾톿퇁\",14,\"래랙랜랠램랩랫랬랭랴략랸럇량러럭런럴럼럽럿렀렁렇레렉렌렐렘렙렛렝려력련렬렴렵렷렸령례롄롑롓로록론롤롬롭롯롱롸롼뢍뢨뢰뢴뢸룀룁룃룅료룐룔룝룟룡루룩룬룰룸룹룻룽뤄뤘뤠뤼뤽륀륄륌륏륑류륙륜률륨륩\"],[\"b841\",\"퇐\",7,\"퇙\",17],[\"b861\",\"퇫\",8,\"퇵퇶퇷퇹\",13],[\"b881\",\"툈툊\",5,\"툑\",24,\"륫륭르륵른를름릅릇릉릊릍릎리릭린릴림립릿링마막만많\",4,\"맘맙맛망맞맡맣매맥맨맬맴맵맷맸맹맺먀먁먈먕머먹먼멀멂멈멉멋멍멎멓메멕멘멜멤멥멧멨멩며멱면멸몃몄명몇몌모목몫몬몰몲몸몹못몽뫄뫈뫘뫙뫼\"],[\"b941\",\"툪툫툮툯툱툲툳툵\",6,\"툾퉀퉂\",5,\"퉉퉊퉋퉌\"],[\"b961\",\"퉍\",14,\"퉝\",6,\"퉥퉦퉧퉨\"],[\"b981\",\"퉩\",22,\"튂튃튅튆튇튉튊튋튌묀묄묍묏묑묘묜묠묩묫무묵묶문묻물묽묾뭄뭅뭇뭉뭍뭏뭐뭔뭘뭡뭣뭬뮈뮌뮐뮤뮨뮬뮴뮷므믄믈믐믓미믹민믿밀밂밈밉밋밌밍및밑바\",4,\"받\",4,\"밤밥밧방밭배백밴밸뱀뱁뱃뱄뱅뱉뱌뱍뱐뱝버벅번벋벌벎범법벗\"],[\"ba41\",\"튍튎튏튒튓튔튖\",5,\"튝튞튟튡튢튣튥\",6,\"튭\"],[\"ba61\",\"튮튯튰튲\",5,\"튺튻튽튾틁틃\",4,\"틊틌\",5],[\"ba81\",\"틒틓틕틖틗틙틚틛틝\",6,\"틦\",9,\"틲틳틵틶틷틹틺벙벚베벡벤벧벨벰벱벳벴벵벼벽변별볍볏볐병볕볘볜보복볶본볼봄봅봇봉봐봔봤봬뵀뵈뵉뵌뵐뵘뵙뵤뵨부북분붇불붉붊붐붑붓붕붙붚붜붤붰붸뷔뷕뷘뷜뷩뷰뷴뷸븀븃븅브븍븐블븜븝븟비빅빈빌빎빔빕빗빙빚빛빠빡빤\"],[\"bb41\",\"틻\",4,\"팂팄팆\",5,\"팏팑팒팓팕팗\",4,\"팞팢팣\"],[\"bb61\",\"팤팦팧팪팫팭팮팯팱\",6,\"팺팾\",5,\"퍆퍇퍈퍉\"],[\"bb81\",\"퍊\",31,\"빨빪빰빱빳빴빵빻빼빽뺀뺄뺌뺍뺏뺐뺑뺘뺙뺨뻐뻑뻔뻗뻘뻠뻣뻤뻥뻬뼁뼈뼉뼘뼙뼛뼜뼝뽀뽁뽄뽈뽐뽑뽕뾔뾰뿅뿌뿍뿐뿔뿜뿟뿡쀼쁑쁘쁜쁠쁨쁩삐삑삔삘삠삡삣삥사삭삯산삳살삵삶삼삽삿샀상샅새색샌샐샘샙샛샜생샤\"],[\"bc41\",\"퍪\",17,\"퍾퍿펁펂펃펅펆펇\"],[\"bc61\",\"펈펉펊펋펎펒\",5,\"펚펛펝펞펟펡\",6,\"펪펬펮\"],[\"bc81\",\"펯\",4,\"펵펶펷펹펺펻펽\",6,\"폆폇폊\",5,\"폑\",5,\"샥샨샬샴샵샷샹섀섄섈섐섕서\",4,\"섣설섦섧섬섭섯섰성섶세섹센셀셈셉셋셌셍셔셕션셜셤셥셧셨셩셰셴셸솅소속솎손솔솖솜솝솟송솥솨솩솬솰솽쇄쇈쇌쇔쇗쇘쇠쇤쇨쇰쇱쇳쇼쇽숀숄숌숍숏숑수숙순숟술숨숩숫숭\"],[\"bd41\",\"폗폙\",7,\"폢폤\",7,\"폮폯폱폲폳폵폶폷\"],[\"bd61\",\"폸폹폺폻폾퐀퐂\",5,\"퐉\",13],[\"bd81\",\"퐗\",5,\"퐞\",25,\"숯숱숲숴쉈쉐쉑쉔쉘쉠쉥쉬쉭쉰쉴쉼쉽쉿슁슈슉슐슘슛슝스슥슨슬슭슴습슷승시식신싣실싫심십싯싱싶싸싹싻싼쌀쌈쌉쌌쌍쌓쌔쌕쌘쌜쌤쌥쌨쌩썅써썩썬썰썲썸썹썼썽쎄쎈쎌쏀쏘쏙쏜쏟쏠쏢쏨쏩쏭쏴쏵쏸쐈쐐쐤쐬쐰\"],[\"be41\",\"퐸\",7,\"푁푂푃푅\",14],[\"be61\",\"푔\",7,\"푝푞푟푡푢푣푥\",7,\"푮푰푱푲\"],[\"be81\",\"푳\",4,\"푺푻푽푾풁풃\",4,\"풊풌풎\",5,\"풕\",8,\"쐴쐼쐽쑈쑤쑥쑨쑬쑴쑵쑹쒀쒔쒜쒸쒼쓩쓰쓱쓴쓸쓺쓿씀씁씌씐씔씜씨씩씬씰씸씹씻씽아악안앉않알앍앎앓암압앗았앙앝앞애액앤앨앰앱앳앴앵야약얀얄얇얌얍얏양얕얗얘얜얠얩어억언얹얻얼얽얾엄\",6,\"엌엎\"],[\"bf41\",\"풞\",10,\"풪\",14],[\"bf61\",\"풹\",18,\"퓍퓎퓏퓑퓒퓓퓕\"],[\"bf81\",\"퓖\",5,\"퓝퓞퓠\",7,\"퓩퓪퓫퓭퓮퓯퓱\",6,\"퓹퓺퓼에엑엔엘엠엡엣엥여역엮연열엶엷염\",5,\"옅옆옇예옌옐옘옙옛옜오옥온올옭옮옰옳옴옵옷옹옻와왁완왈왐왑왓왔왕왜왝왠왬왯왱외왹왼욀욈욉욋욍요욕욘욜욤욥욧용우욱운울욹욺움웁웃웅워웍원월웜웝웠웡웨\"],[\"c041\",\"퓾\",5,\"픅픆픇픉픊픋픍\",6,\"픖픘\",5],[\"c061\",\"픞\",25],[\"c081\",\"픸픹픺픻픾픿핁핂핃핅\",6,\"핎핐핒\",5,\"핚핛핝핞핟핡핢핣웩웬웰웸웹웽위윅윈윌윔윕윗윙유육윤율윰윱윳융윷으윽은을읊음읍읏응\",7,\"읜읠읨읫이익인일읽읾잃임입잇있잉잊잎자작잔잖잗잘잚잠잡잣잤장잦재잭잰잴잼잽잿쟀쟁쟈쟉쟌쟎쟐쟘쟝쟤쟨쟬저적전절젊\"],[\"c141\",\"핤핦핧핪핬핮\",5,\"핶핷핹핺핻핽\",6,\"햆햊햋\"],[\"c161\",\"햌햍햎햏햑\",19,\"햦햧\"],[\"c181\",\"햨\",31,\"점접젓정젖제젝젠젤젬젭젯젱져젼졀졈졉졌졍졔조족존졸졺좀좁좃종좆좇좋좌좍좔좝좟좡좨좼좽죄죈죌죔죕죗죙죠죡죤죵주죽준줄줅줆줌줍줏중줘줬줴쥐쥑쥔쥘쥠쥡쥣쥬쥰쥴쥼즈즉즌즐즘즙즛증지직진짇질짊짐집짓\"],[\"c241\",\"헊헋헍헎헏헑헓\",4,\"헚헜헞\",5,\"헦헧헩헪헫헭헮\"],[\"c261\",\"헯\",4,\"헶헸헺\",5,\"혂혃혅혆혇혉\",6,\"혒\"],[\"c281\",\"혖\",5,\"혝혞혟혡혢혣혥\",7,\"혮\",9,\"혺혻징짖짙짚짜짝짠짢짤짧짬짭짯짰짱째짹짼쨀쨈쨉쨋쨌쨍쨔쨘쨩쩌쩍쩐쩔쩜쩝쩟쩠쩡쩨쩽쪄쪘쪼쪽쫀쫄쫌쫍쫏쫑쫓쫘쫙쫠쫬쫴쬈쬐쬔쬘쬠쬡쭁쭈쭉쭌쭐쭘쭙쭝쭤쭸쭹쮜쮸쯔쯤쯧쯩찌찍찐찔찜찝찡찢찧차착찬찮찰참찹찻\"],[\"c341\",\"혽혾혿홁홂홃홄홆홇홊홌홎홏홐홒홓홖홗홙홚홛홝\",4],[\"c361\",\"홢\",4,\"홨홪\",5,\"홲홳홵\",11],[\"c381\",\"횁횂횄횆\",5,\"횎횏횑횒횓횕\",7,\"횞횠횢\",5,\"횩횪찼창찾채책챈챌챔챕챗챘챙챠챤챦챨챰챵처척천철첨첩첫첬청체첵첸첼쳄쳅쳇쳉쳐쳔쳤쳬쳰촁초촉촌촐촘촙촛총촤촨촬촹최쵠쵤쵬쵭쵯쵱쵸춈추축춘출춤춥춧충춰췄췌췐취췬췰췸췹췻췽츄츈츌츔츙츠측츤츨츰츱츳층\"],[\"c441\",\"횫횭횮횯횱\",7,\"횺횼\",7,\"훆훇훉훊훋\"],[\"c461\",\"훍훎훏훐훒훓훕훖훘훚\",5,\"훡훢훣훥훦훧훩\",4],[\"c481\",\"훮훯훱훲훳훴훶\",5,\"훾훿휁휂휃휅\",11,\"휒휓휔치칙친칟칠칡침칩칫칭카칵칸칼캄캅캇캉캐캑캔캘캠캡캣캤캥캬캭컁커컥컨컫컬컴컵컷컸컹케켁켄켈켐켑켓켕켜켠켤켬켭켯켰켱켸코콕콘콜콤콥콧콩콰콱콴콸쾀쾅쾌쾡쾨쾰쿄쿠쿡쿤쿨쿰쿱쿳쿵쿼퀀퀄퀑퀘퀭퀴퀵퀸퀼\"],[\"c541\",\"휕휖휗휚휛휝휞휟휡\",6,\"휪휬휮\",5,\"휶휷휹\"],[\"c561\",\"휺휻휽\",6,\"흅흆흈흊\",5,\"흒흓흕흚\",4],[\"c581\",\"흟흢흤흦흧흨흪흫흭흮흯흱흲흳흵\",6,\"흾흿힀힂\",5,\"힊힋큄큅큇큉큐큔큘큠크큭큰클큼큽킁키킥킨킬킴킵킷킹타탁탄탈탉탐탑탓탔탕태택탠탤탬탭탯탰탱탸턍터턱턴털턺텀텁텃텄텅테텍텐텔템텝텟텡텨텬텼톄톈토톡톤톨톰톱톳통톺톼퇀퇘퇴퇸툇툉툐투툭툰툴툼툽툿퉁퉈퉜\"],[\"c641\",\"힍힎힏힑\",6,\"힚힜힞\",5],[\"c6a1\",\"퉤튀튁튄튈튐튑튕튜튠튤튬튱트특튼튿틀틂틈틉틋틔틘틜틤틥티틱틴틸팀팁팃팅파팍팎판팔팖팜팝팟팠팡팥패팩팬팰팸팹팻팼팽퍄퍅퍼퍽펀펄펌펍펏펐펑페펙펜펠펨펩펫펭펴편펼폄폅폈평폐폘폡폣포폭폰폴폼폽폿퐁\"],[\"c7a1\",\"퐈퐝푀푄표푠푤푭푯푸푹푼푿풀풂품풉풋풍풔풩퓌퓐퓔퓜퓟퓨퓬퓰퓸퓻퓽프픈플픔픕픗피픽핀필핌핍핏핑하학한할핥함합핫항해핵핸핼햄햅햇했행햐향허헉헌헐헒험헙헛헝헤헥헨헬헴헵헷헹혀혁현혈혐협혓혔형혜혠\"],[\"c8a1\",\"혤혭호혹혼홀홅홈홉홋홍홑화확환활홧황홰홱홴횃횅회획횐횔횝횟횡효횬횰횹횻후훅훈훌훑훔훗훙훠훤훨훰훵훼훽휀휄휑휘휙휜휠휨휩휫휭휴휵휸휼흄흇흉흐흑흔흖흗흘흙흠흡흣흥흩희흰흴흼흽힁히힉힌힐힘힙힛힝\"],[\"caa1\",\"伽佳假價加可呵哥嘉嫁家暇架枷柯歌珂痂稼苛茄街袈訶賈跏軻迦駕刻却各恪慤殼珏脚覺角閣侃刊墾奸姦干幹懇揀杆柬桿澗癎看磵稈竿簡肝艮艱諫間乫喝曷渴碣竭葛褐蝎鞨勘坎堪嵌感憾戡敢柑橄減甘疳監瞰紺邯鑑鑒龕\"],[\"cba1\",\"匣岬甲胛鉀閘剛堈姜岡崗康强彊慷江畺疆糠絳綱羌腔舡薑襁講鋼降鱇介价個凱塏愷愾慨改槪漑疥皆盖箇芥蓋豈鎧開喀客坑更粳羹醵倨去居巨拒据據擧渠炬祛距踞車遽鉅鋸乾件健巾建愆楗腱虔蹇鍵騫乞傑杰桀儉劍劒檢\"],[\"cca1\",\"瞼鈐黔劫怯迲偈憩揭擊格檄激膈覡隔堅牽犬甄絹繭肩見譴遣鵑抉決潔結缺訣兼慊箝謙鉗鎌京俓倞傾儆勁勍卿坰境庚徑慶憬擎敬景暻更梗涇炅烱璟璥瓊痙硬磬竟競絅經耕耿脛莖警輕逕鏡頃頸驚鯨係啓堺契季屆悸戒桂械\"],[\"cda1\",\"棨溪界癸磎稽系繫繼計誡谿階鷄古叩告呱固姑孤尻庫拷攷故敲暠枯槁沽痼皐睾稿羔考股膏苦苽菰藁蠱袴誥賈辜錮雇顧高鼓哭斛曲梏穀谷鵠困坤崑昆梱棍滾琨袞鯤汨滑骨供公共功孔工恐恭拱控攻珙空蚣貢鞏串寡戈果瓜\"],[\"cea1\",\"科菓誇課跨過鍋顆廓槨藿郭串冠官寬慣棺款灌琯瓘管罐菅觀貫關館刮恝括适侊光匡壙廣曠洸炚狂珖筐胱鑛卦掛罫乖傀塊壞怪愧拐槐魁宏紘肱轟交僑咬喬嬌嶠巧攪敎校橋狡皎矯絞翹膠蕎蛟較轎郊餃驕鮫丘久九仇俱具勾\"],[\"cfa1\",\"區口句咎嘔坵垢寇嶇廐懼拘救枸柩構歐毆毬求溝灸狗玖球瞿矩究絿耉臼舅舊苟衢謳購軀逑邱鉤銶駒驅鳩鷗龜國局菊鞠鞫麴君窘群裙軍郡堀屈掘窟宮弓穹窮芎躬倦券勸卷圈拳捲權淃眷厥獗蕨蹶闕机櫃潰詭軌饋句晷歸貴\"],[\"d0a1\",\"鬼龜叫圭奎揆槻珪硅窺竅糾葵規赳逵閨勻均畇筠菌鈞龜橘克剋劇戟棘極隙僅劤勤懃斤根槿瑾筋芹菫覲謹近饉契今妗擒昑檎琴禁禽芩衾衿襟金錦伋及急扱汲級給亘兢矜肯企伎其冀嗜器圻基埼夔奇妓寄岐崎己幾忌技旗旣\"],[\"d1a1\",\"朞期杞棋棄機欺氣汽沂淇玘琦琪璂璣畸畿碁磯祁祇祈祺箕紀綺羈耆耭肌記譏豈起錡錤飢饑騎騏驥麒緊佶吉拮桔金喫儺喇奈娜懦懶拏拿癩\",5,\"那樂\",4,\"諾酪駱亂卵暖欄煖爛蘭難鸞捏捺南嵐枏楠湳濫男藍襤拉\"],[\"d2a1\",\"納臘蠟衲囊娘廊\",4,\"乃來內奈柰耐冷女年撚秊念恬拈捻寧寗努勞奴弩怒擄櫓爐瑙盧\",5,\"駑魯\",10,\"濃籠聾膿農惱牢磊腦賂雷尿壘\",7,\"嫩訥杻紐勒\",5,\"能菱陵尼泥匿溺多茶\"],[\"d3a1\",\"丹亶但單團壇彖斷旦檀段湍短端簞緞蛋袒鄲鍛撻澾獺疸達啖坍憺擔曇淡湛潭澹痰聃膽蕁覃談譚錟沓畓答踏遝唐堂塘幢戇撞棠當糖螳黨代垈坮大對岱帶待戴擡玳臺袋貸隊黛宅德悳倒刀到圖堵塗導屠島嶋度徒悼挑掉搗桃\"],[\"d4a1\",\"棹櫂淘渡滔濤燾盜睹禱稻萄覩賭跳蹈逃途道都鍍陶韜毒瀆牘犢獨督禿篤纛讀墩惇敦旽暾沌焞燉豚頓乭突仝冬凍動同憧東桐棟洞潼疼瞳童胴董銅兜斗杜枓痘竇荳讀豆逗頭屯臀芚遁遯鈍得嶝橙燈登等藤謄鄧騰喇懶拏癩羅\"],[\"d5a1\",\"蘿螺裸邏樂洛烙珞絡落諾酪駱丹亂卵欄欒瀾爛蘭鸞剌辣嵐擥攬欖濫籃纜藍襤覽拉臘蠟廊朗浪狼琅瑯螂郞來崍徠萊冷掠略亮倆兩凉梁樑粮粱糧良諒輛量侶儷勵呂廬慮戾旅櫚濾礪藜蠣閭驢驪麗黎力曆歷瀝礫轢靂憐戀攣漣\"],[\"d6a1\",\"煉璉練聯蓮輦連鍊冽列劣洌烈裂廉斂殮濂簾獵令伶囹寧岺嶺怜玲笭羚翎聆逞鈴零靈領齡例澧禮醴隷勞怒撈擄櫓潞瀘爐盧老蘆虜路輅露魯鷺鹵碌祿綠菉錄鹿麓論壟弄朧瀧瓏籠聾儡瀨牢磊賂賚賴雷了僚寮廖料燎療瞭聊蓼\"],[\"d7a1\",\"遼鬧龍壘婁屢樓淚漏瘻累縷蔞褸鏤陋劉旒柳榴流溜瀏琉瑠留瘤硫謬類六戮陸侖倫崙淪綸輪律慄栗率隆勒肋凜凌楞稜綾菱陵俚利厘吏唎履悧李梨浬犁狸理璃異痢籬罹羸莉裏裡里釐離鯉吝潾燐璘藺躪隣鱗麟林淋琳臨霖砬\"],[\"d8a1\",\"立笠粒摩瑪痲碼磨馬魔麻寞幕漠膜莫邈万卍娩巒彎慢挽晩曼滿漫灣瞞萬蔓蠻輓饅鰻唜抹末沫茉襪靺亡妄忘忙望網罔芒茫莽輞邙埋妹媒寐昧枚梅每煤罵買賣邁魅脈貊陌驀麥孟氓猛盲盟萌冪覓免冕勉棉沔眄眠綿緬面麵滅\"],[\"d9a1\",\"蔑冥名命明暝椧溟皿瞑茗蓂螟酩銘鳴袂侮冒募姆帽慕摸摹暮某模母毛牟牡瑁眸矛耗芼茅謀謨貌木沐牧目睦穆鶩歿沒夢朦蒙卯墓妙廟描昴杳渺猫竗苗錨務巫憮懋戊拇撫无楙武毋無珷畝繆舞茂蕪誣貿霧鵡墨默們刎吻問文\"],[\"daa1\",\"汶紊紋聞蚊門雯勿沕物味媚尾嵋彌微未梶楣渼湄眉米美薇謎迷靡黴岷悶愍憫敏旻旼民泯玟珉緡閔密蜜謐剝博拍搏撲朴樸泊珀璞箔粕縛膊舶薄迫雹駁伴半反叛拌搬攀斑槃泮潘班畔瘢盤盼磐磻礬絆般蟠返頒飯勃拔撥渤潑\"],[\"dba1\",\"發跋醱鉢髮魃倣傍坊妨尨幇彷房放方旁昉枋榜滂磅紡肪膀舫芳蒡蚌訪謗邦防龐倍俳北培徘拜排杯湃焙盃背胚裴裵褙賠輩配陪伯佰帛柏栢白百魄幡樊煩燔番磻繁蕃藩飜伐筏罰閥凡帆梵氾汎泛犯範范法琺僻劈壁擘檗璧癖\"],[\"dca1\",\"碧蘗闢霹便卞弁變辨辯邊別瞥鱉鼈丙倂兵屛幷昞昺柄棅炳甁病秉竝輧餠騈保堡報寶普步洑湺潽珤甫菩補褓譜輔伏僕匐卜宓復服福腹茯蔔複覆輹輻馥鰒本乶俸奉封峯峰捧棒烽熢琫縫蓬蜂逢鋒鳳不付俯傅剖副否咐埠夫婦\"],[\"dda1\",\"孚孵富府復扶敷斧浮溥父符簿缶腐腑膚艀芙莩訃負賦賻赴趺部釜阜附駙鳧北分吩噴墳奔奮忿憤扮昐汾焚盆粉糞紛芬賁雰不佛弗彿拂崩朋棚硼繃鵬丕備匕匪卑妃婢庇悲憊扉批斐枇榧比毖毗毘沸泌琵痺砒碑秕秘粃緋翡肥\"],[\"dea1\",\"脾臂菲蜚裨誹譬費鄙非飛鼻嚬嬪彬斌檳殯浜濱瀕牝玭貧賓頻憑氷聘騁乍事些仕伺似使俟僿史司唆嗣四士奢娑寫寺射巳師徙思捨斜斯柶査梭死沙泗渣瀉獅砂社祀祠私篩紗絲肆舍莎蓑蛇裟詐詞謝賜赦辭邪飼駟麝削數朔索\"],[\"dfa1\",\"傘刪山散汕珊産疝算蒜酸霰乷撒殺煞薩三參杉森渗芟蔘衫揷澁鈒颯上傷像償商喪嘗孀尙峠常床庠廂想桑橡湘爽牀狀相祥箱翔裳觴詳象賞霜塞璽賽嗇塞穡索色牲生甥省笙墅壻嶼序庶徐恕抒捿敍暑曙書栖棲犀瑞筮絮緖署\"],[\"e0a1\",\"胥舒薯西誓逝鋤黍鼠夕奭席惜昔晳析汐淅潟石碩蓆釋錫仙僊先善嬋宣扇敾旋渲煽琁瑄璇璿癬禪線繕羨腺膳船蘚蟬詵跣選銑鐥饍鮮卨屑楔泄洩渫舌薛褻設說雪齧剡暹殲纖蟾贍閃陝攝涉燮葉城姓宬性惺成星晟猩珹盛省筬\"],[\"e1a1\",\"聖聲腥誠醒世勢歲洗稅笹細說貰召嘯塑宵小少巢所掃搔昭梳沼消溯瀟炤燒甦疏疎瘙笑篠簫素紹蔬蕭蘇訴逍遡邵銷韶騷俗屬束涑粟續謖贖速孫巽損蓀遜飡率宋悚松淞訟誦送頌刷殺灑碎鎖衰釗修受嗽囚垂壽嫂守岫峀帥愁\"],[\"e2a1\",\"戍手授搜收數樹殊水洙漱燧狩獸琇璲瘦睡秀穗竪粹綏綬繡羞脩茱蒐蓚藪袖誰讐輸遂邃酬銖銹隋隧隨雖需須首髓鬚叔塾夙孰宿淑潚熟琡璹肅菽巡徇循恂旬栒楯橓殉洵淳珣盾瞬筍純脣舜荀蓴蕣詢諄醇錞順馴戌術述鉥崇崧\"],[\"e3a1\",\"嵩瑟膝蝨濕拾習褶襲丞乘僧勝升承昇繩蠅陞侍匙嘶始媤尸屎屍市弑恃施是時枾柴猜矢示翅蒔蓍視試詩諡豕豺埴寔式息拭植殖湜熄篒蝕識軾食飾伸侁信呻娠宸愼新晨燼申神紳腎臣莘薪藎蜃訊身辛辰迅失室實悉審尋心沁\"],[\"e4a1\",\"沈深瀋甚芯諶什十拾雙氏亞俄兒啞娥峨我牙芽莪蛾衙訝阿雅餓鴉鵝堊岳嶽幄惡愕握樂渥鄂鍔顎鰐齷安岸按晏案眼雁鞍顔鮟斡謁軋閼唵岩巖庵暗癌菴闇壓押狎鴨仰央怏昻殃秧鴦厓哀埃崖愛曖涯碍艾隘靄厄扼掖液縊腋額\"],[\"e5a1\",\"櫻罌鶯鸚也倻冶夜惹揶椰爺耶若野弱掠略約若葯蒻藥躍亮佯兩凉壤孃恙揚攘敭暘梁楊樣洋瀁煬痒瘍禳穰糧羊良襄諒讓釀陽量養圄御於漁瘀禦語馭魚齬億憶抑檍臆偃堰彦焉言諺孼蘖俺儼嚴奄掩淹嶪業円予余勵呂女如廬\"],[\"e6a1\",\"旅歟汝濾璵礖礪與艅茹輿轝閭餘驪麗黎亦力域役易曆歷疫繹譯轢逆驛嚥堧姸娟宴年延憐戀捐挻撚椽沇沿涎涓淵演漣烟然煙煉燃燕璉硏硯秊筵緣練縯聯衍軟輦蓮連鉛鍊鳶列劣咽悅涅烈熱裂說閱厭廉念捻染殮炎焰琰艶苒\"],[\"e7a1\",\"簾閻髥鹽曄獵燁葉令囹塋寧嶺嶸影怜映暎楹榮永泳渶潁濚瀛瀯煐營獰玲瑛瑩瓔盈穎纓羚聆英詠迎鈴鍈零霙靈領乂倪例刈叡曳汭濊猊睿穢芮藝蘂禮裔詣譽豫醴銳隸霓預五伍俉傲午吾吳嗚塢墺奧娛寤悟惡懊敖旿晤梧汚澳\"],[\"e8a1\",\"烏熬獒筽蜈誤鰲鼇屋沃獄玉鈺溫瑥瘟穩縕蘊兀壅擁瓮甕癰翁邕雍饔渦瓦窩窪臥蛙蝸訛婉完宛梡椀浣玩琓琬碗緩翫脘腕莞豌阮頑曰往旺枉汪王倭娃歪矮外嵬巍猥畏了僚僥凹堯夭妖姚寥寮尿嶢拗搖撓擾料曜樂橈燎燿瑤療\"],[\"e9a1\",\"窈窯繇繞耀腰蓼蟯要謠遙遼邀饒慾欲浴縟褥辱俑傭冗勇埇墉容庸慂榕涌湧溶熔瑢用甬聳茸蓉踊鎔鏞龍于佑偶優又友右宇寓尤愚憂旴牛玗瑀盂祐禑禹紆羽芋藕虞迂遇郵釪隅雨雩勖彧旭昱栯煜稶郁頊云暈橒殞澐熉耘芸蕓\"],[\"eaa1\",\"運隕雲韻蔚鬱亐熊雄元原員圓園垣媛嫄寃怨愿援沅洹湲源爰猿瑗苑袁轅遠阮院願鴛月越鉞位偉僞危圍委威尉慰暐渭爲瑋緯胃萎葦蔿蝟衛褘謂違韋魏乳侑儒兪劉唯喩孺宥幼幽庾悠惟愈愉揄攸有杻柔柚柳楡楢油洧流游溜\"],[\"eba1\",\"濡猶猷琉瑜由留癒硫紐維臾萸裕誘諛諭踰蹂遊逾遺酉釉鍮類六堉戮毓肉育陸倫允奫尹崙淪潤玧胤贇輪鈗閏律慄栗率聿戎瀜絨融隆垠恩慇殷誾銀隱乙吟淫蔭陰音飮揖泣邑凝應膺鷹依倚儀宜意懿擬椅毅疑矣義艤薏蟻衣誼\"],[\"eca1\",\"議醫二以伊利吏夷姨履已弛彛怡易李梨泥爾珥理異痍痢移罹而耳肄苡荑裏裡貽貳邇里離飴餌匿溺瀷益翊翌翼謚人仁刃印吝咽因姻寅引忍湮燐璘絪茵藺蚓認隣靭靷鱗麟一佚佾壹日溢逸鎰馹任壬妊姙恁林淋稔臨荏賃入卄\"],[\"eda1\",\"立笠粒仍剩孕芿仔刺咨姉姿子字孜恣慈滋炙煮玆瓷疵磁紫者自茨蔗藉諮資雌作勺嚼斫昨灼炸爵綽芍酌雀鵲孱棧殘潺盞岑暫潛箴簪蠶雜丈仗匠場墻壯奬將帳庄張掌暲杖樟檣欌漿牆狀獐璋章粧腸臟臧莊葬蔣薔藏裝贓醬長\"],[\"eea1\",\"障再哉在宰才材栽梓渽滓災縡裁財載齋齎爭箏諍錚佇低儲咀姐底抵杵楮樗沮渚狙猪疽箸紵苧菹著藷詛貯躇這邸雎齟勣吊嫡寂摘敵滴狄炙的積笛籍績翟荻謫賊赤跡蹟迪迹適鏑佃佺傳全典前剪塡塼奠專展廛悛戰栓殿氈澱\"],[\"efa1\",\"煎琠田甸畑癲筌箋箭篆纏詮輾轉鈿銓錢鐫電顚顫餞切截折浙癤竊節絶占岾店漸点粘霑鮎點接摺蝶丁井亭停偵呈姃定幀庭廷征情挺政整旌晶晸柾楨檉正汀淀淨渟湞瀞炡玎珽町睛碇禎程穽精綎艇訂諪貞鄭酊釘鉦鋌錠霆靖\"],[\"f0a1\",\"靜頂鼎制劑啼堤帝弟悌提梯濟祭第臍薺製諸蹄醍除際霽題齊俎兆凋助嘲弔彫措操早晁曺曹朝條棗槽漕潮照燥爪璪眺祖祚租稠窕粗糟組繰肇藻蚤詔調趙躁造遭釣阻雕鳥族簇足鏃存尊卒拙猝倧宗從悰慫棕淙琮種終綜縱腫\"],[\"f1a1\",\"踪踵鍾鐘佐坐左座挫罪主住侏做姝胄呪周嗾奏宙州廚晝朱柱株注洲湊澍炷珠疇籌紂紬綢舟蛛註誅走躊輳週酎酒鑄駐竹粥俊儁准埈寯峻晙樽浚準濬焌畯竣蠢逡遵雋駿茁中仲衆重卽櫛楫汁葺增憎曾拯烝甑症繒蒸證贈之只\"],[\"f2a1\",\"咫地址志持指摯支旨智枝枳止池沚漬知砥祉祗紙肢脂至芝芷蜘誌識贄趾遲直稙稷織職唇嗔塵振搢晉晋桭榛殄津溱珍瑨璡畛疹盡眞瞋秦縉縝臻蔯袗診賑軫辰進鎭陣陳震侄叱姪嫉帙桎瓆疾秩窒膣蛭質跌迭斟朕什執潗緝輯\"],[\"f3a1\",\"鏶集徵懲澄且侘借叉嗟嵯差次此磋箚茶蹉車遮捉搾着窄錯鑿齪撰澯燦璨瓚竄簒纂粲纘讚贊鑽餐饌刹察擦札紮僭參塹慘慙懺斬站讒讖倉倡創唱娼廠彰愴敞昌昶暢槍滄漲猖瘡窓脹艙菖蒼債埰寀寨彩採砦綵菜蔡采釵冊柵策\"],[\"f4a1\",\"責凄妻悽處倜刺剔尺慽戚拓擲斥滌瘠脊蹠陟隻仟千喘天川擅泉淺玔穿舛薦賤踐遷釧闡阡韆凸哲喆徹撤澈綴輟轍鐵僉尖沾添甛瞻簽籤詹諂堞妾帖捷牒疊睫諜貼輒廳晴淸聽菁請靑鯖切剃替涕滯締諦逮遞體初剿哨憔抄招梢\"],[\"f5a1\",\"椒楚樵炒焦硝礁礎秒稍肖艸苕草蕉貂超酢醋醮促囑燭矗蜀觸寸忖村邨叢塚寵悤憁摠總聰蔥銃撮催崔最墜抽推椎楸樞湫皺秋芻萩諏趨追鄒酋醜錐錘鎚雛騶鰍丑畜祝竺筑築縮蓄蹙蹴軸逐春椿瑃出朮黜充忠沖蟲衝衷悴膵萃\"],[\"f6a1\",\"贅取吹嘴娶就炊翠聚脆臭趣醉驟鷲側仄厠惻測層侈値嗤峙幟恥梔治淄熾痔痴癡稚穉緇緻置致蚩輜雉馳齒則勅飭親七柒漆侵寢枕沈浸琛砧針鍼蟄秤稱快他咤唾墮妥惰打拖朶楕舵陀馱駝倬卓啄坼度托拓擢晫柝濁濯琢琸託\"],[\"f7a1\",\"鐸呑嘆坦彈憚歎灘炭綻誕奪脫探眈耽貪塔搭榻宕帑湯糖蕩兌台太怠態殆汰泰笞胎苔跆邰颱宅擇澤撑攄兎吐土討慟桶洞痛筒統通堆槌腿褪退頹偸套妬投透鬪慝特闖坡婆巴把播擺杷波派爬琶破罷芭跛頗判坂板版瓣販辦鈑\"],[\"f8a1\",\"阪八叭捌佩唄悖敗沛浿牌狽稗覇貝彭澎烹膨愎便偏扁片篇編翩遍鞭騙貶坪平枰萍評吠嬖幣廢弊斃肺蔽閉陛佈包匍匏咆哺圃布怖抛抱捕暴泡浦疱砲胞脯苞葡蒲袍褒逋鋪飽鮑幅暴曝瀑爆輻俵剽彪慓杓標漂瓢票表豹飇飄驃\"],[\"f9a1\",\"品稟楓諷豊風馮彼披疲皮被避陂匹弼必泌珌畢疋筆苾馝乏逼下何厦夏廈昰河瑕荷蝦賀遐霞鰕壑學虐謔鶴寒恨悍旱汗漢澣瀚罕翰閑閒限韓割轄函含咸啣喊檻涵緘艦銜陷鹹合哈盒蛤閤闔陜亢伉姮嫦巷恒抗杭桁沆港缸肛航\"],[\"faa1\",\"行降項亥偕咳垓奚孩害懈楷海瀣蟹解該諧邂駭骸劾核倖幸杏荇行享向嚮珦鄕響餉饗香噓墟虛許憲櫶獻軒歇險驗奕爀赫革俔峴弦懸晛泫炫玄玹現眩睍絃絢縣舷衒見賢鉉顯孑穴血頁嫌俠協夾峽挾浹狹脅脇莢鋏頰亨兄刑型\"],[\"fba1\",\"形泂滎瀅灐炯熒珩瑩荊螢衡逈邢鎣馨兮彗惠慧暳蕙蹊醯鞋乎互呼壕壺好岵弧戶扈昊晧毫浩淏湖滸澔濠濩灝狐琥瑚瓠皓祜糊縞胡芦葫蒿虎號蝴護豪鎬頀顥惑或酷婚昏混渾琿魂忽惚笏哄弘汞泓洪烘紅虹訌鴻化和嬅樺火畵\"],[\"fca1\",\"禍禾花華話譁貨靴廓擴攫確碻穫丸喚奐宦幻患換歡晥桓渙煥環紈還驩鰥活滑猾豁闊凰幌徨恍惶愰慌晃晄榥況湟滉潢煌璜皇篁簧荒蝗遑隍黃匯回廻徊恢悔懷晦會檜淮澮灰獪繪膾茴蛔誨賄劃獲宖橫鐄哮嚆孝效斅曉梟涍淆\"],[\"fda1\",\"爻肴酵驍侯候厚后吼喉嗅帿後朽煦珝逅勛勳塤壎焄熏燻薰訓暈薨喧暄煊萱卉喙毁彙徽揮暉煇諱輝麾休携烋畦虧恤譎鷸兇凶匈洶胸黑昕欣炘痕吃屹紇訖欠欽歆吸恰洽翕興僖凞喜噫囍姬嬉希憙憘戱晞曦熙熹熺犧禧稀羲詰\"]]");
+})), fh = /* @__PURE__ */ c({ default: () => ph }), ph, mh = o((() => {
+	ph = /*#__PURE__*/ JSON.parse("[[\"0\",\"\\u0000\",127],[\"a140\",\"　，、。．‧；：？！︰…‥﹐﹑﹒·﹔﹕﹖﹗｜–︱—︳╴︴﹏（）︵︶｛｝︷︸〔〕︹︺【】︻︼《》︽︾〈〉︿﹀「」﹁﹂『』﹃﹄﹙﹚\"],[\"a1a1\",\"﹛﹜﹝﹞‘’“”〝〞‵′＃＆＊※§〃○●△▲◎☆★◇◆□■▽▼㊣℅¯￣＿ˍ﹉﹊﹍﹎﹋﹌﹟﹠﹡＋－×÷±√＜＞＝≦≧≠∞≒≡﹢\",4,\"～∩∪⊥∠∟⊿㏒㏑∫∮∵∴♀♂⊕⊙↑↓←→↖↗↙↘∥∣／\"],[\"a240\",\"＼∕﹨＄￥〒￠￡％＠℃℉﹩﹪﹫㏕㎜㎝㎞㏎㎡㎎㎏㏄°兙兛兞兝兡兣嗧瓩糎▁\",7,\"▏▎▍▌▋▊▉┼┴┬┤├▔─│▕┌┐└┘╭\"],[\"a2a1\",\"╮╰╯═╞╪╡◢◣◥◤╱╲╳０\",9,\"Ⅰ\",9,\"〡\",8,\"十卄卅Ａ\",25,\"ａ\",21],[\"a340\",\"ｗｘｙｚΑ\",16,\"Σ\",6,\"α\",16,\"σ\",6,\"ㄅ\",10],[\"a3a1\",\"ㄐ\",25,\"˙ˉˊˇˋ\"],[\"a3e1\",\"€\"],[\"a440\",\"一乙丁七乃九了二人儿入八几刀刁力匕十卜又三下丈上丫丸凡久么也乞于亡兀刃勺千叉口土士夕大女子孑孓寸小尢尸山川工己已巳巾干廾弋弓才\"],[\"a4a1\",\"丑丐不中丰丹之尹予云井互五亢仁什仃仆仇仍今介仄元允內六兮公冗凶分切刈勻勾勿化匹午升卅卞厄友及反壬天夫太夭孔少尤尺屯巴幻廿弔引心戈戶手扎支文斗斤方日曰月木欠止歹毋比毛氏水火爪父爻片牙牛犬王丙\"],[\"a540\",\"世丕且丘主乍乏乎以付仔仕他仗代令仙仞充兄冉冊冬凹出凸刊加功包匆北匝仟半卉卡占卯卮去可古右召叮叩叨叼司叵叫另只史叱台句叭叻四囚外\"],[\"a5a1\",\"央失奴奶孕它尼巨巧左市布平幼弁弘弗必戊打扔扒扑斥旦朮本未末札正母民氐永汁汀氾犯玄玉瓜瓦甘生用甩田由甲申疋白皮皿目矛矢石示禾穴立丞丟乒乓乩亙交亦亥仿伉伙伊伕伍伐休伏仲件任仰仳份企伋光兇兆先全\"],[\"a640\",\"共再冰列刑划刎刖劣匈匡匠印危吉吏同吊吐吁吋各向名合吃后吆吒因回囝圳地在圭圬圯圩夙多夷夸妄奸妃好她如妁字存宇守宅安寺尖屹州帆并年\"],[\"a6a1\",\"式弛忙忖戎戌戍成扣扛托收早旨旬旭曲曳有朽朴朱朵次此死氖汝汗汙江池汐汕污汛汍汎灰牟牝百竹米糸缶羊羽老考而耒耳聿肉肋肌臣自至臼舌舛舟艮色艾虫血行衣西阡串亨位住佇佗佞伴佛何估佐佑伽伺伸佃佔似但佣\"],[\"a740\",\"作你伯低伶余佝佈佚兌克免兵冶冷別判利刪刨劫助努劬匣即卵吝吭吞吾否呎吧呆呃吳呈呂君吩告吹吻吸吮吵吶吠吼呀吱含吟听囪困囤囫坊坑址坍\"],[\"a7a1\",\"均坎圾坐坏圻壯夾妝妒妨妞妣妙妖妍妤妓妊妥孝孜孚孛完宋宏尬局屁尿尾岐岑岔岌巫希序庇床廷弄弟彤形彷役忘忌志忍忱快忸忪戒我抄抗抖技扶抉扭把扼找批扳抒扯折扮投抓抑抆改攻攸旱更束李杏材村杜杖杞杉杆杠\"],[\"a840\",\"杓杗步每求汞沙沁沈沉沅沛汪決沐汰沌汨沖沒汽沃汲汾汴沆汶沍沔沘沂灶灼災灸牢牡牠狄狂玖甬甫男甸皂盯矣私秀禿究系罕肖肓肝肘肛肚育良芒\"],[\"a8a1\",\"芋芍見角言谷豆豕貝赤走足身車辛辰迂迆迅迄巡邑邢邪邦那酉釆里防阮阱阪阬並乖乳事些亞享京佯依侍佳使佬供例來侃佰併侈佩佻侖佾侏侑佺兔兒兕兩具其典冽函刻券刷刺到刮制剁劾劻卒協卓卑卦卷卸卹取叔受味呵\"],[\"a940\",\"咖呸咕咀呻呷咄咒咆呼咐呱呶和咚呢周咋命咎固垃坷坪坩坡坦坤坼夜奉奇奈奄奔妾妻委妹妮姑姆姐姍始姓姊妯妳姒姅孟孤季宗定官宜宙宛尚屈居\"],[\"a9a1\",\"屆岷岡岸岩岫岱岳帘帚帖帕帛帑幸庚店府底庖延弦弧弩往征彿彼忝忠忽念忿怏怔怯怵怖怪怕怡性怩怫怛或戕房戾所承拉拌拄抿拂抹拒招披拓拔拋拈抨抽押拐拙拇拍抵拚抱拘拖拗拆抬拎放斧於旺昔易昌昆昂明昀昏昕昊\"],[\"aa40\",\"昇服朋杭枋枕東果杳杷枇枝林杯杰板枉松析杵枚枓杼杪杲欣武歧歿氓氛泣注泳沱泌泥河沽沾沼波沫法泓沸泄油況沮泗泅泱沿治泡泛泊沬泯泜泖泠\"],[\"aaa1\",\"炕炎炒炊炙爬爭爸版牧物狀狎狙狗狐玩玨玟玫玥甽疝疙疚的盂盲直知矽社祀祁秉秈空穹竺糾罔羌羋者肺肥肢肱股肫肩肴肪肯臥臾舍芳芝芙芭芽芟芹花芬芥芯芸芣芰芾芷虎虱初表軋迎返近邵邸邱邶采金長門阜陀阿阻附\"],[\"ab40\",\"陂隹雨青非亟亭亮信侵侯便俠俑俏保促侶俘俟俊俗侮俐俄係俚俎俞侷兗冒冑冠剎剃削前剌剋則勇勉勃勁匍南卻厚叛咬哀咨哎哉咸咦咳哇哂咽咪品\"],[\"aba1\",\"哄哈咯咫咱咻咩咧咿囿垂型垠垣垢城垮垓奕契奏奎奐姜姘姿姣姨娃姥姪姚姦威姻孩宣宦室客宥封屎屏屍屋峙峒巷帝帥帟幽庠度建弈弭彥很待徊律徇後徉怒思怠急怎怨恍恰恨恢恆恃恬恫恪恤扁拜挖按拼拭持拮拽指拱拷\"],[\"ac40\",\"拯括拾拴挑挂政故斫施既春昭映昧是星昨昱昤曷柿染柱柔某柬架枯柵柩柯柄柑枴柚查枸柏柞柳枰柙柢柝柒歪殃殆段毒毗氟泉洋洲洪流津洌洱洞洗\"],[\"aca1\",\"活洽派洶洛泵洹洧洸洩洮洵洎洫炫為炳炬炯炭炸炮炤爰牲牯牴狩狠狡玷珊玻玲珍珀玳甚甭畏界畎畋疫疤疥疢疣癸皆皇皈盈盆盃盅省盹相眉看盾盼眇矜砂研砌砍祆祉祈祇禹禺科秒秋穿突竿竽籽紂紅紀紉紇約紆缸美羿耄\"],[\"ad40\",\"耐耍耑耶胖胥胚胃胄背胡胛胎胞胤胝致舢苧范茅苣苛苦茄若茂茉苒苗英茁苜苔苑苞苓苟苯茆虐虹虻虺衍衫要觔計訂訃貞負赴赳趴軍軌述迦迢迪迥\"],[\"ada1\",\"迭迫迤迨郊郎郁郃酋酊重閂限陋陌降面革韋韭音頁風飛食首香乘亳倌倍倣俯倦倥俸倩倖倆值借倚倒們俺倀倔倨俱倡個候倘俳修倭倪俾倫倉兼冤冥冢凍凌准凋剖剜剔剛剝匪卿原厝叟哨唐唁唷哼哥哲唆哺唔哩哭員唉哮哪\"],[\"ae40\",\"哦唧唇哽唏圃圄埂埔埋埃堉夏套奘奚娑娘娜娟娛娓姬娠娣娩娥娌娉孫屘宰害家宴宮宵容宸射屑展屐峭峽峻峪峨峰島崁峴差席師庫庭座弱徒徑徐恙\"],[\"aea1\",\"恣恥恐恕恭恩息悄悟悚悍悔悌悅悖扇拳挈拿捎挾振捕捂捆捏捉挺捐挽挪挫挨捍捌效敉料旁旅時晉晏晃晒晌晅晁書朔朕朗校核案框桓根桂桔栩梳栗桌桑栽柴桐桀格桃株桅栓栘桁殊殉殷氣氧氨氦氤泰浪涕消涇浦浸海浙涓\"],[\"af40\",\"浬涉浮浚浴浩涌涊浹涅浥涔烊烘烤烙烈烏爹特狼狹狽狸狷玆班琉珮珠珪珞畔畝畜畚留疾病症疲疳疽疼疹痂疸皋皰益盍盎眩真眠眨矩砰砧砸砝破砷\"],[\"afa1\",\"砥砭砠砟砲祕祐祠祟祖神祝祗祚秤秣秧租秦秩秘窄窈站笆笑粉紡紗紋紊素索純紐紕級紜納紙紛缺罟羔翅翁耆耘耕耙耗耽耿胱脂胰脅胭胴脆胸胳脈能脊胼胯臭臬舀舐航舫舨般芻茫荒荔荊茸荐草茵茴荏茲茹茶茗荀茱茨荃\"],[\"b040\",\"虔蚊蚪蚓蚤蚩蚌蚣蚜衰衷袁袂衽衹記訐討訌訕訊託訓訖訏訑豈豺豹財貢起躬軒軔軏辱送逆迷退迺迴逃追逅迸邕郡郝郢酒配酌釘針釗釜釙閃院陣陡\"],[\"b0a1\",\"陛陝除陘陞隻飢馬骨高鬥鬲鬼乾偺偽停假偃偌做偉健偶偎偕偵側偷偏倏偯偭兜冕凰剪副勒務勘動匐匏匙匿區匾參曼商啪啦啄啞啡啃啊唱啖問啕唯啤唸售啜唬啣唳啁啗圈國圉域堅堊堆埠埤基堂堵執培夠奢娶婁婉婦婪婀\"],[\"b140\",\"娼婢婚婆婊孰寇寅寄寂宿密尉專將屠屜屝崇崆崎崛崖崢崑崩崔崙崤崧崗巢常帶帳帷康庸庶庵庾張強彗彬彩彫得徙從徘御徠徜恿患悉悠您惋悴惦悽\"],[\"b1a1\",\"情悻悵惜悼惘惕惆惟悸惚惇戚戛扈掠控捲掖探接捷捧掘措捱掩掉掃掛捫推掄授掙採掬排掏掀捻捩捨捺敝敖救教敗啟敏敘敕敔斜斛斬族旋旌旎晝晚晤晨晦晞曹勗望梁梯梢梓梵桿桶梱梧梗械梃棄梭梆梅梔條梨梟梡梂欲殺\"],[\"b240\",\"毫毬氫涎涼淳淙液淡淌淤添淺清淇淋涯淑涮淞淹涸混淵淅淒渚涵淚淫淘淪深淮淨淆淄涪淬涿淦烹焉焊烽烯爽牽犁猜猛猖猓猙率琅琊球理現琍瓠瓶\"],[\"b2a1\",\"瓷甜產略畦畢異疏痔痕疵痊痍皎盔盒盛眷眾眼眶眸眺硫硃硎祥票祭移窒窕笠笨笛第符笙笞笮粒粗粕絆絃統紮紹紼絀細紳組累終紲紱缽羞羚翌翎習耜聊聆脯脖脣脫脩脰脤舂舵舷舶船莎莞莘荸莢莖莽莫莒莊莓莉莠荷荻荼\"],[\"b340\",\"莆莧處彪蛇蛀蚶蛄蚵蛆蛋蚱蚯蛉術袞袈被袒袖袍袋覓規訪訝訣訥許設訟訛訢豉豚販責貫貨貪貧赧赦趾趺軛軟這逍通逗連速逝逐逕逞造透逢逖逛途\"],[\"b3a1\",\"部郭都酗野釵釦釣釧釭釩閉陪陵陳陸陰陴陶陷陬雀雪雩章竟頂頃魚鳥鹵鹿麥麻傢傍傅備傑傀傖傘傚最凱割剴創剩勞勝勛博厥啻喀喧啼喊喝喘喂喜喪喔喇喋喃喳單喟唾喲喚喻喬喱啾喉喫喙圍堯堪場堤堰報堡堝堠壹壺奠\"],[\"b440\",\"婷媚婿媒媛媧孳孱寒富寓寐尊尋就嵌嵐崴嵇巽幅帽幀幃幾廊廁廂廄弼彭復循徨惑惡悲悶惠愜愣惺愕惰惻惴慨惱愎惶愉愀愒戟扉掣掌描揀揩揉揆揍\"],[\"b4a1\",\"插揣提握揖揭揮捶援揪換摒揚揹敞敦敢散斑斐斯普晰晴晶景暑智晾晷曾替期朝棺棕棠棘棗椅棟棵森棧棹棒棲棣棋棍植椒椎棉棚楮棻款欺欽殘殖殼毯氮氯氬港游湔渡渲湧湊渠渥渣減湛湘渤湖湮渭渦湯渴湍渺測湃渝渾滋\"],[\"b540\",\"溉渙湎湣湄湲湩湟焙焚焦焰無然煮焜牌犄犀猶猥猴猩琺琪琳琢琥琵琶琴琯琛琦琨甥甦畫番痢痛痣痙痘痞痠登發皖皓皴盜睏短硝硬硯稍稈程稅稀窘\"],[\"b5a1\",\"窗窖童竣等策筆筐筒答筍筋筏筑粟粥絞結絨絕紫絮絲絡給絢絰絳善翔翕耋聒肅腕腔腋腑腎脹腆脾腌腓腴舒舜菩萃菸萍菠菅萋菁華菱菴著萊菰萌菌菽菲菊萸萎萄菜萇菔菟虛蛟蛙蛭蛔蛛蛤蛐蛞街裁裂袱覃視註詠評詞証詁\"],[\"b640\",\"詔詛詐詆訴診訶詖象貂貯貼貳貽賁費賀貴買貶貿貸越超趁跎距跋跚跑跌跛跆軻軸軼辜逮逵週逸進逶鄂郵鄉郾酣酥量鈔鈕鈣鈉鈞鈍鈐鈇鈑閔閏開閑\"],[\"b6a1\",\"間閒閎隊階隋陽隅隆隍陲隄雁雅雄集雇雯雲韌項順須飧飪飯飩飲飭馮馭黃黍黑亂傭債傲傳僅傾催傷傻傯僇剿剷剽募勦勤勢勣匯嗟嗨嗓嗦嗎嗜嗇嗑嗣嗤嗯嗚嗡嗅嗆嗥嗉園圓塞塑塘塗塚塔填塌塭塊塢塒塋奧嫁嫉嫌媾媽媼\"],[\"b740\",\"媳嫂媲嵩嵯幌幹廉廈弒彙徬微愚意慈感想愛惹愁愈慎慌慄慍愾愴愧愍愆愷戡戢搓搾搞搪搭搽搬搏搜搔損搶搖搗搆敬斟新暗暉暇暈暖暄暘暍會榔業\"],[\"b7a1\",\"楚楷楠楔極椰概楊楨楫楞楓楹榆楝楣楛歇歲毀殿毓毽溢溯滓溶滂源溝滇滅溥溘溼溺溫滑準溜滄滔溪溧溴煎煙煩煤煉照煜煬煦煌煥煞煆煨煖爺牒猷獅猿猾瑯瑚瑕瑟瑞瑁琿瑙瑛瑜當畸瘀痰瘁痲痱痺痿痴痳盞盟睛睫睦睞督\"],[\"b840\",\"睹睪睬睜睥睨睢矮碎碰碗碘碌碉硼碑碓硿祺祿禁萬禽稜稚稠稔稟稞窟窠筷節筠筮筧粱粳粵經絹綑綁綏絛置罩罪署義羨群聖聘肆肄腱腰腸腥腮腳腫\"],[\"b8a1\",\"腹腺腦舅艇蒂葷落萱葵葦葫葉葬葛萼萵葡董葩葭葆虞虜號蛹蜓蜈蜇蜀蛾蛻蜂蜃蜆蜊衙裟裔裙補裘裝裡裊裕裒覜解詫該詳試詩詰誇詼詣誠話誅詭詢詮詬詹詻訾詨豢貊貉賊資賈賄貲賃賂賅跡跟跨路跳跺跪跤跦躲較載軾輊\"],[\"b940\",\"辟農運遊道遂達逼違遐遇遏過遍遑逾遁鄒鄗酬酪酩釉鈷鉗鈸鈽鉀鈾鉛鉋鉤鉑鈴鉉鉍鉅鈹鈿鉚閘隘隔隕雍雋雉雊雷電雹零靖靴靶預頑頓頊頒頌飼飴\"],[\"b9a1\",\"飽飾馳馱馴髡鳩麂鼎鼓鼠僧僮僥僖僭僚僕像僑僱僎僩兢凳劃劂匱厭嗾嘀嘛嘗嗽嘔嘆嘉嘍嘎嗷嘖嘟嘈嘐嗶團圖塵塾境墓墊塹墅塽壽夥夢夤奪奩嫡嫦嫩嫗嫖嫘嫣孵寞寧寡寥實寨寢寤察對屢嶄嶇幛幣幕幗幔廓廖弊彆彰徹慇\"],[\"ba40\",\"愿態慷慢慣慟慚慘慵截撇摘摔撤摸摟摺摑摧搴摭摻敲斡旗旖暢暨暝榜榨榕槁榮槓構榛榷榻榫榴槐槍榭槌榦槃榣歉歌氳漳演滾漓滴漩漾漠漬漏漂漢\"],[\"baa1\",\"滿滯漆漱漸漲漣漕漫漯澈漪滬漁滲滌滷熔熙煽熊熄熒爾犒犖獄獐瑤瑣瑪瑰瑭甄疑瘧瘍瘋瘉瘓盡監瞄睽睿睡磁碟碧碳碩碣禎福禍種稱窪窩竭端管箕箋筵算箝箔箏箸箇箄粹粽精綻綰綜綽綾綠緊綴網綱綺綢綿綵綸維緒緇綬\"],[\"bb40\",\"罰翠翡翟聞聚肇腐膀膏膈膊腿膂臧臺與舔舞艋蓉蒿蓆蓄蒙蒞蒲蒜蓋蒸蓀蓓蒐蒼蓑蓊蜿蜜蜻蜢蜥蜴蜘蝕蜷蜩裳褂裴裹裸製裨褚裯誦誌語誣認誡誓誤\"],[\"bba1\",\"說誥誨誘誑誚誧豪貍貌賓賑賒赫趙趕跼輔輒輕輓辣遠遘遜遣遙遞遢遝遛鄙鄘鄞酵酸酷酴鉸銀銅銘銖鉻銓銜銨鉼銑閡閨閩閣閥閤隙障際雌雒需靼鞅韶頗領颯颱餃餅餌餉駁骯骰髦魁魂鳴鳶鳳麼鼻齊億儀僻僵價儂儈儉儅凜\"],[\"bc40\",\"劇劈劉劍劊勰厲嘮嘻嘹嘲嘿嘴嘩噓噎噗噴嘶嘯嘰墀墟增墳墜墮墩墦奭嬉嫻嬋嫵嬌嬈寮寬審寫層履嶝嶔幢幟幡廢廚廟廝廣廠彈影德徵慶慧慮慝慕憂\"],[\"bca1\",\"慼慰慫慾憧憐憫憎憬憚憤憔憮戮摩摯摹撞撲撈撐撰撥撓撕撩撒撮播撫撚撬撙撢撳敵敷數暮暫暴暱樣樟槨樁樞標槽模樓樊槳樂樅槭樑歐歎殤毅毆漿潼澄潑潦潔澆潭潛潸潮澎潺潰潤澗潘滕潯潠潟熟熬熱熨牖犛獎獗瑩璋璃\"],[\"bd40\",\"瑾璀畿瘠瘩瘟瘤瘦瘡瘢皚皺盤瞎瞇瞌瞑瞋磋磅確磊碾磕碼磐稿稼穀稽稷稻窯窮箭箱範箴篆篇篁箠篌糊締練緯緻緘緬緝編緣線緞緩綞緙緲緹罵罷羯\"],[\"bda1\",\"翩耦膛膜膝膠膚膘蔗蔽蔚蓮蔬蔭蔓蔑蔣蔡蔔蓬蔥蓿蔆螂蝴蝶蝠蝦蝸蝨蝙蝗蝌蝓衛衝褐複褒褓褕褊誼諒談諄誕請諸課諉諂調誰論諍誶誹諛豌豎豬賠賞賦賤賬賭賢賣賜質賡赭趟趣踫踐踝踢踏踩踟踡踞躺輝輛輟輩輦輪輜輞\"],[\"be40\",\"輥適遮遨遭遷鄰鄭鄧鄱醇醉醋醃鋅銻銷鋪銬鋤鋁銳銼鋒鋇鋰銲閭閱霄霆震霉靠鞍鞋鞏頡頫頜颳養餓餒餘駝駐駟駛駑駕駒駙骷髮髯鬧魅魄魷魯鴆鴉\"],[\"bea1\",\"鴃麩麾黎墨齒儒儘儔儐儕冀冪凝劑劓勳噙噫噹噩噤噸噪器噥噱噯噬噢噶壁墾壇壅奮嬝嬴學寰導彊憲憑憩憊懍憶憾懊懈戰擅擁擋撻撼據擄擇擂操撿擒擔撾整曆曉暹曄曇暸樽樸樺橙橫橘樹橄橢橡橋橇樵機橈歙歷氅濂澱澡\"],[\"bf40\",\"濃澤濁澧澳激澹澶澦澠澴熾燉燐燒燈燕熹燎燙燜燃燄獨璜璣璘璟璞瓢甌甍瘴瘸瘺盧盥瞠瞞瞟瞥磨磚磬磧禦積穎穆穌穋窺篙簑築篤篛篡篩篦糕糖縊\"],[\"bfa1\",\"縑縈縛縣縞縝縉縐罹羲翰翱翮耨膳膩膨臻興艘艙蕊蕙蕈蕨蕩蕃蕉蕭蕪蕞螃螟螞螢融衡褪褲褥褫褡親覦諦諺諫諱謀諜諧諮諾謁謂諷諭諳諶諼豫豭貓賴蹄踱踴蹂踹踵輻輯輸輳辨辦遵遴選遲遼遺鄴醒錠錶鋸錳錯錢鋼錫錄錚\"],[\"c040\",\"錐錦錡錕錮錙閻隧隨險雕霎霑霖霍霓霏靛靜靦鞘頰頸頻頷頭頹頤餐館餞餛餡餚駭駢駱骸骼髻髭鬨鮑鴕鴣鴦鴨鴒鴛默黔龍龜優償儡儲勵嚎嚀嚐嚅嚇\"],[\"c0a1\",\"嚏壕壓壑壎嬰嬪嬤孺尷屨嶼嶺嶽嶸幫彌徽應懂懇懦懋戲戴擎擊擘擠擰擦擬擱擢擭斂斃曙曖檀檔檄檢檜櫛檣橾檗檐檠歜殮毚氈濘濱濟濠濛濤濫濯澀濬濡濩濕濮濰燧營燮燦燥燭燬燴燠爵牆獰獲璩環璦璨癆療癌盪瞳瞪瞰瞬\"],[\"c140\",\"瞧瞭矯磷磺磴磯礁禧禪穗窿簇簍篾篷簌篠糠糜糞糢糟糙糝縮績繆縷縲繃縫總縱繅繁縴縹繈縵縿縯罄翳翼聱聲聰聯聳臆臃膺臂臀膿膽臉膾臨舉艱薪\"],[\"c1a1\",\"薄蕾薜薑薔薯薛薇薨薊虧蟀蟑螳蟒蟆螫螻螺蟈蟋褻褶襄褸褽覬謎謗謙講謊謠謝謄謐豁谿豳賺賽購賸賻趨蹉蹋蹈蹊轄輾轂轅輿避遽還邁邂邀鄹醣醞醜鍍鎂錨鍵鍊鍥鍋錘鍾鍬鍛鍰鍚鍔闊闋闌闈闆隱隸雖霜霞鞠韓顆颶餵騁\"],[\"c240\",\"駿鮮鮫鮪鮭鴻鴿麋黏點黜黝黛鼾齋叢嚕嚮壙壘嬸彝懣戳擴擲擾攆擺擻擷斷曜朦檳檬櫃檻檸櫂檮檯歟歸殯瀉瀋濾瀆濺瀑瀏燻燼燾燸獷獵璧璿甕癖癘\"],[\"c2a1\",\"癒瞽瞿瞻瞼礎禮穡穢穠竄竅簫簧簪簞簣簡糧織繕繞繚繡繒繙罈翹翻職聶臍臏舊藏薩藍藐藉薰薺薹薦蟯蟬蟲蟠覆覲觴謨謹謬謫豐贅蹙蹣蹦蹤蹟蹕軀轉轍邇邃邈醫醬釐鎔鎊鎖鎢鎳鎮鎬鎰鎘鎚鎗闔闖闐闕離雜雙雛雞霤鞣鞦\"],[\"c340\",\"鞭韹額顏題顎顓颺餾餿餽餮馥騎髁鬃鬆魏魎魍鯊鯉鯽鯈鯀鵑鵝鵠黠鼕鼬儳嚥壞壟壢寵龐廬懲懷懶懵攀攏曠曝櫥櫝櫚櫓瀛瀟瀨瀚瀝瀕瀘爆爍牘犢獸\"],[\"c3a1\",\"獺璽瓊瓣疇疆癟癡矇礙禱穫穩簾簿簸簽簷籀繫繭繹繩繪羅繳羶羹羸臘藩藝藪藕藤藥藷蟻蠅蠍蟹蟾襠襟襖襞譁譜識證譚譎譏譆譙贈贊蹼蹲躇蹶蹬蹺蹴轔轎辭邊邋醱醮鏡鏑鏟鏃鏈鏜鏝鏖鏢鏍鏘鏤鏗鏨關隴難霪霧靡韜韻類\"],[\"c440\",\"願顛颼饅饉騖騙鬍鯨鯧鯖鯛鶉鵡鵲鵪鵬麒麗麓麴勸嚨嚷嚶嚴嚼壤孀孃孽寶巉懸懺攘攔攙曦朧櫬瀾瀰瀲爐獻瓏癢癥礦礪礬礫竇競籌籃籍糯糰辮繽繼\"],[\"c4a1\",\"纂罌耀臚艦藻藹蘑藺蘆蘋蘇蘊蠔蠕襤覺觸議譬警譯譟譫贏贍躉躁躅躂醴釋鐘鐃鏽闡霰飄饒饑馨騫騰騷騵鰓鰍鹹麵黨鼯齟齣齡儷儸囁囀囂夔屬巍懼懾攝攜斕曩櫻欄櫺殲灌爛犧瓖瓔癩矓籐纏續羼蘗蘭蘚蠣蠢蠡蠟襪襬覽譴\"],[\"c540\",\"護譽贓躊躍躋轟辯醺鐮鐳鐵鐺鐸鐲鐫闢霸霹露響顧顥饗驅驃驀騾髏魔魑鰭鰥鶯鶴鷂鶸麝黯鼙齜齦齧儼儻囈囊囉孿巔巒彎懿攤權歡灑灘玀瓤疊癮癬\"],[\"c5a1\",\"禳籠籟聾聽臟襲襯觼讀贖贗躑躓轡酈鑄鑑鑒霽霾韃韁顫饕驕驍髒鬚鱉鰱鰾鰻鷓鷗鼴齬齪龔囌巖戀攣攫攪曬欐瓚竊籤籣籥纓纖纔臢蘸蘿蠱變邐邏鑣鑠鑤靨顯饜驚驛驗髓體髑鱔鱗鱖鷥麟黴囑壩攬灞癱癲矗罐羈蠶蠹衢讓讒\"],[\"c640\",\"讖艷贛釀鑪靂靈靄韆顰驟鬢魘鱟鷹鷺鹼鹽鼇齷齲廳欖灣籬籮蠻觀躡釁鑲鑰顱饞髖鬣黌灤矚讚鑷韉驢驥纜讜躪釅鑽鑾鑼鱷鱸黷豔鑿鸚爨驪鬱鸛鸞籲\"],[\"c940\",\"乂乜凵匚厂万丌乇亍囗兀屮彳丏冇与丮亓仂仉仈冘勼卬厹圠夃夬尐巿旡殳毌气爿丱丼仨仜仩仡仝仚刌匜卌圢圣夗夯宁宄尒尻屴屳帄庀庂忉戉扐氕\"],[\"c9a1\",\"氶汃氿氻犮犰玊禸肊阞伎优伬仵伔仱伀价伈伝伂伅伢伓伄仴伒冱刓刉刐劦匢匟卍厊吇囡囟圮圪圴夼妀奼妅奻奾奷奿孖尕尥屼屺屻屾巟幵庄异弚彴忕忔忏扜扞扤扡扦扢扙扠扚扥旯旮朾朹朸朻机朿朼朳氘汆汒汜汏汊汔汋\"],[\"ca40\",\"汌灱牞犴犵玎甪癿穵网艸艼芀艽艿虍襾邙邗邘邛邔阢阤阠阣佖伻佢佉体佤伾佧佒佟佁佘伭伳伿佡冏冹刜刞刡劭劮匉卣卲厎厏吰吷吪呔呅吙吜吥吘\"],[\"caa1\",\"吽呏呁吨吤呇囮囧囥坁坅坌坉坋坒夆奀妦妘妠妗妎妢妐妏妧妡宎宒尨尪岍岏岈岋岉岒岊岆岓岕巠帊帎庋庉庌庈庍弅弝彸彶忒忑忐忭忨忮忳忡忤忣忺忯忷忻怀忴戺抃抌抎抏抔抇扱扻扺扰抁抈扷扽扲扴攷旰旴旳旲旵杅杇\"],[\"cb40\",\"杙杕杌杈杝杍杚杋毐氙氚汸汧汫沄沋沏汱汯汩沚汭沇沕沜汦汳汥汻沎灴灺牣犿犽狃狆狁犺狅玕玗玓玔玒町甹疔疕皁礽耴肕肙肐肒肜芐芏芅芎芑芓\"],[\"cba1\",\"芊芃芄豸迉辿邟邡邥邞邧邠阰阨阯阭丳侘佼侅佽侀侇佶佴侉侄佷佌侗佪侚佹侁佸侐侜侔侞侒侂侕佫佮冞冼冾刵刲刳剆刱劼匊匋匼厒厔咇呿咁咑咂咈呫呺呾呥呬呴呦咍呯呡呠咘呣呧呤囷囹坯坲坭坫坱坰坶垀坵坻坳坴坢\"],[\"cc40\",\"坨坽夌奅妵妺姏姎妲姌姁妶妼姃姖妱妽姀姈妴姇孢孥宓宕屄屇岮岤岠岵岯岨岬岟岣岭岢岪岧岝岥岶岰岦帗帔帙弨弢弣弤彔徂彾彽忞忥怭怦怙怲怋\"],[\"cca1\",\"怴怊怗怳怚怞怬怢怍怐怮怓怑怌怉怜戔戽抭抴拑抾抪抶拊抮抳抯抻抩抰抸攽斨斻昉旼昄昒昈旻昃昋昍昅旽昑昐曶朊枅杬枎枒杶杻枘枆构杴枍枌杺枟枑枙枃杽极杸杹枔欥殀歾毞氝沓泬泫泮泙沶泔沭泧沷泐泂沺泃泆泭泲\"],[\"cd40\",\"泒泝沴沊沝沀泞泀洰泍泇沰泹泏泩泑炔炘炅炓炆炄炑炖炂炚炃牪狖狋狘狉狜狒狔狚狌狑玤玡玭玦玢玠玬玝瓝瓨甿畀甾疌疘皯盳盱盰盵矸矼矹矻矺\"],[\"cda1\",\"矷祂礿秅穸穻竻籵糽耵肏肮肣肸肵肭舠芠苀芫芚芘芛芵芧芮芼芞芺芴芨芡芩苂芤苃芶芢虰虯虭虮豖迒迋迓迍迖迕迗邲邴邯邳邰阹阽阼阺陃俍俅俓侲俉俋俁俔俜俙侻侳俛俇俖侺俀侹俬剄剉勀勂匽卼厗厖厙厘咺咡咭咥哏\"],[\"ce40\",\"哃茍咷咮哖咶哅哆咠呰咼咢咾呲哞咰垵垞垟垤垌垗垝垛垔垘垏垙垥垚垕壴复奓姡姞姮娀姱姝姺姽姼姶姤姲姷姛姩姳姵姠姾姴姭宨屌峐峘峌峗峋峛\"],[\"cea1\",\"峞峚峉峇峊峖峓峔峏峈峆峎峟峸巹帡帢帣帠帤庰庤庢庛庣庥弇弮彖徆怷怹恔恲恞恅恓恇恉恛恌恀恂恟怤恄恘恦恮扂扃拏挍挋拵挎挃拫拹挏挌拸拶挀挓挔拺挕拻拰敁敃斪斿昶昡昲昵昜昦昢昳昫昺昝昴昹昮朏朐柁柲柈枺\"],[\"cf40\",\"柜枻柸柘柀枷柅柫柤柟枵柍枳柷柶柮柣柂枹柎柧柰枲柼柆柭柌枮柦柛柺柉柊柃柪柋欨殂殄殶毖毘毠氠氡洨洴洭洟洼洿洒洊泚洳洄洙洺洚洑洀洝浂\"],[\"cfa1\",\"洁洘洷洃洏浀洇洠洬洈洢洉洐炷炟炾炱炰炡炴炵炩牁牉牊牬牰牳牮狊狤狨狫狟狪狦狣玅珌珂珈珅玹玶玵玴珫玿珇玾珃珆玸珋瓬瓮甮畇畈疧疪癹盄眈眃眄眅眊盷盻盺矧矨砆砑砒砅砐砏砎砉砃砓祊祌祋祅祄秕种秏秖秎窀\"],[\"d040\",\"穾竑笀笁籺籸籹籿粀粁紃紈紁罘羑羍羾耇耎耏耔耷胘胇胠胑胈胂胐胅胣胙胜胊胕胉胏胗胦胍臿舡芔苙苾苹茇苨茀苕茺苫苖苴苬苡苲苵茌苻苶苰苪\"],[\"d0a1\",\"苤苠苺苳苭虷虴虼虳衁衎衧衪衩觓訄訇赲迣迡迮迠郱邽邿郕郅邾郇郋郈釔釓陔陏陑陓陊陎倞倅倇倓倢倰倛俵俴倳倷倬俶俷倗倜倠倧倵倯倱倎党冔冓凊凄凅凈凎剡剚剒剞剟剕剢勍匎厞唦哢唗唒哧哳哤唚哿唄唈哫唑唅哱\"],[\"d140\",\"唊哻哷哸哠唎唃唋圁圂埌堲埕埒垺埆垽垼垸垶垿埇埐垹埁夎奊娙娖娭娮娕娏娗娊娞娳孬宧宭宬尃屖屔峬峿峮峱峷崀峹帩帨庨庮庪庬弳弰彧恝恚恧\"],[\"d1a1\",\"恁悢悈悀悒悁悝悃悕悛悗悇悜悎戙扆拲挐捖挬捄捅挶捃揤挹捋捊挼挩捁挴捘捔捙挭捇挳捚捑挸捗捀捈敊敆旆旃旄旂晊晟晇晑朒朓栟栚桉栲栳栻桋桏栖栱栜栵栫栭栯桎桄栴栝栒栔栦栨栮桍栺栥栠欬欯欭欱欴歭肂殈毦毤\"],[\"d240\",\"毨毣毢毧氥浺浣浤浶洍浡涒浘浢浭浯涑涍淯浿涆浞浧浠涗浰浼浟涂涘洯浨涋浾涀涄洖涃浻浽浵涐烜烓烑烝烋缹烢烗烒烞烠烔烍烅烆烇烚烎烡牂牸\"],[\"d2a1\",\"牷牶猀狺狴狾狶狳狻猁珓珙珥珖玼珧珣珩珜珒珛珔珝珚珗珘珨瓞瓟瓴瓵甡畛畟疰痁疻痄痀疿疶疺皊盉眝眛眐眓眒眣眑眕眙眚眢眧砣砬砢砵砯砨砮砫砡砩砳砪砱祔祛祏祜祓祒祑秫秬秠秮秭秪秜秞秝窆窉窅窋窌窊窇竘笐\"],[\"d340\",\"笄笓笅笏笈笊笎笉笒粄粑粊粌粈粍粅紞紝紑紎紘紖紓紟紒紏紌罜罡罞罠罝罛羖羒翃翂翀耖耾耹胺胲胹胵脁胻脀舁舯舥茳茭荄茙荑茥荖茿荁茦茜茢\"],[\"d3a1\",\"荂荎茛茪茈茼荍茖茤茠茷茯茩荇荅荌荓茞茬荋茧荈虓虒蚢蚨蚖蚍蚑蚞蚇蚗蚆蚋蚚蚅蚥蚙蚡蚧蚕蚘蚎蚝蚐蚔衃衄衭衵衶衲袀衱衿衯袃衾衴衼訒豇豗豻貤貣赶赸趵趷趶軑軓迾迵适迿迻逄迼迶郖郠郙郚郣郟郥郘郛郗郜郤酐\"],[\"d440\",\"酎酏釕釢釚陜陟隼飣髟鬯乿偰偪偡偞偠偓偋偝偲偈偍偁偛偊偢倕偅偟偩偫偣偤偆偀偮偳偗偑凐剫剭剬剮勖勓匭厜啵啶唼啍啐唴唪啑啢唶唵唰啒啅\"],[\"d4a1\",\"唌唲啥啎唹啈唭唻啀啋圊圇埻堔埢埶埜埴堀埭埽堈埸堋埳埏堇埮埣埲埥埬埡堎埼堐埧堁堌埱埩埰堍堄奜婠婘婕婧婞娸娵婭婐婟婥婬婓婤婗婃婝婒婄婛婈媎娾婍娹婌婰婩婇婑婖婂婜孲孮寁寀屙崞崋崝崚崠崌崨崍崦崥崏\"],[\"d540\",\"崰崒崣崟崮帾帴庱庴庹庲庳弶弸徛徖徟悊悐悆悾悰悺惓惔惏惤惙惝惈悱惛悷惊悿惃惍惀挲捥掊掂捽掽掞掭掝掗掫掎捯掇掐据掯捵掜捭掮捼掤挻掟\"],[\"d5a1\",\"捸掅掁掑掍捰敓旍晥晡晛晙晜晢朘桹梇梐梜桭桮梮梫楖桯梣梬梩桵桴梲梏桷梒桼桫桲梪梀桱桾梛梖梋梠梉梤桸桻梑梌梊桽欶欳欷欸殑殏殍殎殌氪淀涫涴涳湴涬淩淢涷淶淔渀淈淠淟淖涾淥淜淝淛淴淊涽淭淰涺淕淂淏淉\"],[\"d640\",\"淐淲淓淽淗淍淣涻烺焍烷焗烴焌烰焄烳焐烼烿焆焓焀烸烶焋焂焎牾牻牼牿猝猗猇猑猘猊猈狿猏猞玈珶珸珵琄琁珽琇琀珺珼珿琌琋珴琈畤畣痎痒痏\"],[\"d6a1\",\"痋痌痑痐皏皉盓眹眯眭眱眲眴眳眽眥眻眵硈硒硉硍硊硌砦硅硐祤祧祩祪祣祫祡离秺秸秶秷窏窔窐笵筇笴笥笰笢笤笳笘笪笝笱笫笭笯笲笸笚笣粔粘粖粣紵紽紸紶紺絅紬紩絁絇紾紿絊紻紨罣羕羜羝羛翊翋翍翐翑翇翏翉耟\"],[\"d740\",\"耞耛聇聃聈脘脥脙脛脭脟脬脞脡脕脧脝脢舑舸舳舺舴舲艴莐莣莨莍荺荳莤荴莏莁莕莙荵莔莩荽莃莌莝莛莪莋荾莥莯莈莗莰荿莦莇莮荶莚虙虖蚿蚷\"],[\"d7a1\",\"蛂蛁蛅蚺蚰蛈蚹蚳蚸蛌蚴蚻蚼蛃蚽蚾衒袉袕袨袢袪袚袑袡袟袘袧袙袛袗袤袬袌袓袎覂觖觙觕訰訧訬訞谹谻豜豝豽貥赽赻赹趼跂趹趿跁軘軞軝軜軗軠軡逤逋逑逜逌逡郯郪郰郴郲郳郔郫郬郩酖酘酚酓酕釬釴釱釳釸釤釹釪\"],[\"d840\",\"釫釷釨釮镺閆閈陼陭陫陱陯隿靪頄飥馗傛傕傔傞傋傣傃傌傎傝偨傜傒傂傇兟凔匒匑厤厧喑喨喥喭啷噅喢喓喈喏喵喁喣喒喤啽喌喦啿喕喡喎圌堩堷\"],[\"d8a1\",\"堙堞堧堣堨埵塈堥堜堛堳堿堶堮堹堸堭堬堻奡媯媔媟婺媢媞婸媦婼媥媬媕媮娷媄媊媗媃媋媩婻婽媌媜媏媓媝寪寍寋寔寑寊寎尌尰崷嵃嵫嵁嵋崿崵嵑嵎嵕崳崺嵒崽崱嵙嵂崹嵉崸崼崲崶嵀嵅幄幁彘徦徥徫惉悹惌惢惎惄愔\"],[\"d940\",\"惲愊愖愅惵愓惸惼惾惁愃愘愝愐惿愄愋扊掔掱掰揎揥揨揯揃撝揳揊揠揶揕揲揵摡揟掾揝揜揄揘揓揂揇揌揋揈揰揗揙攲敧敪敤敜敨敥斌斝斞斮旐旒\"],[\"d9a1\",\"晼晬晻暀晱晹晪晲朁椌棓椄棜椪棬棪棱椏棖棷棫棤棶椓椐棳棡椇棌椈楰梴椑棯棆椔棸棐棽棼棨椋椊椗棎棈棝棞棦棴棑椆棔棩椕椥棇欹欻欿欼殔殗殙殕殽毰毲毳氰淼湆湇渟湉溈渼渽湅湢渫渿湁湝湳渜渳湋湀湑渻渃渮湞\"],[\"da40\",\"湨湜湡渱渨湠湱湫渹渢渰湓湥渧湸湤湷湕湹湒湦渵渶湚焠焞焯烻焮焱焣焥焢焲焟焨焺焛牋牚犈犉犆犅犋猒猋猰猢猱猳猧猲猭猦猣猵猌琮琬琰琫琖\"],[\"daa1\",\"琚琡琭琱琤琣琝琩琠琲瓻甯畯畬痧痚痡痦痝痟痤痗皕皒盚睆睇睄睍睅睊睎睋睌矞矬硠硤硥硜硭硱硪确硰硩硨硞硢祴祳祲祰稂稊稃稌稄窙竦竤筊笻筄筈筌筎筀筘筅粢粞粨粡絘絯絣絓絖絧絪絏絭絜絫絒絔絩絑絟絎缾缿罥\"],[\"db40\",\"罦羢羠羡翗聑聏聐胾胔腃腊腒腏腇脽腍脺臦臮臷臸臹舄舼舽舿艵茻菏菹萣菀菨萒菧菤菼菶萐菆菈菫菣莿萁菝菥菘菿菡菋菎菖菵菉萉萏菞萑萆菂菳\"],[\"dba1\",\"菕菺菇菑菪萓菃菬菮菄菻菗菢萛菛菾蛘蛢蛦蛓蛣蛚蛪蛝蛫蛜蛬蛩蛗蛨蛑衈衖衕袺裗袹袸裀袾袶袼袷袽袲褁裉覕覘覗觝觚觛詎詍訹詙詀詗詘詄詅詒詈詑詊詌詏豟貁貀貺貾貰貹貵趄趀趉跘跓跍跇跖跜跏跕跙跈跗跅軯軷軺\"],[\"dc40\",\"軹軦軮軥軵軧軨軶軫軱軬軴軩逭逴逯鄆鄬鄄郿郼鄈郹郻鄁鄀鄇鄅鄃酡酤酟酢酠鈁鈊鈥鈃鈚鈦鈏鈌鈀鈒釿釽鈆鈄鈧鈂鈜鈤鈙鈗鈅鈖镻閍閌閐隇陾隈\"],[\"dca1\",\"隉隃隀雂雈雃雱雰靬靰靮頇颩飫鳦黹亃亄亶傽傿僆傮僄僊傴僈僂傰僁傺傱僋僉傶傸凗剺剸剻剼嗃嗛嗌嗐嗋嗊嗝嗀嗔嗄嗩喿嗒喍嗏嗕嗢嗖嗈嗲嗍嗙嗂圔塓塨塤塏塍塉塯塕塎塝塙塥塛堽塣塱壼嫇嫄嫋媺媸媱媵媰媿嫈媻嫆\"],[\"dd40\",\"媷嫀嫊媴媶嫍媹媐寖寘寙尟尳嵱嵣嵊嵥嵲嵬嵞嵨嵧嵢巰幏幎幊幍幋廅廌廆廋廇彀徯徭惷慉慊愫慅愶愲愮慆愯慏愩慀戠酨戣戥戤揅揱揫搐搒搉搠搤\"],[\"dda1\",\"搳摃搟搕搘搹搷搢搣搌搦搰搨摁搵搯搊搚摀搥搧搋揧搛搮搡搎敯斒旓暆暌暕暐暋暊暙暔晸朠楦楟椸楎楢楱椿楅楪椹楂楗楙楺楈楉椵楬椳椽楥棰楸椴楩楀楯楄楶楘楁楴楌椻楋椷楜楏楑椲楒椯楻椼歆歅歃歂歈歁殛嗀毻毼\"],[\"de40\",\"毹毷毸溛滖滈溏滀溟溓溔溠溱溹滆滒溽滁溞滉溷溰滍溦滏溲溾滃滜滘溙溒溎溍溤溡溿溳滐滊溗溮溣煇煔煒煣煠煁煝煢煲煸煪煡煂煘煃煋煰煟煐煓\"],[\"dea1\",\"煄煍煚牏犍犌犑犐犎猼獂猻猺獀獊獉瑄瑊瑋瑒瑑瑗瑀瑏瑐瑎瑂瑆瑍瑔瓡瓿瓾瓽甝畹畷榃痯瘏瘃痷痾痼痹痸瘐痻痶痭痵痽皙皵盝睕睟睠睒睖睚睩睧睔睙睭矠碇碚碔碏碄碕碅碆碡碃硹碙碀碖硻祼禂祽祹稑稘稙稒稗稕稢稓\"],[\"df40\",\"稛稐窣窢窞竫筦筤筭筴筩筲筥筳筱筰筡筸筶筣粲粴粯綈綆綀綍絿綅絺綎絻綃絼綌綔綄絽綒罭罫罧罨罬羦羥羧翛翜耡腤腠腷腜腩腛腢腲朡腞腶腧腯\"],[\"dfa1\",\"腄腡舝艉艄艀艂艅蓱萿葖葶葹蒏蒍葥葑葀蒆葧萰葍葽葚葙葴葳葝蔇葞萷萺萴葺葃葸萲葅萩菙葋萯葂萭葟葰萹葎葌葒葯蓅蒎萻葇萶萳葨葾葄萫葠葔葮葐蜋蜄蛷蜌蛺蛖蛵蝍蛸蜎蜉蜁蛶蜍蜅裖裋裍裎裞裛裚裌裐覅覛觟觥觤\"],[\"e040\",\"觡觠觢觜触詶誆詿詡訿詷誂誄詵誃誁詴詺谼豋豊豥豤豦貆貄貅賌赨赩趑趌趎趏趍趓趔趐趒跰跠跬跱跮跐跩跣跢跧跲跫跴輆軿輁輀輅輇輈輂輋遒逿\"],[\"e0a1\",\"遄遉逽鄐鄍鄏鄑鄖鄔鄋鄎酮酯鉈鉒鈰鈺鉦鈳鉥鉞銃鈮鉊鉆鉭鉬鉏鉠鉧鉯鈶鉡鉰鈱鉔鉣鉐鉲鉎鉓鉌鉖鈲閟閜閞閛隒隓隑隗雎雺雽雸雵靳靷靸靲頏頍頎颬飶飹馯馲馰馵骭骫魛鳪鳭鳧麀黽僦僔僗僨僳僛僪僝僤僓僬僰僯僣僠\"],[\"e140\",\"凘劀劁勩勫匰厬嘧嘕嘌嘒嗼嘏嘜嘁嘓嘂嗺嘝嘄嗿嗹墉塼墐墘墆墁塿塴墋塺墇墑墎塶墂墈塻墔墏壾奫嫜嫮嫥嫕嫪嫚嫭嫫嫳嫢嫠嫛嫬嫞嫝嫙嫨嫟孷寠\"],[\"e1a1\",\"寣屣嶂嶀嵽嶆嵺嶁嵷嶊嶉嶈嵾嵼嶍嵹嵿幘幙幓廘廑廗廎廜廕廙廒廔彄彃彯徶愬愨慁慞慱慳慒慓慲慬憀慴慔慺慛慥愻慪慡慖戩戧戫搫摍摛摝摴摶摲摳摽摵摦撦摎撂摞摜摋摓摠摐摿搿摬摫摙摥摷敳斠暡暠暟朅朄朢榱榶槉\"],[\"e240\",\"榠槎榖榰榬榼榑榙榎榧榍榩榾榯榿槄榽榤槔榹槊榚槏榳榓榪榡榞槙榗榐槂榵榥槆歊歍歋殞殟殠毃毄毾滎滵滱漃漥滸漷滻漮漉潎漙漚漧漘漻漒滭漊\"],[\"e2a1\",\"漶潳滹滮漭潀漰漼漵滫漇漎潃漅滽滶漹漜滼漺漟漍漞漈漡熇熐熉熀熅熂熏煻熆熁熗牄牓犗犕犓獃獍獑獌瑢瑳瑱瑵瑲瑧瑮甀甂甃畽疐瘖瘈瘌瘕瘑瘊瘔皸瞁睼瞅瞂睮瞀睯睾瞃碲碪碴碭碨硾碫碞碥碠碬碢碤禘禊禋禖禕禔禓\"],[\"e340\",\"禗禈禒禐稫穊稰稯稨稦窨窫窬竮箈箜箊箑箐箖箍箌箛箎箅箘劄箙箤箂粻粿粼粺綧綷緂綣綪緁緀緅綝緎緄緆緋緌綯綹綖綼綟綦綮綩綡緉罳翢翣翥翞\"],[\"e3a1\",\"耤聝聜膉膆膃膇膍膌膋舕蒗蒤蒡蒟蒺蓎蓂蒬蒮蒫蒹蒴蓁蓍蒪蒚蒱蓐蒝蒧蒻蒢蒔蓇蓌蒛蒩蒯蒨蓖蒘蒶蓏蒠蓗蓔蓒蓛蒰蒑虡蜳蜣蜨蝫蝀蜮蜞蜡蜙蜛蝃蜬蝁蜾蝆蜠蜲蜪蜭蜼蜒蜺蜱蜵蝂蜦蜧蜸蜤蜚蜰蜑裷裧裱裲裺裾裮裼裶裻\"],[\"e440\",\"裰裬裫覝覡覟覞觩觫觨誫誙誋誒誏誖谽豨豩賕賏賗趖踉踂跿踍跽踊踃踇踆踅跾踀踄輐輑輎輍鄣鄜鄠鄢鄟鄝鄚鄤鄡鄛酺酲酹酳銥銤鉶銛鉺銠銔銪銍\"],[\"e4a1\",\"銦銚銫鉹銗鉿銣鋮銎銂銕銢鉽銈銡銊銆銌銙銧鉾銇銩銝銋鈭隞隡雿靘靽靺靾鞃鞀鞂靻鞄鞁靿韎韍頖颭颮餂餀餇馝馜駃馹馻馺駂馽駇骱髣髧鬾鬿魠魡魟鳱鳲鳵麧僿儃儰僸儆儇僶僾儋儌僽儊劋劌勱勯噈噂噌嘵噁噊噉噆噘\"],[\"e540\",\"噚噀嘳嘽嘬嘾嘸嘪嘺圚墫墝墱墠墣墯墬墥墡壿嫿嫴嫽嫷嫶嬃嫸嬂嫹嬁嬇嬅嬏屧嶙嶗嶟嶒嶢嶓嶕嶠嶜嶡嶚嶞幩幝幠幜緳廛廞廡彉徲憋憃慹憱憰憢憉\"],[\"e5a1\",\"憛憓憯憭憟憒憪憡憍慦憳戭摮摰撖撠撅撗撜撏撋撊撌撣撟摨撱撘敶敺敹敻斲斳暵暰暩暲暷暪暯樀樆樗槥槸樕槱槤樠槿槬槢樛樝槾樧槲槮樔槷槧橀樈槦槻樍槼槫樉樄樘樥樏槶樦樇槴樖歑殥殣殢殦氁氀毿氂潁漦潾澇濆澒\"],[\"e640\",\"澍澉澌潢潏澅潚澖潶潬澂潕潲潒潐潗澔澓潝漀潡潫潽潧澐潓澋潩潿澕潣潷潪潻熲熯熛熰熠熚熩熵熝熥熞熤熡熪熜熧熳犘犚獘獒獞獟獠獝獛獡獚獙\"],[\"e6a1\",\"獢璇璉璊璆璁瑽璅璈瑼瑹甈甇畾瘥瘞瘙瘝瘜瘣瘚瘨瘛皜皝皞皛瞍瞏瞉瞈磍碻磏磌磑磎磔磈磃磄磉禚禡禠禜禢禛歶稹窲窴窳箷篋箾箬篎箯箹篊箵糅糈糌糋緷緛緪緧緗緡縃緺緦緶緱緰緮緟罶羬羰羭翭翫翪翬翦翨聤聧膣膟\"],[\"e740\",\"膞膕膢膙膗舖艏艓艒艐艎艑蔤蔻蔏蔀蔩蔎蔉蔍蔟蔊蔧蔜蓻蔫蓺蔈蔌蓴蔪蓲蔕蓷蓫蓳蓼蔒蓪蓩蔖蓾蔨蔝蔮蔂蓽蔞蓶蔱蔦蓧蓨蓰蓯蓹蔘蔠蔰蔋蔙蔯虢\"],[\"e7a1\",\"蝖蝣蝤蝷蟡蝳蝘蝔蝛蝒蝡蝚蝑蝞蝭蝪蝐蝎蝟蝝蝯蝬蝺蝮蝜蝥蝏蝻蝵蝢蝧蝩衚褅褌褔褋褗褘褙褆褖褑褎褉覢覤覣觭觰觬諏諆誸諓諑諔諕誻諗誾諀諅諘諃誺誽諙谾豍貏賥賟賙賨賚賝賧趠趜趡趛踠踣踥踤踮踕踛踖踑踙踦踧\"],[\"e840\",\"踔踒踘踓踜踗踚輬輤輘輚輠輣輖輗遳遰遯遧遫鄯鄫鄩鄪鄲鄦鄮醅醆醊醁醂醄醀鋐鋃鋄鋀鋙銶鋏鋱鋟鋘鋩鋗鋝鋌鋯鋂鋨鋊鋈鋎鋦鋍鋕鋉鋠鋞鋧鋑鋓\"],[\"e8a1\",\"銵鋡鋆銴镼閬閫閮閰隤隢雓霅霈霂靚鞊鞎鞈韐韏頞頝頦頩頨頠頛頧颲餈飺餑餔餖餗餕駜駍駏駓駔駎駉駖駘駋駗駌骳髬髫髳髲髱魆魃魧魴魱魦魶魵魰魨魤魬鳼鳺鳽鳿鳷鴇鴀鳹鳻鴈鴅鴄麃黓鼏鼐儜儓儗儚儑凞匴叡噰噠噮\"],[\"e940\",\"噳噦噣噭噲噞噷圜圛壈墽壉墿墺壂墼壆嬗嬙嬛嬡嬔嬓嬐嬖嬨嬚嬠嬞寯嶬嶱嶩嶧嶵嶰嶮嶪嶨嶲嶭嶯嶴幧幨幦幯廩廧廦廨廥彋徼憝憨憖懅憴懆懁懌憺\"],[\"e9a1\",\"憿憸憌擗擖擐擏擉撽撉擃擛擳擙攳敿敼斢曈暾曀曊曋曏暽暻暺曌朣樴橦橉橧樲橨樾橝橭橶橛橑樨橚樻樿橁橪橤橐橏橔橯橩橠樼橞橖橕橍橎橆歕歔歖殧殪殫毈毇氄氃氆澭濋澣濇澼濎濈潞濄澽澞濊澨瀄澥澮澺澬澪濏澿澸\"],[\"ea40\",\"澢濉澫濍澯澲澰燅燂熿熸燖燀燁燋燔燊燇燏熽燘熼燆燚燛犝犞獩獦獧獬獥獫獪瑿璚璠璔璒璕璡甋疀瘯瘭瘱瘽瘳瘼瘵瘲瘰皻盦瞚瞝瞡瞜瞛瞢瞣瞕瞙\"],[\"eaa1\",\"瞗磝磩磥磪磞磣磛磡磢磭磟磠禤穄穈穇窶窸窵窱窷篞篣篧篝篕篥篚篨篹篔篪篢篜篫篘篟糒糔糗糐糑縒縡縗縌縟縠縓縎縜縕縚縢縋縏縖縍縔縥縤罃罻罼罺羱翯耪耩聬膱膦膮膹膵膫膰膬膴膲膷膧臲艕艖艗蕖蕅蕫蕍蕓蕡蕘\"],[\"eb40\",\"蕀蕆蕤蕁蕢蕄蕑蕇蕣蔾蕛蕱蕎蕮蕵蕕蕧蕠薌蕦蕝蕔蕥蕬虣虥虤螛螏螗螓螒螈螁螖螘蝹螇螣螅螐螑螝螄螔螜螚螉褞褦褰褭褮褧褱褢褩褣褯褬褟觱諠\"],[\"eba1\",\"諢諲諴諵諝謔諤諟諰諈諞諡諨諿諯諻貑貒貐賵賮賱賰賳赬赮趥趧踳踾踸蹀蹅踶踼踽蹁踰踿躽輶輮輵輲輹輷輴遶遹遻邆郺鄳鄵鄶醓醐醑醍醏錧錞錈錟錆錏鍺錸錼錛錣錒錁鍆錭錎錍鋋錝鋺錥錓鋹鋷錴錂錤鋿錩錹錵錪錔錌\"],[\"ec40\",\"錋鋾錉錀鋻錖閼闍閾閹閺閶閿閵閽隩雔霋霒霐鞙鞗鞔韰韸頵頯頲餤餟餧餩馞駮駬駥駤駰駣駪駩駧骹骿骴骻髶髺髹髷鬳鮀鮅鮇魼魾魻鮂鮓鮒鮐魺鮕\"],[\"eca1\",\"魽鮈鴥鴗鴠鴞鴔鴩鴝鴘鴢鴐鴙鴟麈麆麇麮麭黕黖黺鼒鼽儦儥儢儤儠儩勴嚓嚌嚍嚆嚄嚃噾嚂噿嚁壖壔壏壒嬭嬥嬲嬣嬬嬧嬦嬯嬮孻寱寲嶷幬幪徾徻懃憵憼懧懠懥懤懨懞擯擩擣擫擤擨斁斀斶旚曒檍檖檁檥檉檟檛檡檞檇檓檎\"],[\"ed40\",\"檕檃檨檤檑橿檦檚檅檌檒歛殭氉濌澩濴濔濣濜濭濧濦濞濲濝濢濨燡燱燨燲燤燰燢獳獮獯璗璲璫璐璪璭璱璥璯甐甑甒甏疄癃癈癉癇皤盩瞵瞫瞲瞷瞶\"],[\"eda1\",\"瞴瞱瞨矰磳磽礂磻磼磲礅磹磾礄禫禨穜穛穖穘穔穚窾竀竁簅簏篲簀篿篻簎篴簋篳簂簉簃簁篸篽簆篰篱簐簊糨縭縼繂縳顈縸縪繉繀繇縩繌縰縻縶繄縺罅罿罾罽翴翲耬膻臄臌臊臅臇膼臩艛艚艜薃薀薏薧薕薠薋薣蕻薤薚薞\"],[\"ee40\",\"蕷蕼薉薡蕺蕸蕗薎薖薆薍薙薝薁薢薂薈薅蕹蕶薘薐薟虨螾螪螭蟅螰螬螹螵螼螮蟉蟃蟂蟌螷螯蟄蟊螴螶螿螸螽蟞螲褵褳褼褾襁襒褷襂覭覯覮觲觳謞\"],[\"eea1\",\"謘謖謑謅謋謢謏謒謕謇謍謈謆謜謓謚豏豰豲豱豯貕貔賹赯蹎蹍蹓蹐蹌蹇轃轀邅遾鄸醚醢醛醙醟醡醝醠鎡鎃鎯鍤鍖鍇鍼鍘鍜鍶鍉鍐鍑鍠鍭鎏鍌鍪鍹鍗鍕鍒鍏鍱鍷鍻鍡鍞鍣鍧鎀鍎鍙闇闀闉闃闅閷隮隰隬霠霟霘霝霙鞚鞡鞜\"],[\"ef40\",\"鞞鞝韕韔韱顁顄顊顉顅顃餥餫餬餪餳餲餯餭餱餰馘馣馡騂駺駴駷駹駸駶駻駽駾駼騃骾髾髽鬁髼魈鮚鮨鮞鮛鮦鮡鮥鮤鮆鮢鮠鮯鴳鵁鵧鴶鴮鴯鴱鴸鴰\"],[\"efa1\",\"鵅鵂鵃鴾鴷鵀鴽翵鴭麊麉麍麰黈黚黻黿鼤鼣鼢齔龠儱儭儮嚘嚜嚗嚚嚝嚙奰嬼屩屪巀幭幮懘懟懭懮懱懪懰懫懖懩擿攄擽擸攁攃擼斔旛曚曛曘櫅檹檽櫡櫆檺檶檷櫇檴檭歞毉氋瀇瀌瀍瀁瀅瀔瀎濿瀀濻瀦濼濷瀊爁燿燹爃燽獶\"],[\"f040\",\"璸瓀璵瓁璾璶璻瓂甔甓癜癤癙癐癓癗癚皦皽盬矂瞺磿礌礓礔礉礐礒礑禭禬穟簜簩簙簠簟簭簝簦簨簢簥簰繜繐繖繣繘繢繟繑繠繗繓羵羳翷翸聵臑臒\"],[\"f0a1\",\"臐艟艞薴藆藀藃藂薳薵薽藇藄薿藋藎藈藅薱薶藒蘤薸薷薾虩蟧蟦蟢蟛蟫蟪蟥蟟蟳蟤蟔蟜蟓蟭蟘蟣螤蟗蟙蠁蟴蟨蟝襓襋襏襌襆襐襑襉謪謧謣謳謰謵譇謯謼謾謱謥謷謦謶謮謤謻謽謺豂豵貙貘貗賾贄贂贀蹜蹢蹠蹗蹖蹞蹥蹧\"],[\"f140\",\"蹛蹚蹡蹝蹩蹔轆轇轈轋鄨鄺鄻鄾醨醥醧醯醪鎵鎌鎒鎷鎛鎝鎉鎧鎎鎪鎞鎦鎕鎈鎙鎟鎍鎱鎑鎲鎤鎨鎴鎣鎥闒闓闑隳雗雚巂雟雘雝霣霢霥鞬鞮鞨鞫鞤鞪\"],[\"f1a1\",\"鞢鞥韗韙韖韘韺顐顑顒颸饁餼餺騏騋騉騍騄騑騊騅騇騆髀髜鬈鬄鬅鬩鬵魊魌魋鯇鯆鯃鮿鯁鮵鮸鯓鮶鯄鮹鮽鵜鵓鵏鵊鵛鵋鵙鵖鵌鵗鵒鵔鵟鵘鵚麎麌黟鼁鼀鼖鼥鼫鼪鼩鼨齌齕儴儵劖勷厴嚫嚭嚦嚧嚪嚬壚壝壛夒嬽嬾嬿巃幰\"],[\"f240\",\"徿懻攇攐攍攉攌攎斄旞旝曞櫧櫠櫌櫑櫙櫋櫟櫜櫐櫫櫏櫍櫞歠殰氌瀙瀧瀠瀖瀫瀡瀢瀣瀩瀗瀤瀜瀪爌爊爇爂爅犥犦犤犣犡瓋瓅璷瓃甖癠矉矊矄矱礝礛\"],[\"f2a1\",\"礡礜礗礞禰穧穨簳簼簹簬簻糬糪繶繵繸繰繷繯繺繲繴繨罋罊羃羆羷翽翾聸臗臕艤艡艣藫藱藭藙藡藨藚藗藬藲藸藘藟藣藜藑藰藦藯藞藢蠀蟺蠃蟶蟷蠉蠌蠋蠆蟼蠈蟿蠊蠂襢襚襛襗襡襜襘襝襙覈覷覶觶譐譈譊譀譓譖譔譋譕\"],[\"f340\",\"譑譂譒譗豃豷豶貚贆贇贉趬趪趭趫蹭蹸蹳蹪蹯蹻軂轒轑轏轐轓辴酀鄿醰醭鏞鏇鏏鏂鏚鏐鏹鏬鏌鏙鎩鏦鏊鏔鏮鏣鏕鏄鏎鏀鏒鏧镽闚闛雡霩霫霬霨霦\"],[\"f3a1\",\"鞳鞷鞶韝韞韟顜顙顝顗颿颽颻颾饈饇饃馦馧騚騕騥騝騤騛騢騠騧騣騞騜騔髂鬋鬊鬎鬌鬷鯪鯫鯠鯞鯤鯦鯢鯰鯔鯗鯬鯜鯙鯥鯕鯡鯚鵷鶁鶊鶄鶈鵱鶀鵸鶆鶋鶌鵽鵫鵴鵵鵰鵩鶅鵳鵻鶂鵯鵹鵿鶇鵨麔麑黀黼鼭齀齁齍齖齗齘匷嚲\"],[\"f440\",\"嚵嚳壣孅巆巇廮廯忀忁懹攗攖攕攓旟曨曣曤櫳櫰櫪櫨櫹櫱櫮櫯瀼瀵瀯瀷瀴瀱灂瀸瀿瀺瀹灀瀻瀳灁爓爔犨獽獼璺皫皪皾盭矌矎矏矍矲礥礣礧礨礤礩\"],[\"f4a1\",\"禲穮穬穭竷籉籈籊籇籅糮繻繾纁纀羺翿聹臛臙舋艨艩蘢藿蘁藾蘛蘀藶蘄蘉蘅蘌藽蠙蠐蠑蠗蠓蠖襣襦覹觷譠譪譝譨譣譥譧譭趮躆躈躄轙轖轗轕轘轚邍酃酁醷醵醲醳鐋鐓鏻鐠鐏鐔鏾鐕鐐鐨鐙鐍鏵鐀鏷鐇鐎鐖鐒鏺鐉鏸鐊鏿\"],[\"f540\",\"鏼鐌鏶鐑鐆闞闠闟霮霯鞹鞻韽韾顠顢顣顟飁飂饐饎饙饌饋饓騲騴騱騬騪騶騩騮騸騭髇髊髆鬐鬒鬑鰋鰈鯷鰅鰒鯸鱀鰇鰎鰆鰗鰔鰉鶟鶙鶤鶝鶒鶘鶐鶛\"],[\"f5a1\",\"鶠鶔鶜鶪鶗鶡鶚鶢鶨鶞鶣鶿鶩鶖鶦鶧麙麛麚黥黤黧黦鼰鼮齛齠齞齝齙龑儺儹劘劗囃嚽嚾孈孇巋巏廱懽攛欂櫼欃櫸欀灃灄灊灈灉灅灆爝爚爙獾甗癪矐礭礱礯籔籓糲纊纇纈纋纆纍罍羻耰臝蘘蘪蘦蘟蘣蘜蘙蘧蘮蘡蘠蘩蘞蘥\"],[\"f640\",\"蠩蠝蠛蠠蠤蠜蠫衊襭襩襮襫觺譹譸譅譺譻贐贔趯躎躌轞轛轝酆酄酅醹鐿鐻鐶鐩鐽鐼鐰鐹鐪鐷鐬鑀鐱闥闤闣霵霺鞿韡顤飉飆飀饘饖騹騽驆驄驂驁騺\"],[\"f6a1\",\"騿髍鬕鬗鬘鬖鬺魒鰫鰝鰜鰬鰣鰨鰩鰤鰡鶷鶶鶼鷁鷇鷊鷏鶾鷅鷃鶻鶵鷎鶹鶺鶬鷈鶱鶭鷌鶳鷍鶲鹺麜黫黮黭鼛鼘鼚鼱齎齥齤龒亹囆囅囋奱孋孌巕巑廲攡攠攦攢欋欈欉氍灕灖灗灒爞爟犩獿瓘瓕瓙瓗癭皭礵禴穰穱籗籜籙籛籚\"],[\"f740\",\"糴糱纑罏羇臞艫蘴蘵蘳蘬蘲蘶蠬蠨蠦蠪蠥襱覿覾觻譾讄讂讆讅譿贕躕躔躚躒躐躖躗轠轢酇鑌鑐鑊鑋鑏鑇鑅鑈鑉鑆霿韣顪顩飋饔饛驎驓驔驌驏驈驊\"],[\"f7a1\",\"驉驒驐髐鬙鬫鬻魖魕鱆鱈鰿鱄鰹鰳鱁鰼鰷鰴鰲鰽鰶鷛鷒鷞鷚鷋鷐鷜鷑鷟鷩鷙鷘鷖鷵鷕鷝麶黰鼵鼳鼲齂齫龕龢儽劙壨壧奲孍巘蠯彏戁戃戄攩攥斖曫欑欒欏毊灛灚爢玂玁玃癰矔籧籦纕艬蘺虀蘹蘼蘱蘻蘾蠰蠲蠮蠳襶襴襳觾\"],[\"f840\",\"讌讎讋讈豅贙躘轤轣醼鑢鑕鑝鑗鑞韄韅頀驖驙鬞鬟鬠鱒鱘鱐鱊鱍鱋鱕鱙鱌鱎鷻鷷鷯鷣鷫鷸鷤鷶鷡鷮鷦鷲鷰鷢鷬鷴鷳鷨鷭黂黐黲黳鼆鼜鼸鼷鼶齃齏\"],[\"f8a1\",\"齱齰齮齯囓囍孎屭攭曭曮欓灟灡灝灠爣瓛瓥矕礸禷禶籪纗羉艭虃蠸蠷蠵衋讔讕躞躟躠躝醾醽釂鑫鑨鑩雥靆靃靇韇韥驞髕魙鱣鱧鱦鱢鱞鱠鸂鷾鸇鸃鸆鸅鸀鸁鸉鷿鷽鸄麠鼞齆齴齵齶囔攮斸欘欙欗欚灢爦犪矘矙礹籩籫糶纚\"],[\"f940\",\"纘纛纙臠臡虆虇虈襹襺襼襻觿讘讙躥躤躣鑮鑭鑯鑱鑳靉顲饟鱨鱮鱭鸋鸍鸐鸏鸒鸑麡黵鼉齇齸齻齺齹圞灦籯蠼趲躦釃鑴鑸鑶鑵驠鱴鱳鱱鱵鸔鸓黶鼊\"],[\"f9a1\",\"龤灨灥糷虪蠾蠽蠿讞貜躩軉靋顳顴飌饡馫驤驦驧鬤鸕鸗齈戇欞爧虌躨钂钀钁驩驨鬮鸙爩虋讟钃鱹麷癵驫鱺鸝灩灪麤齾齉龘碁銹裏墻恒粧嫺╔╦╗╠╬╣╚╩╝╒╤╕╞╪╡╘╧╛╓╥╖╟╫╢╙╨╜║═╭╮╰╯▓\"]]");
+})), hh = /* @__PURE__ */ c({ default: () => gh }), gh, _h = o((() => {
+	gh = /*#__PURE__*/ JSON.parse("[[\"8740\",\"䏰䰲䘃䖦䕸𧉧䵷䖳𧲱䳢𧳅㮕䜶䝄䱇䱀𤊿𣘗𧍒𦺋𧃒䱗𪍑䝏䗚䲅𧱬䴇䪤䚡𦬣爥𥩔𡩣𣸆𣽡晍囻\"],[\"8767\",\"綕夝𨮹㷴霴𧯯寛𡵞媤㘥𩺰嫑宷峼杮薓𩥅瑡璝㡵𡵓𣚞𦀡㻬\"],[\"87a1\",\"𥣞㫵竼龗𤅡𨤍𣇪𠪊𣉞䌊蒄龖鐯䤰蘓墖靊鈘秐稲晠権袝瑌篅枂稬剏遆㓦珄𥶹瓆鿇垳䤯呌䄱𣚎堘穲𧭥讏䚮𦺈䆁𥶙箮𢒼鿈𢓁𢓉𢓌鿉蔄𣖻䂴鿊䓡𪷿拁灮鿋\"],[\"8840\",\"㇀\",4,\"𠄌㇅𠃑𠃍㇆㇇𠃋𡿨㇈𠃊㇉㇊㇋㇌𠄎㇍㇎ĀÁǍÀĒÉĚÈŌÓǑÒ࿿Ê̄Ế࿿Ê̌ỀÊāáǎàɑēéěèīíǐìōóǒòūúǔùǖǘǚ\"],[\"88a1\",\"ǜü࿿ê̄ế࿿ê̌ềêɡ⏚⏛\"],[\"8940\",\"𪎩𡅅\"],[\"8943\",\"攊\"],[\"8946\",\"丽滝鵎釟\"],[\"894c\",\"𧜵撑会伨侨兖兴农凤务动医华发变团声处备夲头学实実岚庆总斉柾栄桥济炼电纤纬纺织经统缆缷艺苏药视设询车轧轮\"],[\"89a1\",\"琑糼緍楆竉刧\"],[\"89ab\",\"醌碸酞肼\"],[\"89b0\",\"贋胶𠧧\"],[\"89b5\",\"肟黇䳍鷉鸌䰾𩷶𧀎鸊𪄳㗁\"],[\"89c1\",\"溚舾甙\"],[\"89c5\",\"䤑马骏龙禇𨑬𡷊𠗐𢫦两亁亀亇亿仫伷㑌侽㹈倃傈㑽㒓㒥円夅凛凼刅争剹劐匧㗇厩㕑厰㕓参吣㕭㕲㚁咓咣咴咹哐哯唘唣唨㖘唿㖥㖿嗗㗅\"],[\"8a40\",\"𧶄唥\"],[\"8a43\",\"𠱂𠴕𥄫喐𢳆㧬𠍁蹆𤶸𩓥䁓𨂾睺𢰸㨴䟕𨅝𦧲𤷪擝𠵼𠾴𠳕𡃴撍蹾𠺖𠰋𠽤𢲩𨉖𤓓\"],[\"8a64\",\"𠵆𩩍𨃩䟴𤺧𢳂骲㩧𩗴㿭㔆𥋇𩟔𧣈𢵄鵮頕\"],[\"8a76\",\"䏙𦂥撴哣𢵌𢯊𡁷㧻𡁯\"],[\"8aa1\",\"𦛚𦜖𧦠擪𥁒𠱃蹨𢆡𨭌𠜱\"],[\"8aac\",\"䠋𠆩㿺塳𢶍\"],[\"8ab2\",\"𤗈𠓼𦂗𠽌𠶖啹䂻䎺\"],[\"8abb\",\"䪴𢩦𡂝膪飵𠶜捹㧾𢝵跀嚡摼㹃\"],[\"8ac9\",\"𪘁𠸉𢫏𢳉\"],[\"8ace\",\"𡃈𣧂㦒㨆𨊛㕸𥹉𢃇噒𠼱𢲲𩜠㒼氽𤸻\"],[\"8adf\",\"𧕴𢺋𢈈𪙛𨳍𠹺𠰴𦠜羓𡃏𢠃𢤹㗻𥇣𠺌𠾍𠺪㾓𠼰𠵇𡅏𠹌\"],[\"8af6\",\"𠺫𠮩𠵈𡃀𡄽㿹𢚖搲𠾭\"],[\"8b40\",\"𣏴𧘹𢯎𠵾𠵿𢱑𢱕㨘𠺘𡃇𠼮𪘲𦭐𨳒𨶙𨳊閪哌苄喹\"],[\"8b55\",\"𩻃鰦骶𧝞𢷮煀腭胬尜𦕲脴㞗卟𨂽醶𠻺𠸏𠹷𠻻㗝𤷫㘉𠳖嚯𢞵𡃉𠸐𠹸𡁸𡅈𨈇𡑕𠹹𤹐𢶤婔𡀝𡀞𡃵𡃶垜𠸑\"],[\"8ba1\",\"𧚔𨋍𠾵𠹻𥅾㜃𠾶𡆀𥋘𪊽𤧚𡠺𤅷𨉼墙剨㘚𥜽箲孨䠀䬬鼧䧧鰟鮍𥭴𣄽嗻㗲嚉丨夂𡯁屮靑𠂆乛亻㔾尣彑忄㣺扌攵歺氵氺灬爫丬犭𤣩罒礻糹罓𦉪㓁\"],[\"8bde\",\"𦍋耂肀𦘒𦥑卝衤见𧢲讠贝钅镸长门𨸏韦页风飞饣𩠐鱼鸟黄歯龜丷𠂇阝户钢\"],[\"8c40\",\"倻淾𩱳龦㷉袏𤅎灷峵䬠𥇍㕙𥴰愢𨨲辧釶熑朙玺𣊁𪄇㲋𡦀䬐磤琂冮𨜏䀉橣𪊺䈣蘏𠩯稪𩥇𨫪靕灍匤𢁾鏴盙𨧣龧矝亣俰傼丯众龨吴綋墒壐𡶶庒庙忂𢜒斋\"],[\"8ca1\",\"𣏹椙橃𣱣泿\"],[\"8ca7\",\"爀𤔅玌㻛𤨓嬕璹讃𥲤𥚕窓篬糃繬苸薗龩袐龪躹龫迏蕟駠鈡龬𨶹𡐿䁱䊢娚\"],[\"8cc9\",\"顨杫䉶圽\"],[\"8cce\",\"藖𤥻芿𧄍䲁𦵴嵻𦬕𦾾龭龮宖龯曧繛湗秊㶈䓃𣉖𢞖䎚䔶\"],[\"8ce6\",\"峕𣬚諹屸㴒𣕑嵸龲煗䕘𤃬𡸣䱷㥸㑊𠆤𦱁諌侴𠈹妿腬顖𩣺弻\"],[\"8d40\",\"𠮟\"],[\"8d42\",\"𢇁𨥭䄂䚻𩁹㼇龳𪆵䃸㟖䛷𦱆䅼𨚲𧏿䕭㣔𥒚䕡䔛䶉䱻䵶䗪㿈𤬏㙡䓞䒽䇭崾嵈嵖㷼㠏嶤嶹㠠㠸幂庽弥徃㤈㤔㤿㥍惗愽峥㦉憷憹懏㦸戬抐拥挘㧸嚱\"],[\"8da1\",\"㨃揢揻搇摚㩋擀崕嘡龟㪗斆㪽旿晓㫲暒㬢朖㭂枤栀㭘桊梄㭲㭱㭻椉楃牜楤榟榅㮼槖㯝橥橴橱檂㯬檙㯲檫檵櫔櫶殁毁毪汵沪㳋洂洆洦涁㳯涤涱渕渘温溆𨧀溻滢滚齿滨滩漤漴㵆𣽁澁澾㵪㵵熷岙㶊瀬㶑灐灔灯灿炉𠌥䏁㗱𠻘\"],[\"8e40\",\"𣻗垾𦻓焾𥟠㙎榢𨯩孴穉𥣡𩓙穥穽𥦬窻窰竂竃燑𦒍䇊竚竝竪䇯咲𥰁笋筕笩𥌎𥳾箢筯莜𥮴𦱿篐萡箒箸𥴠㶭𥱥蒒篺簆簵𥳁籄粃𤢂粦晽𤕸糉糇糦籴糳糵糎\"],[\"8ea1\",\"繧䔝𦹄絝𦻖璍綉綫焵綳緒𤁗𦀩緤㴓緵𡟹緥𨍭縝𦄡𦅚繮纒䌫鑬縧罀罁罇礶𦋐駡羗𦍑羣𡙡𠁨䕜𣝦䔃𨌺翺𦒉者耈耝耨耯𪂇𦳃耻耼聡𢜔䦉𦘦𣷣𦛨朥肧𨩈脇脚墰𢛶汿𦒘𤾸擧𡒊舘𡡞橓𤩥𤪕䑺舩𠬍𦩒𣵾俹𡓽蓢荢𦬊𤦧𣔰𡝳𣷸芪椛芳䇛\"],[\"8f40\",\"蕋苐茚𠸖𡞴㛁𣅽𣕚艻苢茘𣺋𦶣𦬅𦮗𣗎㶿茝嗬莅䔋𦶥莬菁菓㑾𦻔橗蕚㒖𦹂𢻯葘𥯤葱㷓䓤檧葊𣲵祘蒨𦮖𦹷𦹃蓞萏莑䒠蒓蓤𥲑䉀𥳀䕃蔴嫲𦺙䔧蕳䔖枿蘖\"],[\"8fa1\",\"𨘥𨘻藁𧂈蘂𡖂𧃍䕫䕪蘨㙈𡢢号𧎚虾蝱𪃸蟮𢰧螱蟚蠏噡虬桖䘏衅衆𧗠𣶹𧗤衞袜䙛袴袵揁装睷𧜏覇覊覦覩覧覼𨨥觧𧤤𧪽誜瞓釾誐𧩙竩𧬺𣾏䜓𧬸煼謌謟𥐰𥕥謿譌譍誩𤩺讐讛誯𡛟䘕衏貛𧵔𧶏貫㜥𧵓賖𧶘𧶽贒贃𡤐賛灜贑𤳉㻐起\"],[\"9040\",\"趩𨀂𡀔𤦊㭼𨆼𧄌竧躭躶軃鋔輙輭𨍥𨐒辥錃𪊟𠩐辳䤪𨧞𨔽𣶻廸𣉢迹𪀔𨚼𨔁𢌥㦀𦻗逷𨔼𧪾遡𨕬𨘋邨𨜓郄𨛦邮都酧㫰醩釄粬𨤳𡺉鈎沟鉁鉢𥖹銹𨫆𣲛𨬌𥗛\"],[\"90a1\",\"𠴱錬鍫𨫡𨯫炏嫃𨫢𨫥䥥鉄𨯬𨰹𨯿鍳鑛躼閅閦鐦閠濶䊹𢙺𨛘𡉼𣸮䧟氜陻隖䅬隣𦻕懚隶磵𨫠隽双䦡𦲸𠉴𦐐𩂯𩃥𤫑𡤕𣌊霱虂霶䨏䔽䖅𤫩灵孁霛靜𩇕靗孊𩇫靟鐥僐𣂷𣂼鞉鞟鞱鞾韀韒韠𥑬韮琜𩐳響韵𩐝𧥺䫑頴頳顋顦㬎𧅵㵑𠘰𤅜\"],[\"9140\",\"𥜆飊颷飈飇䫿𦴧𡛓喰飡飦飬鍸餹𤨩䭲𩡗𩤅駵騌騻騐驘𥜥㛄𩂱𩯕髠髢𩬅髴䰎鬔鬭𨘀倴鬴𦦨㣃𣁽魐魀𩴾婅𡡣鮎𤉋鰂鯿鰌𩹨鷔𩾷𪆒𪆫𪃡𪄣𪇟鵾鶃𪄴鸎梈\"],[\"91a1\",\"鷄𢅛𪆓𪈠𡤻𪈳鴹𪂹𪊴麐麕麞麢䴴麪麯𤍤黁㭠㧥㴝伲㞾𨰫鼂鼈䮖鐤𦶢鼗鼖鼹嚟嚊齅馸𩂋韲葿齢齩竜龎爖䮾𤥵𤦻煷𤧸𤍈𤩑玞𨯚𡣺禟𨥾𨸶鍩鏳𨩄鋬鎁鏋𨥬𤒹爗㻫睲穃烐𤑳𤏸煾𡟯炣𡢾𣖙㻇𡢅𥐯𡟸㜢𡛻𡠹㛡𡝴𡣑𥽋㜣𡛀坛𤨥𡏾𡊨\"],[\"9240\",\"𡏆𡒶蔃𣚦蔃葕𤦔𧅥𣸱𥕜𣻻𧁒䓴𣛮𩦝𦼦柹㜳㰕㷧塬𡤢栐䁗𣜿𤃡𤂋𤄏𦰡哋嚞𦚱嚒𠿟𠮨𠸍鏆𨬓鎜仸儫㠙𤐶亼𠑥𠍿佋侊𥙑婨𠆫𠏋㦙𠌊𠐔㐵伩𠋀𨺳𠉵諚𠈌亘\"],[\"92a1\",\"働儍侢伃𤨎𣺊佂倮偬傁俌俥偘僼兙兛兝兞湶𣖕𣸹𣺿浲𡢄𣺉冨凃𠗠䓝𠒣𠒒𠒑赺𨪜𠜎剙劤𠡳勡鍮䙺熌𤎌𠰠𤦬𡃤槑𠸝瑹㻞璙琔瑖玘䮎𤪼𤂍叐㖄爏𤃉喴𠍅响𠯆圝鉝雴鍦埝垍坿㘾壋媙𨩆𡛺𡝯𡜐娬妸銏婾嫏娒𥥆𡧳𡡡𤊕㛵洅瑃娡𥺃\"],[\"9340\",\"媁𨯗𠐓鏠璌𡌃焅䥲鐈𨧻鎽㞠尞岞幞幈𡦖𡥼𣫮廍孏𡤃𡤄㜁𡢠㛝𡛾㛓脪𨩇𡶺𣑲𨦨弌弎𡤧𡞫婫𡜻孄蘔𧗽衠恾𢡠𢘫忛㺸𢖯𢖾𩂈𦽳懀𠀾𠁆𢘛憙憘恵𢲛𢴇𤛔𩅍\"],[\"93a1\",\"摱𤙥𢭪㨩𢬢𣑐𩣪𢹸挷𪑛撶挱揑𤧣𢵧护𢲡搻敫楲㯴𣂎𣊭𤦉𣊫唍𣋠𡣙𩐿曎𣊉𣆳㫠䆐𥖄𨬢𥖏𡛼𥕛𥐥磮𣄃𡠪𣈴㑤𣈏𣆂𤋉暎𦴤晫䮓昰𧡰𡷫晣𣋒𣋡昞𥡲㣑𣠺𣞼㮙𣞢𣏾瓐㮖枏𤘪梶栞㯄檾㡣𣟕𤒇樳橒櫉欅𡤒攑梘橌㯗橺歗𣿀𣲚鎠鋲𨯪𨫋\"],[\"9440\",\"銉𨀞𨧜鑧涥漋𤧬浧𣽿㶏渄𤀼娽渊塇洤硂焻𤌚𤉶烱牐犇犔𤞏𤜥兹𤪤𠗫瑺𣻸𣙟𤩊𤤗𥿡㼆㺱𤫟𨰣𣼵悧㻳瓌琼鎇琷䒟𦷪䕑疃㽣𤳙𤴆㽘畕癳𪗆㬙瑨𨫌𤦫𤦎㫻\"],[\"94a1\",\"㷍𤩎㻿𤧅𤣳釺圲鍂𨫣𡡤僟𥈡𥇧睸𣈲眎眏睻𤚗𣞁㩞𤣰琸璛㺿𤪺𤫇䃈𤪖𦆮錇𥖁砞碍碈磒珐祙𧝁𥛣䄎禛蒖禥樭𣻺稺秴䅮𡛦䄲鈵秱𠵌𤦌𠊙𣶺𡝮㖗啫㕰㚪𠇔𠰍竢婙𢛵𥪯𥪜娍𠉛磰娪𥯆竾䇹籝籭䈑𥮳𥺼𥺦糍𤧹𡞰粎籼粮檲緜縇緓罎𦉡\"],[\"9540\",\"𦅜𧭈綗𥺂䉪𦭵𠤖柖𠁎𣗏埄𦐒𦏸𤥢翝笧𠠬𥫩𥵃笌𥸎駦虅驣樜𣐿㧢𤧷𦖭騟𦖠蒀𧄧𦳑䓪脷䐂胆脉腂𦞴飃𦩂艢艥𦩑葓𦶧蘐𧈛媆䅿𡡀嬫𡢡嫤𡣘蚠蜨𣶏蠭𧐢娂\"],[\"95a1\",\"衮佅袇袿裦襥襍𥚃襔𧞅𧞄𨯵𨯙𨮜𨧹㺭蒣䛵䛏㟲訽訜𩑈彍鈫𤊄旔焩烄𡡅鵭貟賩𧷜妚矃姰䍮㛔踪躧𤰉輰轊䋴汘澻𢌡䢛潹溋𡟚鯩㚵𤤯邻邗啱䤆醻鐄𨩋䁢𨫼鐧𨰝𨰻蓥訫閙閧閗閖𨴴瑅㻂𤣿𤩂𤏪㻧𣈥随𨻧𨹦𨹥㻌𤧭𤩸𣿮琒瑫㻼靁𩂰\"],[\"9640\",\"桇䨝𩂓𥟟靝鍨𨦉𨰦𨬯𦎾銺嬑譩䤼珹𤈛鞛靱餸𠼦巁𨯅𤪲頟𩓚鋶𩗗釥䓀𨭐𤩧𨭤飜𨩅㼀鈪䤥萔餻饍𧬆㷽馛䭯馪驜𨭥𥣈檏騡嫾騯𩣱䮐𩥈馼䮽䮗鍽塲𡌂堢𤦸\"],[\"96a1\",\"𡓨硄𢜟𣶸棅㵽鑘㤧慐𢞁𢥫愇鱏鱓鱻鰵鰐魿鯏𩸭鮟𪇵𪃾鴡䲮𤄄鸘䲰鴌𪆴𪃭𪃳𩤯鶥蒽𦸒𦿟𦮂藼䔳𦶤𦺄𦷰萠藮𦸀𣟗𦁤秢𣖜𣙀䤭𤧞㵢鏛銾鍈𠊿碹鉷鑍俤㑀遤𥕝砽硔碶硋𡝗𣇉𤥁㚚佲濚濙瀞瀞吔𤆵垻壳垊鴖埗焴㒯𤆬燫𦱀𤾗嬨𡞵𨩉\"],[\"9740\",\"愌嫎娋䊼𤒈㜬䭻𨧼鎻鎸𡣖𠼝葲𦳀𡐓𤋺𢰦𤏁妔𣶷𦝁綨𦅛𦂤𤦹𤦋𨧺鋥珢㻩璴𨭣𡢟㻡𤪳櫘珳珻㻖𤨾𤪔𡟙𤩦𠎧𡐤𤧥瑈𤤖炥𤥶銄珦鍟𠓾錱𨫎𨨖鎆𨯧𥗕䤵𨪂煫\"],[\"97a1\",\"𤥃𠳿嚤𠘚𠯫𠲸唂秄𡟺緾𡛂𤩐𡡒䔮鐁㜊𨫀𤦭妰𡢿𡢃𧒄媡㛢𣵛㚰鉟婹𨪁𡡢鍴㳍𠪴䪖㦊僴㵩㵌𡎜煵䋻𨈘渏𩃤䓫浗𧹏灧沯㳖𣿭𣸭渂漌㵯𠏵畑㚼㓈䚀㻚䡱姄鉮䤾轁𨰜𦯀堒埈㛖𡑒烾𤍢𤩱𢿣𡊰𢎽梹楧𡎘𣓥𧯴𣛟𨪃𣟖𣏺𤲟樚𣚭𦲷萾䓟䓎\"],[\"9840\",\"𦴦𦵑𦲂𦿞漗𧄉茽𡜺菭𦲀𧁓𡟛妉媂𡞳婡婱𡤅𤇼㜭姯𡜼㛇熎鎐暚𤊥婮娫𤊓樫𣻹𧜶𤑛𤋊焝𤉙𨧡侰𦴨峂𤓎𧹍𤎽樌𤉖𡌄炦焳𤏩㶥泟勇𤩏繥姫崯㷳彜𤩝𡟟綤萦\"],[\"98a1\",\"咅𣫺𣌀𠈔坾𠣕𠘙㿥𡾞𪊶瀃𩅛嵰玏糓𨩙𩐠俈翧狍猐𧫴猸猹𥛶獁獈㺩𧬘遬燵𤣲珡臶㻊県㻑沢国琙琞琟㻢㻰㻴㻺瓓㼎㽓畂畭畲疍㽼痈痜㿀癍㿗癴㿜発𤽜熈嘣覀塩䀝睃䀹条䁅㗛瞘䁪䁯属瞾矋売砘点砜䂨砹硇硑硦葈𥔵礳栃礲䄃\"],[\"9940\",\"䄉禑禙辻稆込䅧窑䆲窼艹䇄竏竛䇏両筢筬筻簒簛䉠䉺类粜䊌粸䊔糭输烀𠳏総緔緐緽羮羴犟䎗耠耥笹耮耱联㷌垴炠肷胩䏭脌猪脎脒畠脔䐁㬹腖腙腚\"],[\"99a1\",\"䐓堺腼膄䐥膓䐭膥埯臁臤艔䒏芦艶苊苘苿䒰荗险榊萅烵葤惣蒈䔄蒾蓡蓸蔐蔸蕒䔻蕯蕰藠䕷虲蚒蚲蛯际螋䘆䘗袮裿褤襇覑𧥧訩訸誔誴豑賔賲贜䞘塟跃䟭仮踺嗘坔蹱嗵躰䠷軎転軤軭軲辷迁迊迌逳駄䢭飠鈓䤞鈨鉘鉫銱銮銿\"],[\"9a40\",\"鋣鋫鋳鋴鋽鍃鎄鎭䥅䥑麿鐗匁鐝鐭鐾䥪鑔鑹锭関䦧间阳䧥枠䨤靀䨵鞲韂噔䫤惨颹䬙飱塄餎餙冴餜餷饂饝饢䭰駅䮝騼鬏窃魩鮁鯝鯱鯴䱭鰠㝯𡯂鵉鰺\"],[\"9aa1\",\"黾噐鶓鶽鷀鷼银辶鹻麬麱麽黆铜黢黱黸竈齄𠂔𠊷𠎠椚铃妬𠓗塀铁㞹𠗕𠘕𠙶𡚺块煳𠫂𠫍𠮿呪吆𠯋咞𠯻𠰻𠱓𠱥𠱼惧𠲍噺𠲵𠳝𠳭𠵯𠶲𠷈楕鰯螥𠸄𠸎𠻗𠾐𠼭𠹳尠𠾼帋𡁜𡁏𡁶朞𡁻𡂈𡂖㙇𡂿𡃓𡄯𡄻卤蒭𡋣𡍵𡌶讁𡕷𡘙𡟃𡟇乸炻𡠭𡥪\"],[\"9b40\",\"𡨭𡩅𡰪𡱰𡲬𡻈拃𡻕𡼕熘桕𢁅槩㛈𢉼𢏗𢏺𢜪𢡱𢥏苽𢥧𢦓𢫕覥𢫨辠𢬎鞸𢬿顇骽𢱌\"],[\"9b62\",\"𢲈𢲷𥯨𢴈𢴒𢶷𢶕𢹂𢽴𢿌𣀳𣁦𣌟𣏞徱晈暿𧩹𣕧𣗳爁𤦺矗𣘚𣜖纇𠍆墵朎\"],[\"9ba1\",\"椘𣪧𧙗𥿢𣸑𣺹𧗾𢂚䣐䪸𤄙𨪚𤋮𤌍𤀻𤌴𤎖𤩅𠗊凒𠘑妟𡺨㮾𣳿𤐄𤓖垈𤙴㦛𤜯𨗨𩧉㝢𢇃譞𨭎駖𤠒𤣻𤨕爉𤫀𠱸奥𤺥𤾆𠝹軚𥀬劏圿煱𥊙𥐙𣽊𤪧喼𥑆𥑮𦭒釔㑳𥔿𧘲𥕞䜘𥕢𥕦𥟇𤤿𥡝偦㓻𣏌惞𥤃䝼𨥈𥪮𥮉𥰆𡶐垡煑澶𦄂𧰒遖𦆲𤾚譢𦐂𦑊\"],[\"9c40\",\"嵛𦯷輶𦒄𡤜諪𤧶𦒈𣿯𦔒䯀𦖿𦚵𢜛鑥𥟡憕娧晉侻嚹𤔡𦛼乪𤤴陖涏𦲽㘘襷𦞙𦡮𦐑𦡞營𦣇筂𩃀𠨑𦤦鄄𦤹穅鷰𦧺騦𦨭㙟𦑩𠀡禃𦨴𦭛崬𣔙菏𦮝䛐𦲤画补𦶮墶\"],[\"9ca1\",\"㜜𢖍𧁋𧇍㱔𧊀𧊅銁𢅺𧊋錰𧋦𤧐氹钟𧑐𠻸蠧裵𢤦𨑳𡞱溸𤨪𡠠㦤㚹尐秣䔿暶𩲭𩢤襃𧟌𧡘囖䃟𡘊㦡𣜯𨃨𡏅熭荦𧧝𩆨婧䲷𧂯𨦫𧧽𧨊𧬋𧵦𤅺筃祾𨀉澵𪋟樃𨌘厢𦸇鎿栶靝𨅯𨀣𦦵𡏭𣈯𨁈嶅𨰰𨂃圕頣𨥉嶫𤦈斾槕叒𤪥𣾁㰑朶𨂐𨃴𨄮𡾡𨅏\"],[\"9d40\",\"𨆉𨆯𨈚𨌆𨌯𨎊㗊𨑨𨚪䣺揦𨥖砈鉕𨦸䏲𨧧䏟𨧨𨭆𨯔姸𨰉輋𨿅𩃬筑𩄐𩄼㷷𩅞𤫊运犏嚋𩓧𩗩𩖰𩖸𩜲𩣑𩥉𩥪𩧃𩨨𩬎𩵚𩶛纟𩻸𩼣䲤镇𪊓熢𪋿䶑递𪗋䶜𠲜达嗁\"],[\"9da1\",\"辺𢒰边𤪓䔉繿潖檱仪㓤𨬬𧢝㜺躀𡟵𨀤𨭬𨮙𧨾𦚯㷫𧙕𣲷𥘵𥥖亚𥺁𦉘嚿𠹭踎孭𣺈𤲞揞拐𡟶𡡻攰嘭𥱊吚𥌑㷆𩶘䱽嘢嘞罉𥻘奵𣵀蝰东𠿪𠵉𣚺脗鵞贘瘻鱅癎瞹鍅吲腈苷嘥脲萘肽嗪祢噃吖𠺝㗎嘅嗱曱𨋢㘭甴嗰喺咗啲𠱁𠲖廐𥅈𠹶𢱢\"],[\"9e40\",\"𠺢麫絚嗞𡁵抝靭咔賍燶酶揼掹揾啩𢭃鱲𢺳冚㓟𠶧冧呍唞唓癦踭𦢊疱肶蠄螆裇膶萜𡃁䓬猄𤜆宐茋𦢓噻𢛴𧴯𤆣𧵳𦻐𧊶酰𡇙鈈𣳼𪚩𠺬𠻹牦𡲢䝎𤿂𧿹𠿫䃺\"],[\"9ea1\",\"鱝攟𢶠䣳𤟠𩵼𠿬𠸊恢𧖣𠿭\"],[\"9ead\",\"𦁈𡆇熣纎鵐业丄㕷嬍沲卧㚬㧜卽㚥𤘘墚𤭮舭呋垪𥪕𠥹\"],[\"9ec5\",\"㩒𢑥獴𩺬䴉鯭𣳾𩼰䱛𤾩𩖞𩿞葜𣶶𧊲𦞳𣜠挮紥𣻷𣸬㨪逈勌㹴㙺䗩𠒎癀嫰𠺶硺𧼮墧䂿噼鮋嵴癔𪐴麅䳡痹㟻愙𣃚𤏲\"],[\"9ef5\",\"噝𡊩垧𤥣𩸆刴𧂮㖭汊鵼\"],[\"9f40\",\"籖鬹埞𡝬屓擓𩓐𦌵𧅤蚭𠴨𦴢𤫢𠵱\"],[\"9f4f\",\"凾𡼏嶎霃𡷑麁遌笟鬂峑箣扨挵髿篏鬪籾鬮籂粆鰕篼鬉鼗鰛𤤾齚啳寃俽麘俲剠㸆勑坧偖妷帒韈鶫轜呩鞴饀鞺匬愰\"],[\"9fa1\",\"椬叚鰊鴂䰻陁榀傦畆𡝭駚剳\"],[\"9fae\",\"酙隁酜\"],[\"9fb2\",\"酑𨺗捿𦴣櫊嘑醎畺抅𠏼獏籰𥰡𣳽\"],[\"9fc1\",\"𤤙盖鮝个𠳔莾衂\"],[\"9fc9\",\"届槀僭坺刟巵从氱𠇲伹咜哚劚趂㗾弌㗳\"],[\"9fdb\",\"歒酼龥鮗頮颴骺麨麄煺笔\"],[\"9fe7\",\"毺蠘罸\"],[\"9feb\",\"嘠𪙊蹷齓\"],[\"9ff0\",\"跔蹏鸜踁抂𨍽踨蹵竓𤩷稾磘泪詧瘇\"],[\"a040\",\"𨩚鼦泎蟖痃𪊲硓咢贌狢獱謭猂瓱賫𤪻蘯徺袠䒷\"],[\"a055\",\"𡠻𦸅\"],[\"a058\",\"詾𢔛\"],[\"a05b\",\"惽癧髗鵄鍮鮏蟵\"],[\"a063\",\"蠏賷猬霡鮰㗖犲䰇籑饊𦅙慙䰄麖慽\"],[\"a073\",\"坟慯抦戹拎㩜懢厪𣏵捤栂㗒\"],[\"a0a1\",\"嵗𨯂迚𨸹\"],[\"a0a6\",\"僙𡵆礆匲阸𠼻䁥\"],[\"a0ae\",\"矾\"],[\"a0b0\",\"糂𥼚糚稭聦聣絍甅瓲覔舚朌聢𧒆聛瓰脃眤覉𦟌畓𦻑螩蟎臈螌詉貭譃眫瓸蓚㘵榲趦\"],[\"a0d4\",\"覩瑨涹蟁𤀑瓧㷛煶悤憜㳑煢恷\"],[\"a0e2\",\"罱𨬭牐惩䭾删㰘𣳇𥻗𧙖𥔱𡥄𡋾𩤃𦷜𧂭峁𦆭𨨏𣙷𠃮𦡆𤼎䕢嬟𦍌齐麦𦉫\"],[\"a3c0\",\"␀\",31,\"␡\"],[\"c6a1\",\"①\",9,\"⑴\",9,\"ⅰ\",9,\"丶丿亅亠冂冖冫勹匸卩厶夊宀巛⼳广廴彐彡攴无疒癶辵隶¨ˆヽヾゝゞ〃仝々〆〇ー［］✽ぁ\",23],[\"c740\",\"す\",58,\"ァアィイ\"],[\"c7a1\",\"ゥ\",81,\"А\",5,\"ЁЖ\",4],[\"c840\",\"Л\",26,\"ёж\",25,\"⇧↸↹㇏𠃌乚𠂊刂䒑\"],[\"c8a1\",\"龰冈龱𧘇\"],[\"c8cd\",\"￢￤＇＂㈱№℡゛゜⺀⺄⺆⺇⺈⺊⺌⺍⺕⺜⺝⺥⺧⺪⺬⺮⺶⺼⺾⻆⻊⻌⻍⻏⻖⻗⻞⻣\"],[\"c8f5\",\"ʃɐɛɔɵœøŋʊɪ\"],[\"f9fe\",\"￭\"],[\"fa40\",\"𠕇鋛𠗟𣿅蕌䊵珯况㙉𤥂𨧤鍄𡧛苮𣳈砼杄拟𤤳𨦪𠊠𦮳𡌅侫𢓭倈𦴩𧪄𣘀𤪱𢔓倩𠍾徤𠎀𠍇滛𠐟偽儁㑺儎顬㝃萖𤦤𠒇兠𣎴兪𠯿𢃼𠋥𢔰𠖎𣈳𡦃宂蝽𠖳𣲙冲冸\"],[\"faa1\",\"鴴凉减凑㳜凓𤪦决凢卂凭菍椾𣜭彻刋刦刼劵剗劔効勅簕蕂勠蘍𦬓包𨫞啉滙𣾀𠥔𣿬匳卄𠯢泋𡜦栛珕恊㺪㣌𡛨燝䒢卭却𨚫卾卿𡖖𡘓矦厓𨪛厠厫厮玧𥝲㽙玜叁叅汉义埾叙㪫𠮏叠𣿫𢶣叶𠱷吓灹唫晗浛呭𦭓𠵴啝咏咤䞦𡜍𠻝㶴𠵍\"],[\"fb40\",\"𨦼𢚘啇䳭启琗喆喩嘅𡣗𤀺䕒𤐵暳𡂴嘷曍𣊊暤暭噍噏磱囱鞇叾圀囯园𨭦㘣𡉏坆𤆥汮炋坂㚱𦱾埦𡐖堃𡑔𤍣堦𤯵塜墪㕡壠壜𡈼壻寿坃𪅐𤉸鏓㖡够梦㛃湙\"],[\"fba1\",\"𡘾娤啓𡚒蔅姉𠵎𦲁𦴪𡟜姙𡟻𡞲𦶦浱𡠨𡛕姹𦹅媫婣㛦𤦩婷㜈媖瑥嫓𦾡𢕔㶅𡤑㜲𡚸広勐孶斈孼𧨎䀄䡝𠈄寕慠𡨴𥧌𠖥寳宝䴐尅𡭄尓珎尔𡲥𦬨屉䣝岅峩峯嶋𡷹𡸷崐崘嵆𡺤岺巗苼㠭𤤁𢁉𢅳芇㠶㯂帮檊幵幺𤒼𠳓厦亷廐厨𡝱帉廴𨒂\"],[\"fc40\",\"廹廻㢠廼栾鐛弍𠇁弢㫞䢮𡌺强𦢈𢏐彘𢑱彣鞽𦹮彲鍀𨨶徧嶶㵟𥉐𡽪𧃸𢙨釖𠊞𨨩怱暅𡡷㥣㷇㘹垐𢞴祱㹀悞悤悳𤦂𤦏𧩓璤僡媠慤萤慂慈𦻒憁凴𠙖憇宪𣾷\"],[\"fca1\",\"𢡟懓𨮝𩥝懐㤲𢦀𢣁怣慜攞掋𠄘担𡝰拕𢸍捬𤧟㨗搸揸𡎎𡟼撐澊𢸶頔𤂌𥜝擡擥鑻㩦携㩗敍漖𤨨𤨣斅敭敟𣁾斵𤥀䬷旑䃘𡠩无旣忟𣐀昘𣇷𣇸晄𣆤𣆥晋𠹵晧𥇦晳晴𡸽𣈱𨗴𣇈𥌓矅𢣷馤朂𤎜𤨡㬫槺𣟂杞杧杢𤇍𩃭柗䓩栢湐鈼栁𣏦𦶠桝\"],[\"fd40\",\"𣑯槡樋𨫟楳棃𣗍椁椀㴲㨁𣘼㮀枬楡𨩊䋼椶榘㮡𠏉荣傐槹𣙙𢄪橅𣜃檝㯳枱櫈𩆜㰍欝𠤣惞欵歴𢟍溵𣫛𠎵𡥘㝀吡𣭚毡𣻼毜氷𢒋𤣱𦭑汚舦汹𣶼䓅𣶽𤆤𤤌𤤀\"],[\"fda1\",\"𣳉㛥㳫𠴲鮃𣇹𢒑羏样𦴥𦶡𦷫涖浜湼漄𤥿𤂅𦹲蔳𦽴凇沜渝萮𨬡港𣸯瑓𣾂秌湏媑𣁋濸㜍澝𣸰滺𡒗𤀽䕕鏰潄潜㵎潴𩅰㴻澟𤅄濓𤂑𤅕𤀹𣿰𣾴𤄿凟𤅖𤅗𤅀𦇝灋灾炧炁烌烕烖烟䄄㷨熴熖𤉷焫煅媈煊煮岜𤍥煏鍢𤋁焬𤑚𤨧𤨢熺𨯨炽爎\"],[\"fe40\",\"鑂爕夑鑃爤鍁𥘅爮牀𤥴梽牕牗㹕𣁄栍漽犂猪猫𤠣𨠫䣭𨠄猨献珏玪𠰺𦨮珉瑉𤇢𡛧𤨤昣㛅𤦷𤦍𤧻珷琕椃𤨦琹𠗃㻗瑜𢢭瑠𨺲瑇珤瑶莹瑬㜰瑴鏱樬璂䥓𤪌\"],[\"fea1\",\"𤅟𤩹𨮏孆𨰃𡢞瓈𡦈甎瓩甞𨻙𡩋寗𨺬鎅畍畊畧畮𤾂㼄𤴓疎瑝疞疴瘂瘬癑癏癯癶𦏵皐臯㟸𦤑𦤎皡皥皷盌𦾟葢𥂝𥅽𡸜眞眦着撯𥈠睘𣊬瞯𨥤𨥨𡛁矴砉𡍶𤨒棊碯磇磓隥礮𥗠磗礴碱𧘌辸袄𨬫𦂃𢘜禆褀椂禀𥡗禝𧬹礼禩渪𧄦㺨秆𩄍秔\"]]");
+})), vh = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {
 		shiftjis: {
 			type: "_dbcs",
 			table: function() {
-				return Km(), d(Wm).default;
+				return Jm(), d(Km).default;
 			},
 			encodeAdd: {
 				"¥": 92,
@@ -73877,7 +74065,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		eucjp: {
 			type: "_dbcs",
 			table: function() {
-				return Ym(), d(qm).default;
+				return Zm(), d(Ym).default;
 			},
 			encodeAdd: {
 				"¥": 92,
@@ -73896,13 +74084,13 @@ var Om = /* @__PURE__ */ s(((e) => {
 		cp936: {
 			type: "_dbcs",
 			table: function() {
-				return Qm(), d(Xm).default;
+				return eh(), d(Qm).default;
 			}
 		},
 		gbk: {
 			type: "_dbcs",
 			table: function() {
-				return (Qm(), d(Xm).default).concat((th(), d($m).default));
+				return (eh(), d(Qm).default).concat((rh(), d(th).default));
 			}
 		},
 		xgbk: "gbk",
@@ -73910,10 +74098,10 @@ var Om = /* @__PURE__ */ s(((e) => {
 		gb18030: {
 			type: "_dbcs",
 			table: function() {
-				return (Qm(), d(Xm).default).concat((th(), d($m).default));
+				return (eh(), d(Qm).default).concat((rh(), d(th).default));
 			},
 			gb18030: function() {
-				return oh(), d(nh).default;
+				return ch(), d(ih).default;
 			},
 			encodeSkipVals: [128],
 			encodeAdd: { "€": 41699 }
@@ -73925,7 +74113,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		cp949: {
 			type: "_dbcs",
 			table: function() {
-				return lh(), d(sh).default;
+				return dh(), d(lh).default;
 			}
 		},
 		cseuckr: "cp949",
@@ -73942,14 +74130,14 @@ var Om = /* @__PURE__ */ s(((e) => {
 		cp950: {
 			type: "_dbcs",
 			table: function() {
-				return fh(), d(uh).default;
+				return mh(), d(fh).default;
 			}
 		},
 		big5: "big5hkscs",
 		big5hkscs: {
 			type: "_dbcs",
 			table: function() {
-				return (fh(), d(uh).default).concat((hh(), d(ph).default));
+				return (mh(), d(fh).default).concat((_h(), d(hh).default));
 			},
 			encodeSkipVals: [
 				36457,
@@ -74025,23 +74213,23 @@ var Om = /* @__PURE__ */ s(((e) => {
 		csbig5: "big5hkscs",
 		xxbig5: "big5hkscs"
 	};
-})), _h = /* @__PURE__ */ s(((e) => {
+})), yh = /* @__PURE__ */ s(((e) => {
 	for (var t = [
-		Im(),
-		Lm(),
 		Rm(),
 		zm(),
 		Bm(),
 		Vm(),
 		Hm(),
 		Um(),
-		gh()
+		Wm(),
+		Gm(),
+		vh()
 	], n = 0; n < t.length; n++) {
 		var r = t[n];
 		for (var i in r) Object.prototype.hasOwnProperty.call(r, i) && (e[i] = r[i]);
 	}
-})), vh = /* @__PURE__ */ s(((e, t) => {
-	var n = Mm().Buffer;
+})), bh = /* @__PURE__ */ s(((e, t) => {
+	var n = Pm().Buffer;
 	t.exports = function(e) {
 		var t = e.Transform;
 		function r(e, n) {
@@ -74100,10 +74288,10 @@ var Om = /* @__PURE__ */ s(((e) => {
 			IconvLiteDecoderStream: i
 		};
 	};
-})), yh = /* @__PURE__ */ s(((e, t) => {
+})), xh = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {};
-})), bh = /* @__PURE__ */ s(((e, t) => {
-	var n = Mm().Buffer, r = Nm(), i = t.exports;
+})), Sh = /* @__PURE__ */ s(((e, t) => {
+	var n = Pm().Buffer, r = Fm(), i = t.exports;
 	i.encodings = null, i.defaultCharUnicode = "�", i.defaultCharSingleByte = "?", i.encode = function(e, t, r) {
 		e = "" + (e || "");
 		var a = i.getEncoder(t, r), o = a.write(e), s = a.end();
@@ -74119,7 +74307,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 			return !1;
 		}
 	}, i.toEncoding = i.encode, i.fromEncoding = i.decode, i._codecDataCache = {}, i.getCodec = function(e) {
-		i.encodings ||= _h();
+		i.encodings ||= yh();
 		for (var t = i._canonicalizeEncoding(e), n = {};;) {
 			var r = i._codecDataCache[t];
 			if (r) return r;
@@ -74146,7 +74334,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		return n.bomAware && !(t && t.stripBOM === !1) && (a = new r.StripBOM(a, t)), a;
 	}, i.enableStreamingAPI = function(e) {
 		if (!i.supportsStreams) {
-			var t = vh()(e);
+			var t = bh()(e);
 			i.IconvLiteEncoderStream = t.IconvLiteEncoderStream, i.IconvLiteDecoderStream = t.IconvLiteDecoderStream, i.encodeStream = function(e, t) {
 				return new i.IconvLiteEncoderStream(i.getEncoder(e, t), t);
 			}, i.decodeStream = function(e, t) {
@@ -74156,14 +74344,14 @@ var Om = /* @__PURE__ */ s(((e) => {
 	};
 	var a;
 	try {
-		a = yh();
+		a = xh();
 	} catch {}
 	a && a.Transform ? i.enableStreamingAPI(a) : i.encodeStream = i.decodeStream = function() {
 		throw Error("iconv-lite Streaming API is not enabled. Use iconv.enableStreamingAPI(require('stream')); to enable it.");
 	};
-})), xh = /* @__PURE__ */ s(((e) => {
+})), Ch = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 });
-	var t = bh();
+	var t = Sh();
 	e.default = function() {
 		function e(t, n, r) {
 			if (this._dynamicSize = !0, this._byteLength = 0, this.failurePosition = 0, this._byteOffset = n || 0, t instanceof ArrayBuffer) this.buffer = t;
@@ -74690,12 +74878,12 @@ var Om = /* @__PURE__ */ s(((e) => {
 			i != null && (this.position = o, this._realloc(i), this.position = o + i);
 		}, e.BIG_ENDIAN = !1, e.LITTLE_ENDIAN = !0, e.endianness = new Int8Array(new Int16Array([1]).buffer)[0] > 0, e;
 	}(), Uint8Array.prototype.BYTES_PER_ELEMENT === void 0 && (Object.defineProperties(Uint8Array.prototype, { BYTES_PER_ELEMENT: { value: Uint8Array.BYTES_PER_ELEMENT } }), Object.defineProperties(Int8Array.prototype, { BYTES_PER_ELEMENT: { value: Int8Array.BYTES_PER_ELEMENT } }), Object.defineProperties(Uint8ClampedArray.prototype, { BYTES_PER_ELEMENT: { value: Uint8ClampedArray.BYTES_PER_ELEMENT } }), Object.defineProperties(Uint16Array.prototype, { BYTES_PER_ELEMENT: { value: Uint16Array.BYTES_PER_ELEMENT } }), Object.defineProperties(Int16Array.prototype, { BYTES_PER_ELEMENT: { value: Int16Array.BYTES_PER_ELEMENT } }), Object.defineProperties(Uint32Array.prototype, { BYTES_PER_ELEMENT: { value: Uint32Array.BYTES_PER_ELEMENT } }), Object.defineProperties(Int32Array.prototype, { BYTES_PER_ELEMENT: { value: Int32Array.BYTES_PER_ELEMENT } }), Object.defineProperties(Float64Array.prototype, { BYTES_PER_ELEMENT: { value: Float64Array.BYTES_PER_ELEMENT } }));
-})), Sh = /* @__PURE__ */ s(((e) => {
+})), wh = /* @__PURE__ */ s(((e) => {
 	var t = e && e.__importDefault || function(e) {
 		return e && e.__esModule ? e : { default: e };
 	};
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.Reader = e.TypeEnum = void 0;
-	var n = t(xh()), r = Om(), i = t(km()), a;
+	var n = t(Ch()), r = Am(), i = t(jm()), a;
 	(function(e) {
 		e[e.DIRECTORY = 1] = "DIRECTORY", e[e.DOCUMENT = 2] = "DOCUMENT", e[e.ROOT = 5] = "ROOT";
 	})(a || (e.TypeEnum = a = {})), e.Reader = function() {
@@ -74893,12 +75081,12 @@ var Om = /* @__PURE__ */ s(((e) => {
 			return this.folderOf(0);
 		}, e;
 	}();
-})), Ch = /* @__PURE__ */ s(((e) => {
+})), Th = /* @__PURE__ */ s(((e) => {
 	var t = e && e.__importDefault || function(e) {
 		return e && e.__esModule ? e : { default: e };
 	};
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.burn = l;
-	var n = Sh(), r = t(xh()), i = t(km());
+	var n = wh(), r = t(Ch()), i = t(jm());
 	function a(e) {
 		return e + 511 & -512;
 	}
@@ -75044,12 +75232,12 @@ var Om = /* @__PURE__ */ s(((e) => {
 	function l(e) {
 		return new Uint8Array(new c(e).array);
 	}
-})), wh = /* @__PURE__ */ s(((e) => {
+})), Eh = /* @__PURE__ */ s(((e) => {
 	var t = e && e.__importDefault || function(e) {
 		return e && e.__esModule ? e : { default: e };
 	};
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.parse = r;
-	var n = t(xh());
+	var n = t(Ch());
 	function r(e) {
 		for (var t = new n.default(e, 0, n.default.LITTLE_ENDIAN), r = []; !t.isEof();) {
 			var i = t.readUint32(), a = t.readUint16(), o = t.readUint16();
@@ -75062,7 +75250,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return r;
 	}
-})), Th = /* @__PURE__ */ s(((e) => {
+})), Dh = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.parse = t;
 	function t(e) {
 		for (var t = [], n = 0; !e.isEof();) {
@@ -75091,9 +75279,9 @@ var Om = /* @__PURE__ */ s(((e) => {
 			return e.DisplayName;
 		}).join(";");
 	}
-})), Eh = /* @__PURE__ */ s(((e) => {
+})), Oh = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.parse = i;
-	var t = Om(), n = 1, r = 2;
+	var t = Am(), n = 1, r = 2;
 	function i(e) {
 		var i = { rules: [] };
 		if (!e.isEof()) {
@@ -75124,9 +75312,9 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return i;
 	}
-})), Dh = /* @__PURE__ */ s(((e) => {
+})), kh = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.parse = n;
-	var t = Om();
+	var t = Am();
 	function n(e) {
 		if (!e.isEof()) {
 			var n = e.readInt32(), r = e.readInt32(), i = e.readInt32(), a = e.readUint16(), o = (0, t.readTransitionSystemTime)(e), s = e.readUint16(), c = (0, t.readTransitionSystemTime)(e);
@@ -75142,7 +75330,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 		}
 		return null;
 	}
-})), Oh = /* @__PURE__ */ s(((e) => {
+})), Ah = /* @__PURE__ */ s(((e) => {
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.OverrideFlags = e.EndType = e.CalendarType = e.PatternType = e.RecurFrequency = void 0, e.parse = s;
 	var t;
 	(function(e) {
@@ -75260,12 +75448,12 @@ var Om = /* @__PURE__ */ s(((e) => {
 			exceptionInfo: l
 		};
 	}
-})), kh = /* @__PURE__ */ s(((e) => {
+})), jh = /* @__PURE__ */ s(((e) => {
 	var t = e && e.__importDefault || function(e) {
 		return e && e.__esModule ? e : { default: e };
 	};
 	Object.defineProperty(e, "__esModule", { value: !0 }), e.OverrideFlags = e.EndType = e.CalendarType = e.PatternType = e.RecurFrequency = void 0;
-	var n = t(km()), r = t(xh()), i = Sh(), a = Ch(), o = Om(), s = wh(), c = Th(), l = Eh(), u = Dh(), d = Oh(), f = Oh();
+	var n = t(jm()), r = t(Ch()), i = wh(), a = Th(), o = Am(), s = Eh(), c = Dh(), l = Oh(), u = kh(), d = Ah(), f = Ah();
 	Object.defineProperty(e, "RecurFrequency", {
 		enumerable: !0,
 		get: function() {
@@ -75520,7 +75708,7 @@ var Om = /* @__PURE__ */ s(((e) => {
 			};
 		}, e;
 	}();
-})), Ah = /* @__PURE__ */ u((/* @__PURE__ */ s(((e) => {
+})), Mh = /* @__PURE__ */ u((/* @__PURE__ */ s(((e) => {
 	var t = e && e.__createBinding || (Object.create ? (function(e, t, n, r) {
 		r === void 0 && (r = n);
 		var i = Object.getOwnPropertyDescriptor(t, n);
@@ -75538,13 +75726,13 @@ var Om = /* @__PURE__ */ s(((e) => {
 		return e && e.__esModule ? e : { default: e };
 	};
 	Object.defineProperty(e, "__esModule", { value: !0 });
-	var i = r(kh());
-	n(kh(), e), e.default = i.default;
-})))()), jh = /* @__PURE__ */ u(Zf());
-async function Mh(e) {
+	var i = r(jh());
+	n(jh(), e), e.default = i.default;
+})))()), Nh = /* @__PURE__ */ u($f());
+async function Ph(e) {
 	console.log("================================="), console.log("ZIP PARSER"), console.log(e.name), console.log("=================================");
 	try {
-		let t = await e.arrayBuffer(), n = await jh.default.loadAsync(t), r = "", i = [];
+		let t = await e.arrayBuffer(), n = await Nh.default.loadAsync(t), r = "", i = [];
 		for (let e of Object.keys(n.files)) {
 			let t = n.files[e];
 			if (i.push(e), !t.dir) {
@@ -75589,34 +75777,81 @@ async function Mh(e) {
 }
 //#endregion
 //#region src/parsers/attachment-parser.js
-async function Nh(e) {
-	switch (m(e).category) {
-		case "text": return {
-			success: !0,
-			type: "text",
-			content: await p(e)
-		};
-		case "email": return await Dm(e);
-		case "msg": return await Ph(e);
-		case "zip": return await Mh(e);
-		case "image": return await v(e);
-		case "pdf": return await xa(e);
-		case "word": return await wm(e);
-		case "excel": return await Em(e);
-		default: return {
+async function Fh(e) {
+	let t = g(e);
+	console.log("================================="), console.log("ATTACHMENT PARSER"), console.log(e.name), console.log(t.category), console.log("=================================");
+	try {
+		switch (t.category) {
+			case "text": return {
+				success: !0,
+				type: "text",
+				content: await h(e),
+				metadata: {
+					fileName: e.name,
+					mime: e.type,
+					size: e.size
+				}
+			};
+			case "email": {
+				let t = await km(e);
+				return t.type = "email", t;
+			}
+			case "msg": {
+				let t = await Ih(e);
+				return t.type = "msg", t;
+			}
+			case "zip": {
+				let t = await Ph(e);
+				return t.type = "zip", t;
+			}
+			case "image": {
+				let t = await b(e);
+				return t.type = "image", t;
+			}
+			case "pdf": {
+				let t = await Ca(e);
+				return t.type = "pdf", t;
+			}
+			case "word": {
+				let t = await Em(e);
+				return t.type = "word", t;
+			}
+			case "excel": {
+				let t = await Om(e);
+				return t.type = "excel", t;
+			}
+			default: return {
+				success: !1,
+				type: "unknown",
+				content: "",
+				message: "Unsupported attachment type",
+				metadata: {
+					fileName: e.name,
+					mime: e.type,
+					size: e.size
+				}
+			};
+		}
+	} catch (n) {
+		return console.error("Attachment Parser Error:", n), {
 			success: !1,
-			type: "unknown",
+			type: t.category || "unknown",
 			content: "",
-			message: "Unsupported attachment type"
+			error: n.message,
+			metadata: {
+				fileName: e.name,
+				mime: e.type,
+				size: e.size
+			}
 		};
 	}
 }
 //#endregion
 //#region src/parsers/msg-parser.js
-async function Ph(e) {
+async function Ih(e) {
 	console.log("================================="), console.log("MSG PARSER"), console.log(e.name), console.log("=================================");
 	try {
-		let t = await e.arrayBuffer(), n = new Ah.default(t), r = n.getFileData(), i = r.recipients || [], a = r.attachments || [], o = [];
+		let t = await e.arrayBuffer(), n = new Mh.default(t), r = n.getFileData(), i = r.recipients || [], a = r.attachments || [], o = [];
 		for (let e of a) try {
 			let t = n.getAttachment(e), r = t.fileName.split(".").pop().toLowerCase(), i = new File([t.content], t.fileName, { type: {
 				png: "image/png",
@@ -75634,7 +75869,7 @@ async function Ph(e) {
 				eml: "message/rfc822"
 			}[r] || "application/octet-stream" });
 			console.log("Parsing attachment:", i.name);
-			let a = await Nh(i);
+			let a = await Fh(i);
 			o.push({
 				fileName: t.fileName,
 				parsed: a
@@ -75691,28 +75926,65 @@ async function Ph(e) {
 }
 //#endregion
 //#region src/parsers/parser-engine.js
-async function Fh(e) {
-	let t = m(e);
-	switch (console.log("========== FILE TYPE =========="), console.log(t), t.category) {
-		case "text": return {
-			success: !0,
-			type: "text",
-			content: await p(e)
-		};
-		case "email": return await Dm(e);
-		case "msg": return await Ph(e);
-		case "zip": return await Mh(e);
-		case "image": return await v(e);
-		case "pdf": return await xa(e);
-		case "word": return await wm(e);
-		case "excel": return await Em(e);
-		default: return {
+async function Lh(e) {
+	let t = g(e);
+	console.log("========== FILE TYPE =========="), console.log(t);
+	let n;
+	try {
+		switch (t.category) {
+			case "text":
+				n = {
+					success: !0,
+					type: "text",
+					content: await h(e)
+				};
+				break;
+			case "email":
+				n = await km(e);
+				break;
+			case "msg":
+				n = await Ih(e);
+				break;
+			case "zip":
+				n = await Ph(e);
+				break;
+			case "image":
+				n = await b(e);
+				break;
+			case "pdf":
+				n = await Ca(e);
+				break;
+			case "word":
+				n = await Em(e);
+				break;
+			case "excel":
+				n = await Om(e);
+				break;
+			default: return {
+				success: !1,
+				type: "unknown",
+				content: "",
+				message: "Unsupported file type"
+			};
+		}
+		let r = typeof n?.content == "string" ? n.content : "", i = p({
+			content: r,
+			type: n?.type || t.category || "unknown",
+			metadata: { fileName: e.name || "Unknown" }
+		});
+		return i.data = {
+			...n?.data || {},
+			...i
+		}, i.success = n?.success !== !1, i.type = n?.type || t.category || "unknown", i.content = r, i.fileName = e.name || i.fileName || "Unknown", console.log("========== NORMALIZED PARSER OUTPUT =========="), console.log("File:", i.fileName), console.log("Type:", i.type), console.log("Incident:", i.incidentNumber), console.log("User:", i.user), console.log("Company:", i.company), console.log("Priority:", i.priority), console.log("Assignment Group:", i.assignmentGroup), console.log("Assigned To:", i.assignedTo), console.log("Server:", i.server), console.log("Hostname:", i.hostname), console.log("Email:", i.email), console.log("KB:", i.kb), console.log("=============================================="), i;
+	} catch (n) {
+		return console.error("Parser error:", e?.name, n), {
 			success: !1,
-			type: "unknown",
+			type: t.category || "unknown",
 			content: "",
-			message: "Unsupported file type"
+			fileName: e?.name || "Unknown",
+			message: n.message
 		};
 	}
 }
 //#endregion
-export { Fh as parseFile };
+export { Lh as parseFile };
