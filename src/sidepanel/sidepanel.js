@@ -539,10 +539,10 @@ async function sendAIChatMessage() {
 
   if (!currentIncident) {
 
-    addAIChatMessage(
-      "ai",
-      "Please analyze the current ServiceNow incident first so I can access its incident data."
-    );
+  addAIChatMessage(
+  "Please analyze the current ServiceNow incident first so I can access its incident data.",
+  "ai"
+);
 
     return;
 
@@ -553,11 +553,10 @@ async function sendAIChatMessage() {
   // Add user message
   // -----------------------------------------
 
-  addAIChatMessage(
-    "user",
-    question
-  );
-
+ addAIChatMessage(
+  question,
+  "user"
+);
 
   aiChatConversation.push({
 
@@ -599,10 +598,10 @@ async function sendAIChatMessage() {
       "I could not generate an answer from the available incident data.";
 
 
-    addAIChatMessage(
-      "ai",
-      cleanAnswer
-    );
+   addAIChatMessage(
+  cleanAnswer,
+  "ai"
+);
 
 
     aiChatConversation.push({
@@ -625,15 +624,11 @@ async function sendAIChatMessage() {
     );
 
 
-    addAIChatMessage(
-
-      "ai",
-
-      `I was unable to answer that question.
-
-${error?.message || "Unknown AI error."}`
-
-    );
+   addAIChatMessage(
+  `I was unable to answer that question.
+${error?.message || "Unknown AI error."}`,
+  "ai"
+);
 
   } finally {
 
