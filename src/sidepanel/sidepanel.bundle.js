@@ -1979,7 +1979,7 @@ Rules:
 
                 </div>
 
-            `})}getFileName(e){return e.fileName||e.metadata?.fileName||e.name||`Unknown Document`}cleanValue(e){return e==null?``:Array.isArray(e)?e.map(e=>typeof e==`object`?JSON.stringify(e):String(e)).join(`, `):typeof e==`object`?JSON.stringify(e):String(e).replace(/\s+/g,` `).trim()}normalizeAIValue(e){return Array.isArray(e)?e.map(e=>typeof e==`object`?Object.entries(e).map(([e,t])=>`${e}: ${t}`).join(`, `):String(e)).join(` | `):typeof e==`object`?Object.entries(e).map(([e,t])=>`${e}: ${t}`).join(`, `):String(e)}normalizeForComparison(e){return String(e).toLowerCase().replace(/\s+/g,` `).trim()}groupValues(e){let t=[];return e.forEach(e=>{let n=this.normalizeForComparison(e.value),r=t.find(e=>e.normalized===n);r?r.files.push(e):t.push({normalized:n,value:e.value,files:[e]})}),t}calculateSimilarity(e,t){let n=this.normalizeForComparison(e),r=this.normalizeForComparison(t);if(!n||!r)return 0;if(n===r)return 100;if(n.includes(r)||r.includes(n))return 85;let i=new Set(n.split(/\W+/).filter(Boolean)),a=new Set(r.split(/\W+/).filter(Boolean));if(!i.size||!a.size)return 0;let o=[...i].filter(e=>a.has(e)),s=new Set([...i,...a]).size;return s?Math.round(o.length/s*100):0}escape(e){return String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`)}},Yp=null,Xp=null,Zp=[],Qp=null,$p=null,em=!1,tm=new Kp,nm={summary:``,rootCause:``,workNotes:``,closeNotes:``,email:``},rm=``,im=`summary`,am=``,om=[],sm=!1,cm=document.getElementById(`dashboardSection`),lm=document.getElementById(`incidentSection`),um=document.getElementById(`aiSection`),dm=document.getElementById(`settingsSection`),fm=document.getElementById(`incidentContainer`),pm=document.getElementById(`aiResponse`),mm=document.getElementById(`currentPage`);document.getElementById(`btnInsertWorkNotes`),document.getElementById(`btnInsertCloseNotes`);var hm=document.getElementById(`btnMemory`),gm=document.getElementById(`memoryContainer`),_m=document.getElementById(`memorySection`),vm=document.getElementById(`memorySearch`),ym=document.getElementById(`emailTemplatesSection`),bm=document.getElementById(`emailTemplatesContainer`),xm=document.getElementById(`emailSearch`),Sm=document.getElementById(`memoryCount`),Cm=document.getElementById(`templateCount`),wm=document.getElementById(`favoriteCount`),Tm=document.getElementById(`memoryStat`),Em=document.getElementById(`templateStat`),Dm=document.getElementById(`favoriteStat`),Om=document.getElementById(`recentTemplatesContainer`),km=document.getElementById(`btnViewAllTemplates`),Am=document.getElementById(`toast`),jm=document.getElementById(`aiActionBar`),Mm=document.getElementById(`btnDiscoverFields`);document.getElementById(`fieldDiscoveryResults`);var Nm=document.getElementById(`discoverStats`);document.getElementById(`discoverSearch`);var Pm=document.getElementById(`discoverTable`),Fm=new Gp,Im=new Jp,Lm=[];function Rm(e){Am.textContent=e,Am.classList.add(`show`),setTimeout(()=>{Am.classList.remove(`show`)},2e3)}async function zm(){let e=await Mp(),t=await pp();Sm.textContent=e.length,Cm.textContent=t.length,wm.textContent=`0`}document.addEventListener(`DOMContentLoaded`,Bm);async function Bm(){console.log(`STEP 1`);try{console.log(`STEP 2`),eh(),jm?.classList.add(`hidden`),console.log(`STEP 3`),await vh(),await zm(),await th(),await Vm(),bh(),await tg(),console.log(`STEP 4`)}catch(e){console.error(`INITIALIZE FAILED`,e)}}async function Vm(){let e=document.getElementById(`attachmentDashboard`);if(e)try{let t=await tm.load();if(!t.length){e.innerHTML=`
+            `})}getFileName(e){return e.fileName||e.metadata?.fileName||e.name||`Unknown Document`}cleanValue(e){return e==null?``:Array.isArray(e)?e.map(e=>typeof e==`object`?JSON.stringify(e):String(e)).join(`, `):typeof e==`object`?JSON.stringify(e):String(e).replace(/\s+/g,` `).trim()}normalizeAIValue(e){return Array.isArray(e)?e.map(e=>typeof e==`object`?Object.entries(e).map(([e,t])=>`${e}: ${t}`).join(`, `):String(e)).join(` | `):typeof e==`object`?Object.entries(e).map(([e,t])=>`${e}: ${t}`).join(`, `):String(e)}normalizeForComparison(e){return String(e).toLowerCase().replace(/\s+/g,` `).trim()}groupValues(e){let t=[];return e.forEach(e=>{let n=this.normalizeForComparison(e.value),r=t.find(e=>e.normalized===n);r?r.files.push(e):t.push({normalized:n,value:e.value,files:[e]})}),t}calculateSimilarity(e,t){let n=this.normalizeForComparison(e),r=this.normalizeForComparison(t);if(!n||!r)return 0;if(n===r)return 100;if(n.includes(r)||r.includes(n))return 85;let i=new Set(n.split(/\W+/).filter(Boolean)),a=new Set(r.split(/\W+/).filter(Boolean));if(!i.size||!a.size)return 0;let o=[...i].filter(e=>a.has(e)),s=new Set([...i,...a]).size;return s?Math.round(o.length/s*100):0}escape(e){return String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`)}},Yp=null,Xp=null,Zp=[],Qp=null,$p=null,em=!1,tm=new Kp,nm={summary:``,rootCause:``,workNotes:``,closeNotes:``,email:``},rm=``,im=`summary`,am=``,om=[],sm=!1,cm=document.getElementById(`dashboardSection`),lm=document.getElementById(`incidentSection`),um=document.getElementById(`aiSection`),dm=document.getElementById(`settingsSection`),fm=document.getElementById(`incidentContainer`),pm=document.getElementById(`aiResponse`),mm=document.getElementById(`currentPage`);document.getElementById(`btnInsertWorkNotes`),document.getElementById(`btnInsertCloseNotes`);var hm=document.getElementById(`btnMemory`),gm=document.getElementById(`memoryContainer`),_m=document.getElementById(`memorySection`),vm=document.getElementById(`memorySearch`),ym=document.getElementById(`emailTemplatesSection`),bm=document.getElementById(`emailTemplatesContainer`),xm=document.getElementById(`emailSearch`),Sm=document.getElementById(`memoryCount`),Cm=document.getElementById(`templateCount`),wm=document.getElementById(`favoriteCount`),Tm=document.getElementById(`memoryStat`),Em=document.getElementById(`templateStat`),Dm=document.getElementById(`favoriteStat`),Om=document.getElementById(`recentTemplatesContainer`),km=document.getElementById(`btnViewAllTemplates`),Am=document.getElementById(`toast`),jm=document.getElementById(`aiActionBar`),Mm=document.getElementById(`btnDiscoverFields`);document.getElementById(`fieldDiscoveryResults`);var Nm=document.getElementById(`discoverStats`);document.getElementById(`discoverSearch`);var Pm=document.getElementById(`discoverTable`),Fm=new Gp,Im=new Jp,Lm=[];function Rm(e){Am.textContent=e,Am.classList.add(`show`),setTimeout(()=>{Am.classList.remove(`show`)},2e3)}async function zm(){let e=await Mp(),t=await pp();Sm.textContent=e.length,Cm.textContent=t.length,wm.textContent=`0`}document.addEventListener(`DOMContentLoaded`,Bm);async function Bm(){console.log(`STEP 1`);try{console.log(`STEP 2`),oh(),jm?.classList.add(`hidden`),console.log(`STEP 3`),await wh(),await zm(),await sh(),await Vm(),Eh(),await sg(),console.log(`STEP 4`)}catch(e){console.error(`INITIALIZE FAILED`,e)}}async function Vm(){let e=document.getElementById(`attachmentDashboard`);if(e)try{let t=await tm.load();if(!t.length){e.innerHTML=`
         <div class="dashboard-empty">
           No attachments found.
         </div>
@@ -2010,7 +2010,406 @@ Rules:
 
     </div>
 
-  `,e.appendChild(t),e.scrollTop=e.scrollHeight}function Xm(){document.getElementById(`aiChatTyping`)?.remove()}function Zm(){return{fields:Yp?.fields||[],timeline:Qp?.timeline||window.currentTimeline||[],workNotes:Qp?.workNotes||window.currentWorkNotes||[],emails:Qp?.communications||window.currentEmails||[],fieldChanges:Qp?.fieldChanges||window.currentFieldChanges||[],attachments:Zp||Qp?.attachments||[],knowledge:Qp?.knowledge||window.currentKnowledge||[]}}async function Qm(){if(sm)return;let e=document.getElementById(`aiChatInput`);if(!e)return;let t=e.value.trim();if(!t)return;if(!Yp){qm(`Please analyze the current ServiceNow incident first so I can access its incident data.`,`ai`);return}let n=t.toLowerCase().replace(/\s+/g,` `).trim(),r=n.includes(`complete report`)||n.includes(`generate report`)||n.includes(`incident report`)||n.includes(`investigation report`)||n.includes(`full report`)||n.includes(`complete incident`),i=n.includes(`pdf`)||n.includes(`pdf form`)||n.includes(`in pdf`)||n.includes(`export pdf`)||n.includes(`download pdf`),a=n.includes(`word`)||n.includes(`docx`)||n.includes(`word form`)||n.includes(`in word`)||n.includes(`export word`)||n.includes(`download word`),o=n.includes(`excel`)||n.includes(`xlsx`)||n.includes(`excel form`)||n.includes(`in excel`)||n.includes(`export excel`)||n.includes(`download excel`),s=i||a||o;qm(t,`user`),om.push({role:`user`,content:t}),e.value=``,sm=!0;try{if(r||s){if($p||(qm(`I'm generating the evidence-based incident report first...`,`ai`),await $m()),!$p)throw Error(`The incident report could not be generated.`);if(i){qm(`Your complete incident report is ready. I'm preparing the PDF now.`,`ai`),await exportCurrentReportPDF(),qm(`✅ PDF incident investigation report has been generated and downloaded.`,`ai`);return}if(a){qm(`Your complete incident report is ready. I'm preparing the Word document now.`,`ai`),await exportCurrentReportDOCX(),qm(`✅ Word incident investigation report has been generated and downloaded.`,`ai`);return}if(o){qm(`Your complete incident report is ready. I'm preparing the Excel workbook now.`,`ai`),await exportCurrentReportExcel(),qm(`✅ Excel incident investigation report has been generated and downloaded.`,`ai`);return}qm(`✅ The complete evidence-based incident investigation report has been generated in the Reports section. You can export it as PDF, Word, or Excel.`,`ai`);return}Ym();let e=await wp({question:t,incidentContext:Zm(),conversationHistory:om});Xm();let n=e?.trim()||`I could not generate an answer from the available incident data.`;qm(n,`ai`),om.push({role:`assistant`,content:n})}catch(e){Xm(),console.error(`AI CHAT / REPORT ERROR:`,e),qm(`I was unable to process that request.\n${e?.message||`Unknown error.`}`,`ai`)}finally{sm=!1,e.focus()}}document.getElementById(`sendAIChat`)?.addEventListener(`click`,Qm),document.getElementById(`aiChatInput`)?.addEventListener(`keydown`,e=>{e.key===`Enter`&&!e.shiftKey&&(e.preventDefault(),Qm())});async function $m(){if(em)return;if(!Yp){Rm(`Please analyze the current incident first.`);return}em=!0;let e=document.getElementById(`reportLoading`),t=document.getElementById(`reportResult`),n=document.getElementById(`reportLoadingStatus`);try{e?.classList.remove(`hidden`),t?.classList.add(`hidden`),n&&(n.textContent=`Collecting incident evidence...`);let r=Zm();console.log(`=========================================`),console.log(`GENERATING COMPLETE INCIDENT REPORT`),console.log(`REPORT CONTEXT:`,r),console.log(`=========================================`),n&&(n.textContent=`AI is correlating incident evidence...`);let i=await y(r);$p=i,console.log(`AI INCIDENT REPORT:`,i),n&&(n.textContent=`Building professional incident report...`),lp(i),e?.classList.add(`hidden`),t?.classList.remove(`hidden`),Rm(`AI incident report generated successfully.`)}catch(t){console.error(`INCIDENT REPORT GENERATION ERROR:`,t),e?.classList.add(`hidden`),Rm(t?.message||`Unable to generate incident report.`)}finally{em=!1}}function eh(){document.getElementById(`btnDashboard`)?.addEventListener(`click`,()=>xh(`dashboard`)),Mm?.addEventListener(`click`,sg),document.getElementById(`btnEmailTemplates`)?.addEventListener(`click`,Gh),document.getElementById(`btnIncident`)?.addEventListener(`click`,()=>xh(`incident`)),document.getElementById(`btnCompareAttachments`)?.addEventListener(`click`,ug),document.getElementById(`btnAI`)?.addEventListener(`click`,Eh),document.getElementById(`btnSettings`)?.addEventListener(`click`,()=>xh(`settings`)),document.getElementById(`btnAnalyze`)?.addEventListener(`click`,Dh),document.getElementById(`btnSummary`)?.addEventListener(`click`,Mh),document.getElementById(`btnRootCause`)?.addEventListener(`click`,Nh),document.getElementById(`btnWorkNotes`)?.addEventListener(`click`,Ph),document.getElementById(`btnCloseNotes`)?.addEventListener(`click`,Fh),km?.addEventListener(`click`,()=>Gh()),document.getElementById(`btnSave`)?.addEventListener(`click`,Zh),document.getElementById(`themeSelect`)?.addEventListener(`change`,eg),document.getElementById(`btnCopyAI`)?.addEventListener(`click`,Bh),document.getElementById(`btnRegenerateAI`)?.addEventListener(`click`,Vh),document.getElementById(`btnInsertWorkNotes`)?.addEventListener(`click`,Rh),document.getElementById(`btnInsertCloseNotes`)?.addEventListener(`click`,zh),hm?.addEventListener(`click`,Wh),document.getElementById(`viewSummary`)?.addEventListener(`click`,rg),document.getElementById(`viewRootCause`)?.addEventListener(`click`,ig),document.getElementById(`viewWorkNotes`)?.addEventListener(`click`,ag),document.getElementById(`viewCloseNotes`)?.addEventListener(`click`,og),document.getElementById(`btnGenerateIncidentReport`)?.addEventListener(`click`,$m),document.getElementById(`btnExportReportPDF`)?.addEventListener(`click`,exportCurrentReportPDF),document.getElementById(`btnExportReportDOCX`)?.addEventListener(`click`,exportCurrentReportDOCX),document.getElementById(`btnExportReportExcel`)?.addEventListener(`click`,exportCurrentReportExcel),document.getElementById(`btnGenerateEmail`)?.addEventListener(`click`,Hh),Tm?.addEventListener(`click`,()=>Wh()),Em?.addEventListener(`click`,()=>Gh()),Dm?.addEventListener(`click`,()=>{Rm(`Favorites coming soon.`)}),document.getElementById(`btnSaveEmailTemplate`)?.addEventListener(`click`,Uh),vm?.addEventListener(`input`,async e=>{let t=e.target.value.trim().toLowerCase(),n=await Mp();if(!t){Wh(n);return}Wh(n.filter(e=>(e.number||``).toLowerCase().includes(t)||(e.shortDescription||``).toLowerCase().includes(t)||(e.assignmentGroup||``).toLowerCase().includes(t)||(e.assignedTo||``).toLowerCase().includes(t)||(e.category||``).toLowerCase().includes(t)||(e.subcategory||``).toLowerCase().includes(t)))}),xm?.addEventListener(`input`,async e=>{let t=e.target.value.trim().toLowerCase();Gh((await pp()).filter(e=>JSON.stringify(e).toLowerCase().includes(t)))})}async function th(){let e=await pp();if(Om.innerHTML=``,!e.length){Om.innerHTML=`
+  `,e.appendChild(t),e.scrollTop=e.scrollHeight}function Xm(){document.getElementById(`aiChatTyping`)?.remove()}function Zm(){return{fields:Yp?.fields||[],timeline:Qp?.timeline||window.currentTimeline||[],workNotes:Qp?.workNotes||window.currentWorkNotes||[],emails:Qp?.communications||window.currentEmails||[],fieldChanges:Qp?.fieldChanges||window.currentFieldChanges||[],attachments:Zp||Qp?.attachments||[],knowledge:Qp?.knowledge||window.currentKnowledge||[]}}function Qm(e){return String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`)}function $m(e,t=`Not available`){return e==null?t:String(e).trim()||t}function eh(e){return Array.isArray(e)?e:[]}function th(e){let t=eh(e).filter(e=>e!=null&&String(e).trim()!==``);return t.length?`
+    <ul class="ai-chat-report-list">
+      ${t.map(e=>`
+            <li>
+              ${Qm(typeof e==`string`?e:JSON.stringify(e))}
+            </li>
+          `).join(``)}
+    </ul>
+  `:`
+      <div class="ai-chat-report-empty">
+        No information available.
+      </div>
+    `}function nh(e,t=`Not available.`){let n=$m(e,``);return n?`
+    <div class="ai-chat-report-text">
+      ${Qm(n).replace(/\n/g,`<br>`)}
+    </div>
+  `:`
+      <div class="ai-chat-report-empty">
+        ${Qm(t)}
+      </div>
+    `}function rh(e){if(!Km||!e)return;let t=e.metadata||{},n=e.incidentOverview||{},r=e.statusAssessment||{},i=e.investigation||{},a=e.customerCommunication||{},o=e.rootCause||{},s=e.resolutionAnalysis||{},c=eh(e.timeline),l=eh(e.attachmentIntelligence),u=eh(e.outstandingActions),d=eh(e.evidenceMatrix),f=document.createElement(`div`);f.className=`ai-chat-message ai ai-chat-report-message`;let p=document.createElement(`div`);p.className=`ai-chat-message-avatar`,p.textContent=`🤖`;let m=document.createElement(`div`);m.className=`ai-chat-message-content`;let h=document.createElement(`div`);h.className=`ai-chat-message-bubble ai-chat-report-bubble`;let g=document.createElement(`div`);g.className=`ai-chat-report-header`,g.innerHTML=`
+    <div class="ai-chat-report-icon">
+      📋
+    </div>
+
+    <div>
+      <div class="ai-chat-report-title">
+        Complete Incident Investigation Report
+      </div>
+
+      <div class="ai-chat-report-subtitle">
+        Evidence-based AI investigation
+      </div>
+    </div>
+  `,h.appendChild(g);let _=document.createElement(`div`);_.className=`ai-chat-report-meta`,_.innerHTML=`
+    <div class="ai-chat-report-incident-number">
+      ${Qm($m(t.incidentNumber,`Incident`))}
+    </div>
+
+    <div class="ai-chat-report-short-description">
+      ${Qm($m(t.shortDescription,`Incident Investigation Report`))}
+    </div>
+  `,h.appendChild(_);let v=document.createElement(`div`);v.className=`ai-chat-report-status-grid`,v.innerHTML=`
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        STATUS
+      </div>
+
+      <div class="ai-chat-report-status-value">
+        ${Qm($m(r.status||t.status,`Unknown`))}
+      </div>
+    </div>
+
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        PRIORITY
+      </div>
+
+      <div class="ai-chat-report-status-value">
+        ${Qm($m(t.priority,`Unknown`))}
+      </div>
+    </div>
+
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        IMPACT
+      </div>
+
+      <div class="ai-chat-report-status-value">
+        ${Qm($m(t.impact,`Unknown`))}
+      </div>
+    </div>
+
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        CONFIDENCE
+      </div>
+
+      <div class="ai-chat-report-confidence">
+        ${Qm($m(r.confidence,`NOT_ESTABLISHED`).replace(/_/g,` `))}
+      </div>
+    </div>
+  `,h.appendChild(v);let y=document.createElement(`div`);y.className=`ai-chat-report-section`,y.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      🎯 Executive Summary
+    </div>
+
+    ${nh(e.executiveSummary)}
+  `,h.appendChild(y);let b=document.createElement(`div`);b.className=`ai-chat-report-section`,b.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      📋 Incident Overview
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Reported Problem</strong>
+      ${nh(n.reportedProblem)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Business Impact</strong>
+      ${nh(n.businessImpact)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Affected Users</strong>
+      ${th(n.affectedUsers)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Affected Services</strong>
+      ${th(n.affectedServices)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Current Situation</strong>
+      ${nh(n.currentSituation)}
+    </div>
+  `,h.appendChild(b);let x=document.createElement(`div`);x.className=`ai-chat-report-section`,x.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      🔎 Investigation
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Observed Symptoms</strong>
+      ${th(i.symptoms)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Troubleshooting Performed</strong>
+      ${th(i.troubleshootingPerformed)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Technical Findings</strong>
+      ${th(i.technicalFindings)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Important Events</strong>
+      ${th(i.importantEvents)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Investigation Analysis</strong>
+      ${nh(i.analysis)}
+    </div>
+  `,h.appendChild(x);let S=document.createElement(`div`);S.className=`ai-chat-report-section`,S.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      🕒 Timeline
+    </div>
+
+    <div class="ai-chat-report-timeline">
+      ${c.length?c.map((e,t)=>`
+                  <div class="ai-chat-report-timeline-item">
+
+                    <div class="ai-chat-report-timeline-number">
+                      ${t+1}
+                    </div>
+
+                    <div class="ai-chat-report-timeline-content">
+
+                      <div class="ai-chat-report-timeline-date">
+                        ${Qm($m(e?.date,`Date unavailable`))}
+                      </div>
+
+                      <div class="ai-chat-report-timeline-event">
+                        ${Qm($m(e?.event,`Event unavailable`))}
+                      </div>
+
+                      <div class="ai-chat-report-timeline-source">
+                        Source:
+                        ${Qm($m(e?.source,`Incident evidence`))}
+                      </div>
+
+                    </div>
+
+                  </div>
+                `).join(``):`
+              <div class="ai-chat-report-empty">
+                No meaningful timeline events were identified.
+              </div>
+            `}
+    </div>
+  `,h.appendChild(S);let C=document.createElement(`div`);C.className=`ai-chat-report-section`,C.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      💬 Customer Communication
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Communication Summary</strong>
+      ${nh(a.summary)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Key Communications</strong>
+      ${th(a.keyCommunications)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Customer Impact</strong>
+      ${nh(a.customerImpact)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Outstanding Requests</strong>
+      ${th(a.outstandingRequests)}
+    </div>
+  `,h.appendChild(C);let w=document.createElement(`div`);w.className=`ai-chat-report-section`,w.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      📎 Attachment Intelligence
+    </div>
+
+    ${l.length?l.map(e=>`
+                <div class="ai-chat-report-attachment">
+
+                  <div class="ai-chat-report-attachment-name">
+                    ${Qm($m(e?.fileName,`Unknown Attachment`))}
+                  </div>
+
+                  <div class="ai-chat-report-attachment-type">
+                    ${Qm($m(e?.type,`Unknown type`))}
+                  </div>
+
+                  <div class="ai-chat-report-attachment-summary">
+                    ${Qm($m(e?.summary,`No summary available.`))}
+                  </div>
+
+                  <div class="ai-chat-report-subsection">
+                    <strong>Important Findings</strong>
+                    ${th(e?.importantFindings)}
+                  </div>
+
+                  <div class="ai-chat-report-subsection">
+                    <strong>Incident Relevance</strong>
+                    ${nh(e?.incidentRelevance)}
+                  </div>
+
+                </div>
+              `).join(``):`
+            <div class="ai-chat-report-empty">
+              No attachment intelligence is available.
+            </div>
+          `}
+  `,h.appendChild(w);let T=document.createElement(`div`);T.className=`ai-chat-report-section`,T.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      🧩 Root Cause Assessment
+    </div>
+
+    <div class="ai-chat-report-rootcause confirmed">
+      <strong>✓ Confirmed Findings</strong>
+      ${th(o.confirmed)}
+    </div>
+
+    <div class="ai-chat-report-rootcause likely">
+      <strong>◐ Likely Causes</strong>
+      ${th(o.likely)}
+    </div>
+
+    <div class="ai-chat-report-rootcause contributing">
+      <strong>+ Contributing Factors</strong>
+      ${th(o.contributingFactors)}
+    </div>
+
+    <div class="ai-chat-report-rootcause unknown">
+      <strong>? Unknowns</strong>
+      ${th(o.unknowns)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Overall Assessment</strong>
+      ${nh(o.overallAssessment)}
+    </div>
+  `,h.appendChild(T);let E=document.createElement(`div`);E.className=`ai-chat-report-section`,E.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      🛠 Resolution Analysis
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Resolution Summary</strong>
+      ${nh(s.summary)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Actions Actually Performed</strong>
+      ${th(s.actionsPerformed)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Verification</strong>
+      ${nh(s.verification)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Customer Confirmation</strong>
+      ${nh(s.customerConfirmation)}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Remaining Risk</strong>
+      ${nh(s.remainingRisk)}
+    </div>
+  `,h.appendChild(E);let D=document.createElement(`div`);D.className=`ai-chat-report-section`,D.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      ⚠️ Outstanding Actions
+    </div>
+
+    ${u.length?u.map(e=>`
+                <div class="ai-chat-report-action">
+
+                  <div>
+                    <strong>
+                      ${Qm($m(e?.action,`Action not specified`))}
+                    </strong>
+
+                    <div class="ai-chat-report-action-reason">
+                      ${Qm($m(e?.reason,`Reason not specified`))}
+                    </div>
+                  </div>
+
+                  <span>
+                    ${Qm($m(e?.priority,`Normal`))}
+                  </span>
+
+                </div>
+              `).join(``):`
+            <div class="ai-chat-report-no-risk">
+              ✓ No outstanding actions were identified.
+            </div>
+          `}
+  `,h.appendChild(D);let O=document.createElement(`div`);O.className=`ai-chat-report-section`,O.innerHTML=`
+    <div class="ai-chat-report-section-title">
+      🔬 Evidence Matrix
+    </div>
+
+    ${d.length?d.map(e=>`
+                <div class="ai-chat-report-evidence">
+
+                  <div class="ai-chat-report-evidence-title">
+                    ${Qm($m(e?.finding,`Finding not specified`))}
+                  </div>
+
+                  <div class="ai-chat-report-evidence-confidence">
+                    ${Qm($m(e?.confidence,`NOT_ESTABLISHED`).replace(/_/g,` `))}
+                  </div>
+
+                  <div class="ai-chat-report-evidence-text">
+                    ${Qm($m(e?.evidence,`Supporting evidence not specified.`))}
+                  </div>
+
+                  <div class="ai-chat-report-source-list">
+                    ${eh(e?.evidenceSources).map(e=>`
+                            <span>
+                              ${Qm(e)}
+                            </span>
+                          `).join(``)}
+                  </div>
+
+                </div>
+              `).join(``):`
+            <div class="ai-chat-report-empty">
+              No evidence matrix entries were returned.
+            </div>
+          `}
+  `,h.appendChild(O);let k=document.createElement(`div`);k.className=`ai-chat-report-export`,k.innerHTML=`
+    <div class="ai-chat-report-export-title">
+      📄 Report Formats
+    </div>
+
+    <div class="ai-chat-report-export-subtitle">
+      Generate the report directly from this conversation.
+    </div>
+
+    <div class="ai-chat-report-export-buttons">
+
+      <button
+        type="button"
+        class="ai-chat-report-export-btn pdf"
+        data-report-export="pdf"
+      >
+        📄 PDF
+      </button>
+
+      <button
+        type="button"
+        class="ai-chat-report-export-btn docx"
+        data-report-export="docx"
+      >
+        📝 Word
+      </button>
+
+      <button
+        type="button"
+        class="ai-chat-report-export-btn excel"
+        data-report-export="excel"
+      >
+        📊 Excel
+      </button>
+
+    </div>
+  `,k.querySelector(`[data-report-export="pdf"]`)?.addEventListener(`click`,async()=>{if(!$p){Rm(`No incident report is available.`);return}try{qm(`Preparing the PDF incident report...`,`ai`),await exportCurrentReportPDF(),qm(`✅ PDF incident investigation report is ready.`,`ai`)}catch(e){console.error(`CHAT PDF EXPORT ERROR:`,e),qm(`Unable to generate the PDF report.\n${e?.message||`Unknown error.`}`,`ai`)}}),k.querySelector(`[data-report-export="docx"]`)?.addEventListener(`click`,async()=>{if(!$p){Rm(`No incident report is available.`);return}try{qm(`Preparing the Word incident report...`,`ai`),await exportCurrentReportDOCX(),qm(`✅ Word incident investigation report is ready.`,`ai`)}catch(e){console.error(`CHAT DOCX EXPORT ERROR:`,e),qm(`Unable to generate the Word report.\n${e?.message||`Unknown error.`}`,`ai`)}}),k.querySelector(`[data-report-export="excel"]`)?.addEventListener(`click`,async()=>{if(!$p){Rm(`No incident report is available.`);return}try{qm(`Preparing the Excel incident report...`,`ai`),await exportCurrentReportExcel(),qm(`✅ Excel incident investigation report is ready.`,`ai`)}catch(e){console.error(`CHAT EXCEL EXPORT ERROR:`,e),qm(`Unable to generate the Excel report.\n${e?.message||`Unknown error.`}`,`ai`)}}),h.appendChild(k);let A=document.createElement(`div`);A.className=`ai-chat-message-time`,A.textContent=`AI Assistant`,m.appendChild(h),m.appendChild(A),f.appendChild(p),f.appendChild(m),Km.appendChild(f),Km.scrollTop=Km.scrollHeight}async function ih(){if(sm)return;let e=document.getElementById(`aiChatInput`);if(!e)return;let t=e.value.trim();if(!t)return;if(!Yp){qm(`Please analyze the current ServiceNow incident first so I can access its incident data.`,`ai`);return}let n=t.toLowerCase().replace(/\s+/g,` `).trim(),r=n.includes(`complete report`)||n.includes(`generate report`)||n.includes(`incident report`)||n.includes(`investigation report`)||n.includes(`full report`)||n.includes(`complete incident`),i=n.includes(`pdf`)||n.includes(`pdf form`)||n.includes(`in pdf`)||n.includes(`export pdf`)||n.includes(`download pdf`),a=n.includes(`word`)||n.includes(`docx`)||n.includes(`word form`)||n.includes(`in word`)||n.includes(`export word`)||n.includes(`download word`),o=n.includes(`excel`)||n.includes(`xlsx`)||n.includes(`excel form`)||n.includes(`in excel`)||n.includes(`export excel`)||n.includes(`download excel`),s=i||a||o;qm(t,`user`),om.push({role:`user`,content:t}),e.value=``,sm=!0;try{if(r&&!s){Ym();try{$p||=await y(Zm()),Xm(),rh($p)}catch(e){Xm(),console.error(`CHAT REPORT GENERATION ERROR:`,e),qm(`I was unable to generate the incident report.\n${e?.message||`Unknown error.`}`,`ai`)}return}if(s){Ym();try{if($p||=await y(Zm()),Xm(),i){rh($p),qm(`📄 The complete incident report is displayed above. Use the PDF button inside the report card to generate the PDF.`,`ai`);return}if(a){rh($p),qm(`📝 The complete incident report is displayed above. Use the Word button inside the report card to generate the Word document.`,`ai`);return}if(o){rh($p),qm(`📊 The complete incident report is displayed above. Use the Excel button inside the report card to generate the Excel workbook.`,`ai`);return}}catch(e){Xm(),console.error(`CHAT REPORT ERROR:`,e),qm(`I was unable to prepare the requested report.\n${e?.message||`Unknown error.`}`,`ai`)}return}Ym();let e=await wp({question:t,incidentContext:Zm(),conversationHistory:om});Xm();let n=e?.trim()||`I could not generate an answer from the available incident data.`;qm(n,`ai`),om.push({role:`assistant`,content:n})}catch(e){Xm(),console.error(`AI CHAT ERROR:`,e),qm(`I was unable to process that request.\n${e?.message||`Unknown error.`}`,`ai`)}finally{sm=!1,e.focus()}}document.getElementById(`sendAIChat`)?.addEventListener(`click`,ih),document.getElementById(`aiChatInput`)?.addEventListener(`keydown`,e=>{e.key===`Enter`&&!e.shiftKey&&(e.preventDefault(),ih())}),document.getElementById(`sendAIChat`)?.addEventListener(`click`,ih),document.getElementById(`aiChatInput`)?.addEventListener(`keydown`,e=>{e.key===`Enter`&&!e.shiftKey&&(e.preventDefault(),ih())});async function ah(){if(em)return;if(!Yp){Rm(`Please analyze the current incident first.`);return}em=!0;let e=document.getElementById(`reportLoading`),t=document.getElementById(`reportResult`),n=document.getElementById(`reportLoadingStatus`);try{e?.classList.remove(`hidden`),t?.classList.add(`hidden`),n&&(n.textContent=`Collecting incident evidence...`);let r=Zm();console.log(`=========================================`),console.log(`GENERATING COMPLETE INCIDENT REPORT`),console.log(`REPORT CONTEXT:`,r),console.log(`=========================================`),n&&(n.textContent=`AI is correlating incident evidence...`);let i=await y(r);$p=i,console.log(`AI INCIDENT REPORT:`,i),n&&(n.textContent=`Building professional incident report...`),lp(i),e?.classList.add(`hidden`),t?.classList.remove(`hidden`),Rm(`AI incident report generated successfully.`)}catch(t){console.error(`INCIDENT REPORT GENERATION ERROR:`,t),e?.classList.add(`hidden`),Rm(t?.message||`Unable to generate incident report.`)}finally{em=!1}}function oh(){document.getElementById(`btnDashboard`)?.addEventListener(`click`,()=>Dh(`dashboard`)),Mm?.addEventListener(`click`,pg),document.getElementById(`btnEmailTemplates`)?.addEventListener(`click`,Zh),document.getElementById(`btnIncident`)?.addEventListener(`click`,()=>Dh(`incident`)),document.getElementById(`btnCompareAttachments`)?.addEventListener(`click`,gg),document.getElementById(`btnAI`)?.addEventListener(`click`,Mh),document.getElementById(`btnSettings`)?.addEventListener(`click`,()=>Dh(`settings`)),document.getElementById(`btnAnalyze`)?.addEventListener(`click`,Nh),document.getElementById(`btnSummary`)?.addEventListener(`click`,Rh),document.getElementById(`btnRootCause`)?.addEventListener(`click`,zh),document.getElementById(`btnWorkNotes`)?.addEventListener(`click`,Bh),document.getElementById(`btnCloseNotes`)?.addEventListener(`click`,Vh),km?.addEventListener(`click`,()=>Zh()),document.getElementById(`btnSave`)?.addEventListener(`click`,rg),document.getElementById(`themeSelect`)?.addEventListener(`change`,og),document.getElementById(`btnCopyAI`)?.addEventListener(`click`,Kh),document.getElementById(`btnRegenerateAI`)?.addEventListener(`click`,qh),document.getElementById(`btnInsertWorkNotes`)?.addEventListener(`click`,Wh),document.getElementById(`btnInsertCloseNotes`)?.addEventListener(`click`,Gh),hm?.addEventListener(`click`,Xh),document.getElementById(`viewSummary`)?.addEventListener(`click`,lg),document.getElementById(`viewRootCause`)?.addEventListener(`click`,ug),document.getElementById(`viewWorkNotes`)?.addEventListener(`click`,dg),document.getElementById(`viewCloseNotes`)?.addEventListener(`click`,fg),document.getElementById(`btnGenerateIncidentReport`)?.addEventListener(`click`,ah),document.getElementById(`btnExportReportPDF`)?.addEventListener(`click`,exportCurrentReportPDF),document.getElementById(`btnExportReportDOCX`)?.addEventListener(`click`,exportCurrentReportDOCX),document.getElementById(`btnExportReportExcel`)?.addEventListener(`click`,exportCurrentReportExcel),document.getElementById(`btnGenerateEmail`)?.addEventListener(`click`,Jh),Tm?.addEventListener(`click`,()=>Xh()),Em?.addEventListener(`click`,()=>Zh()),Dm?.addEventListener(`click`,()=>{Rm(`Favorites coming soon.`)}),document.getElementById(`btnSaveEmailTemplate`)?.addEventListener(`click`,Yh),vm?.addEventListener(`input`,async e=>{let t=e.target.value.trim().toLowerCase(),n=await Mp();if(!t){Xh(n);return}Xh(n.filter(e=>(e.number||``).toLowerCase().includes(t)||(e.shortDescription||``).toLowerCase().includes(t)||(e.assignmentGroup||``).toLowerCase().includes(t)||(e.assignedTo||``).toLowerCase().includes(t)||(e.category||``).toLowerCase().includes(t)||(e.subcategory||``).toLowerCase().includes(t)))}),xm?.addEventListener(`input`,async e=>{let t=e.target.value.trim().toLowerCase();Zh((await pp()).filter(e=>JSON.stringify(e).toLowerCase().includes(t)))})}async function sh(){let e=await pp();if(Om.innerHTML=``,!e.length){Om.innerHTML=`
 
             <div class="empty-state">
 
@@ -2028,7 +2427,7 @@ Rules:
 
                 </div>
 
-            `}),document.querySelectorAll(`.recentTemplate`).forEach(e=>{e.addEventListener(`click`,()=>{_h(e.dataset.id)})})}function nh(e=[],t=null){console.log(`==========================================`),console.log(`AI DOCUMENT COMPARISON`),console.log(`Documents:`,e),console.log(`Comparison:`,t),console.log(`==========================================`);let n=document.getElementById(`documentComparisonViewer`),r=document.getElementById(`comparisonStatus`),i=document.getElementById(`comparisonSummaryContent`);if(!n){console.warn(`documentComparisonViewer not found.`);return}if(!Array.isArray(e)||e.length<2){r&&(r.textContent=`Select two or more documents to compare.`),n.innerHTML=`
+            `}),document.querySelectorAll(`.recentTemplate`).forEach(e=>{e.addEventListener(`click`,()=>{Ch(e.dataset.id)})})}function ch(e=[],t=null){console.log(`==========================================`),console.log(`AI DOCUMENT COMPARISON`),console.log(`Documents:`,e),console.log(`Comparison:`,t),console.log(`==========================================`);let n=document.getElementById(`documentComparisonViewer`),r=document.getElementById(`comparisonStatus`),i=document.getElementById(`comparisonSummaryContent`);if(!n){console.warn(`documentComparisonViewer not found.`);return}if(!Array.isArray(e)||e.length<2){r&&(r.textContent=`Select two or more documents to compare.`),n.innerHTML=`
             <div class="comparisonEmptyState">
 
                 <div class="comparisonEmptyIcon">
@@ -2044,11 +2443,11 @@ Rules:
                 </div>
 
             </div>
-        `,i&&(i.innerHTML=`Compare two or more documents to generate a detailed AI summary.`);return}r&&(r.textContent=`${e.length} documents compared`);let a=e.map((e,t)=>({index:t,name:e.fileName||e.metadata?.fileName||e.name||`Document ${t+1}`,type:e.type||e.metadata?.type||`document`,ai:e.aiAnalysis||{},content:e.content||``,facts:rh(e)}));console.log(`COMPARISON PROFILES:`,a);let o=ih(a);ah(a,o,n),fh(a,o,t,i)}function rh(e){let t=e.aiAnalysis||{},n=[],r=(e,t)=>{if(t!=null&&t!==``){if(Array.isArray(t)){t.forEach(t=>{t!=null&&String(t).trim()&&n.push({label:e,value:String(t).trim()})});return}n.push({label:e,value:String(t).trim()})}};r(`Summary`,t.summary),r(`Purpose`,t.purpose),r(`People`,t.people),r(`Service Desk Information`,t.serviceDeskInformation),r(`Technical Information`,t.technicalInformation),r(`Errors`,t.errors),r(`Emails`,t.emails),r(`Servers`,t.servers),r(`Applications`,t.applications),r(`Ticket Numbers`,t.ticketNumbers),r(`URLs`,t.urls),r(`Important Findings`,t.importantFindings),r(`Image Description`,t.imageDescription),r(`Relevant Evidence`,t.relevantEvidence),r(`Incident Relevance`,t.incidentRelevance);let i=e.data||{};return[[`Incident Number`,`incidentNumber`],[`User`,`user`],[`Email`,`email`],[`Company`,`company`],[`Assignment Group`,`assignmentGroup`],[`Assigned To`,`assignedTo`],[`Priority`,`priority`],[`Impact`,`impact`],[`Urgency`,`urgency`],[`State`,`state`],[`Category`,`category`],[`Subcategory`,`subcategory`],[`Business Service`,`businessService`],[`Server`,`server`],[`Hostname`,`hostname`],[`Device`,`device`],[`Application`,`application`],[`Configuration Item`,`ci`],[`Knowledge Article`,`kb`]].forEach(([e,t])=>{r(e,i[t])}),!n.length&&e.content&&r(`Document Content`,e.content),n}function ih(e){let t=new Map;return e.forEach(n=>{n.facts.forEach(r=>{let i=r.label.toLowerCase();t.has(i)||t.set(i,{label:r.label,values:e.map(()=>[])}),t.get(i).values[n.index].push(r.value)})}),Array.from(t.values())}function ah(e,t,n){if(!n)return;if(!e||e.length<2){n.innerHTML=`
+        `,i&&(i.innerHTML=`Compare two or more documents to generate a detailed AI summary.`);return}r&&(r.textContent=`${e.length} documents compared`);let a=e.map((e,t)=>({index:t,name:e.fileName||e.metadata?.fileName||e.name||`Document ${t+1}`,type:e.type||e.metadata?.type||`document`,ai:e.aiAnalysis||{},content:e.content||``,facts:lh(e)}));console.log(`COMPARISON PROFILES:`,a);let o=uh(a);dh(a,o,n),vh(a,o,t,i)}function lh(e){let t=e.aiAnalysis||{},n=[],r=(e,t)=>{if(t!=null&&t!==``){if(Array.isArray(t)){t.forEach(t=>{t!=null&&String(t).trim()&&n.push({label:e,value:String(t).trim()})});return}n.push({label:e,value:String(t).trim()})}};r(`Summary`,t.summary),r(`Purpose`,t.purpose),r(`People`,t.people),r(`Service Desk Information`,t.serviceDeskInformation),r(`Technical Information`,t.technicalInformation),r(`Errors`,t.errors),r(`Emails`,t.emails),r(`Servers`,t.servers),r(`Applications`,t.applications),r(`Ticket Numbers`,t.ticketNumbers),r(`URLs`,t.urls),r(`Important Findings`,t.importantFindings),r(`Image Description`,t.imageDescription),r(`Relevant Evidence`,t.relevantEvidence),r(`Incident Relevance`,t.incidentRelevance);let i=e.data||{};return[[`Incident Number`,`incidentNumber`],[`User`,`user`],[`Email`,`email`],[`Company`,`company`],[`Assignment Group`,`assignmentGroup`],[`Assigned To`,`assignedTo`],[`Priority`,`priority`],[`Impact`,`impact`],[`Urgency`,`urgency`],[`State`,`state`],[`Category`,`category`],[`Subcategory`,`subcategory`],[`Business Service`,`businessService`],[`Server`,`server`],[`Hostname`,`hostname`],[`Device`,`device`],[`Application`,`application`],[`Configuration Item`,`ci`],[`Knowledge Article`,`kb`]].forEach(([e,t])=>{r(e,i[t])}),!n.length&&e.content&&r(`Document Content`,e.content),n}function uh(e){let t=new Map;return e.forEach(n=>{n.facts.forEach(r=>{let i=r.label.toLowerCase();t.has(i)||t.set(i,{label:r.label,values:e.map(()=>[])}),t.get(i).values[n.index].push(r.value)})}),Array.from(t.values())}function dh(e,t,n){if(!n)return;if(!e||e.length<2){n.innerHTML=`
             <div class="comparisonEmptyState">
                 Select at least two documents.
             </div>
-        `;return}let r=e.map(e=>{let t=new Set,n=[];return e.facts.forEach(e=>{let r=String(e.value||``).trim();if(!r)return;let i=sh(r);i&&(t.has(i)||(t.add(i),n.push(r)))}),n}),i=r.flat(),a=`
+        `;return}let r=e.map(e=>{let t=new Set,n=[];return e.facts.forEach(e=>{let r=String(e.value||``).trim();if(!r)return;let i=ph(r);i&&(t.has(i)||(t.add(i),n.push(r)))}),n}),i=r.flat(),a=`
 
         <div
             class="comparisonSideBySide"
@@ -2065,13 +2464,13 @@ Rules:
 
                         <div class="comparisonDocumentName">
 
-                            ${dh(e.name)}
+                            ${_h(e.name)}
 
                         </div>
 
                         <div class="comparisonDocumentType">
 
-                            ${dh(e.type)}
+                            ${_h(e.type)}
 
                         </div>
 
@@ -2080,7 +2479,7 @@ Rules:
 
                     <div class="comparisonDocumentContent">
 
-            `,n.length?n.forEach(e=>{let n=oh(e,i),r=uh(e,i,t);a+=`
+            `,n.length?n.forEach(e=>{let n=fh(e,i),r=gh(e,i,t);a+=`
 
                         <div
                             class="
@@ -2109,19 +2508,19 @@ Rules:
 
         </div>
 
-    `,n.innerHTML=a}function oh(e,t){let n=sh(e);return n?t.filter(e=>sh(e)===n).length>1?`comparisonTextMatch`:t.some(t=>sh(t)!==n&&ch(e,t))?`comparisonTextRelated`:`comparisonTextDifferent`:``}function sh(e){return String(e||``).toLowerCase().replace(/[^\w\s@.-]/g,` `).replace(/\s+/g,` `).trim()}function ch(e,t){let n=new Set(sh(e).split(` `).filter(Boolean)),r=new Set(sh(t).split(` `).filter(Boolean));if(!n.size||!r.size)return!1;let i=0;return n.forEach(e=>{r.has(e)&&i++}),i/Math.max(1,Math.min(n.size,r.size))>=.5}function lh(e,t){let n=String(e||``);return n.trim()?n.split(/(\s+)/).map(e=>{if(!e.trim())return e;let n=sh(e);if(!n)return dh(e);let r=!1,i=!1;return t.forEach(e=>{sh(e).split(` `).filter(Boolean).includes(n)&&(r=!0)}),r?`
+    `,n.innerHTML=a}function fh(e,t){let n=ph(e);return n?t.filter(e=>ph(e)===n).length>1?`comparisonTextMatch`:t.some(t=>ph(t)!==n&&mh(e,t))?`comparisonTextRelated`:`comparisonTextDifferent`:``}function ph(e){return String(e||``).toLowerCase().replace(/[^\w\s@.-]/g,` `).replace(/\s+/g,` `).trim()}function mh(e,t){let n=new Set(ph(e).split(` `).filter(Boolean)),r=new Set(ph(t).split(` `).filter(Boolean));if(!n.size||!r.size)return!1;let i=0;return n.forEach(e=>{r.has(e)&&i++}),i/Math.max(1,Math.min(n.size,r.size))>=.5}function hh(e,t){let n=String(e||``);return n.trim()?n.split(/(\s+)/).map(e=>{if(!e.trim())return e;let n=ph(e);if(!n)return _h(e);let r=!1,i=!1;return t.forEach(e=>{ph(e).split(` `).filter(Boolean).includes(n)&&(r=!0)}),r?`
 
                 <span class="comparisonWordMatch">
 
-                    ${dh(e)}
+                    ${_h(e)}
 
                 </span>
 
-            `:(t.forEach(t=>{ch(e,t)&&(i=!0)}),i?`
+            `:(t.forEach(t=>{mh(e,t)&&(i=!0)}),i?`
 
                 <span class="comparisonWordRelated">
 
-                    ${dh(e)}
+                    ${_h(e)}
 
                 </span>
 
@@ -2129,11 +2528,11 @@ Rules:
 
             <span class="comparisonWordDifferent">
 
-                ${dh(e)}
+                ${_h(e)}
 
             </span>
 
-        `)}).join(``):``}function uh(e,t,n){return lh(e,t)}function dh(e){return String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`)}function fh(e,t,n,r){if(!r)return;let i=[],a=[],o=[];t.forEach(t=>{let n=t.values.map((e,t)=>({index:t,values:e})).filter(e=>e.values.length);n.length&&([...new Set(n.flatMap(e=>e.values.map(sh)))].length===1&&n.length>=2?i.push({label:t.label,value:n[0].values[0]}):a.push({label:t.label,values:n.map(t=>({document:e[t.index].name,values:t.values}))}),n.forEach(r=>{n.length<e.length&&o.push({document:e[r.index].name,label:t.label,values:r.values})}))});let s=n?(n.similarities?.length||0)+(n.differences?.length||0):0;r.innerHTML=`
+        `)}).join(``):``}function gh(e,t,n){return hh(e,t)}function _h(e){return String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`)}function vh(e,t,n,r){if(!r)return;let i=[],a=[],o=[];t.forEach(t=>{let n=t.values.map((e,t)=>({index:t,values:e})).filter(e=>e.values.length);n.length&&([...new Set(n.flatMap(e=>e.values.map(ph)))].length===1&&n.length>=2?i.push({label:t.label,value:n[0].values[0]}):a.push({label:t.label,values:n.map(t=>({document:e[t.index].name,values:t.values}))}),n.forEach(r=>{n.length<e.length&&o.push({document:e[r.index].name,label:t.label,values:r.values})}))});let s=n?(n.similarities?.length||0)+(n.differences?.length||0):0;r.innerHTML=`
 
         <div class="comparisonSummarySection">
 
@@ -2167,11 +2566,11 @@ Rules:
 
                         <div>
                             <span class="comparisonMatch">
-                                ${dh(e.value)}
+                                ${_h(e.value)}
                             </span>
 
                             —
-                            ${dh(e.label)}
+                            ${_h(e.label)}
                         </div>
 
                     `).join(``):`No common structured information detected.`}
@@ -2194,7 +2593,7 @@ Rules:
                         <div style="margin-bottom:10px">
 
                             <b>
-                                ${dh(e.label)}
+                                ${_h(e.label)}
                             </b>
 
                             ${e.values.map(e=>`
@@ -2203,12 +2602,12 @@ Rules:
 
                                         <span class="comparisonDifference">
 
-                                            ${dh(e.values.join(`, `))}
+                                            ${_h(e.values.join(`, `))}
 
                                         </span>
 
                                         —
-                                        ${dh(e.document)}
+                                        ${_h(e.document)}
 
                                     </div>
 
@@ -2236,17 +2635,17 @@ Rules:
                         <div>
 
                             <b>
-                                ${dh(e.document)}
+                                ${_h(e.document)}
                             </b>
 
                             —
-                            ${dh(e.label)}
+                            ${_h(e.label)}
 
                             :
 
                             <span class="comparisonRelated">
 
-                                ${dh(e.values.join(`, `))}
+                                ${_h(e.values.join(`, `))}
 
                             </span>
 
@@ -2284,11 +2683,11 @@ Rules:
 
         </div>
 
-    `}function ph(e,t){console.log(`==========================================`),console.log(`Rendering Panel :`,e),console.log(t),console.log(`==========================================`);let n=document.getElementById(e);if(!n){console.warn(`Panel not found:`,e);return}if(n.innerHTML=``,!t||t.length===0){n.innerHTML=`
+    `}function yh(e,t){console.log(`==========================================`),console.log(`Rendering Panel :`,e),console.log(t),console.log(`==========================================`);let n=document.getElementById(e);if(!n){console.warn(`Panel not found:`,e);return}if(n.innerHTML=``,!t||t.length===0){n.innerHTML=`
             <div class="dashboard-empty">
                 Nothing found.
             </div>
-        `;return}t.forEach((t,r)=>{let i=``,a=``,o=``;t.left&&t.right?(i=`${t.left.fileName||t.left.metadata?.fileName||t.left.name||`File 1`} ↔ ${t.right.fileName||t.right.metadata?.fileName||t.right.name||`File 2`}`,a=typeof t.score==`number`?t.score:``,o=t.reason||`No detailed comparison explanation available.`):t.title?(i=t.title,o=t.reason||mh(t,e)):(i=t.name||`Unknown`,o=t.reason||t.value||t.status||`No details available.`);let s=``;s=typeof t.score==`number`?t.score>=80?`★★★★ High Match`:t.score>=50?`★★★ Medium Match`:`★★ Low Match`:e===`comparisonSimilarities`?`★★★★ Match`:e===`comparisonDifferences`?`⚠ Difference`:e===`comparisonConflicts`?`❌ Conflict`:e===`comparisonMissing`?`⚠ Missing`:`Evidence`;let c=`${e}-details-${r}`,l=document.createElement(`div`);l.className=`comparisonCard`,l.innerHTML=`
+        `;return}t.forEach((t,r)=>{let i=``,a=``,o=``;t.left&&t.right?(i=`${t.left.fileName||t.left.metadata?.fileName||t.left.name||`File 1`} ↔ ${t.right.fileName||t.right.metadata?.fileName||t.right.name||`File 2`}`,a=typeof t.score==`number`?t.score:``,o=t.reason||`No detailed comparison explanation available.`):t.title?(i=t.title,o=t.reason||bh(t,e)):(i=t.name||`Unknown`,o=t.reason||t.value||t.status||`No details available.`);let s=``;s=typeof t.score==`number`?t.score>=80?`★★★★ High Match`:t.score>=50?`★★★ Medium Match`:`★★ Low Match`:e===`comparisonSimilarities`?`★★★★ Match`:e===`comparisonDifferences`?`⚠ Difference`:e===`comparisonConflicts`?`❌ Conflict`:e===`comparisonMissing`?`⚠ Missing`:`Evidence`;let c=`${e}-details-${r}`,l=document.createElement(`div`);l.className=`comparisonCard`,l.innerHTML=`
 
             <div class="compareHeader">
 
@@ -2329,19 +2728,19 @@ Rules:
 
             </div>
 
-        `,n.appendChild(l)}),n.querySelectorAll(`.viewAIButton`).forEach(e=>{e.addEventListener(`click`,()=>{let t=document.getElementById(e.dataset.detailsId);if(!t){console.warn(`Details element not found:`,e.dataset.detailsId);return}t.classList.toggle(`hidden`),e.textContent=t.classList.contains(`hidden`)?`View`:`Hide`})})}function mh(e,t){let n=Array.isArray(e.files)?e.files:[],r=String(e.title||``).replace(`✅`,``).replace(`⚠`,``).replace(`❌`,``).trim(),i=``;i=n.length?n.map(e=>{let t=e.file||e.name||`Unknown file`,n=e.value||`(No value detected)`;return`
+        `,n.appendChild(l)}),n.querySelectorAll(`.viewAIButton`).forEach(e=>{e.addEventListener(`click`,()=>{let t=document.getElementById(e.dataset.detailsId);if(!t){console.warn(`Details element not found:`,e.dataset.detailsId);return}t.classList.toggle(`hidden`),e.textContent=t.classList.contains(`hidden`)?`View`:`Hide`})})}function bh(e,t){let n=Array.isArray(e.files)?e.files:[],r=String(e.title||``).replace(`✅`,``).replace(`⚠`,``).replace(`❌`,``).trim(),i=``;i=n.length?n.map(e=>{let t=e.file||e.name||`Unknown file`,n=e.value||`(No value detected)`;return`
 
                     <div class="comparisonFileRow">
 
                         <div class="comparisonFileName">
 
-                            📄 ${dh(t)}
+                            📄 ${_h(t)}
 
                         </div>
 
                         <div class="comparisonFileValue">
 
-                            ${dh(n)}
+                            ${_h(n)}
 
                         </div>
 
@@ -2364,7 +2763,7 @@ Rules:
                 <br><br>
 
                 The same
-                <b>${dh(r)}</b>
+                <b>${_h(r)}</b>
                 value was detected in multiple
                 documents.
 
@@ -2379,7 +2778,7 @@ Rules:
                 <br><br>
 
                 Different
-                <b>${dh(r)}</b>
+                <b>${_h(r)}</b>
                 values were detected across the
                 documents.
 
@@ -2442,7 +2841,7 @@ Rules:
 
             <div class="comparisonExplanation">
 
-                ${dh(r)}
+                ${_h(r)}
 
             </div>
 
@@ -2466,7 +2865,7 @@ Rules:
 
         </div>
 
-    `}function hh(e={}){console.log(`updateIncidentInformation data:`,e);let t=e.attachments||[],n=e.knowledge||[],r=e.tags||[],i=e.context?.communications||[];console.log(`===== UPDATE INCIDENT INFO =====`),console.log({attachments:t,knowledge:n,tags:r,emails:i}),console.log(`KB:`,n),console.log(`Emails:`,i),console.log(`Attachments:`,t),gh(`kbStatus`,n.length?n.map(e=>e.number).join(`, `):`None`,n.length>0),gh(`tagStatus`,r.length?r.map(e=>e.name).join(`, `):`None`,r.length>0),gh(`emailStatus`,i.length?`${i.length} Email(s)`:`None`,i.length>0),gh(`pdfStatus`,`None`,!1),gh(`wordStatus`,`None`,!1),gh(`excelStatus`,`None`,!1),gh(`imageStatus`,`None`,!1),gh(`logStatus`,`None`,!1),t.forEach(e=>{let n=(e.parsed?.type||e.type||``).toLowerCase(),r=(e.name||``).toLowerCase();if(([`email`,`eml`,`msg`].includes(n)||r.endsWith(`.eml`)||r.endsWith(`.msg`))&&gh(`emailStatus`,e.name,!0),(n===`pdf`||r.endsWith(`.pdf`))&&gh(`pdfStatus`,e.name,!0),(n===`word`||r.endsWith(`.docx`)||r.endsWith(`.doc`))&&gh(`wordStatus`,e.name,!0),(n===`excel`||r.endsWith(`.xlsx`)||r.endsWith(`.xls`))&&gh(`excelStatus`,e.name,!0),n===`image`||r.endsWith(`.png`)||r.endsWith(`.jpg`)||r.endsWith(`.jpeg`)){let e=t.filter(e=>{let t=(e.name||``).toLowerCase();return t.endsWith(`.png`)||t.endsWith(`.jpg`)||t.endsWith(`.jpeg`)});gh(`imageStatus`,e.length?e.map(e=>e.name).join(`, `):`None`,e.length>0);return}(n===`text`||r.endsWith(`.log`)||r.endsWith(`.txt`))&&gh(`logStatus`,e.name,!0)})}function gh(e,t,n=!0){let r=document.getElementById(e);r&&(n?(r.classList.remove(`red`),r.classList.add(`green`),r.textContent=t):(r.classList.remove(`green`),r.classList.add(`red`),r.textContent=t||`None`))}async function _h(e){let t=(await pp()).find(t=>t.id===e);t&&(await navigator.clipboard.writeText(t.email),Rm(`📋 Template copied to clipboard`))}async function vh(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});e&&(mm.textContent=e.url,chrome.runtime.sendMessage({type:`ENSURE_CONTENT_SCRIPT`,tabId:e.id},t=>{if(!t?.success){console.error(`Unable to initialize content script.`);return}chrome.tabs.sendMessage(e.id,{type:`GET_ATTACHMENTS`},e=>{if(console.log(`FULL RESPONSE`),console.log(JSON.stringify(e,null,2)),chrome.runtime.lastError){console.error(chrome.runtime.lastError);return}let t=document.getElementById(`attachmentDashboard`);if(!t)return;let n=e?.attachments||[],r=e?.knowledge||[],i=e?.tags||[];Zp=n,window.currentKnowledge=r,window.currentTags=i,console.log(`Knowledge:`,r),console.log(`Tags:`,i);let a=document.getElementById(`btnCompareAttachments`);if(a&&(a.disabled=n.length<2),!n.length){t.innerHTML=`<div class="dashboard-empty">No attachments found.</div>`;return}t.innerHTML=n.map((e,t)=>`
+    `}function xh(e={}){console.log(`updateIncidentInformation data:`,e);let t=e.attachments||[],n=e.knowledge||[],r=e.tags||[],i=e.context?.communications||[];console.log(`===== UPDATE INCIDENT INFO =====`),console.log({attachments:t,knowledge:n,tags:r,emails:i}),console.log(`KB:`,n),console.log(`Emails:`,i),console.log(`Attachments:`,t),Sh(`kbStatus`,n.length?n.map(e=>e.number).join(`, `):`None`,n.length>0),Sh(`tagStatus`,r.length?r.map(e=>e.name).join(`, `):`None`,r.length>0),Sh(`emailStatus`,i.length?`${i.length} Email(s)`:`None`,i.length>0),Sh(`pdfStatus`,`None`,!1),Sh(`wordStatus`,`None`,!1),Sh(`excelStatus`,`None`,!1),Sh(`imageStatus`,`None`,!1),Sh(`logStatus`,`None`,!1),t.forEach(e=>{let n=(e.parsed?.type||e.type||``).toLowerCase(),r=(e.name||``).toLowerCase();if(([`email`,`eml`,`msg`].includes(n)||r.endsWith(`.eml`)||r.endsWith(`.msg`))&&Sh(`emailStatus`,e.name,!0),(n===`pdf`||r.endsWith(`.pdf`))&&Sh(`pdfStatus`,e.name,!0),(n===`word`||r.endsWith(`.docx`)||r.endsWith(`.doc`))&&Sh(`wordStatus`,e.name,!0),(n===`excel`||r.endsWith(`.xlsx`)||r.endsWith(`.xls`))&&Sh(`excelStatus`,e.name,!0),n===`image`||r.endsWith(`.png`)||r.endsWith(`.jpg`)||r.endsWith(`.jpeg`)){let e=t.filter(e=>{let t=(e.name||``).toLowerCase();return t.endsWith(`.png`)||t.endsWith(`.jpg`)||t.endsWith(`.jpeg`)});Sh(`imageStatus`,e.length?e.map(e=>e.name).join(`, `):`None`,e.length>0);return}(n===`text`||r.endsWith(`.log`)||r.endsWith(`.txt`))&&Sh(`logStatus`,e.name,!0)})}function Sh(e,t,n=!0){let r=document.getElementById(e);r&&(n?(r.classList.remove(`red`),r.classList.add(`green`),r.textContent=t):(r.classList.remove(`green`),r.classList.add(`red`),r.textContent=t||`None`))}async function Ch(e){let t=(await pp()).find(t=>t.id===e);t&&(await navigator.clipboard.writeText(t.email),Rm(`📋 Template copied to clipboard`))}async function wh(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});e&&(mm.textContent=e.url,chrome.runtime.sendMessage({type:`ENSURE_CONTENT_SCRIPT`,tabId:e.id},t=>{if(!t?.success){console.error(`Unable to initialize content script.`);return}chrome.tabs.sendMessage(e.id,{type:`GET_ATTACHMENTS`},e=>{if(console.log(`FULL RESPONSE`),console.log(JSON.stringify(e,null,2)),chrome.runtime.lastError){console.error(chrome.runtime.lastError);return}let t=document.getElementById(`attachmentDashboard`);if(!t)return;let n=e?.attachments||[],r=e?.knowledge||[],i=e?.tags||[];Zp=n,window.currentKnowledge=r,window.currentTags=i,console.log(`Knowledge:`,r),console.log(`Tags:`,i);let a=document.getElementById(`btnCompareAttachments`);if(a&&(a.disabled=n.length<2),!n.length){t.innerHTML=`<div class="dashboard-empty">No attachments found.</div>`;return}t.innerHTML=n.map((e,t)=>`
                 <label class="attachmentRow">
     <input
         type="checkbox"
@@ -2474,7 +2873,7 @@ Rules:
         data-index="${t}">
     <span>📎 ${e.name}</span>
 </label>
-              `).join(``)})}))}function yh(e){document.querySelectorAll(`.tab`).forEach(e=>e.classList.remove(`active`)),document.getElementById(e)?.classList.add(`active`)}function bh(){document.querySelectorAll(`.dashboard-tab`).forEach(e=>{e.addEventListener(`click`,()=>{document.querySelectorAll(`.dashboard-tab`).forEach(e=>e.classList.remove(`active`)),e.classList.add(`active`),document.querySelectorAll(`.comparisonPanel`).forEach(e=>e.classList.add(`hidden`)),document.getElementById(e.dataset.target)?.classList.remove(`hidden`)})})}function xh(e){switch(cm?.classList.add(`hidden`),lm?.classList.add(`hidden`),um?.classList.add(`hidden`),_m?.classList.add(`hidden`),dm?.classList.add(`hidden`),ym?.classList.add(`hidden`),e){case`dashboard`:cm?.classList.remove(`hidden`),yh(`btnDashboard`);break;case`incident`:lm?.classList.remove(`hidden`),yh(`btnIncident`);break;case`ai`:um?.classList.remove(`hidden`),yh(`btnAI`);break;case`memory`:_m?.classList.remove(`hidden`),yh(`btnMemory`);break;case`emailTemplates`:ym?.classList.remove(`hidden`),yh(`btnEmailTemplates`);break;case`settings`:dm?.classList.remove(`hidden`),yh(`btnSettings`)}}function Sh(e){am=e,Ch()}function Ch(){let e=document.getElementById(`btnInsertWorkNotes`),t=document.getElementById(`btnInsertCloseNotes`),n=document.getElementById(`btnSaveEmailTemplate`);switch(e?.classList.add(`hidden`),t?.classList.add(`hidden`),n?.classList.add(`hidden`),am){case`workNotes`:e?.classList.remove(`hidden`);break;case`closeNotes`:t?.classList.remove(`hidden`);break;case`email`:n?.classList.remove(`hidden`)}}function wh(){jm?.classList.remove(`hidden`),Ch()}function Th(){jm?.classList.add(`hidden`)}function Eh(){xh(`ai`),rm?(Lh(rm),wh()):Th()}async function Dh(){try{let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});if(!e){alert(`No active tab found.`);return}let t=await chrome.runtime.sendMessage({type:`ENSURE_CONTENT_SCRIPT`,tabId:e.id});if(!t||!t.success){alert(`Unable to inject content script.`);return}await new Promise(e=>setTimeout(e,1500));let n=await chrome.tabs.sendMessage(e.id,{type:`ANALYZE_PAGE`});console.log(`Incident Response:`,n);let r=n?.context?.attachments||[];if(console.log(`SERVICE NOW ATTACHMENTS:`,r),Zp=await lg(r),console.log(`AI READY ATTACHMENTS:`,Zp),console.log(`========== SIDE PANEL RESPONSE ==========`),console.log(n),console.log(`success:`,n?.success),console.log(`parsedRecord:`,n?.parsedRecord),console.log(`record:`,n?.record),console.log(`incident:`,n?.incident),console.log(`context:`,n?.context),console.log(`========================================`),console.log(`========== RESPONSE ==========`),console.log(n),console.log(`response.record =`,n.record),console.log(`response.parsedRecord =`,n.parsedRecord),console.log(`response.incident =`,n.incident),console.log(`==============================`),!n||!n.success){alert(`Unable to read ServiceNow record.`);return}if(!n.parsedRecord&&!n.record){alert(`No supported ServiceNow record found.`);return}console.log(`========== FULL RESPONSE ==========`),console.log(n),console.log(`==================================`);let i=n.parsedRecord||{record:n.record,incident:n.incident,page:n.page,text:n.text,extractedFields:n.extractedFields||[],fieldCount:n.fieldCount||0};Km&&(Km.innerHTML=``),Yp={...i.incident||{},fields:n.context?.fields?.length?n.context.fields:i.extractedFields||[],fieldCount:n.context?.fieldCount??i.fieldCount??i.extractedFields?.length??0},om=[],sm=!1,Xp=n.recordModel,Qp=n.context,console.log(`Communications:`),console.log(n.context.communications),console.log(`========== CURRENT CONTEXT ==========`),console.log(Qp),window.currentContext=n.context||{},window.currentTimeline=n.context?.timeline||[],window.currentEmails=n.context?.communications||[],window.currentWorkNotes=n.context?.workNotes||[],window.currentFieldChanges=n.context?.fieldChanges||[],console.log(`Emails:`,window.currentEmails.length),console.log(`TIMELINE`),console.log(Qp.timeline),console.log(`WORK NOTES`),console.log(Qp.workNotes),console.log(`EMAILS`),console.log(Qp.communications),console.log(`FIELD CHANGES`),console.log(Qp.fieldChanges),console.log(`========== RECORD MODEL ==========`),console.log(Xp),window.recordModel=Xp,console.log(`========== PARSED RECORD ==========`),console.log(i),console.log(`parsedRecord keys:`,Object.keys(i)),console.log(`record:`,i.record),console.log(`context:`,n.context),console.log(`context.fields:`,n.context.fields),console.log(`context.fieldCount:`,n.context.fieldCount),console.log(`========== AI CONTEXT ==========`),console.log(n.context),console.log(`========== INCIDENT FIELDS ==========`),console.table(i.extractedFields.map(e=>({name:e.name,value:e.value}))),console.log(`====================================`),console.log(`Current Incident:`,Yp),Yp?console.log(`Incident Fields:`,Yp.fields):console.log(`No incident object returned.`),Ah(),hh({attachments:Zp||[],knowledge:window.currentKnowledge||[],tags:window.currentTags||[],context:Qp||{}}),xh(`incident`)}catch(e){console.error(e),alert(e.message)}}function Oh(e){return e?e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`):``}function kh(e){let t=e=>(e||``).toLowerCase().replace(/\s+/g,``).replace(/[()/_.-]/g,``).trim(),n=Yp.fields.filter(n=>{let r=[n.name,n.id,n.originalName].filter(Boolean).map(t);return e.some(e=>r.includes(t(e)))});if(!n.length)return null;let r=n.find(e=>e.id===`incident.description`);return r&&r.value&&r.value!==`on`?r:n.find(e=>e.value&&e.value.trim()&&e.value.trim().toLowerCase()!==`on`)||n[0]}function Ah(){if(document.querySelectorAll(`.accordionHeader`).forEach(e=>{e.onclick=()=>{let t=e.nextElementSibling;t.style.display=t.style.display===`block`?`none`:`block`,e.innerHTML=t.style.display===`block`?e.innerHTML.replace(`▶`,`▼`):e.innerHTML.replace(`▼`,`▶`)}}),fm.innerHTML=``,!Yp||!Yp.fields||Yp.fields.length===0){fm.innerHTML=`
+              `).join(``)})}))}function Th(e){document.querySelectorAll(`.tab`).forEach(e=>e.classList.remove(`active`)),document.getElementById(e)?.classList.add(`active`)}function Eh(){document.querySelectorAll(`.dashboard-tab`).forEach(e=>{e.addEventListener(`click`,()=>{document.querySelectorAll(`.dashboard-tab`).forEach(e=>e.classList.remove(`active`)),e.classList.add(`active`),document.querySelectorAll(`.comparisonPanel`).forEach(e=>e.classList.add(`hidden`)),document.getElementById(e.dataset.target)?.classList.remove(`hidden`)})})}function Dh(e){switch(cm?.classList.add(`hidden`),lm?.classList.add(`hidden`),um?.classList.add(`hidden`),_m?.classList.add(`hidden`),dm?.classList.add(`hidden`),ym?.classList.add(`hidden`),e){case`dashboard`:cm?.classList.remove(`hidden`),Th(`btnDashboard`);break;case`incident`:lm?.classList.remove(`hidden`),Th(`btnIncident`);break;case`ai`:um?.classList.remove(`hidden`),Th(`btnAI`);break;case`memory`:_m?.classList.remove(`hidden`),Th(`btnMemory`);break;case`emailTemplates`:ym?.classList.remove(`hidden`),Th(`btnEmailTemplates`);break;case`settings`:dm?.classList.remove(`hidden`),Th(`btnSettings`)}}function Oh(e){am=e,kh()}function kh(){let e=document.getElementById(`btnInsertWorkNotes`),t=document.getElementById(`btnInsertCloseNotes`),n=document.getElementById(`btnSaveEmailTemplate`);switch(e?.classList.add(`hidden`),t?.classList.add(`hidden`),n?.classList.add(`hidden`),am){case`workNotes`:e?.classList.remove(`hidden`);break;case`closeNotes`:t?.classList.remove(`hidden`);break;case`email`:n?.classList.remove(`hidden`)}}function Ah(){jm?.classList.remove(`hidden`),kh()}function jh(){jm?.classList.add(`hidden`)}function Mh(){Dh(`ai`),rm?(Uh(rm),Ah()):jh()}async function Nh(){try{let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});if(!e){alert(`No active tab found.`);return}let t=await chrome.runtime.sendMessage({type:`ENSURE_CONTENT_SCRIPT`,tabId:e.id});if(!t||!t.success){alert(`Unable to inject content script.`);return}await new Promise(e=>setTimeout(e,1500));let n=await chrome.tabs.sendMessage(e.id,{type:`ANALYZE_PAGE`});console.log(`Incident Response:`,n);let r=n?.context?.attachments||[];if(console.log(`SERVICE NOW ATTACHMENTS:`,r),Zp=await hg(r),console.log(`AI READY ATTACHMENTS:`,Zp),console.log(`========== SIDE PANEL RESPONSE ==========`),console.log(n),console.log(`success:`,n?.success),console.log(`parsedRecord:`,n?.parsedRecord),console.log(`record:`,n?.record),console.log(`incident:`,n?.incident),console.log(`context:`,n?.context),console.log(`========================================`),console.log(`========== RESPONSE ==========`),console.log(n),console.log(`response.record =`,n.record),console.log(`response.parsedRecord =`,n.parsedRecord),console.log(`response.incident =`,n.incident),console.log(`==============================`),!n||!n.success){alert(`Unable to read ServiceNow record.`);return}if(!n.parsedRecord&&!n.record){alert(`No supported ServiceNow record found.`);return}console.log(`========== FULL RESPONSE ==========`),console.log(n),console.log(`==================================`);let i=n.parsedRecord||{record:n.record,incident:n.incident,page:n.page,text:n.text,extractedFields:n.extractedFields||[],fieldCount:n.fieldCount||0};Km&&(Km.innerHTML=``),Yp={...i.incident||{},fields:n.context?.fields?.length?n.context.fields:i.extractedFields||[],fieldCount:n.context?.fieldCount??i.fieldCount??i.extractedFields?.length??0},om=[],sm=!1,Xp=n.recordModel,Qp=n.context,console.log(`Communications:`),console.log(n.context.communications),console.log(`========== CURRENT CONTEXT ==========`),console.log(Qp),window.currentContext=n.context||{},window.currentTimeline=n.context?.timeline||[],window.currentEmails=n.context?.communications||[],window.currentWorkNotes=n.context?.workNotes||[],window.currentFieldChanges=n.context?.fieldChanges||[],console.log(`Emails:`,window.currentEmails.length),console.log(`TIMELINE`),console.log(Qp.timeline),console.log(`WORK NOTES`),console.log(Qp.workNotes),console.log(`EMAILS`),console.log(Qp.communications),console.log(`FIELD CHANGES`),console.log(Qp.fieldChanges),console.log(`========== RECORD MODEL ==========`),console.log(Xp),window.recordModel=Xp,console.log(`========== PARSED RECORD ==========`),console.log(i),console.log(`parsedRecord keys:`,Object.keys(i)),console.log(`record:`,i.record),console.log(`context:`,n.context),console.log(`context.fields:`,n.context.fields),console.log(`context.fieldCount:`,n.context.fieldCount),console.log(`========== AI CONTEXT ==========`),console.log(n.context),console.log(`========== INCIDENT FIELDS ==========`),console.table(i.extractedFields.map(e=>({name:e.name,value:e.value}))),console.log(`====================================`),console.log(`Current Incident:`,Yp),Yp?console.log(`Incident Fields:`,Yp.fields):console.log(`No incident object returned.`),Ih(),xh({attachments:Zp||[],knowledge:window.currentKnowledge||[],tags:window.currentTags||[],context:Qp||{}}),Dh(`incident`)}catch(e){console.error(e),alert(e.message)}}function Ph(e){return e?e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#039;`):``}function Fh(e){let t=e=>(e||``).toLowerCase().replace(/\s+/g,``).replace(/[()/_.-]/g,``).trim(),n=Yp.fields.filter(n=>{let r=[n.name,n.id,n.originalName].filter(Boolean).map(t);return e.some(e=>r.includes(t(e)))});if(!n.length)return null;let r=n.find(e=>e.id===`incident.description`);return r&&r.value&&r.value!==`on`?r:n.find(e=>e.value&&e.value.trim()&&e.value.trim().toLowerCase()!==`on`)||n[0]}function Ih(){if(document.querySelectorAll(`.accordionHeader`).forEach(e=>{e.onclick=()=>{let t=e.nextElementSibling;t.style.display=t.style.display===`block`?`none`:`block`,e.innerHTML=t.style.display===`block`?e.innerHTML.replace(`▶`,`▼`):e.innerHTML.replace(`▼`,`▶`)}}),fm.innerHTML=``,!Yp||!Yp.fields||Yp.fields.length===0){fm.innerHTML=`
             <div class="empty-state">
                 No incident information found.
             </div>
@@ -2668,20 +3067,20 @@ Rules:
 
                         <div class="changeName">
 
-                            <b>${Oh(e.field)}</b>
+                            <b>${Ph(e.field)}</b>
 
                         </div>
 
                         ${e.oldValue===void 0?`
                             <div class="newValue">
 
-                                ${Oh(e.value||`(empty)`)}
+                                ${Ph(e.value||`(empty)`)}
 
                             </div>
                             `:`
                             <div class="oldValue">
 
-                                ${Oh(e.oldValue||`(empty)`)}
+                                ${Ph(e.oldValue||`(empty)`)}
 
                             </div>
 
@@ -2693,7 +3092,7 @@ Rules:
 
                             <div class="newValue">
 
-                                ${Oh(e.newValue||`(empty)`)}
+                                ${Ph(e.newValue||`(empty)`)}
 
                             </div>
                             `}
@@ -2770,7 +3169,7 @@ Rules:
 
     <div class="itemContent">
 
-        ${Oh(e.body||`(No text)`)}
+        ${Ph(e.body||`(No text)`)}
 
     </div>
 
@@ -2784,7 +3183,7 @@ Rules:
 
 </div>
 
-`;return}let r=kh(e.aliases);console.log(`Matched:`,r),r&&(n=!0,t.innerHTML+=`
+`;return}let r=Fh(e.aliases);console.log(`Matched:`,r),r&&(n=!0,t.innerHTML+=`
 
 <div class="incidentField">
 
@@ -2799,19 +3198,19 @@ Rules:
     </div>
 
     <div class="fieldContent">
-        ${Oh(r.value)}
+        ${Ph(r.value)}
     </div>
 
 </div>
 
-`)}),n&&fm.appendChild(t)}),document.querySelectorAll(`.accordionHeader`).forEach(e=>{e.onclick=()=>{let t=e.nextElementSibling;t.style.display=t.style.display===`block`?`none`:`block`,e.innerHTML=t.style.display===`block`?e.innerHTML.replace(`▶`,`▼`):e.innerHTML.replace(`▼`,`▶`)}}),document.querySelectorAll(`.itemHeader`).forEach(e=>{e.onclick=()=>{e.parentElement.classList.toggle(`open`)}})}function jh(){if(!Yp||!Yp.fields)return null;let e={};return Yp.fields.forEach(t=>{e[t.name]=t.value}),{number:e.number||``,shortDescription:e.shortDescription||``,description:e.description||``,caller:e.caller||``,category:e.category||``,subcategory:e.subcategory||``,priority:e.priority||``,impact:e.impact||``,urgency:e.urgency||``,state:e.state||``,assignmentGroup:e.assignmentGroup||``,assignedTo:e.assignedTo||``,summary:nm.summary||``,businessImpact:nm.businessImpact||``,rootCause:nm.rootCause||``,resolutionSteps:nm.resolutionSteps||``,workNotes:nm.workNotes||``,closeNotes:nm.closeNotes||``,priorityRecommendation:nm.priorityRecommendation||``}}async function Mh(){if(Yp||await Dh(),Yp){im=`summary`,xh(`ai`),Ih();try{let e={fields:Yp?.fields||[],timeline:Qp?.timeline||[],workNotes:Qp?.workNotes||window.currentWorkNotes||[],emails:Qp?.communications||window.currentEmails||[],fieldChanges:Qp?.fieldChanges||window.currentFieldChanges||[],attachments:Zp||Qp?.attachments||[],knowledge:Qp?.knowledge||window.currentKnowledge||[]};console.log(`AI INCIDENT SUMMARY CONTEXT:`,e);let t=await Cp(e);rm=t,Fp(t).forEach(e=>{switch(e.title.toLowerCase().trim()){case`incident summary`:nm.summary=e.content;break;case`business impact`:case`impact`:nm.businessImpact=e.content;break;case`root cause`:nm.rootCause=e.content;break;case`resolution steps`:nm.resolutionSteps=e.content;break;case`suggested assignment group`:nm.assignmentGroup=e.content;break;case`work notes`:nm.workNotes=e.content;break;case`close notes`:nm.closeNotes=e.content;break;case`priority recommendation`:nm.priorityRecommendation=e.content}}),console.log(`AI Parsed Sections:`,nm),Sh(`summary`),Lh(t),wh(),ng(`viewSummary`)}catch(e){console.error(`AI INCIDENT SUMMARY ERROR:`,e),pm.innerHTML=`
+`)}),n&&fm.appendChild(t)}),document.querySelectorAll(`.accordionHeader`).forEach(e=>{e.onclick=()=>{let t=e.nextElementSibling;t.style.display=t.style.display===`block`?`none`:`block`,e.innerHTML=t.style.display===`block`?e.innerHTML.replace(`▶`,`▼`):e.innerHTML.replace(`▼`,`▶`)}}),document.querySelectorAll(`.itemHeader`).forEach(e=>{e.onclick=()=>{e.parentElement.classList.toggle(`open`)}})}function Lh(){if(!Yp||!Yp.fields)return null;let e={};return Yp.fields.forEach(t=>{e[t.name]=t.value}),{number:e.number||``,shortDescription:e.shortDescription||``,description:e.description||``,caller:e.caller||``,category:e.category||``,subcategory:e.subcategory||``,priority:e.priority||``,impact:e.impact||``,urgency:e.urgency||``,state:e.state||``,assignmentGroup:e.assignmentGroup||``,assignedTo:e.assignedTo||``,summary:nm.summary||``,businessImpact:nm.businessImpact||``,rootCause:nm.rootCause||``,resolutionSteps:nm.resolutionSteps||``,workNotes:nm.workNotes||``,closeNotes:nm.closeNotes||``,priorityRecommendation:nm.priorityRecommendation||``}}async function Rh(){if(Yp||await Nh(),Yp){im=`summary`,Dh(`ai`),Hh();try{let e={fields:Yp?.fields||[],timeline:Qp?.timeline||[],workNotes:Qp?.workNotes||window.currentWorkNotes||[],emails:Qp?.communications||window.currentEmails||[],fieldChanges:Qp?.fieldChanges||window.currentFieldChanges||[],attachments:Zp||Qp?.attachments||[],knowledge:Qp?.knowledge||window.currentKnowledge||[]};console.log(`AI INCIDENT SUMMARY CONTEXT:`,e);let t=await Cp(e);rm=t,Fp(t).forEach(e=>{switch(e.title.toLowerCase().trim()){case`incident summary`:nm.summary=e.content;break;case`business impact`:case`impact`:nm.businessImpact=e.content;break;case`root cause`:nm.rootCause=e.content;break;case`resolution steps`:nm.resolutionSteps=e.content;break;case`suggested assignment group`:nm.assignmentGroup=e.content;break;case`work notes`:nm.workNotes=e.content;break;case`close notes`:nm.closeNotes=e.content;break;case`priority recommendation`:nm.priorityRecommendation=e.content}}),console.log(`AI Parsed Sections:`,nm),Oh(`summary`),Uh(t),Ah(),cg(`viewSummary`)}catch(e){console.error(`AI INCIDENT SUMMARY ERROR:`,e),pm.innerHTML=`
       <div class="ai-card error">
         <h3>AI Error</h3>
         <p>
-          ${Oh(e.message||`Unable to generate incident summary.`)}
+          ${Ph(e.message||`Unable to generate incident summary.`)}
         </p>
       </div>
-    `}}}async function Nh(){if(Yp||await Dh(),Yp){if(im=`root`,nm.rootCause){ig();return}xh(`ai`),Ih();try{let e=await Tp(Yp.fields);nm.rootCause=e,rm=e,Sh(`summary`),Lh(e),wh()}catch(e){console.error(e)}}}async function Ph(){if(Yp||await Dh(),Yp){if(im=`worknotes`,nm.workNotes){ag();return}xh(`ai`),Ih();try{let e=await Ep(Yp.fields);nm.workNotes=e,rm=e,Sh(`summary`),Lh(e),wh()}catch(e){console.error(e)}}}async function Fh(){if(Yp||await Dh(),Yp){if(im=`closeNotes`,nm.closeNotes){og();return}xh(`ai`),Ih();try{let e=await Dp(Yp.fields);nm.closeNotes=e,rm=e,Sh(`summary`),Lh(e),wh()}catch(e){console.error(e)}}}function Ih(){pm.innerHTML=`
+    `}}}async function zh(){if(Yp||await Nh(),Yp){if(im=`root`,nm.rootCause){ug();return}Dh(`ai`),Hh();try{let e=await Tp(Yp.fields);nm.rootCause=e,rm=e,Oh(`summary`),Uh(e),Ah()}catch(e){console.error(e)}}}async function Bh(){if(Yp||await Nh(),Yp){if(im=`worknotes`,nm.workNotes){dg();return}Dh(`ai`),Hh();try{let e=await Ep(Yp.fields);nm.workNotes=e,rm=e,Oh(`summary`),Uh(e),Ah()}catch(e){console.error(e)}}}async function Vh(){if(Yp||await Nh(),Yp){if(im=`closeNotes`,nm.closeNotes){fg();return}Dh(`ai`),Hh();try{let e=await Dp(Yp.fields);nm.closeNotes=e,rm=e,Oh(`summary`),Uh(e),Ah()}catch(e){console.error(e)}}}function Hh(){pm.innerHTML=`
 
         <div class="loading-box">
 
@@ -2821,10 +3220,10 @@ Rules:
 
         </div>
 
-    `}function Lh(e){console.log(JSON.stringify(e)),e=e.replace(/\r/g,``).replace(/\uFEFF/g,``).replace(/^\s+/,``).replace(/\n{3,}/g,`
+    `}function Uh(e){console.log(JSON.stringify(e)),e=e.replace(/\r/g,``).replace(/\uFEFF/g,``).replace(/^\s+/,``).replace(/\n{3,}/g,`
 
 `);let t=e.split(`
-`),n=``,r=!1;for(let e of t)if(e=Oh(e.replace(/\uFEFF/g,``).trim()),e){if(/^#+\s/.test(e)){r&&(n+=`
+`),n=``,r=!1;for(let e of t)if(e=Ph(e.replace(/\uFEFF/g,``).trim()),e){if(/^#+\s/.test(e)){r&&(n+=`
                     </div>
                 </div>
                 `),n+=`
@@ -2874,7 +3273,7 @@ Rules:
             </div>
 
         </div>
-    `}async function Rh(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});e&&(console.log(`Work Notes to insert:`),console.log(nm.workNotes),chrome.tabs.sendMessage(e.id,{type:`INSERT_WORK_NOTES`,text:nm.workNotes},async e=>{if(console.log(e),!e||!e.success){alert(e?.error||`Unable to insert Close Notes.`);return}try{let e=jh();e&&(await Np(e),console.log(`Incident saved to AI Memory:`,e.number))}catch(e){console.error(`Unable to save incident history`,e)}Rm(`Work Notes inserted successfully.`)}))}async function zh(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});e&&(console.log(`Close Notes to insert:`),console.log(nm.closeNotes),chrome.tabs.sendMessage(e.id,{type:`INSERT_CLOSE_NOTES`,text:nm.closeNotes},e=>{if(console.log(e),!e||!e.success){alert(e?.error||`Unable to insert Close Notes.`);return}Rm(`Close Notes inserted successfully.`)}))}async function Bh(){if(rm)try{await navigator.clipboard.writeText(rm),Rm(`AI response copied.`)}catch(e){console.error(e)}}async function Vh(){switch(im){case`summary`:await Mh();break;case`root`:await Nh();break;case`worknotes`:await Ph();break;case`closeNotes`:await Fh()}}async function Hh(){let e=document.getElementById(`emailPrompt`).value.trim();if(!e){alert(`Please enter an email request.`);return}xh(`ai`),Ih();try{let t=await Op(e);rm=t,Sh(`email`),Lh(t),wh()}catch(e){console.error(e),alert(e.message)}}async function Uh(){if(!rm){alert(`Generate an email first.`);return}let e=prompt(`Enter Category:`,`General`);if(!e)return;let t=prompt(`Template Name:`,`New Email Template`);t&&(await mp({id:Date.now().toString(),title:t,category:e,prompt:document.getElementById(`emailPrompt`).value,email:rm,created:new Date().toISOString()}),Rm(`✅ Template saved`))}async function Wh(e=null){xh(`memory`);let t=e||await Mp(),n=t;if(gm.innerHTML=``,!t||t.length===0){gm.innerHTML=`
+    `}async function Wh(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});e&&(console.log(`Work Notes to insert:`),console.log(nm.workNotes),chrome.tabs.sendMessage(e.id,{type:`INSERT_WORK_NOTES`,text:nm.workNotes},async e=>{if(console.log(e),!e||!e.success){alert(e?.error||`Unable to insert Close Notes.`);return}try{let e=Lh();e&&(await Np(e),console.log(`Incident saved to AI Memory:`,e.number))}catch(e){console.error(`Unable to save incident history`,e)}Rm(`Work Notes inserted successfully.`)}))}async function Gh(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});e&&(console.log(`Close Notes to insert:`),console.log(nm.closeNotes),chrome.tabs.sendMessage(e.id,{type:`INSERT_CLOSE_NOTES`,text:nm.closeNotes},e=>{if(console.log(e),!e||!e.success){alert(e?.error||`Unable to insert Close Notes.`);return}Rm(`Close Notes inserted successfully.`)}))}async function Kh(){if(rm)try{await navigator.clipboard.writeText(rm),Rm(`AI response copied.`)}catch(e){console.error(e)}}async function qh(){switch(im){case`summary`:await Rh();break;case`root`:await zh();break;case`worknotes`:await Bh();break;case`closeNotes`:await Vh()}}async function Jh(){let e=document.getElementById(`emailPrompt`).value.trim();if(!e){alert(`Please enter an email request.`);return}Dh(`ai`),Hh();try{let t=await Op(e);rm=t,Oh(`email`),Uh(t),Ah()}catch(e){console.error(e),alert(e.message)}}async function Yh(){if(!rm){alert(`Generate an email first.`);return}let e=prompt(`Enter Category:`,`General`);if(!e)return;let t=prompt(`Template Name:`,`New Email Template`);t&&(await mp({id:Date.now().toString(),title:t,category:e,prompt:document.getElementById(`emailPrompt`).value,email:rm,created:new Date().toISOString()}),Rm(`✅ Template saved`))}async function Xh(e=null){Dh(`memory`);let t=e||await Mp(),n=t;if(gm.innerHTML=``,!t||t.length===0){gm.innerHTML=`
 
             <div class="empty-state">
 
@@ -2936,7 +3335,7 @@ Rules:
 
             </div>
 
-        `}),document.querySelectorAll(`.viewMemory`).forEach(e=>{e.addEventListener(`click`,()=>{Jh(e.dataset.number)})}),document.querySelectorAll(`.reuseMemory`).forEach(e=>{e.addEventListener(`click`,()=>{Yh(e.dataset.number)})}),document.querySelectorAll(`.deleteMemory`).forEach(e=>{e.addEventListener(`click`,()=>{Xh(e.dataset.number)})})}async function Gh(e=null){xh(`emailTemplates`);let t=e||await pp();if(bm.innerHTML=``,!t.length){bm.innerHTML=`
+        `}),document.querySelectorAll(`.viewMemory`).forEach(e=>{e.addEventListener(`click`,()=>{eg(e.dataset.number)})}),document.querySelectorAll(`.reuseMemory`).forEach(e=>{e.addEventListener(`click`,()=>{tg(e.dataset.number)})}),document.querySelectorAll(`.deleteMemory`).forEach(e=>{e.addEventListener(`click`,()=>{ng(e.dataset.number)})})}async function Zh(e=null){Dh(`emailTemplates`);let t=e||await pp();if(bm.innerHTML=``,!t.length){bm.innerHTML=`
 
             <div class="empty-state">
 
@@ -2988,13 +3387,13 @@ Rules:
 
             </div>
 
-        `}),document.querySelectorAll(`.copyEmailTemplate`).forEach(e=>{e.addEventListener(`click`,()=>{Kh(e.dataset.id)})}),document.querySelectorAll(`.deleteEmailTemplate`).forEach(e=>{e.addEventListener(`click`,()=>{qh(e.dataset.id)})})}async function Kh(e){let t=(await pp()).find(t=>t.id===e);if(!t){Rm(`⚠️ Template not found.`);return}await navigator.clipboard.writeText(t.email),Rm(`📋 Email copied`)}async function qh(e){confirm(`Delete this email template?`)&&(await hp(e),await Gh(),await th(),await zm(),Rm(`🗑 Template deleted`))}async function Jh(e){let t=(await Mp()).find(t=>t.number===e);t&&(rm=t.summary||``,pm.innerHTML=``,t.summary&&(pm.innerHTML+=`
+        `}),document.querySelectorAll(`.copyEmailTemplate`).forEach(e=>{e.addEventListener(`click`,()=>{Qh(e.dataset.id)})}),document.querySelectorAll(`.deleteEmailTemplate`).forEach(e=>{e.addEventListener(`click`,()=>{$h(e.dataset.id)})})}async function Qh(e){let t=(await pp()).find(t=>t.id===e);if(!t){Rm(`⚠️ Template not found.`);return}await navigator.clipboard.writeText(t.email),Rm(`📋 Email copied`)}async function $h(e){confirm(`Delete this email template?`)&&(await hp(e),await Zh(),await sh(),await zm(),Rm(`🗑 Template deleted`))}async function eg(e){let t=(await Mp()).find(t=>t.number===e);t&&(rm=t.summary||``,pm.innerHTML=``,t.summary&&(pm.innerHTML+=`
 
             <div class="ai-card">
 
                 <h3>Incident Summary</h3>
 
-                <p>${Oh(t.summary)}</p>
+                <p>${Ph(t.summary)}</p>
 
             </div>
 
@@ -3004,7 +3403,7 @@ Rules:
 
                 <h3>Root Cause</h3>
 
-                <p>${Oh(t.rootCause)}</p>
+                <p>${Ph(t.rootCause)}</p>
 
             </div>
 
@@ -3014,7 +3413,7 @@ Rules:
 
                 <h3>Work Notes</h3>
 
-                <pre>${Oh(t.workNotes)}</pre>
+                <pre>${Ph(t.workNotes)}</pre>
 
             </div>
 
@@ -3024,21 +3423,21 @@ Rules:
 
                 <h3>Close Notes</h3>
 
-                <pre>${Oh(t.closeNotes)}</pre>
+                <pre>${Ph(t.closeNotes)}</pre>
 
             </div>
 
-        `),xh(`ai`))}async function Yh(e){let t=(await Mp()).find(t=>t.number===e);t&&(nm.summary=t.summary||``,nm.rootCause=t.rootCause||``,nm.workNotes=t.workNotes||``,nm.closeNotes=t.closeNotes||``,rm=`# Incident Summary
+        `),Dh(`ai`))}async function tg(e){let t=(await Mp()).find(t=>t.number===e);t&&(nm.summary=t.summary||``,nm.rootCause=t.rootCause||``,nm.workNotes=t.workNotes||``,nm.closeNotes=t.closeNotes||``,rm=`# Incident Summary
 
-${nm.summary}`,xh(`ai`),rg())}async function Xh(e){confirm(`Delete AI Memory for ${e} ?`)&&(await Pp(e),await Wh())}async function Zh(){let e=document.getElementById(`apiKey`)?.value?.trim(),t=document.getElementById(`modelName`)?.value?.trim();await chrome.storage.local.set({openRouterApiKey:e,openRouterModel:t}),Rm(`Settings Saved.`)}async function Qh(){let e=await chrome.storage.local.get([`openRouterApiKey`,`openRouterModel`]);document.getElementById(`apiKey`)&&(document.getElementById(`apiKey`).value=e.openRouterApiKey||``),document.getElementById(`modelName`)&&(document.getElementById(`modelName`).value=e.openRouterModel||`openai/gpt-oss-20b:free`)}async function $h(e){document.documentElement.setAttribute(`data-theme`,e),await chrome.storage.local.set({selectedTheme:e})}async function eg(e){let t=e.target.value;await $h(t)}async function tg(){let e=(await chrome.storage.local.get([`selectedTheme`])).selectedTheme||`microsoft`,t=document.getElementById(`themeSelect`);t&&(t.value=e),await $h(e)}function ng(e){document.querySelectorAll(`.aiViewTabs .secondaryButton`).forEach(e=>e.classList.remove(`active`)),document.getElementById(e)?.classList.add(`active`)}function rg(){Sh(`summary`),ng(`viewSummary`),nm.summary&&(rm=`# Incident Summary
+${nm.summary}`,Dh(`ai`),lg())}async function ng(e){confirm(`Delete AI Memory for ${e} ?`)&&(await Pp(e),await Xh())}async function rg(){let e=document.getElementById(`apiKey`)?.value?.trim(),t=document.getElementById(`modelName`)?.value?.trim();await chrome.storage.local.set({openRouterApiKey:e,openRouterModel:t}),Rm(`Settings Saved.`)}async function ig(){let e=await chrome.storage.local.get([`openRouterApiKey`,`openRouterModel`]);document.getElementById(`apiKey`)&&(document.getElementById(`apiKey`).value=e.openRouterApiKey||``),document.getElementById(`modelName`)&&(document.getElementById(`modelName`).value=e.openRouterModel||`openai/gpt-oss-20b:free`)}async function ag(e){document.documentElement.setAttribute(`data-theme`,e),await chrome.storage.local.set({selectedTheme:e})}async function og(e){let t=e.target.value;await ag(t)}async function sg(){let e=(await chrome.storage.local.get([`selectedTheme`])).selectedTheme||`microsoft`,t=document.getElementById(`themeSelect`);t&&(t.value=e),await ag(e)}function cg(e){document.querySelectorAll(`.aiViewTabs .secondaryButton`).forEach(e=>e.classList.remove(`active`)),document.getElementById(e)?.classList.add(`active`)}function lg(){Oh(`summary`),cg(`viewSummary`),nm.summary&&(rm=`# Incident Summary
 
-${nm.summary}`,Lh(rm),wh())}function ig(){Sh(`rootCause`),ng(`viewRootCause`),nm.rootCause&&(rm=`# Root Cause
+${nm.summary}`,Uh(rm),Ah())}function ug(){Oh(`rootCause`),cg(`viewRootCause`),nm.rootCause&&(rm=`# Root Cause
 
-${nm.rootCause}`,Lh(rm),wh())}function ag(){Sh(`workNotes`),ng(`viewWorkNotes`),nm.workNotes&&(rm=`# Work Notes
+${nm.rootCause}`,Uh(rm),Ah())}function dg(){Oh(`workNotes`),cg(`viewWorkNotes`),nm.workNotes&&(rm=`# Work Notes
 
-${nm.workNotes}`,Lh(rm),wh())}function og(){Sh(`closeNotes`),ng(`viewCloseNotes`),nm.closeNotes&&(rm=`# Close Notes
+${nm.workNotes}`,Uh(rm),Ah())}function fg(){Oh(`closeNotes`),cg(`viewCloseNotes`),nm.closeNotes&&(rm=`# Close Notes
 
-${nm.closeNotes}`,Lh(rm),wh())}(async()=>{await Qh(),await tg()})();async function sg(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});if(!e){Rm(`No active tab.`);return}let t=await chrome.runtime.sendMessage({type:`ENSURE_CONTENT_SCRIPT`,tabId:e.id});if(!t||!t.success){Rm(`Unable to inject content script.`);return}await new Promise(e=>setTimeout(e,300));try{let t=await chrome.tabs.sendMessage(e.id,{type:`DISCOVER_FIELDS`});console.log(`DISCOVER RESPONSE:`),console.log(t),console.log(`FIELDS:`),console.log(t.fields),console.log(`COUNT:`),console.log(t.fields?.length),cg(t.fields),Rm(`Found ${t.fields.length} fields`)}catch(e){console.error(e),Rm(e.message)}}function cg(e){console.log(`RENDER RECEIVED:`),console.log(e),console.log(`RENDER COUNT:`),console.log(e?.length),Nm.innerHTML=`
+${nm.closeNotes}`,Uh(rm),Ah())}(async()=>{await ig(),await sg()})();async function pg(){let[e]=await chrome.tabs.query({active:!0,currentWindow:!0});if(!e){Rm(`No active tab.`);return}let t=await chrome.runtime.sendMessage({type:`ENSURE_CONTENT_SCRIPT`,tabId:e.id});if(!t||!t.success){Rm(`Unable to inject content script.`);return}await new Promise(e=>setTimeout(e,300));try{let t=await chrome.tabs.sendMessage(e.id,{type:`DISCOVER_FIELDS`});console.log(`DISCOVER RESPONSE:`),console.log(t),console.log(`FIELDS:`),console.log(t.fields),console.log(`COUNT:`),console.log(t.fields?.length),mg(t.fields),Rm(`Found ${t.fields.length} fields`)}catch(e){console.error(e),Rm(e.message)}}function mg(e){console.log(`RENDER RECEIVED:`),console.log(e),console.log(`RENDER COUNT:`),console.log(e?.length),Nm.innerHTML=`
         <b>Total Fields:</b> ${e.length}
     `,Pm.innerHTML=``,e.forEach(e=>{Pm.innerHTML+=`
 
@@ -3054,4 +3453,4 @@ ${nm.closeNotes}`,Lh(rm),wh())}(async()=>{await Qh(),await tg()})();async functi
 
             </div>
 
-        `})}async function lg(t=[]){if(!Array.isArray(t)||!t.length)return console.log(`No attachments available for AI.`),[];console.log(`=========================================`),console.log(`PREPARING ATTACHMENTS FOR AI`),console.log(`TOTAL ATTACHMENTS:`,t.length),console.log(`=========================================`);let n=[];for(let r of t)try{console.log(`Processing attachment:`,r?.name);let t=await Fm.download(r);if(console.log(`DOWNLOAD RESULT:`,t),!t?.success||!t?.file){console.warn(`Unable to download attachment:`,r?.name),n.push({fileName:r?.name||`Unknown Attachment`,type:r?.type||``,content:``,summary:``,error:`Attachment could not be downloaded.`});continue}let i=await e(t.file);if(console.log(`PARSED ATTACHMENT:`,r?.name),console.log(i),!i?.success){console.warn(`Unable to parse attachment:`,r?.name),n.push({fileName:r?.name||`Unknown Attachment`,type:i?.type||r?.type||``,content:``,summary:``,error:`Attachment could not be parsed.`});continue}let a=up({type:i.type||r?.type||``,content:i.content||``,metadata:{fileName:r?.name||r?.fileName||`Unknown Attachment`}});n.push(a),console.log(`AI READY ATTACHMENT:`,a)}catch(e){console.error(`ATTACHMENT AI PROCESSING ERROR:`,r?.name,e),n.push({fileName:r?.name||`Unknown Attachment`,type:r?.type||``,content:``,summary:``,error:e?.message||`Unknown attachment processing error.`})}return console.log(`=========================================`),console.log(`AI ATTACHMENTS READY`),console.log(n),console.log(`=========================================`),n}async function ug(){let t=[...document.querySelectorAll(`.attachmentCheckbox:checked`)].map(e=>{let t=Number(e.dataset.index);return Zp[t]});if(t.length<2){Rm(`Select at least two attachments.`);return}Lm=[],Rm(`Downloading attachments...`);for(let n of t){console.log(`Downloading:`,n.name),console.log(`ATTACHMENT OBJECT`),console.log(n),console.log(`ATTACHMENT URL:`,n.url);let t=await Fm.download(n),r=null;t.success&&(r=await e(t.file)),Lm.push({attachment:n,result:t,parsed:r}),console.log(t)}console.log(`=================================`),console.log(`DOWNLOADED ATTACHMENTS`),console.table(Lm),Lm.forEach(e=>{console.log(`=================================`),console.log(`FILE:`,e.attachment.name),console.log(`DOWNLOAD RESULT`),console.dir(e.result),console.log(`====================================`),console.log(`FILE:`,e.attachment.name),console.log(`PARSED JSON`),console.log(JSON.stringify(e.parsed,null,2)),console.log(`====================================`),console.log(`=================================`)}),console.log(`=================================`),Rm(`Preparing comparison...`);let n=Lm.filter(e=>e.parsed?.success).map(e=>up({type:e.parsed.type,content:e.parsed.content||``,metadata:{fileName:e.attachment.name}}));console.log(`==========================================`),console.log(`PARSED DOCUMENTS`),console.table(n),console.log(`==========================================`),Rm(`Analyzing attachments with AI...`);for(let e of n)try{console.log(`==========================================`),console.log(`AI ANALYZING DOCUMENT:`,e.fileName),console.log(`==========================================`);let t=await kp(e);e.aiAnalysis=t||{},console.log(`AI ANALYSIS RESULT:`,e.fileName),console.log(t)}catch(t){console.error(`AI DOCUMENT ANALYSIS FAILED:`,e.fileName,t),e.aiAnalysis={documentName:e.fileName||``,documentType:e.type||``,summary:``,purpose:``,people:[],serviceDeskInformation:[],technicalInformation:[],errors:[],emails:[],servers:[],applications:[],ticketNumbers:[],urls:[],importantFindings:[],imageDescription:``,relevantEvidence:[],incidentRelevance:``,confidence:0}}console.log(`==========================================`),console.log(`AI ENRICHED DOCUMENTS`),console.log(n),console.log(`==========================================`),console.log(`PARSED DOCUMENTS`),console.table(n);let r=await Im.compare(n);nh(n,r),console.log(`==========================================`),console.log(`COMPARISON RESULT`),console.log(r),console.log(`------------------------------------------`),console.log(`Similarity Count :`,r.similarities?.length||0),console.log(r.similarities),console.log(`------------------------------------------`),console.log(`Difference Count :`,r.differences?.length||0),console.log(r.differences),console.log(`------------------------------------------`),console.log(`Conflict Count :`,r.conflicts?.length||0),console.log(r.conflicts),console.log(`------------------------------------------`),console.log(`Missing Count :`,r.missing?.length||0),console.log(r.missing),console.log(`------------------------------------------`),console.log(`Evidence Count :`,r.evidence?.length||0),console.log(r.evidence),console.log(`==========================================`),ph(`comparisonSimilarities`,r.similarities),ph(`comparisonDifferences`,r.differences),ph(`comparisonConflicts`,r.conflicts),ph(`comparisonMissing`,r.missing),ph(`comparisonEvidence`,r.evidence),console.log(`========== COMPARISON UI UPDATED ==========`),Rm(`Comparison engine ready.`)}export{s as n,l as r,b as t};
+        `})}async function hg(t=[]){if(!Array.isArray(t)||!t.length)return console.log(`No attachments available for AI.`),[];console.log(`=========================================`),console.log(`PREPARING ATTACHMENTS FOR AI`),console.log(`TOTAL ATTACHMENTS:`,t.length),console.log(`=========================================`);let n=[];for(let r of t)try{console.log(`Processing attachment:`,r?.name);let t=await Fm.download(r);if(console.log(`DOWNLOAD RESULT:`,t),!t?.success||!t?.file){console.warn(`Unable to download attachment:`,r?.name),n.push({fileName:r?.name||`Unknown Attachment`,type:r?.type||``,content:``,summary:``,error:`Attachment could not be downloaded.`});continue}let i=await e(t.file);if(console.log(`PARSED ATTACHMENT:`,r?.name),console.log(i),!i?.success){console.warn(`Unable to parse attachment:`,r?.name),n.push({fileName:r?.name||`Unknown Attachment`,type:i?.type||r?.type||``,content:``,summary:``,error:`Attachment could not be parsed.`});continue}let a=up({type:i.type||r?.type||``,content:i.content||``,metadata:{fileName:r?.name||r?.fileName||`Unknown Attachment`}});n.push(a),console.log(`AI READY ATTACHMENT:`,a)}catch(e){console.error(`ATTACHMENT AI PROCESSING ERROR:`,r?.name,e),n.push({fileName:r?.name||`Unknown Attachment`,type:r?.type||``,content:``,summary:``,error:e?.message||`Unknown attachment processing error.`})}return console.log(`=========================================`),console.log(`AI ATTACHMENTS READY`),console.log(n),console.log(`=========================================`),n}async function gg(){let t=[...document.querySelectorAll(`.attachmentCheckbox:checked`)].map(e=>{let t=Number(e.dataset.index);return Zp[t]});if(t.length<2){Rm(`Select at least two attachments.`);return}Lm=[],Rm(`Downloading attachments...`);for(let n of t){console.log(`Downloading:`,n.name),console.log(`ATTACHMENT OBJECT`),console.log(n),console.log(`ATTACHMENT URL:`,n.url);let t=await Fm.download(n),r=null;t.success&&(r=await e(t.file)),Lm.push({attachment:n,result:t,parsed:r}),console.log(t)}console.log(`=================================`),console.log(`DOWNLOADED ATTACHMENTS`),console.table(Lm),Lm.forEach(e=>{console.log(`=================================`),console.log(`FILE:`,e.attachment.name),console.log(`DOWNLOAD RESULT`),console.dir(e.result),console.log(`====================================`),console.log(`FILE:`,e.attachment.name),console.log(`PARSED JSON`),console.log(JSON.stringify(e.parsed,null,2)),console.log(`====================================`),console.log(`=================================`)}),console.log(`=================================`),Rm(`Preparing comparison...`);let n=Lm.filter(e=>e.parsed?.success).map(e=>up({type:e.parsed.type,content:e.parsed.content||``,metadata:{fileName:e.attachment.name}}));console.log(`==========================================`),console.log(`PARSED DOCUMENTS`),console.table(n),console.log(`==========================================`),Rm(`Analyzing attachments with AI...`);for(let e of n)try{console.log(`==========================================`),console.log(`AI ANALYZING DOCUMENT:`,e.fileName),console.log(`==========================================`);let t=await kp(e);e.aiAnalysis=t||{},console.log(`AI ANALYSIS RESULT:`,e.fileName),console.log(t)}catch(t){console.error(`AI DOCUMENT ANALYSIS FAILED:`,e.fileName,t),e.aiAnalysis={documentName:e.fileName||``,documentType:e.type||``,summary:``,purpose:``,people:[],serviceDeskInformation:[],technicalInformation:[],errors:[],emails:[],servers:[],applications:[],ticketNumbers:[],urls:[],importantFindings:[],imageDescription:``,relevantEvidence:[],incidentRelevance:``,confidence:0}}console.log(`==========================================`),console.log(`AI ENRICHED DOCUMENTS`),console.log(n),console.log(`==========================================`),console.log(`PARSED DOCUMENTS`),console.table(n);let r=await Im.compare(n);ch(n,r),console.log(`==========================================`),console.log(`COMPARISON RESULT`),console.log(r),console.log(`------------------------------------------`),console.log(`Similarity Count :`,r.similarities?.length||0),console.log(r.similarities),console.log(`------------------------------------------`),console.log(`Difference Count :`,r.differences?.length||0),console.log(r.differences),console.log(`------------------------------------------`),console.log(`Conflict Count :`,r.conflicts?.length||0),console.log(r.conflicts),console.log(`------------------------------------------`),console.log(`Missing Count :`,r.missing?.length||0),console.log(r.missing),console.log(`------------------------------------------`),console.log(`Evidence Count :`,r.evidence?.length||0),console.log(r.evidence),console.log(`==========================================`),yh(`comparisonSimilarities`,r.similarities),yh(`comparisonDifferences`,r.differences),yh(`comparisonConflicts`,r.conflicts),yh(`comparisonMissing`,r.missing),yh(`comparisonEvidence`,r.evidence),console.log(`========== COMPARISON UI UPDATED ==========`),Rm(`Comparison engine ready.`)}export{s as n,l as r,b as t};

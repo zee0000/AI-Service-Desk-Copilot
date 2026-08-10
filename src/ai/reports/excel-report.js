@@ -1658,43 +1658,16 @@ export async function generateExcelReport(
 }
 
 export async function downloadExcelReport(
-  report = {},
-  filename
+  report = {}
 ) {
   const buffer =
     await generateExcelReport(report);
 
-  const blob =
-    new Blob(
-      [buffer],
-      {
-        type:
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      }
-    );
-
-  const url =
-    URL.createObjectURL(blob);
-
-  const link =
-    document.createElement("a");
-
-  link.href = url;
-
-  link.download =
-    filename ||
-    `AI-Incident-Report-${text(
-      report?.metadata?.incidentNumber,
-      "Incident"
-    )}.xlsx`;
-
-  document.body.appendChild(link);
-
-  link.click();
-
-  link.remove();
-
-  URL.revokeObjectURL(url);
-
-  return true;
+  return new Blob(
+    [buffer],
+    {
+      type:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+  );
 }

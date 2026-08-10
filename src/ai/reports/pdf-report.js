@@ -2185,9 +2185,7 @@ class IncidentPDF {
 // PUBLIC EXPORT
 // =========================================
 
-export function exportIncidentReportPDF(
-  report
-) {
+export function exportIncidentReportPDF(report) {
 
   if (!report) {
     throw new Error(
@@ -2196,22 +2194,11 @@ export function exportIncidentReportPDF(
   }
 
   const pdf =
-    new IncidentPDF(report)
-      .generate();
+    new IncidentPDF(report).generate();
 
-  const incidentNumber =
-    text(
-      report?.metadata?.incidentNumber,
-      "incident-report"
-    )
-      .replace(
-        /[^a-zA-Z0-9_-]/g,
-        "_"
-      );
-
-  pdf.save(
-    `${incidentNumber}-AI-Incident-Investigation-Report.pdf`
-  );
+  return pdf.output("blob");
 }
 
 export default exportIncidentReportPDF;
+
+

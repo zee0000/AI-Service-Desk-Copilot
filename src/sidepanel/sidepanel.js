@@ -534,12 +534,1228 @@ function buildAIChatIncidentContext() {
 // SEND CHAT MESSAGE
 // =========================================
 
+// =========================================
+// CHAT REPORT RENDERER
+// =========================================
+
+function escapeAIChatHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function chatReportString(value, fallback = "Not available") {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
+
+  const text = String(value).trim();
+
+  return text || fallback;
+}
+
+function chatReportArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function renderChatReportList(items) {
+
+  const values = chatReportArray(items)
+    .filter(
+      (item) =>
+        item !== null &&
+        item !== undefined &&
+        String(item).trim() !== ""
+    );
+
+  if (!values.length) {
+    return `
+      <div class="ai-chat-report-empty">
+        No information available.
+      </div>
+    `;
+  }
+
+  return `
+    <ul class="ai-chat-report-list">
+      ${values
+        .map(
+          (item) => `
+            <li>
+              ${escapeAIChatHtml(
+                typeof item === "string"
+                  ? item
+                  : JSON.stringify(item)
+              )}
+            </li>
+          `
+        )
+        .join("")}
+    </ul>
+  `;
+}
+
+function renderChatReportParagraph(
+  value,
+  fallback = "Not available."
+) {
+
+  const text =
+    chatReportString(value, "");
+
+  if (!text) {
+    return `
+      <div class="ai-chat-report-empty">
+        ${escapeAIChatHtml(fallback)}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="ai-chat-report-text">
+      ${escapeAIChatHtml(text).replace(/\n/g, "<br>")}
+    </div>
+  `;
+}
+
+
+// =========================================
+// ADD COMPLETE REPORT TO CHAT
+// =========================================
+
+function addAIChatReportMessage(report) {
+
+  if (!aiChatMessages || !report) {
+    return;
+  }
+
+  const metadata =
+    report.metadata || {};
+
+  const overview =
+    report.incidentOverview || {};
+
+  const status =
+    report.statusAssessment || {};
+
+  const investigation =
+    report.investigation || {};
+
+  const communication =
+    report.customerCommunication || {};
+
+  const rootCause =
+    report.rootCause || {};
+
+  const resolution =
+    report.resolutionAnalysis || {};
+
+  const timeline =
+    chatReportArray(report.timeline);
+
+  const attachments =
+    chatReportArray(
+      report.attachmentIntelligence
+    );
+
+  const outstandingActions =
+    chatReportArray(
+      report.outstandingActions
+    );
+
+  const evidenceMatrix =
+    chatReportArray(
+      report.evidenceMatrix
+    );
+
+
+  const message =
+    document.createElement("div");
+
+  message.className =
+    "ai-chat-message ai ai-chat-report-message";
+
+
+  const avatar =
+    document.createElement("div");
+
+  avatar.className =
+    "ai-chat-message-avatar";
+
+  avatar.textContent = "🤖";
+
+
+  const content =
+    document.createElement("div");
+
+  content.className =
+    "ai-chat-message-content";
+
+
+  const bubble =
+    document.createElement("div");
+
+  bubble.className =
+    "ai-chat-message-bubble ai-chat-report-bubble";
+
+
+  // =======================================
+  // HEADER
+  // =======================================
+
+  const header =
+    document.createElement("div");
+
+  header.className =
+    "ai-chat-report-header";
+
+  header.innerHTML = `
+    <div class="ai-chat-report-icon">
+      📋
+    </div>
+
+    <div>
+      <div class="ai-chat-report-title">
+        Complete Incident Investigation Report
+      </div>
+
+      <div class="ai-chat-report-subtitle">
+        Evidence-based AI investigation
+      </div>
+    </div>
+  `;
+
+  bubble.appendChild(header);
+
+
+  // =======================================
+  // INCIDENT META
+  // =======================================
+
+  const meta =
+    document.createElement("div");
+
+  meta.className =
+    "ai-chat-report-meta";
+
+  meta.innerHTML = `
+    <div class="ai-chat-report-incident-number">
+      ${escapeAIChatHtml(
+        chatReportString(
+          metadata.incidentNumber,
+          "Incident"
+        )
+      )}
+    </div>
+
+    <div class="ai-chat-report-short-description">
+      ${escapeAIChatHtml(
+        chatReportString(
+          metadata.shortDescription,
+          "Incident Investigation Report"
+        )
+      )}
+    </div>
+  `;
+
+  bubble.appendChild(meta);
+
+
+  // =======================================
+  // STATUS GRID
+  // =======================================
+
+  const statusGrid =
+    document.createElement("div");
+
+  statusGrid.className =
+    "ai-chat-report-status-grid";
+
+  statusGrid.innerHTML = `
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        STATUS
+      </div>
+
+      <div class="ai-chat-report-status-value">
+        ${escapeAIChatHtml(
+          chatReportString(
+            status.status ||
+            metadata.status,
+            "Unknown"
+          )
+        )}
+      </div>
+    </div>
+
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        PRIORITY
+      </div>
+
+      <div class="ai-chat-report-status-value">
+        ${escapeAIChatHtml(
+          chatReportString(
+            metadata.priority,
+            "Unknown"
+          )
+        )}
+      </div>
+    </div>
+
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        IMPACT
+      </div>
+
+      <div class="ai-chat-report-status-value">
+        ${escapeAIChatHtml(
+          chatReportString(
+            metadata.impact,
+            "Unknown"
+          )
+        )}
+      </div>
+    </div>
+
+    <div class="ai-chat-report-status-card">
+      <div class="ai-chat-report-status-label">
+        CONFIDENCE
+      </div>
+
+      <div class="ai-chat-report-confidence">
+        ${escapeAIChatHtml(
+          chatReportString(
+            status.confidence,
+            "NOT_ESTABLISHED"
+          ).replace(/_/g, " ")
+        )}
+      </div>
+    </div>
+  `;
+
+  bubble.appendChild(statusGrid);
+
+
+  // =======================================
+  // EXECUTIVE SUMMARY
+  // =======================================
+
+  const executive =
+    document.createElement("div");
+
+  executive.className =
+    "ai-chat-report-section";
+
+  executive.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      🎯 Executive Summary
+    </div>
+
+    ${renderChatReportParagraph(
+      report.executiveSummary
+    )}
+  `;
+
+  bubble.appendChild(executive);
+
+
+  // =======================================
+  // INCIDENT OVERVIEW
+  // =======================================
+
+  const overviewSection =
+    document.createElement("div");
+
+  overviewSection.className =
+    "ai-chat-report-section";
+
+  overviewSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      📋 Incident Overview
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Reported Problem</strong>
+      ${renderChatReportParagraph(
+        overview.reportedProblem
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Business Impact</strong>
+      ${renderChatReportParagraph(
+        overview.businessImpact
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Affected Users</strong>
+      ${renderChatReportList(
+        overview.affectedUsers
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Affected Services</strong>
+      ${renderChatReportList(
+        overview.affectedServices
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Current Situation</strong>
+      ${renderChatReportParagraph(
+        overview.currentSituation
+      )}
+    </div>
+  `;
+
+  bubble.appendChild(overviewSection);
+
+
+  // =======================================
+  // INVESTIGATION
+  // =======================================
+
+  const investigationSection =
+    document.createElement("div");
+
+  investigationSection.className =
+    "ai-chat-report-section";
+
+  investigationSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      🔎 Investigation
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Observed Symptoms</strong>
+      ${renderChatReportList(
+        investigation.symptoms
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Troubleshooting Performed</strong>
+      ${renderChatReportList(
+        investigation.troubleshootingPerformed
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Technical Findings</strong>
+      ${renderChatReportList(
+        investigation.technicalFindings
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Important Events</strong>
+      ${renderChatReportList(
+        investigation.importantEvents
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Investigation Analysis</strong>
+      ${renderChatReportParagraph(
+        investigation.analysis
+      )}
+    </div>
+  `;
+
+  bubble.appendChild(investigationSection);
+
+
+  // =======================================
+  // TIMELINE
+  // =======================================
+
+  const timelineSection =
+    document.createElement("div");
+
+  timelineSection.className =
+    "ai-chat-report-section";
+
+  timelineSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      🕒 Timeline
+    </div>
+
+    <div class="ai-chat-report-timeline">
+      ${
+        timeline.length
+          ? timeline
+              .map(
+                (item, index) => `
+                  <div class="ai-chat-report-timeline-item">
+
+                    <div class="ai-chat-report-timeline-number">
+                      ${index + 1}
+                    </div>
+
+                    <div class="ai-chat-report-timeline-content">
+
+                      <div class="ai-chat-report-timeline-date">
+                        ${escapeAIChatHtml(
+                          chatReportString(
+                            item?.date,
+                            "Date unavailable"
+                          )
+                        )}
+                      </div>
+
+                      <div class="ai-chat-report-timeline-event">
+                        ${escapeAIChatHtml(
+                          chatReportString(
+                            item?.event,
+                            "Event unavailable"
+                          )
+                        )}
+                      </div>
+
+                      <div class="ai-chat-report-timeline-source">
+                        Source:
+                        ${escapeAIChatHtml(
+                          chatReportString(
+                            item?.source,
+                            "Incident evidence"
+                          )
+                        )}
+                      </div>
+
+                    </div>
+
+                  </div>
+                `
+              )
+              .join("")
+          : `
+              <div class="ai-chat-report-empty">
+                No meaningful timeline events were identified.
+              </div>
+            `
+      }
+    </div>
+  `;
+
+  bubble.appendChild(timelineSection);
+
+
+  // =======================================
+  // CUSTOMER COMMUNICATION
+  // =======================================
+
+  const communicationSection =
+    document.createElement("div");
+
+  communicationSection.className =
+    "ai-chat-report-section";
+
+  communicationSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      💬 Customer Communication
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Communication Summary</strong>
+      ${renderChatReportParagraph(
+        communication.summary
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Key Communications</strong>
+      ${renderChatReportList(
+        communication.keyCommunications
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Customer Impact</strong>
+      ${renderChatReportParagraph(
+        communication.customerImpact
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Outstanding Requests</strong>
+      ${renderChatReportList(
+        communication.outstandingRequests
+      )}
+    </div>
+  `;
+
+  bubble.appendChild(communicationSection);
+
+
+  // =======================================
+  // ATTACHMENTS
+  // =======================================
+
+  const attachmentSection =
+    document.createElement("div");
+
+  attachmentSection.className =
+    "ai-chat-report-section";
+
+  attachmentSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      📎 Attachment Intelligence
+    </div>
+
+    ${
+      attachments.length
+        ? attachments
+            .map(
+              (item) => `
+                <div class="ai-chat-report-attachment">
+
+                  <div class="ai-chat-report-attachment-name">
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.fileName,
+                        "Unknown Attachment"
+                      )
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-attachment-type">
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.type,
+                        "Unknown type"
+                      )
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-attachment-summary">
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.summary,
+                        "No summary available."
+                      )
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-subsection">
+                    <strong>Important Findings</strong>
+                    ${renderChatReportList(
+                      item?.importantFindings
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-subsection">
+                    <strong>Incident Relevance</strong>
+                    ${renderChatReportParagraph(
+                      item?.incidentRelevance
+                    )}
+                  </div>
+
+                </div>
+              `
+            )
+            .join("")
+        : `
+            <div class="ai-chat-report-empty">
+              No attachment intelligence is available.
+            </div>
+          `
+    }
+  `;
+
+  bubble.appendChild(attachmentSection);
+
+
+  // =======================================
+  // ROOT CAUSE
+  // =======================================
+
+  const rootCauseSection =
+    document.createElement("div");
+
+  rootCauseSection.className =
+    "ai-chat-report-section";
+
+  rootCauseSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      🧩 Root Cause Assessment
+    </div>
+
+    <div class="ai-chat-report-rootcause confirmed">
+      <strong>✓ Confirmed Findings</strong>
+      ${renderChatReportList(
+        rootCause.confirmed
+      )}
+    </div>
+
+    <div class="ai-chat-report-rootcause likely">
+      <strong>◐ Likely Causes</strong>
+      ${renderChatReportList(
+        rootCause.likely
+      )}
+    </div>
+
+    <div class="ai-chat-report-rootcause contributing">
+      <strong>+ Contributing Factors</strong>
+      ${renderChatReportList(
+        rootCause.contributingFactors
+      )}
+    </div>
+
+    <div class="ai-chat-report-rootcause unknown">
+      <strong>? Unknowns</strong>
+      ${renderChatReportList(
+        rootCause.unknowns
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Overall Assessment</strong>
+      ${renderChatReportParagraph(
+        rootCause.overallAssessment
+      )}
+    </div>
+  `;
+
+  bubble.appendChild(rootCauseSection);
+
+
+  // =======================================
+  // RESOLUTION
+  // =======================================
+
+  const resolutionSection =
+    document.createElement("div");
+
+  resolutionSection.className =
+    "ai-chat-report-section";
+
+  resolutionSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      🛠 Resolution Analysis
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Resolution Summary</strong>
+      ${renderChatReportParagraph(
+        resolution.summary
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Actions Actually Performed</strong>
+      ${renderChatReportList(
+        resolution.actionsPerformed
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Verification</strong>
+      ${renderChatReportParagraph(
+        resolution.verification
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Customer Confirmation</strong>
+      ${renderChatReportParagraph(
+        resolution.customerConfirmation
+      )}
+    </div>
+
+    <div class="ai-chat-report-subsection">
+      <strong>Remaining Risk</strong>
+      ${renderChatReportParagraph(
+        resolution.remainingRisk
+      )}
+    </div>
+  `;
+
+  bubble.appendChild(resolutionSection);
+
+
+  // =======================================
+  // OUTSTANDING ACTIONS
+  // =======================================
+
+  const actionsSection =
+    document.createElement("div");
+
+  actionsSection.className =
+    "ai-chat-report-section";
+
+  actionsSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      ⚠️ Outstanding Actions
+    </div>
+
+    ${
+      outstandingActions.length
+        ? outstandingActions
+            .map(
+              (item) => `
+                <div class="ai-chat-report-action">
+
+                  <div>
+                    <strong>
+                      ${escapeAIChatHtml(
+                        chatReportString(
+                          item?.action,
+                          "Action not specified"
+                        )
+                      )}
+                    </strong>
+
+                    <div class="ai-chat-report-action-reason">
+                      ${escapeAIChatHtml(
+                        chatReportString(
+                          item?.reason,
+                          "Reason not specified"
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <span>
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.priority,
+                        "Normal"
+                      )
+                    )}
+                  </span>
+
+                </div>
+              `
+            )
+            .join("")
+        : `
+            <div class="ai-chat-report-no-risk">
+              ✓ No outstanding actions were identified.
+            </div>
+          `
+    }
+  `;
+
+  bubble.appendChild(actionsSection);
+
+
+  // =======================================
+  // EVIDENCE MATRIX
+  // =======================================
+
+  const evidenceSection =
+    document.createElement("div");
+
+  evidenceSection.className =
+    "ai-chat-report-section";
+
+  evidenceSection.innerHTML = `
+    <div class="ai-chat-report-section-title">
+      🔬 Evidence Matrix
+    </div>
+
+    ${
+      evidenceMatrix.length
+        ? evidenceMatrix
+            .map(
+              (item) => `
+                <div class="ai-chat-report-evidence">
+
+                  <div class="ai-chat-report-evidence-title">
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.finding,
+                        "Finding not specified"
+                      )
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-evidence-confidence">
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.confidence,
+                        "NOT_ESTABLISHED"
+                      ).replace(/_/g, " ")
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-evidence-text">
+                    ${escapeAIChatHtml(
+                      chatReportString(
+                        item?.evidence,
+                        "Supporting evidence not specified."
+                      )
+                    )}
+                  </div>
+
+                  <div class="ai-chat-report-source-list">
+                    ${
+                      chatReportArray(
+                        item?.evidenceSources
+                      )
+                        .map(
+                          (source) => `
+                            <span>
+                              ${escapeAIChatHtml(source)}
+                            </span>
+                          `
+                        )
+                        .join("")
+                    }
+                  </div>
+
+                </div>
+              `
+            )
+            .join("")
+        : `
+            <div class="ai-chat-report-empty">
+              No evidence matrix entries were returned.
+            </div>
+          `
+    }
+  `;
+
+  bubble.appendChild(evidenceSection);
+
+
+  // =======================================
+  // REPORT ACTIONS
+  // =======================================
+
+  const actions =
+    document.createElement("div");
+
+  actions.className =
+    "ai-chat-report-export";
+
+  actions.innerHTML = `
+    <div class="ai-chat-report-export-title">
+      📄 Report Formats
+    </div>
+
+    <div class="ai-chat-report-export-subtitle">
+      Generate the report directly from this conversation.
+    </div>
+
+    <div class="ai-chat-report-export-buttons">
+
+      <button
+        type="button"
+        class="ai-chat-report-export-btn pdf"
+        data-report-export="pdf"
+      >
+        📄 PDF
+      </button>
+
+      <button
+        type="button"
+        class="ai-chat-report-export-btn docx"
+        data-report-export="docx"
+      >
+        📝 Word
+      </button>
+
+      <button
+        type="button"
+        class="ai-chat-report-export-btn excel"
+        data-report-export="excel"
+      >
+        📊 Excel
+      </button>
+
+    </div>
+  `;
+
+
+  actions
+    .querySelector(
+      '[data-report-export="pdf"]'
+    )
+    ?.addEventListener(
+      "click",
+      async () => {
+
+        if (!currentIncidentReport) {
+          showToast(
+            "No incident report is available."
+          );
+          return;
+        }
+
+        try {
+
+          addAIChatMessage(
+            "Preparing the PDF incident report...",
+            "ai"
+          );
+
+          await exportCurrentReportPDF();
+
+          addAIChatMessage(
+            "✅ PDF incident investigation report is ready.",
+            "ai"
+          );
+
+        } catch (error) {
+
+          console.error(
+            "CHAT PDF EXPORT ERROR:",
+            error
+          );
+
+          addAIChatMessage(
+            `Unable to generate the PDF report.\n${
+              error?.message || "Unknown error."
+            }`,
+            "ai"
+          );
+        }
+
+      }
+    );
+
+
+  actions
+    .querySelector(
+      '[data-report-export="docx"]'
+    )
+    ?.addEventListener(
+      "click",
+      async () => {
+
+        if (!currentIncidentReport) {
+          showToast(
+            "No incident report is available."
+          );
+          return;
+        }
+
+        try {
+
+          addAIChatMessage(
+            "Preparing the Word incident report...",
+            "ai"
+          );
+
+          await exportCurrentReportDOCX();
+
+          addAIChatMessage(
+            "✅ Word incident investigation report is ready.",
+            "ai"
+          );
+
+        } catch (error) {
+
+          console.error(
+            "CHAT DOCX EXPORT ERROR:",
+            error
+          );
+
+          addAIChatMessage(
+            `Unable to generate the Word report.\n${
+              error?.message || "Unknown error."
+            }`,
+            "ai"
+          );
+        }
+
+      }
+    );
+
+
+  actions
+    .querySelector(
+      '[data-report-export="excel"]'
+    )
+    ?.addEventListener(
+      "click",
+      async () => {
+
+        if (!currentIncidentReport) {
+          showToast(
+            "No incident report is available."
+          );
+          return;
+        }
+
+        try {
+
+          addAIChatMessage(
+            "Preparing the Excel incident report...",
+            "ai"
+          );
+
+          await exportCurrentReportExcel();
+
+          addAIChatMessage(
+            "✅ Excel incident investigation report is ready.",
+            "ai"
+          );
+
+        } catch (error) {
+
+          console.error(
+            "CHAT EXCEL EXPORT ERROR:",
+            error
+          );
+
+          addAIChatMessage(
+            `Unable to generate the Excel report.\n${
+              error?.message || "Unknown error."
+            }`,
+            "ai"
+          );
+        }
+
+      }
+    );
+
+
+  bubble.appendChild(actions);
+
+
+  // =======================================
+  // APPEND MESSAGE
+  // =======================================
+
+  const time =
+    document.createElement("div");
+
+  time.className =
+    "ai-chat-message-time";
+
+  time.textContent =
+    "AI Assistant";
+
+  content.appendChild(bubble);
+  content.appendChild(time);
+
+  message.appendChild(avatar);
+  message.appendChild(content);
+
+  aiChatMessages.appendChild(message);
+
+  aiChatMessages.scrollTop =
+    aiChatMessages.scrollHeight;
+}
+
+
+// =========================================
+// BUILD CHAT INCIDENT CONTEXT
+// =========================================
+// =========================================
+// CHAT FILE ATTACHMENT
+// =========================================
+
+// AI CHAT FILE ATTACHMENT
+// =========================================
+
+function addAIChatFileAttachment({
+  blob,
+  fileName,
+  fileType,
+  icon = "📄",
+}) {
+
+  if (!aiChatMessages || !blob) {
+    return;
+  }
+
+  const url =
+    URL.createObjectURL(blob);
+
+  const message =
+    document.createElement("div");
+
+  message.className =
+    "ai-chat-message ai";
+
+  const avatar =
+    document.createElement("div");
+
+  avatar.className =
+    "ai-chat-message-avatar";
+
+  avatar.textContent =
+    "🤖";
+
+  const content =
+    document.createElement("div");
+
+  content.className =
+    "ai-chat-message-content";
+
+  const bubble =
+    document.createElement("div");
+
+  bubble.className =
+    "ai-chat-message-bubble ai-chat-file-bubble";
+
+  bubble.innerHTML = `
+    <div class="ai-chat-file-card">
+
+      <div class="ai-chat-file-icon">
+        ${icon}
+      </div>
+
+      <div class="ai-chat-file-info">
+
+        <div class="ai-chat-file-name">
+          ${escapeAIChatHtml(fileName)}
+        </div>
+
+        <div class="ai-chat-file-type">
+          ${escapeAIChatHtml(fileType)}
+        </div>
+
+      </div>
+
+      <a
+        class="ai-chat-file-action"
+        href="${url}"
+        download="${escapeAIChatHtml(fileName)}"
+      >
+        Open
+      </a>
+
+    </div>
+  `;
+
+  const time =
+    document.createElement("div");
+
+  time.className =
+    "ai-chat-message-time";
+
+  time.textContent =
+    "AI Assistant";
+
+  content.appendChild(bubble);
+  content.appendChild(time);
+
+  message.appendChild(avatar);
+  message.appendChild(content);
+
+  aiChatMessages.appendChild(message);
+
+  aiChatMessages.scrollTop =
+    aiChatMessages.scrollHeight;
+}
 async function sendAIChatMessage() {
 
   if (aiChatBusy) return;
 
   const input =
-    document.getElementById("aiChatInput");
+    document.getElementById(
+      "aiChatInput"
+    );
 
   if (!input) return;
 
@@ -548,9 +1764,10 @@ async function sendAIChatMessage() {
 
   if (!question) return;
 
-  // -----------------------------------------
+
+  // =======================================
   // CHECK INCIDENT
-  // -----------------------------------------
+  // =======================================
 
   if (!currentIncident) {
 
@@ -562,9 +1779,10 @@ async function sendAIChatMessage() {
     return;
   }
 
-  // -----------------------------------------
+
+  // =======================================
   // NORMALIZE REQUEST
-  // -----------------------------------------
+  // =======================================
 
   const normalizedQuestion =
     question
@@ -572,21 +1790,35 @@ async function sendAIChatMessage() {
       .replace(/\s+/g, " ")
       .trim();
 
-  // -----------------------------------------
+
+  // =======================================
   // DETECT REPORT REQUEST
-  // -----------------------------------------
+  // =======================================
 
   const isReportRequest =
-    normalizedQuestion.includes("complete report") ||
-    normalizedQuestion.includes("generate report") ||
-    normalizedQuestion.includes("incident report") ||
-    normalizedQuestion.includes("investigation report") ||
-    normalizedQuestion.includes("full report") ||
-    normalizedQuestion.includes("complete incident");
+    normalizedQuestion.includes(
+      "complete report"
+    ) ||
+    normalizedQuestion.includes(
+      "generate report"
+    ) ||
+    normalizedQuestion.includes(
+      "incident report"
+    ) ||
+    normalizedQuestion.includes(
+      "investigation report"
+    ) ||
+    normalizedQuestion.includes(
+      "full report"
+    ) ||
+    normalizedQuestion.includes(
+      "complete incident"
+    );
 
-  // -----------------------------------------
-  // DETECT EXPORT FORMAT
-  // -----------------------------------------
+
+  // =======================================
+  // DETECT FORMAT REQUEST
+  // =======================================
 
   const wantsPDF =
     normalizedQuestion.includes("pdf") ||
@@ -594,6 +1826,7 @@ async function sendAIChatMessage() {
     normalizedQuestion.includes("in pdf") ||
     normalizedQuestion.includes("export pdf") ||
     normalizedQuestion.includes("download pdf");
+
 
   const wantsWord =
     normalizedQuestion.includes("word") ||
@@ -603,6 +1836,7 @@ async function sendAIChatMessage() {
     normalizedQuestion.includes("export word") ||
     normalizedQuestion.includes("download word");
 
+
   const wantsExcel =
     normalizedQuestion.includes("excel") ||
     normalizedQuestion.includes("xlsx") ||
@@ -611,14 +1845,16 @@ async function sendAIChatMessage() {
     normalizedQuestion.includes("export excel") ||
     normalizedQuestion.includes("download excel");
 
+
   const wantsExport =
     wantsPDF ||
     wantsWord ||
     wantsExcel;
 
-  // -----------------------------------------
-  // ADD USER MESSAGE TO CHAT
-  // -----------------------------------------
+
+  // =======================================
+  // ADD USER MESSAGE
+  // =======================================
 
   addAIChatMessage(
     question,
@@ -634,119 +1870,173 @@ async function sendAIChatMessage() {
 
   aiChatBusy = true;
 
+
   try {
 
-    // =======================================
-    // REPORT / EXPORT REQUEST
-    // =======================================
+    // =====================================
+    // COMPLETE REPORT REQUEST
+    // =====================================
 
-    if (isReportRequest || wantsExport) {
+    if (
+      isReportRequest &&
+      !wantsExport
+    ) {
 
-      // -------------------------------------
-      // GENERATE REPORT IF NEEDED
-      // -------------------------------------
+      showAIChatTyping();
 
-      if (!currentIncidentReport) {
+      try {
 
-        addAIChatMessage(
-          "I'm generating the evidence-based incident report first...",
-          "ai"
+        if (!currentIncidentReport) {
+
+          const incidentContext =
+            buildAIChatIncidentContext();
+
+          const report =
+            await generateIncidentReportAI(
+              incidentContext
+            );
+
+          currentIncidentReport =
+            report;
+        }
+
+        hideAIChatTyping();
+
+        addAIChatReportMessage(
+          currentIncidentReport
         );
 
-        await generateIncidentReport();
+      } catch (error) {
 
+        hideAIChatTyping();
+
+        console.error(
+          "CHAT REPORT GENERATION ERROR:",
+          error
+        );
+
+        addAIChatMessage(
+          `I was unable to generate the incident report.\n${
+            error?.message ||
+            "Unknown error."
+          }`,
+          "ai"
+        );
       }
-
-      // -------------------------------------
-      // VERIFY REPORT
-      // -------------------------------------
-
-      if (!currentIncidentReport) {
-
-        throw new Error(
-          "The incident report could not be generated."
-        );
-
-      }
-
-      // -------------------------------------
-      // PDF
-      // -------------------------------------
-
-      if (wantsPDF) {
-
-        addAIChatMessage(
-          "Your complete incident report is ready. I'm preparing the PDF now.",
-          "ai"
-        );
-
-        await exportCurrentReportPDF();
-
-        addAIChatMessage(
-          "✅ PDF incident investigation report has been generated and downloaded.",
-          "ai"
-        );
-
-        return;
-      }
-
-      // -------------------------------------
-      // WORD / DOCX
-      // -------------------------------------
-
-      if (wantsWord) {
-
-        addAIChatMessage(
-          "Your complete incident report is ready. I'm preparing the Word document now.",
-          "ai"
-        );
-
-        await exportCurrentReportDOCX();
-
-        addAIChatMessage(
-          "✅ Word incident investigation report has been generated and downloaded.",
-          "ai"
-        );
-
-        return;
-      }
-
-      // -------------------------------------
-      // EXCEL / XLSX
-      // -------------------------------------
-
-      if (wantsExcel) {
-
-        addAIChatMessage(
-          "Your complete incident report is ready. I'm preparing the Excel workbook now.",
-          "ai"
-        );
-
-        await exportCurrentReportExcel();
-
-        addAIChatMessage(
-          "✅ Excel incident investigation report has been generated and downloaded.",
-          "ai"
-        );
-
-        return;
-      }
-
-      // -------------------------------------
-      // REPORT ONLY
-      // -------------------------------------
-
-      addAIChatMessage(
-        "✅ The complete evidence-based incident investigation report has been generated in the Reports section. You can export it as PDF, Word, or Excel.",
-        "ai"
-      );
 
       return;
     }
 
-    // =======================================
+
+    // =====================================
+    // FORMAT REQUEST
+    // =====================================
+
+    if (wantsExport) {
+
+      showAIChatTyping();
+
+      try {
+
+        // Generate report first if necessary.
+        if (!currentIncidentReport) {
+
+          const incidentContext =
+            buildAIChatIncidentContext();
+
+          const report =
+            await generateIncidentReportAI(
+              incidentContext
+            );
+
+          currentIncidentReport =
+            report;
+        }
+
+        hideAIChatTyping();
+
+
+        // ---------------------------------
+        // PDF
+        // ---------------------------------
+
+        if (wantsPDF) {
+
+          addAIChatReportMessage(
+            currentIncidentReport
+          );
+
+          addAIChatMessage(
+            "📄 The complete incident report is displayed above. Use the PDF button inside the report card to generate the PDF.",
+            "ai"
+          );
+
+          return;
+        }
+
+
+        // ---------------------------------
+        // WORD
+        // ---------------------------------
+
+        if (wantsWord) {
+
+          addAIChatReportMessage(
+            currentIncidentReport
+          );
+
+          addAIChatMessage(
+            "📝 The complete incident report is displayed above. Use the Word button inside the report card to generate the Word document.",
+            "ai"
+          );
+
+          return;
+        }
+
+
+        // ---------------------------------
+        // EXCEL
+        // ---------------------------------
+
+        if (wantsExcel) {
+
+          addAIChatReportMessage(
+            currentIncidentReport
+          );
+
+          addAIChatMessage(
+            "📊 The complete incident report is displayed above. Use the Excel button inside the report card to generate the Excel workbook.",
+            "ai"
+          );
+
+          return;
+        }
+
+      } catch (error) {
+
+        hideAIChatTyping();
+
+        console.error(
+          "CHAT REPORT ERROR:",
+          error
+        );
+
+        addAIChatMessage(
+          `I was unable to prepare the requested report.\n${
+            error?.message ||
+            "Unknown error."
+          }`,
+          "ai"
+        );
+      }
+
+      return;
+    }
+
+
+    // =====================================
     // NORMAL AI CHAT
-    // =======================================
+    // =====================================
 
     showAIChatTyping();
 
@@ -782,7 +2072,7 @@ async function sendAIChatMessage() {
     hideAIChatTyping();
 
     console.error(
-      "AI CHAT / REPORT ERROR:",
+      "AI CHAT ERROR:",
       error
     );
 
@@ -803,6 +2093,39 @@ async function sendAIChatMessage() {
   }
 
 }
+
+
+// =========================================
+// CHAT SEND EVENTS
+// =========================================
+
+document
+  .getElementById("sendAIChat")
+  ?.addEventListener(
+    "click",
+    sendAIChatMessage
+  );
+
+
+document
+  .getElementById("aiChatInput")
+  ?.addEventListener(
+    "keydown",
+    (event) => {
+
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey
+      ) {
+
+        event.preventDefault();
+
+        sendAIChatMessage();
+
+      }
+
+    }
+  );
 // =========================================
 // CHAT SEND EVENTS
 // =========================================
