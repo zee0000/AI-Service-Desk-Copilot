@@ -457,50 +457,108 @@ class IncidentPDF {
       COLORS.blue
     );
 
-    const summary = text(this.report.executiveSummary, "No executive summary was returned.");
+    const summary = text(
+      this.report.executiveSummary,
+      "No executive summary was returned."
+    );
 
-    this.doc.setFillColor(...COLORS.blueLight);
+    // ---------------------------------------------------
+    // EXECUTIVE SUMMARY TEXT
+    // ---------------------------------------------------
 
-    const summaryWidth = this.getSafeTextWidth(12);
+    const summaryWidth = Math.max(
+      20,
+      this.contentWidth - 14
+    );
+
+    this.doc.setFont("helvetica", "normal");
+    this.doc.setFontSize(9);
 
     const lines = this.doc.splitTextToSize(
       summary,
       summaryWidth
     );
 
-    const height = lines.length * 4.8 + 10;
+    // ---------------------------------------------------
+    // USE jsPDF'S ACTUAL TEXT DIMENSIONS
+    // INSTEAD OF A MANUALLY ESTIMATED LINE HEIGHT
+    // ---------------------------------------------------
 
-    this.checkPage(height + 4);
+    let textHeight = 0;
 
-    const summaryBoxWidth = this.getSafeTextWidth(0);
+    try {
+      const dimensions = this.doc.getTextDimensions(lines, {
+        fontSize: 9,
+      });
+
+      textHeight = Number(dimensions?.h) || 0;
+    } catch (error) {
+      console.warn(
+        "Unable to calculate PDF text dimensions:",
+        error
+      );
+    }
+
+    // Reliable fallback.
+    if (!textHeight || textHeight < 5) {
+      textHeight = lines.length * 4.6;
+    }
+
+    const topPadding = 7;
+    const bottomPadding = 8;
+
+    const height =
+      Math.max(
+        14,
+        textHeight + topPadding + bottomPadding
+      );
+
+    // ---------------------------------------------------
+    // ENSURE THE WHOLE BLOCK FITS ON THE PAGE
+    // ---------------------------------------------------
+
+    this.checkPage(height + 12);
+
+    // ---------------------------------------------------
+    // BACKGROUND
+    // ---------------------------------------------------
+
+    this.doc.setFillColor(...COLORS.blueLight);
 
     this.doc.roundedRect(
       this.margin,
       this.y,
-      summaryBoxWidth,
+      this.contentWidth,
       height,
       3,
       3,
       "F"
     );
 
+    // ---------------------------------------------------
+    // TEXT
+    // ---------------------------------------------------
+
     this.doc.setFont("helvetica", "normal");
-
     this.doc.setFontSize(9);
-
     this.doc.setTextColor(...COLORS.navy);
 
+    // The text has already been wrapped with
+    // splitTextToSize(), therefore DO NOT provide
+    // maxWidth here.
     this.doc.text(
       lines,
       this.margin + 6,
-      this.y + 7,
-      {
-        maxWidth: this.getSafeTextWidth(18),
-      }
+      this.y + topPadding
     );
 
-    this.y += height + 8;
+    // ---------------------------------------------------
+    // MOVE COMPLETELY BELOW THE SUMMARY BOX
+    // ---------------------------------------------------
+
+    this.y += height + 14;
   }
+
 
   // =======================================
   // KEY VALUE TABLE
