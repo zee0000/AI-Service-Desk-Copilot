@@ -428,6 +428,24 @@ class IncidentPDF {
   }
 
   // =======================================
+  // SAFE PDF TEXT WIDTH
+  // =======================================
+
+  getSafeTextWidth(extraPadding = 0) {
+    const pageWidth =
+      typeof this.doc.internal?.pageSize?.getWidth === "function"
+        ? this.doc.internal.pageSize.getWidth()
+        : this.pageWidth;
+
+    const safeMargin = Number(this.margin) || 18;
+
+    return Math.max(
+      20,
+      pageWidth - (safeMargin * 2) - extraPadding
+    );
+  }
+
+  // =======================================
   // EXECUTIVE SUMMARY
   // =======================================
 
@@ -443,13 +461,28 @@ class IncidentPDF {
 
     this.doc.setFillColor(...COLORS.blueLight);
 
-    const lines = this.doc.splitTextToSize(summary, this.contentWidth - 12);
+    const summaryWidth = this.getSafeTextWidth(12);
+
+    const lines = this.doc.splitTextToSize(
+      summary,
+      summaryWidth
+    );
 
     const height = lines.length * 4.8 + 10;
 
     this.checkPage(height + 4);
 
-    this.doc.roundedRect(this.margin, this.y, this.contentWidth, height, 3, 3, "F");
+    const summaryBoxWidth = this.getSafeTextWidth(0);
+
+    this.doc.roundedRect(
+      this.margin,
+      this.y,
+      summaryBoxWidth,
+      height,
+      3,
+      3,
+      "F"
+    );
 
     this.doc.setFont("helvetica", "normal");
 
@@ -457,7 +490,14 @@ class IncidentPDF {
 
     this.doc.setTextColor(...COLORS.navy);
 
-    this.doc.text(lines, this.margin + 6, this.y + 7);
+    this.doc.text(
+      lines,
+      this.margin + 6,
+      this.y + 7,
+      {
+        maxWidth: this.getSafeTextWidth(18),
+      }
+    );
 
     this.y += height + 8;
   }
