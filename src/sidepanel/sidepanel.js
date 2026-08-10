@@ -538,118 +538,261 @@ async function sendAIChatMessage() {
 
   if (aiChatBusy) return;
 
-
   const input =
-    document.getElementById(
-      "aiChatInput"
-    );
+    document.getElementById("aiChatInput");
 
   if (!input) return;
-
 
   const question =
     input.value.trim();
 
-
   if (!question) return;
 
-
   // -----------------------------------------
-  // Check incident
+  // CHECK INCIDENT
   // -----------------------------------------
 
   if (!currentIncident) {
 
-  addAIChatMessage(
-  "Please analyze the current ServiceNow incident first so I can access its incident data.",
-  "ai"
-);
+    addAIChatMessage(
+      "Please analyze the current ServiceNow incident first so I can access its incident data.",
+      "ai"
+    );
 
     return;
-
   }
 
+  // -----------------------------------------
+  // NORMALIZE REQUEST
+  // -----------------------------------------
+
+  const normalizedQuestion =
+    question
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
 
   // -----------------------------------------
-  // Add user message
+  // DETECT REPORT REQUEST
   // -----------------------------------------
 
- addAIChatMessage(
-  question,
-  "user"
-);
+  const isReportRequest =
+    normalizedQuestion.includes("complete report") ||
+    normalizedQuestion.includes("generate report") ||
+    normalizedQuestion.includes("incident report") ||
+    normalizedQuestion.includes("investigation report") ||
+    normalizedQuestion.includes("full report") ||
+    normalizedQuestion.includes("complete incident");
+
+  // -----------------------------------------
+  // DETECT EXPORT FORMAT
+  // -----------------------------------------
+
+  const wantsPDF =
+    normalizedQuestion.includes("pdf") ||
+    normalizedQuestion.includes("pdf form") ||
+    normalizedQuestion.includes("in pdf") ||
+    normalizedQuestion.includes("export pdf") ||
+    normalizedQuestion.includes("download pdf");
+
+  const wantsWord =
+    normalizedQuestion.includes("word") ||
+    normalizedQuestion.includes("docx") ||
+    normalizedQuestion.includes("word form") ||
+    normalizedQuestion.includes("in word") ||
+    normalizedQuestion.includes("export word") ||
+    normalizedQuestion.includes("download word");
+
+  const wantsExcel =
+    normalizedQuestion.includes("excel") ||
+    normalizedQuestion.includes("xlsx") ||
+    normalizedQuestion.includes("excel form") ||
+    normalizedQuestion.includes("in excel") ||
+    normalizedQuestion.includes("export excel") ||
+    normalizedQuestion.includes("download excel");
+
+  const wantsExport =
+    wantsPDF ||
+    wantsWord ||
+    wantsExcel;
+
+  // -----------------------------------------
+  // ADD USER MESSAGE TO CHAT
+  // -----------------------------------------
+
+  addAIChatMessage(
+    question,
+    "user"
+  );
 
   aiChatConversation.push({
-
     role: "user",
-
     content: question,
-
   });
-
 
   input.value = "";
 
-
   aiChatBusy = true;
 
-
-  showAIChatTyping();
-
-
   try {
+
+    // =======================================
+    // REPORT / EXPORT REQUEST
+    // =======================================
+
+    if (isReportRequest || wantsExport) {
+
+      // -------------------------------------
+      // GENERATE REPORT IF NEEDED
+      // -------------------------------------
+
+      if (!currentIncidentReport) {
+
+        addAIChatMessage(
+          "I'm generating the evidence-based incident report first...",
+          "ai"
+        );
+
+        await generateIncidentReport();
+
+      }
+
+      // -------------------------------------
+      // VERIFY REPORT
+      // -------------------------------------
+
+      if (!currentIncidentReport) {
+
+        throw new Error(
+          "The incident report could not be generated."
+        );
+
+      }
+
+      // -------------------------------------
+      // PDF
+      // -------------------------------------
+
+      if (wantsPDF) {
+
+        addAIChatMessage(
+          "Your complete incident report is ready. I'm preparing the PDF now.",
+          "ai"
+        );
+
+        await exportCurrentReportPDF();
+
+        addAIChatMessage(
+          "✅ PDF incident investigation report has been generated and downloaded.",
+          "ai"
+        );
+
+        return;
+      }
+
+      // -------------------------------------
+      // WORD / DOCX
+      // -------------------------------------
+
+      if (wantsWord) {
+
+        addAIChatMessage(
+          "Your complete incident report is ready. I'm preparing the Word document now.",
+          "ai"
+        );
+
+        await exportCurrentReportDOCX();
+
+        addAIChatMessage(
+          "✅ Word incident investigation report has been generated and downloaded.",
+          "ai"
+        );
+
+        return;
+      }
+
+      // -------------------------------------
+      // EXCEL / XLSX
+      // -------------------------------------
+
+      if (wantsExcel) {
+
+        addAIChatMessage(
+          "Your complete incident report is ready. I'm preparing the Excel workbook now.",
+          "ai"
+        );
+
+        await exportCurrentReportExcel();
+
+        addAIChatMessage(
+          "✅ Excel incident investigation report has been generated and downloaded.",
+          "ai"
+        );
+
+        return;
+      }
+
+      // -------------------------------------
+      // REPORT ONLY
+      // -------------------------------------
+
+      addAIChatMessage(
+        "✅ The complete evidence-based incident investigation report has been generated in the Reports section. You can export it as PDF, Word, or Excel.",
+        "ai"
+      );
+
+      return;
+    }
+
+    // =======================================
+    // NORMAL AI CHAT
+    // =======================================
+
+    showAIChatTyping();
 
     const incidentContext =
       buildAIChatIncidentContext();
 
-
-   const answer =
-  await askIncidentChatAI({
-    question,
-    incidentContext,
-    conversationHistory: aiChatConversation,
-  });
-
+    const answer =
+      await askIncidentChatAI({
+        question,
+        incidentContext,
+        conversationHistory:
+          aiChatConversation,
+      });
 
     hideAIChatTyping();
-
 
     const cleanAnswer =
       answer?.trim() ||
       "I could not generate an answer from the available incident data.";
 
-
-   addAIChatMessage(
-  cleanAnswer,
-  "ai"
-);
-
+    addAIChatMessage(
+      cleanAnswer,
+      "ai"
+    );
 
     aiChatConversation.push({
-
       role: "assistant",
-
       content: cleanAnswer,
-
     });
-
 
   } catch (error) {
 
     hideAIChatTyping();
 
-
     console.error(
-      "AI CHAT ERROR:",
+      "AI CHAT / REPORT ERROR:",
       error
     );
 
-
-   addAIChatMessage(
-  `I was unable to answer that question.
-${error?.message || "Unknown AI error."}`,
-  "ai"
-);
+    addAIChatMessage(
+      `I was unable to process that request.\n${
+        error?.message ||
+        "Unknown error."
+      }`,
+      "ai"
+    );
 
   } finally {
 
