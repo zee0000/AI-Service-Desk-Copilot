@@ -395,61 +395,6 @@ function getAIChatMessagesContainer() {
 }
 
 
-function addAIChatMessage(
-  role,
-  content
-) {
-
-  const container =
-    getAIChatMessagesContainer();
-
-  if (!container) return;
-
-
-  const isUser =
-    role === "user";
-
-
-  const message =
-    document.createElement("div");
-
-  message.className =
-    `ai-chat-message ${
-      isUser ? "user" : "ai"
-    }`;
-
-
-  message.innerHTML = `
-
-    <div class="ai-chat-message-avatar">
-      ${isUser ? "👤" : "🤖"}
-    </div>
-
-    <div class="ai-chat-message-content">
-
-      <div class="ai-chat-message-bubble">
-        ${escapeHtml(content)
-          .replace(/\n/g, "<br>")}
-      </div>
-
-      <div class="ai-chat-message-time">
-        ${isUser ? "You" : "AI Assistant"}
-      </div>
-
-    </div>
-
-  `;
-
-
-  container.appendChild(message);
-
-
-  container.scrollTop =
-    container.scrollHeight;
-
-}
-
-
 function showAIChatTyping() {
 
   const container =
