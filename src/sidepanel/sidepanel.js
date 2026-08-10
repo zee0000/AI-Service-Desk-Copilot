@@ -231,6 +231,11 @@ async function loadAttachmentDashboard() {
 
   const aiChatInput =
     document.getElementById("aiChatInput");
+    const sendAIChat =
+  document.getElementById("sendAIChat");
+
+const aiChatMessages =
+  document.getElementById("aiChatMessages");
 
 
   // -----------------------------------------
@@ -305,6 +310,140 @@ async function loadAttachmentDashboard() {
 
     }
   );
+  // -----------------------------------------
+// ADD CHAT MESSAGE
+// -----------------------------------------
+
+function addAIChatMessage(text, type = "ai") {
+
+  if (!aiChatMessages) return;
+
+  const message = document.createElement("div");
+
+  message.className =
+    `ai-chat-message ${type}`;
+
+  const avatar = document.createElement("div");
+
+  avatar.className =
+    "ai-chat-message-avatar";
+
+  avatar.textContent =
+    type === "user"
+      ? "👤"
+      : "🤖";
+
+  const content =
+    document.createElement("div");
+
+  content.className =
+    "ai-chat-message-content";
+
+  const bubble =
+    document.createElement("div");
+
+  bubble.className =
+    "ai-chat-message-bubble";
+
+  /*
+   * textContent is intentional here.
+   * It prevents user-entered text from
+   * being interpreted as HTML.
+   */
+  bubble.textContent = text;
+
+  const time =
+    document.createElement("div");
+
+  time.className =
+    "ai-chat-message-time";
+
+  time.textContent =
+    type === "user"
+      ? "You"
+      : "AI Assistant";
+
+  content.appendChild(bubble);
+  content.appendChild(time);
+
+  message.appendChild(avatar);
+  message.appendChild(content);
+
+  aiChatMessages.appendChild(message);
+
+  aiChatMessages.scrollTop =
+    aiChatMessages.scrollHeight;
+}
+// -----------------------------------------
+// SEND CHAT MESSAGE
+// -----------------------------------------
+
+function sendAIChatMessage() {
+
+  if (!aiChatInput) return;
+
+  const question =
+    aiChatInput.value.trim();
+
+  /*
+   * Ignore empty messages.
+   */
+  if (!question) {
+
+    aiChatInput.focus();
+
+    return;
+  }
+
+  /*
+   * Display the user's message.
+   */
+  addAIChatMessage(
+    question,
+    "user"
+  );
+
+  /*
+   * Clear the input.
+   */
+  aiChatInput.value = "";
+
+  /*
+   * Keep focus in the chat box.
+   */
+  aiChatInput.focus();
+
+}
+// -----------------------------------------
+// SEND BUTTON
+// -----------------------------------------
+
+sendAIChat?.addEventListener(
+  "click",
+  sendAIChatMessage
+);
+// -----------------------------------------
+// ENTER TO SEND
+// SHIFT + ENTER = NEW LINE
+// -----------------------------------------
+
+aiChatInput?.addEventListener(
+  "keydown",
+  (event) => {
+
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey
+    ) {
+
+      event.preventDefault();
+
+      sendAIChatMessage();
+
+    }
+
+  }
+);
 // =========================================
 // REGISTER EVENTS
 // =========================================
