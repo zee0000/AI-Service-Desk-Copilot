@@ -5092,11 +5092,14 @@ pre {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
+
+  width: 100%;
+  box-sizing: border-box;
+
   padding: 20px;
   border-radius: 16px;
 
   background: var(--surface) !important;
-
   border: 1px solid var(--border) !important;
 
   color: var(--text);
