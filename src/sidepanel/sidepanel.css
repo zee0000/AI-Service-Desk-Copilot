@@ -6177,3 +6177,18 @@ pre {
   display: none !important;
 }
 
+
+
+/* HIDE REPORT STATUS CARDS - EXPORT UI ONLY */
+
+/*
+ * The complete structured report is used by the
+ * PDF / Word / Excel generators.
+ *
+ * Do not display the report status cards in the
+ * Report Center preview.
+ */
+#reportResult .report-status-grid {
+  display: none !important;
+}
+
