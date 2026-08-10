@@ -3389,14 +3389,27 @@ async function analyzeIncident() {
 // SAVE INCIDENT CONTEXT DATA
 // ==========================================
 
-currentAttachments = response?.context?.attachments || [];
+// =========================================
+// LOAD ATTACHMENTS FOR AI
+// =========================================
 
+const incidentAttachments =
+  response?.context?.attachments || [];
 
+console.log(
+  "SERVICE NOW ATTACHMENTS:",
+  incidentAttachments
+);
 
+currentAttachments =
+  await prepareAttachmentsForAI(
+    incidentAttachments
+  );
 
-
-
-console.log("SAVED ATTACHMENTS", currentAttachments);
+console.log(
+  "AI READY ATTACHMENTS:",
+  currentAttachments
+);
 
 
 
@@ -5669,7 +5682,191 @@ function renderDiscoveredFields(fields) {
 // =========================================
 // COMPARE SELECTED ATTACHMENTS
 // =========================================
+// =========================================
+// AI ATTACHMENT INTELLIGENCE
+// =========================================
 
+async function prepareAttachmentsForAI(attachments = []) {
+
+  if (!Array.isArray(attachments) || !attachments.length) {
+    console.log("No attachments available for AI.");
+    return [];
+  }
+
+  console.log("=========================================");
+  console.log("PREPARING ATTACHMENTS FOR AI");
+  console.log("TOTAL ATTACHMENTS:", attachments.length);
+  console.log("=========================================");
+
+  const results = [];
+
+  for (const attachment of attachments) {
+
+    try {
+
+      console.log(
+        "Processing attachment:",
+        attachment?.name
+      );
+
+      // -----------------------------------------
+      // Download
+      // -----------------------------------------
+
+      const downloadResult =
+        await attachmentDownloader.download(
+          attachment
+        );
+
+      console.log(
+        "DOWNLOAD RESULT:",
+        downloadResult
+      );
+
+      if (!downloadResult?.success || !downloadResult?.file) {
+
+        console.warn(
+          "Unable to download attachment:",
+          attachment?.name
+        );
+
+        results.push({
+          fileName:
+            attachment?.name ||
+            "Unknown Attachment",
+
+          type:
+            attachment?.type ||
+            "",
+
+          content: "",
+
+          summary: "",
+
+          error:
+            "Attachment could not be downloaded."
+        });
+
+        continue;
+      }
+
+      // -----------------------------------------
+      // Parse file
+      // -----------------------------------------
+
+      const parsed =
+        await parseFile(
+          downloadResult.file
+        );
+
+      console.log(
+        "PARSED ATTACHMENT:",
+        attachment?.name
+      );
+
+      console.log(parsed);
+
+      if (!parsed?.success) {
+
+        console.warn(
+          "Unable to parse attachment:",
+          attachment?.name
+        );
+
+        results.push({
+          fileName:
+            attachment?.name ||
+            "Unknown Attachment",
+
+          type:
+            parsed?.type ||
+            attachment?.type ||
+            "",
+
+          content: "",
+
+          summary: "",
+
+          error:
+            "Attachment could not be parsed."
+        });
+
+        continue;
+      }
+
+      // -----------------------------------------
+      // Normalize
+      // -----------------------------------------
+
+      const normalized =
+        normalizeAttachment({
+
+          type:
+            parsed.type ||
+            attachment?.type ||
+            "",
+
+          content:
+            parsed.content ||
+            "",
+
+          metadata: {
+
+            fileName:
+              attachment?.name ||
+              attachment?.fileName ||
+              "Unknown Attachment"
+
+          }
+
+        });
+
+      results.push(normalized);
+
+      console.log(
+        "AI READY ATTACHMENT:",
+        normalized
+      );
+
+    } catch (error) {
+
+      console.error(
+        "ATTACHMENT AI PROCESSING ERROR:",
+        attachment?.name,
+        error
+      );
+
+      results.push({
+
+        fileName:
+          attachment?.name ||
+          "Unknown Attachment",
+
+        type:
+          attachment?.type ||
+          "",
+
+        content: "",
+
+        summary: "",
+
+        error:
+          error?.message ||
+          "Unknown attachment processing error."
+
+      });
+
+    }
+
+  }
+
+  console.log("=========================================");
+  console.log("AI ATTACHMENTS READY");
+  console.log(results);
+  console.log("=========================================");
+
+  return results;
+}
 async function compareSelectedAttachments() {
   const checked = document.querySelectorAll(
     ".attachmentCheckbox:checked"
