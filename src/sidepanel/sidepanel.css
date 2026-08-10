@@ -6323,3 +6323,203 @@ pre {
   color: var(--primary) !important;
 }
 
+
+
+/* ==========================================================
+   REPORT CENTER FINAL THEME SYSTEM
+   ==========================================================
+   Uses the existing extension theme variables.
+   No second theme system is created.
+   ========================================================== */
+
+/* Report Center container */
+.report-options,
+.report-loading,
+.report-result {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+/* Feature cards */
+.report-option {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+.report-option:hover {
+  background: var(--surface2) !important;
+  border-color: var(--primary) !important;
+}
+
+.report-option-icon {
+  background: var(--surface2) !important;
+  color: var(--primary) !important;
+}
+
+.report-option-title {
+  color: var(--text) !important;
+}
+
+.report-option-description {
+  color: var(--text2) !important;
+}
+
+/* Loading */
+.report-loading {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
+.report-loading-title {
+  color: var(--text) !important;
+}
+
+.report-loading-status {
+  color: var(--text2) !important;
+}
+
+.report-loading-spinner {
+  border-color: var(--border) !important;
+  border-top-color: var(--primary) !important;
+}
+
+/* Report result */
+.report-result {
+  background: transparent !important;
+  color: var(--text) !important;
+}
+
+/* Report toolbar */
+.report-toolbar {
+  background: var(--surface2) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+
+.report-result-title {
+  color: var(--text) !important;
+}
+
+.report-result-meta {
+  color: var(--text2) !important;
+}
+
+/* Export buttons */
+.report-export-btn {
+  color: #ffffff !important;
+  background: var(--surface) !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+}
+
+.report-export-btn:hover {
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+/* PDF */
+.report-export-btn.pdf {
+  background: #dc2626 !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+/* Word */
+.report-export-btn.docx {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+/* Excel */
+.report-export-btn.excel {
+  background: #15803d !important;
+  border-color: #22c55e !important;
+  color: #ffffff !important;
+}
+
+/* Report sections - kept theme compatible
+   even though the HTML preview is hidden. */
+.report-section {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+.report-section-title {
+  color: var(--text) !important;
+}
+
+.report-section-subtitle {
+  color: var(--text2) !important;
+}
+
+.report-section-content {
+  color: var(--text) !important;
+}
+
+/* Status cards - hidden from Report Center */
+#reportResult .report-status-grid {
+  display: none !important;
+}
+
+/* Large report preview - hidden */
+#reportResult .report-section {
+  display: none !important;
+}
+
+#reportResult .report-section-header {
+  display: none !important;
+}
+
+/* Keep the compact toolbar visible */
+#reportResult .report-toolbar {
+  display: flex !important;
+}
+
+/* Theme-aware text */
+.report-rich-text,
+.report-detail-grid,
+.report-bullet-list,
+.report-timeline,
+.report-evidence-list {
+  color: var(--text) !important;
+}
+
+/* Theme-aware secondary content */
+.report-empty-state,
+.report-status-label,
+.report-attachment-type,
+.report-attachment-summary,
+.report-evidence-text {
+  color: var(--text2) !important;
+}
+
+/* Theme-aware borders */
+.report-attachment-card,
+.report-evidence-card,
+.report-status-card {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+/* Theme-aware report icons */
+.report-section-icon {
+  background: var(--surface2) !important;
+  color: var(--primary) !important;
+}
+
+/* Theme-aware report confidence */
+.report-confidence {
+  border-color: var(--border) !important;
+}
+
+/* Keep export toolbar readable on every theme */
+.report-export-actions {
+  color: var(--text) !important;
+}
+
