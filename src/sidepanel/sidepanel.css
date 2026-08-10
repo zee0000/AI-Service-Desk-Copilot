@@ -6192,3 +6192,134 @@ pre {
   display: none !important;
 }
 
+
+
+/* ==========================================================
+   REPORT CENTER THEME OVERRIDE
+   ==========================================================
+   Report Center follows the active extension theme.
+   Uses the existing global theme variables.
+   ========================================================== */
+
+/* Main Report Center surfaces */
+.report-options,
+.report-loading,
+.report-result {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+/* Report option cards */
+.report-option {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+.report-option:hover {
+  background: var(--surface2) !important;
+  border-color: var(--primary) !important;
+}
+
+.report-option-icon {
+  background: var(--surface2) !important;
+  color: var(--primary) !important;
+}
+
+.report-option-title {
+  color: var(--text) !important;
+}
+
+.report-option-description {
+  color: var(--text2) !important;
+}
+
+/* Loading state */
+.report-loading {
+  border-color: var(--border) !important;
+}
+
+.report-loading-title {
+  color: var(--text) !important;
+}
+
+.report-loading-status {
+  color: var(--text2) !important;
+}
+
+/* Compact report toolbar */
+.report-toolbar {
+  background: var(--surface2) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+.report-result-title {
+  color: var(--text) !important;
+}
+
+.report-result-meta {
+  color: var(--text2) !important;
+}
+
+/* Report export buttons
+   Keep their existing PDF / Word / Excel colors. */
+.report-export-btn {
+  color: #ffffff !important;
+}
+
+/* Hidden report preview sections */
+#reportResult .report-section {
+  display: none !important;
+}
+
+#reportResult .report-section-header {
+  display: none !important;
+}
+
+#reportResult .report-status-grid {
+  display: none !important;
+}
+
+/* If any report content accidentally becomes visible,
+   it still follows the selected theme. */
+.report-section,
+.report-status-card,
+.report-attachment-card,
+.report-evidence-card {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+.report-section-title,
+.report-status-value,
+.report-attachment-name,
+.report-evidence-finding {
+  color: var(--text) !important;
+}
+
+.report-section-subtitle,
+.report-status-label,
+.report-attachment-type,
+.report-attachment-summary,
+.report-evidence-text {
+  color: var(--text2) !important;
+}
+
+/* Report toolbar borders and controls */
+.report-result {
+  border-color: var(--border) !important;
+}
+
+.report-export-actions {
+  color: var(--text) !important;
+}
+
+/* Theme-aware report icon surfaces */
+.report-section-icon,
+.report-option-icon {
+  background: var(--surface2) !important;
+  color: var(--primary) !important;
+}
+
