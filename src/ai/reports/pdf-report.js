@@ -275,7 +275,7 @@ class IncidentPDF {
 
     this.doc.setTextColor(...COLORS.navy);
 
-    this.doc.text(`${icon} ${title}`, this.margin + 10, this.y + 1);
+    this.doc.text(title, this.margin + 10, this.y + 1);
 
     this.y += 7;
 
