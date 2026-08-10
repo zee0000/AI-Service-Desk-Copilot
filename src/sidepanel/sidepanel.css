@@ -5068,11 +5068,7 @@ pre {
    AI INCIDENT REPORT CENTER
    ========================================================= */
 
-.reports-dashboard {
-  width: 100%;
-  box-sizing: border-box;
-  color: #172033;
-}
+
 
 /* HEADER */
 
@@ -5087,6 +5083,28 @@ pre {
   border: 1px solid #dbe6f5;
   margin-bottom: 16px;
 }
+/* =========================================================
+   AI INCIDENT REPORT CENTER — THEME AWARE
+   ========================================================= */
+
+.reports-dashboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 16px;
+
+  background: var(--surface) !important;
+
+  border: 1px solid var(--border) !important;
+
+  color: var(--text);
+
+  margin-bottom: 16px;
+
+  box-shadow: var(--shadow);
+}
 
 .reports-header-left {
   display: flex;
@@ -5097,25 +5115,39 @@ pre {
 .reports-icon {
   width: 48px;
   height: 48px;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   border-radius: 14px;
-  background: #2563eb;
-  color: white;
+
+  background: var(--primary) !important;
+
+  color: #ffffff !important;
+
   font-size: 23px;
-  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.25);
+
+  box-shadow: 0 5px 14px
+    color-mix(
+      in srgb,
+      var(--primary) 25%,
+      transparent
+    );
 }
 
 .reports-title {
   font-size: 18px;
   font-weight: 800;
-  color: #16213a;
+
+  color: var(--text) !important;
 }
 
 .reports-subtitle {
   margin-top: 4px;
-  color: #64748b;
+
+  color: var(--text2) !important;
+
   font-size: 12px;
   line-height: 1.5;
   max-width: 620px;
@@ -5125,20 +5157,46 @@ pre {
   border: 0;
   border-radius: 11px;
   padding: 11px 16px;
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  color: white;
+
+  background: var(--primary) !important;
+
+  color: #ffffff !important;
+
   font-size: 13px;
   font-weight: 700;
+
   cursor: pointer;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22);
+
+  box-shadow: 0 6px 14px
+    color-mix(
+      in srgb,
+      var(--primary) 25%,
+      transparent
+    );
+
   transition: 0.18s ease;
+
   white-space: nowrap;
 }
 
 .reports-generate-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+
+  background: var(--primaryHover) !important;
+
+  box-shadow: 0 8px 18px
+    color-mix(
+      in srgb,
+      var(--primaryHover) 30%,
+      transparent
+    );
 }
+
+
+
+
+
+
 
 /* OPTIONS */
 
@@ -6523,3 +6581,88 @@ pre {
   color: var(--text) !important;
 }
 
+/* =========================================================
+   AI INCIDENT REPORT CENTER — FOLLOW SELECTED THEME
+   ========================================================= */
+
+.report-options {
+  background: transparent !important;
+}
+
+.report-options > * {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+/* AI Incident Report Center hero/header */
+.report-options + .report-loading,
+.report-hero,
+.report-header,
+.ai-report-header {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+/* Hero title */
+.report-hero *,
+.report-header *,
+.ai-report-header * {
+  color: var(--text);
+}
+
+/* Hero description */
+.report-hero p,
+.report-header p,
+.ai-report-header p {
+  color: var(--text2);
+}
+
+/* Generate AI Report button */
+.report-hero button,
+.report-header button,
+.ai-report-header button {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.report-hero button:hover,
+.report-header button:hover,
+.ai-report-header button:hover {
+  background: var(--primaryHover) !important;
+}
+/* =========================================================
+   REPORT CENTER — THEME AWARE
+   ========================================================= */
+
+.reports-hero {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+}
+
+.reports-title {
+  color: var(--text) !important;
+}
+
+.reports-subtitle {
+  color: var(--text2) !important;
+}
+
+.reports-generate-btn {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px color-mix(
+    in srgb,
+    var(--primary) 28%,
+    transparent
+  ) !important;
+}
+
+.reports-generate-btn:hover {
+  background: var(--primaryHover) !important;
+  border-color: var(--primaryHover) !important;
+}
