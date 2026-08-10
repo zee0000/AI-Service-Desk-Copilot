@@ -1112,24 +1112,126 @@ async function getEmails() {
 function getWorkNotes() {
   const notes = [];
 
-  document.querySelectorAll(".h-card").forEach((card) => {
-    const type = card.querySelector(".sn-card-component-time span")?.innerText.trim();
+  const cards = document.querySelectorAll(
+    "#sn_form_inline_stream_entries li.h-card, .h-card"
+  );
 
-    if (type !== "Work notes") return;
+  console.log("========== WORK NOTES SCAN ==========");
+  console.log("Activity cards found:", cards.length);
+
+  cards.forEach((card, index) => {
+    const timeElement =
+      card.querySelector(".sn-card-component-time");
+
+    const rawType =
+      timeElement?.innerText?.trim() ||
+      timeElement?.textContent?.trim() ||
+      "";
+
+    const normalizedType = rawType
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+    console.log(`WORK NOTE CARD ${index}:`, {
+      rawType,
+      normalizedType,
+      card,
+    });
+
+    if (!normalizedType.includes("work notes")) {
+      return;
+    }
+
+    const author =
+      card.querySelector(".sn-card-component-createdby")
+        ?.innerText?.trim() ||
+      card.querySelector(".sn-card-component-createdby")
+        ?.textContent?.trim() ||
+      "";
+
+    const date =
+      card.querySelector(".date-calendar")
+        ?.innerText?.trim() ||
+      rawType
+        .replace(/work notes/i, "")
+        .replace("•", "")
+        .trim();
+
+    let body =
+      card.querySelector(".sn-card-component_summary")
+        ?.innerText?.trim() ||
+      "";
+
+    // Fallback 1
+    if (!body) {
+      const summary =
+        card.querySelector(".sn-card-component_summary");
+
+      if (summary) {
+        body = summary.textContent?.trim() || "";
+      }
+    }
+
+    // Fallback 2
+    if (!body) {
+      const records =
+        card.querySelector(".sn-card-component_records");
+
+      if (records) {
+        body = records.innerText?.trim() || "";
+      }
+    }
+
+    // Fallback 3
+    if (!body) {
+      const possibleBodySelectors = [
+        ".sn-stream-input-decorator",
+        ".sn-card-component-content",
+        ".sn-card-component-body",
+        ".sn-card-component-text",
+        ".sn-card-component-description"
+      ];
+
+      for (const selector of possibleBodySelectors) {
+        const element = card.querySelector(selector);
+
+        if (element?.innerText?.trim()) {
+          body = element.innerText.trim();
+          break;
+        }
+      }
+    }
+
+    // Last fallback
+    if (!body) {
+      const cardText =
+        card.innerText
+          ?.replace(rawType, "")
+          ?.replace(author, "")
+          ?.trim();
+
+      if (cardText) {
+        body = cardText;
+      }
+    }
 
     notes.push({
-      author: card.querySelector(".sn-card-component-createdby")?.innerText?.trim() || "",
+      author,
+      date,
+      body,
+    });
 
-      date:
-        card
-          .querySelector(".sn-card-component-time")
-          ?.innerText?.replace("Work notes", "")
-          ?.replace("•", "")
-          ?.trim() || "",
-
-      body: card.querySelector(".sn-card-component_summary")?.innerText?.trim() || "",
+    console.log(`WORK NOTE ${notes.length}:`, {
+      author,
+      date,
+      body,
     });
   });
+
+  console.log("========== WORK NOTES RESULT ==========");
+  console.log("TOTAL WORK NOTES:", notes.length);
+  console.table(notes);
 
   return notes;
 }
