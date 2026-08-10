@@ -410,7 +410,570 @@ AI EXECUTIVE SUMMARY
             <div class="dashboard-card-title">📊 Reports</div>
           </div>
 
-          <div id="reportsDashboard" class="dashboard-empty">Reports will be generated here.</div>
+          <div id="reportsDashboard" class="reports-dashboard">
+
+  <!-- REPORT HEADER -->
+  <div class="reports-header">
+
+    <div class="reports-header-left">
+
+      <div class="reports-icon">
+        📊
+      </div>
+
+      <div>
+        <div class="reports-title">
+          AI Incident Report Center
+        </div>
+
+        <div class="reports-subtitle">
+          Generate a complete evidence-based investigation report
+          from the current incident and its attachments.
+        </div>
+      </div>
+
+    </div>
+
+    <button
+      id="btnGenerateIncidentReport"
+      class="reports-generate-btn"
+      type="button"
+    >
+      🧠 Generate AI Report
+    </button>
+
+  </div>
+
+
+  <!-- REPORT OPTIONS -->
+  <div
+    id="reportOptions"
+    class="report-options"
+  >
+
+    <div class="report-option">
+
+      <div class="report-option-icon">
+        🔍
+      </div>
+
+      <div>
+
+        <div class="report-option-title">
+          Complete Incident Analysis
+        </div>
+
+        <div class="report-option-description">
+          AI will analyze incident fields, activity,
+          Work Notes, emails, field changes, knowledge
+          and all available attachment intelligence.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="report-option">
+
+      <div class="report-option-icon">
+        📎
+      </div>
+
+      <div>
+
+        <div class="report-option-title">
+          Attachment Intelligence
+        </div>
+
+        <div class="report-option-description">
+          Relevant extracted information from attached
+          documents will be incorporated into the report.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="report-option">
+
+      <div class="report-option-icon">
+        🧩
+      </div>
+
+      <div>
+
+        <div class="report-option-title">
+          Evidence-Based Assessment
+        </div>
+
+        <div class="report-option-description">
+          Confirmed findings are separated from AI
+          assessments and unsupported conclusions.
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- REPORT LOADING -->
+  <div
+    id="reportLoading"
+    class="report-loading hidden"
+  >
+
+    <div class="report-loading-spinner"></div>
+
+    <div>
+
+      <div class="report-loading-title">
+        Analyzing incident...
+      </div>
+
+      <div
+        id="reportLoadingStatus"
+        class="report-loading-status"
+      >
+        Reviewing incident evidence and attachments.
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- REPORT RESULT -->
+  <div
+    id="reportResult"
+    class="report-result hidden"
+  >
+
+    <!-- REPORT TOOLBAR -->
+    <div class="report-toolbar">
+
+      <div>
+
+        <div class="report-result-title">
+          Incident Investigation Report
+        </div>
+
+        <div
+          id="reportResultMeta"
+          class="report-result-meta"
+        >
+          AI-generated evidence-based analysis
+        </div>
+
+      </div>
+
+
+      <div class="report-export-actions">
+
+        <button
+          id="btnExportReportPDF"
+          class="report-export-btn pdf"
+          type="button"
+        >
+          📄 PDF
+        </button>
+
+        <button
+          id="btnExportReportDOCX"
+          class="report-export-btn docx"
+          type="button"
+        >
+          📝 Word
+        </button>
+
+        <button
+          id="btnExportReportExcel"
+          class="report-export-btn excel"
+          type="button"
+        >
+          📊 Excel
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- EXECUTIVE SUMMARY -->
+    <section class="report-section report-executive">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          🎯
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Executive Summary
+          </div>
+
+          <div class="report-section-subtitle">
+            AI synthesis of the complete incident
+          </div>
+        </div>
+
+      </div>
+
+      <div
+        id="reportExecutiveSummary"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- STATUS CARDS -->
+    <section class="report-status-grid">
+
+      <div class="report-status-card">
+
+        <div class="report-status-label">
+          STATUS
+        </div>
+
+        <div
+          id="reportStatus"
+          class="report-status-value"
+        >
+          —
+        </div>
+
+      </div>
+
+
+      <div class="report-status-card">
+
+        <div class="report-status-label">
+          PRIORITY
+        </div>
+
+        <div
+          id="reportPriority"
+          class="report-status-value"
+        >
+          —
+        </div>
+
+      </div>
+
+
+      <div class="report-status-card">
+
+        <div class="report-status-label">
+          IMPACT
+        </div>
+
+        <div
+          id="reportImpact"
+          class="report-status-value"
+        >
+          —
+        </div>
+
+      </div>
+
+
+      <div class="report-status-card">
+
+        <div class="report-status-label">
+          CONFIDENCE
+        </div>
+
+        <div
+          id="reportConfidence"
+          class="report-status-value"
+        >
+          —
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- INCIDENT OVERVIEW -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          📋
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Incident Overview
+          </div>
+        </div>
+
+      </div>
+
+      <div
+        id="reportIncidentOverview"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- INVESTIGATION -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          🔎
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Investigation & Troubleshooting
+          </div>
+        </div>
+
+      </div>
+
+      <div
+        id="reportInvestigation"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- TIMELINE -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          🕒
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Incident Timeline
+          </div>
+        </div>
+
+      </div>
+
+      <div
+        id="reportTimeline"
+        class="report-timeline"
+      ></div>
+
+    </section>
+
+
+    <!-- COMMUNICATION -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          💬
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Customer Communication
+          </div>
+        </div>
+
+      </div>
+
+      <div
+        id="reportCommunication"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- ATTACHMENTS -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          📎
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Attachment Intelligence
+          </div>
+
+          <div class="report-section-subtitle">
+            Evidence extracted from incident attachments
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        id="reportAttachments"
+        class="report-attachments"
+      ></div>
+
+    </section>
+
+
+    <!-- ROOT CAUSE -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          🧠
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Root Cause Assessment
+          </div>
+
+          <div class="report-section-subtitle">
+            Confirmed findings versus AI assessment
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        id="reportRootCause"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- RESOLUTION -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          ✅
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Resolution Analysis
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        id="reportResolution"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- OUTSTANDING ACTIONS -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          ⚠️
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Outstanding Actions
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        id="reportOutstandingActions"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+
+    <!-- EVIDENCE -->
+    <section class="report-section">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          🛡️
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            Evidence & Confidence
+          </div>
+
+          <div class="report-section-subtitle">
+            Traceability of important findings
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        id="reportEvidence"
+        class="report-evidence"
+      ></div>
+
+    </section>
+
+
+    <!-- AI ASSESSMENT -->
+    <section class="report-section report-assessment">
+
+      <div class="report-section-header">
+
+        <div class="report-section-icon">
+          🤖
+        </div>
+
+        <div>
+          <div class="report-section-title">
+            AI Assessment
+          </div>
+
+          <div class="report-section-subtitle">
+            Evidence-based professional assessment
+          </div>
+
+        </div>
+
+      </div>
+
+      <div
+        id="reportAssessment"
+        class="report-section-content"
+      ></div>
+
+    </section>
+
+  </div>
+
+</div>
         </div>
         <div class="dashboard-card dashboard-full">
           <div class="dashboard-card-header">

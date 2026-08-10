@@ -4,6 +4,25 @@
 // =========================================
 
 "use strict";
+import {
+  generateIncidentReportAI,
+} from "../ai/reports/report-engine.js";
+
+import {
+  exportIncidentReportPDF,
+} from "../ai/reports/pdf-report.js";
+
+import {
+  generateIncidentReportDOCX,
+} from "../ai/reports/docx-report.js";
+
+import {
+  downloadExcelReport,
+} from "../ai/reports/excel-report.js";
+
+import {
+  renderIncidentReport,
+} from "../ai/reports/report-ui.js";
 import { normalizeAttachment } from "../ai/normalize-attachment.js";
 import { compareAttachments } from "../ai/attachment-comparison.js";
 import {
@@ -38,6 +57,8 @@ let currentRecordModel = null;
 let currentAttachments = [];
 let currentContext = null;
 let aiChatHistory = [];
+let currentIncidentReport = null;
+let reportGenerating = false;
 const attachmentService = new AttachmentService();
 
 const aiResponses = {
@@ -670,6 +691,270 @@ document
 
     }
   );
+  // =========================================
+// AI INCIDENT REPORT CENTER
+// =========================================
+
+async function generateIncidentReport() {
+
+  if (reportGenerating) return;
+
+  if (!currentIncident) {
+    showToast(
+      "Please analyze the current incident first."
+    );
+    return;
+  }
+
+  reportGenerating = true;
+
+  const loading =
+    document.getElementById("reportLoading");
+
+  const result =
+    document.getElementById("reportResult");
+
+  const loadingStatus =
+    document.getElementById(
+      "reportLoadingStatus"
+    );
+
+  try {
+
+    // -----------------------------------------
+    // SHOW LOADING
+    // -----------------------------------------
+
+    loading?.classList.remove("hidden");
+    result?.classList.add("hidden");
+
+    if (loadingStatus) {
+      loadingStatus.textContent =
+        "Collecting incident evidence...";
+    }
+
+    // -----------------------------------------
+    // BUILD COMPLETE INCIDENT CONTEXT
+    // -----------------------------------------
+
+    const incidentContext =
+      buildAIChatIncidentContext();
+
+    console.log(
+      "========================================="
+    );
+
+    console.log(
+      "GENERATING COMPLETE INCIDENT REPORT"
+    );
+
+    console.log(
+      "REPORT CONTEXT:",
+      incidentContext
+    );
+
+    console.log(
+      "========================================="
+    );
+
+    // -----------------------------------------
+    // UPDATE STATUS
+    // -----------------------------------------
+
+    if (loadingStatus) {
+      loadingStatus.textContent =
+        "AI is correlating incident evidence...";
+    }
+
+    // -----------------------------------------
+    // GENERATE REPORT
+    // -----------------------------------------
+
+    const report =
+      await generateIncidentReportAI(
+        incidentContext
+      );
+
+    currentIncidentReport = report;
+
+    console.log(
+      "AI INCIDENT REPORT:",
+      report
+    );
+
+    // -----------------------------------------
+    // RENDER REPORT
+    // -----------------------------------------
+
+    if (loadingStatus) {
+      loadingStatus.textContent =
+        "Building professional incident report...";
+    }
+
+    renderIncidentReport(report);
+    // =========================================
+// INCIDENT REPORT EXPORTS
+// =========================================
+
+async function exportCurrentReportPDF() {
+
+  if (!currentIncidentReport) {
+    showToast(
+      "Please generate the AI incident report first."
+    );
+    return;
+  }
+
+  try {
+
+    showToast(
+      "Preparing professional PDF report..."
+    );
+
+    exportIncidentReportPDF(
+      currentIncidentReport
+    );
+
+    showToast(
+      "PDF report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "PDF REPORT EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export PDF report."
+    );
+
+  }
+
+}
+
+
+// =========================================
+// WORD EXPORT
+// =========================================
+
+async function exportCurrentReportDOCX() {
+
+  if (!currentIncidentReport) {
+    showToast(
+      "Please generate the AI incident report first."
+    );
+    return;
+  }
+
+  try {
+
+    showToast(
+      "Preparing professional Word report..."
+    );
+
+    await generateIncidentReportDOCX(
+      currentIncidentReport
+    );
+
+    showToast(
+      "Word report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "DOCX REPORT EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export Word report."
+    );
+
+  }
+
+}
+
+
+// =========================================
+// EXCEL EXPORT
+// =========================================
+
+async function exportCurrentReportExcel() {
+
+  if (!currentIncidentReport) {
+    showToast(
+      "Please generate the AI incident report first."
+    );
+    return;
+  }
+
+  try {
+
+    showToast(
+      "Preparing professional Excel report..."
+    );
+
+    await downloadExcelReport(
+      currentIncidentReport
+    );
+
+    showToast(
+      "Excel report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "EXCEL REPORT EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export Excel report."
+    );
+
+  }
+
+}
+
+    // -----------------------------------------
+    // SHOW RESULT
+    // -----------------------------------------
+
+    loading?.classList.add("hidden");
+    result?.classList.remove("hidden");
+
+    showToast(
+      "AI incident report generated successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "INCIDENT REPORT GENERATION ERROR:",
+      error
+    );
+
+    loading?.classList.add("hidden");
+
+    showToast(
+      error?.message ||
+      "Unable to generate incident report."
+    );
+
+  } finally {
+
+    reportGenerating = false;
+
+  }
+
+}
 // =========================================
 // REGISTER EVENTS
 // =========================================
@@ -794,7 +1079,40 @@ function registerEvents() {
 
   document.getElementById("viewWorkNotes")?.addEventListener("click", showWorkNotesCache);
 
+
   document.getElementById("viewCloseNotes")?.addEventListener("click", showCloseNotesCache);
+  document
+  .getElementById(
+    "btnGenerateIncidentReport"
+  )
+  ?.addEventListener(
+    "click",
+    generateIncidentReport
+  );
+  // =========================================
+// REPORT EXPORT BUTTONS
+// =========================================
+
+document
+  .getElementById("btnExportReportPDF")
+  ?.addEventListener(
+    "click",
+    exportCurrentReportPDF
+  );
+
+document
+  .getElementById("btnExportReportDOCX")
+  ?.addEventListener(
+    "click",
+    exportCurrentReportDOCX
+  );
+
+document
+  .getElementById("btnExportReportExcel")
+  ?.addEventListener(
+    "click",
+    exportCurrentReportExcel
+  );
   document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
   memoryStat?.addEventListener(
     "click",
