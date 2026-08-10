@@ -463,25 +463,40 @@ class IncidentPDF {
     );
 
     // ---------------------------------------------------
-    // EXECUTIVE SUMMARY TEXT
+    // CALCULATE THE REAL PDF PAGE WIDTH
     // ---------------------------------------------------
 
-    const summaryWidth = Math.max(
+    const pageWidth =
+      this.doc.internal.pageSize.getWidth();
+
+    const margin = Number(this.margin) || 18;
+
+    // Text starts 6 units inside the box.
+    const textX = margin + 6;
+
+    // Keep a safe 8-unit gap from the right margin.
+    const rightLimit = pageWidth - margin - 8;
+
+    // This is the ACTUAL available width for text.
+    const textWidth = Math.max(
       20,
-      this.contentWidth - 14
+      rightLimit - textX
     );
+
+    // ---------------------------------------------------
+    // WRAP TEXT TO THE REAL AVAILABLE WIDTH
+    // ---------------------------------------------------
 
     this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(9);
 
     const lines = this.doc.splitTextToSize(
       summary,
-      summaryWidth
+      textWidth
     );
 
     // ---------------------------------------------------
-    // USE jsPDF'S ACTUAL TEXT DIMENSIONS
-    // INSTEAD OF A MANUALLY ESTIMATED LINE HEIGHT
+    // CALCULATE ACTUAL TEXT HEIGHT
     // ---------------------------------------------------
 
     let textHeight = 0;
@@ -494,12 +509,11 @@ class IncidentPDF {
       textHeight = Number(dimensions?.h) || 0;
     } catch (error) {
       console.warn(
-        "Unable to calculate PDF text dimensions:",
+        "Unable to calculate summary dimensions:",
         error
       );
     }
 
-    // Reliable fallback.
     if (!textHeight || textHeight < 5) {
       textHeight = lines.length * 4.6;
     }
@@ -508,27 +522,29 @@ class IncidentPDF {
     const bottomPadding = 8;
 
     const height =
-      Math.max(
-        14,
-        textHeight + topPadding + bottomPadding
-      );
+      textHeight +
+      topPadding +
+      bottomPadding;
 
     // ---------------------------------------------------
-    // ENSURE THE WHOLE BLOCK FITS ON THE PAGE
+    // PAGE BREAK SAFETY
     // ---------------------------------------------------
 
     this.checkPage(height + 12);
 
     // ---------------------------------------------------
-    // BACKGROUND
+    // SUMMARY BOX
     // ---------------------------------------------------
+
+    const boxWidth =
+      pageWidth - (margin * 2);
 
     this.doc.setFillColor(...COLORS.blueLight);
 
     this.doc.roundedRect(
-      this.margin,
+      margin,
       this.y,
-      this.contentWidth,
+      boxWidth,
       height,
       3,
       3,
@@ -536,24 +552,25 @@ class IncidentPDF {
     );
 
     // ---------------------------------------------------
-    // TEXT
+    // SUMMARY TEXT
     // ---------------------------------------------------
 
     this.doc.setFont("helvetica", "normal");
     this.doc.setFontSize(9);
     this.doc.setTextColor(...COLORS.navy);
 
-    // The text has already been wrapped with
-    // splitTextToSize(), therefore DO NOT provide
-    // maxWidth here.
+    // IMPORTANT:
+    // Do not pass maxWidth here.
+    //
+    // splitTextToSize() already performed the wrapping.
     this.doc.text(
       lines,
-      this.margin + 6,
+      textX,
       this.y + topPadding
     );
 
     // ---------------------------------------------------
-    // MOVE COMPLETELY BELOW THE SUMMARY BOX
+    // MOVE BELOW THE COMPLETE SUMMARY
     // ---------------------------------------------------
 
     this.y += height + 14;
