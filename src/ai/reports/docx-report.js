@@ -1507,26 +1507,8 @@ export async function generateIncidentReportDOCX(report = {}) {
 
   const blob = await Packer.toBlob(document);
 
-  // =====================================
-  // DOWNLOAD
-  // =====================================
-
-  const url = URL.createObjectURL(blob);
-
-  const anchor = document.createElement("a");
-
-  anchor.href = url;
-
-  anchor.download = `Incident_Report_${incidentNumber.replace(/[^a-z0-9_-]/gi, "_")}.docx`;
-
-  document.body.appendChild(anchor);
-
-  anchor.click();
-
-  anchor.remove();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-
+  // Generator returns the Blob.
+  // Downloading is handled by sidepanel.js.
   return blob;
 }
 
