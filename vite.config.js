@@ -4,18 +4,21 @@ export default defineConfig({
   build: {
     emptyOutDir: false,
 
-    outDir: "src/parsers/dist",
-
-    lib: {
-      entry: "src/parsers/parser-engine.js",
-
-      formats: ["es"],
-
-      fileName: () => "parser.bundle.js",
-    },
-
     rollupOptions: {
-      external: [],
+      input: {
+        sidepanel: "src/sidepanel/sidepanel.js",
+      },
+
+      output: {
+        dir: "src/sidepanel",
+        entryFileNames: "sidepanel.bundle.js",
+        chunkFileNames: "chunks/[name]-[hash].js",
+        assetFileNames: "assets/[name]-[hash][extname]",
+      },
+
+      external: [
+        "../parsers/dist/parser.bundle.js",
+      ],
     },
   },
 });
