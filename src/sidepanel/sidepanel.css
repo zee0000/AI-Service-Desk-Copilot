@@ -6156,3 +6156,24 @@ pre {
 .ai-chat-file-action:hover {
   background: #1d4ed8;
 }
+
+
+/* HIDE LARGE AI REPORT PREVIEW - EXPORT BUTTONS ONLY */
+
+/*
+ * The Report Center keeps the compact toolbar visible:
+ * PDF / Word / Excel
+ *
+ * The complete AI report remains in memory and is used
+ * by the professional export generators.
+ *
+ * Do not display the large HTML report preview.
+ */
+#reportResult .report-section {
+  display: none !important;
+}
+
+#reportResult .report-section-header {
+  display: none !important;
+}
+
