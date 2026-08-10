@@ -878,6 +878,245 @@ document.getElementById("aiChatInput")?.addEventListener("keydown", (event) => {
 // AI INCIDENT REPORT CENTER
 // =========================================
 
+
+// =========================================================
+// AI INCIDENT REPORT DOWNLOAD HELPERS
+// =========================================================
+// Generators create files/blobs.
+// These functions are responsible ONLY for downloading them.
+// =========================================================
+
+function downloadReportBlob(blob, fileName) {
+
+  if (!blob) {
+    throw new Error("The report generator returned an empty file.");
+  }
+
+  const url = URL.createObjectURL(blob);
+
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = fileName;
+
+  document.body.appendChild(anchor);
+
+  anchor.click();
+
+  anchor.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+
+// =========================================================
+// PDF
+// =========================================================
+
+async function exportCurrentReportPDF() {
+
+  if (!currentIncidentReport) {
+    showToast(
+      "Please generate the AI incident report first."
+    );
+    return;
+  }
+
+  try {
+
+    showToast(
+      "Preparing professional PDF report..."
+    );
+
+    const blob =
+      await exportIncidentReportPDF(
+        currentIncidentReport
+      );
+
+    const incidentNumber =
+      String(
+        currentIncidentReport?.metadata?.incidentNumber ||
+        "Incident"
+      ).replace(
+        /[^a-z0-9_-]/gi,
+        "_"
+      );
+
+    downloadReportBlob(
+      blob,
+      `${incidentNumber}-AI-Incident-Investigation-Report.pdf`
+    );
+
+    showToast(
+      "PDF report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "PDF REPORT EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export PDF report."
+    );
+
+    throw error;
+  }
+}
+
+
+// =========================================================
+// WORD / DOCX
+// =========================================================
+
+async function exportCurrentReportDOCX() {
+
+  if (!currentIncidentReport) {
+    showToast(
+      "Please generate the AI incident report first."
+    );
+    return;
+  }
+
+  try {
+
+    showToast(
+      "Preparing professional Word report..."
+    );
+
+    const blob =
+      await generateIncidentReportDOCX(
+        currentIncidentReport
+      );
+
+    const incidentNumber =
+      String(
+        currentIncidentReport?.metadata?.incidentNumber ||
+        "Incident"
+      ).replace(
+        /[^a-z0-9_-]/gi,
+        "_"
+      );
+
+    downloadReportBlob(
+      blob,
+      `Incident_Report_${incidentNumber}.docx`
+    );
+
+    showToast(
+      "Word report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "DOCX REPORT EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export Word report."
+    );
+
+    throw error;
+  }
+}
+
+
+// =========================================================
+// EXCEL / XLSX
+// =========================================================
+
+async function exportCurrentReportExcel() {
+
+  if (!currentIncidentReport) {
+    showToast(
+      "Please generate the AI incident report first."
+    );
+    return;
+  }
+
+  try {
+
+    showToast(
+      "Preparing professional Excel report..."
+    );
+
+    const blob =
+      await downloadExcelReport(
+        currentIncidentReport
+      );
+
+    const incidentNumber =
+      String(
+        currentIncidentReport?.metadata?.incidentNumber ||
+        "Incident"
+      ).replace(
+        /[^a-z0-9_-]/gi,
+        "_"
+      );
+
+    downloadReportBlob(
+      blob,
+      `AI-Incident-Report-${incidentNumber}.xlsx`
+    );
+
+    showToast(
+      "Excel report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "EXCEL REPORT EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export Excel report."
+    );
+
+    throw error;
+  }
+}
+
+
+
+// =========================================================
+// REPORT CENTER EXPORT BUTTONS
+// =========================================================
+// Generate AI Report does NOT display the complete report.
+// These buttons directly create and download the selected file.
+// =========================================================
+
+document
+  .getElementById("btnExportReportPDF")
+  ?.addEventListener(
+    "click",
+    exportCurrentReportPDF
+  );
+
+document
+  .getElementById("btnExportReportDOCX")
+  ?.addEventListener(
+    "click",
+    exportCurrentReportDOCX
+  );
+
+document
+  .getElementById("btnExportReportExcel")
+  ?.addEventListener(
+    "click",
+    exportCurrentReportExcel
+  );
+
 async function generateIncidentReport() {
   if (reportGenerating) return;
 
@@ -946,7 +1185,17 @@ async function generateIncidentReport() {
       loadingStatus.textContent = "Building professional incident report...";
     }
 
-    renderIncidentReport(report);
+    // Do NOT render the complete report inside the Report Center.
+// The report is generated and kept in memory for export only.
+
+if (loadingStatus) {
+  loadingStatus.textContent =
+    "AI incident report generated successfully.";
+}
+
+showToast(
+  "AI incident report is ready. Choose PDF, Word, or Excel."
+);
     // =========================================
     // INCIDENT REPORT EXPORTS
     
@@ -1111,10 +1360,8 @@ function registerEvents() {
 
 
   document
-    .getElementById("btnExportReportDOCX")
 
   document
-    .getElementById("btnExportReportExcel")
   document.getElementById("btnGenerateEmail")?.addEventListener("click", generateEmail);
   memoryStat?.addEventListener(
     "click",
