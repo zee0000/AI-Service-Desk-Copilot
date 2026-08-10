@@ -1110,127 +1110,406 @@ async function getEmails() {
   return emails;
 }
 function getWorkNotes() {
+
   const notes = [];
+
+  // -------------------------------------------------------
+  // CLEAN SERVICE NOW JOURNAL TEXT
+  // -------------------------------------------------------
+
+  function cleanBody(value) {
+
+    if (!value) {
+      return "";
+    }
+
+    let text = String(value);
+
+    console.log("RAW WORK NOTE BODY:", text);
+
+    // -----------------------------------------------------
+    // Decode escaped HTML repeatedly.
+    // -----------------------------------------------------
+
+    for (let i = 0; i < 3; i++) {
+
+      const textarea =
+        document.createElement("textarea");
+
+      textarea.innerHTML = text;
+
+      const decoded = textarea.value;
+
+      if (decoded === text) {
+        break;
+      }
+
+      text = decoded;
+    }
+
+    console.log(
+      "DECODED WORK NOTE BODY:",
+      text
+    );
+
+    // -----------------------------------------------------
+    // Remove ServiceNow internal journal metadata.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /encapsulate\s*\(\s*journal-content[^)]*\)\s*;?/gi,
+      ""
+    );
+
+    text = text.replace(
+      /encapsulate\s*\(\s*['"]?journal-content[^)]*\)\s*;?/gi,
+      ""
+    );
+
+    text = text.replace(
+      /contentFromId\s*\(\s*['"]?journal-content[^)]*\)\s*;?/gi,
+      ""
+    );
+
+    text = text.replace(
+      /contentFromId\s*\([^)]*\)\s*;?/gi,
+      ""
+    );
+
+    text = text.replace(
+      /journal-content-value_[a-zA-Z0-9_-]+/gi,
+      ""
+    );
+
+    // -----------------------------------------------------
+    // Remove common escaped versions too.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /&lt;script[\s\S]*?&lt;\/script&gt;/gi,
+      ""
+    );
+
+    // -----------------------------------------------------
+    // Convert BR tags to line breaks.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /<br\s*\/?>/gi,
+      "\n"
+    );
+
+    // -----------------------------------------------------
+    // Convert paragraph endings to line breaks.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /<\/p>/gi,
+      "\n"
+    );
+
+    // -----------------------------------------------------
+    // Convert hyperlinks to their visible text.
+    //
+    // Example:
+    // <a href="...">KB0004313</a>
+    //
+    // becomes:
+    // KB0004313
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /<a\b[^>]*>(.*?)<\/a>/gis,
+      "$1"
+    );
+
+    // -----------------------------------------------------
+    // Remove remaining HTML tags.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /<[^>]+>/g,
+      ""
+    );
+
+    // -----------------------------------------------------
+    // Remove any remaining ServiceNow metadata.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /encapsulate\s*\([^)]*\)/gi,
+      ""
+    );
+
+    text = text.replace(
+      /contentFromId\s*\([^)]*\)/gi,
+      ""
+    );
+
+    text = text.replace(
+      /journal-content-value_[a-zA-Z0-9_-]+/gi,
+      ""
+    );
+
+    // -----------------------------------------------------
+    // Remove leftover JavaScript-looking fragments.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /\bcontentFromId\b/gi,
+      ""
+    );
+
+    text = text.replace(
+      /\bencapsulate\b/gi,
+      ""
+    );
+
+    // -----------------------------------------------------
+    // Decode entities one final time.
+    // -----------------------------------------------------
+
+    try {
+
+      const textarea =
+        document.createElement("textarea");
+
+      textarea.innerHTML = text;
+
+      text = textarea.value;
+
+    } catch (error) {
+
+      console.warn(
+        "Final entity decoding failed:",
+        error
+      );
+
+    }
+
+    // -----------------------------------------------------
+    // Normalize whitespace.
+    // -----------------------------------------------------
+
+    text = text
+      .replace(/\r\n/g, "\n")
+      .replace(/\r/g, "\n")
+      .replace(/[ \t]+/g, " ")
+      .replace(/[ \t]*\n[ \t]*/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+
+    // -----------------------------------------------------
+    // Remove leftover punctuation-only endings.
+    // -----------------------------------------------------
+
+    text = text.replace(
+      /[\s;,:]+$/,
+      ""
+    ).trim();
+
+    console.log(
+      "FINAL CLEAN WORK NOTE BODY:",
+      text
+    );
+
+    return text;
+  }
+
+  // -------------------------------------------------------
+  // FIND ACTIVITY CARDS
+  // -------------------------------------------------------
 
   const cards = document.querySelectorAll(
     "#sn_form_inline_stream_entries li.h-card, .h-card"
   );
 
-  console.log("========== WORK NOTES SCAN ==========");
-  console.log("Activity cards found:", cards.length);
+  console.log(
+    "========== WORK NOTES =========="
+  );
+
+  console.log(
+    "Activity cards found:",
+    cards.length
+  );
 
   cards.forEach((card, index) => {
+
     const timeElement =
-      card.querySelector(".sn-card-component-time");
+      card.querySelector(
+        ".sn-card-component-time"
+      );
 
     const rawType =
       timeElement?.innerText?.trim() ||
       timeElement?.textContent?.trim() ||
       "";
 
-    const normalizedType = rawType
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase();
+    const normalizedType =
+      rawType
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
 
-    console.log(`WORK NOTE CARD ${index}:`, {
-      rawType,
-      normalizedType,
-      card,
-    });
-
-    if (!normalizedType.includes("work notes")) {
+    if (
+      !normalizedType.includes("work notes")
+    ) {
       return;
     }
 
+    // -----------------------------------------------------
+    // AUTHOR
+    // -----------------------------------------------------
+
     const author =
-      card.querySelector(".sn-card-component-createdby")
-        ?.innerText?.trim() ||
-      card.querySelector(".sn-card-component-createdby")
-        ?.textContent?.trim() ||
+      card
+        .querySelector(
+          ".sn-card-component-createdby"
+        )
+        ?.innerText
+        ?.trim() ||
+      card
+        .querySelector(
+          ".sn-card-component-createdby"
+        )
+        ?.textContent
+        ?.trim() ||
       "";
 
+    // -----------------------------------------------------
+    // DATE
+    // -----------------------------------------------------
+
     const date =
-      card.querySelector(".date-calendar")
-        ?.innerText?.trim() ||
+      card
+        .querySelector(".date-calendar")
+        ?.innerText
+        ?.trim() ||
       rawType
         .replace(/work notes/i, "")
         .replace("•", "")
         .trim();
 
-    let body =
-      card.querySelector(".sn-card-component_summary")
-        ?.innerText?.trim() ||
-      "";
+    // -----------------------------------------------------
+    // GET RAW BODY
+    // -----------------------------------------------------
 
-    // Fallback 1
-    if (!body) {
-      const summary =
-        card.querySelector(".sn-card-component_summary");
+    let rawBody = "";
 
-      if (summary) {
-        body = summary.textContent?.trim() || "";
-      }
+    const summary =
+      card.querySelector(
+        ".sn-card-component_summary"
+      );
+
+    if (summary) {
+
+      rawBody =
+        summary.innerHTML ||
+        summary.textContent ||
+        "";
+
     }
 
-    // Fallback 2
-    if (!body) {
+    // -----------------------------------------------------
+    // FALLBACK
+    // -----------------------------------------------------
+
+    if (!rawBody) {
+
       const records =
-        card.querySelector(".sn-card-component_records");
+        card.querySelector(
+          ".sn-card-component_records"
+        );
 
       if (records) {
-        body = records.innerText?.trim() || "";
+
+        rawBody =
+          records.innerHTML ||
+          records.textContent ||
+          "";
+
       }
+
     }
 
-    // Fallback 3
-    if (!body) {
-      const possibleBodySelectors = [
-        ".sn-stream-input-decorator",
+    // -----------------------------------------------------
+    // OTHER FALLBACK SELECTORS
+    // -----------------------------------------------------
+
+    if (!rawBody) {
+
+      const selectors = [
         ".sn-card-component-content",
         ".sn-card-component-body",
         ".sn-card-component-text",
         ".sn-card-component-description"
       ];
 
-      for (const selector of possibleBodySelectors) {
-        const element = card.querySelector(selector);
+      for (
+        const selector of selectors
+      ) {
 
-        if (element?.innerText?.trim()) {
-          body = element.innerText.trim();
+        const element =
+          card.querySelector(selector);
+
+        if (
+          element &&
+          (
+            element.innerHTML ||
+            element.textContent
+          )
+        ) {
+
+          rawBody =
+            element.innerHTML ||
+            element.textContent ||
+            "";
+
           break;
+
         }
+
       }
+
     }
 
-    // Last fallback
-    if (!body) {
-      const cardText =
-        card.innerText
-          ?.replace(rawType, "")
-          ?.replace(author, "")
-          ?.trim();
+    // -----------------------------------------------------
+    // CLEAN THE BODY RIGHT HERE
+    // -----------------------------------------------------
 
-      if (cardText) {
-        body = cardText;
-      }
-    }
+    const body =
+      cleanBody(rawBody);
+
+    // -----------------------------------------------------
+    // ONLY ADD CLEAN DATA
+    // -----------------------------------------------------
 
     notes.push({
-      author,
-      date,
-      body,
+      author: author,
+      date: date,
+      body: body
     });
 
-    console.log(`WORK NOTE ${notes.length}:`, {
-      author,
-      date,
-      body,
-    });
+    console.log(
+      "CLEAN WORK NOTE:",
+      {
+        author,
+        date,
+        body
+      }
+    );
+
   });
 
-  console.log("========== WORK NOTES RESULT ==========");
-  console.log("TOTAL WORK NOTES:", notes.length);
+  console.log(
+    "========== FINAL WORK NOTES =========="
+  );
+
+  console.log(
+    "TOTAL WORK NOTES:",
+    notes.length
+  );
+
   console.table(notes);
 
   return notes;
