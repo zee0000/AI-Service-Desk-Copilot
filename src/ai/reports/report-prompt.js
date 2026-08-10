@@ -1,12 +1,8 @@
-
 // =========================================
 // AI INCIDENT REPORT PROMPT
 // =========================================
 
-export function buildIncidentReportPrompt(
-  incidentContext = {}
-) {
-
+export function buildIncidentReportPrompt(incidentContext = {}) {
   const {
     fields = [],
     timeline = [],
@@ -22,11 +18,7 @@ export function buildIncidentReportPrompt(
   // =========================================
 
   const safe = (value) => {
-
-    if (
-      value === null ||
-      value === undefined
-    ) {
+    if (value === null || value === undefined) {
       return "";
     }
 
@@ -39,51 +31,37 @@ export function buildIncidentReportPrompt(
     } catch {
       return String(value);
     }
-
   };
 
   // =========================================
   // INCIDENT FIELDS
   // =========================================
 
-  const formattedFields =
-    Array.isArray(fields)
+  const formattedFields = Array.isArray(fields)
+    ? fields
+        .map((field) => {
+          const name = field?.name || field?.label || field?.id || "Unknown Field";
 
-      ? fields
-          .map((field) => {
+          const value = safe(field?.value);
 
-            const name =
-              field?.name ||
-              field?.label ||
-              field?.id ||
-              "Unknown Field";
+          if (!value) {
+            return "";
+          }
 
-            const value =
-              safe(field?.value);
-
-            if (!value) {
-              return "";
-            }
-
-            return `${name}: ${value}`;
-
-          })
-          .filter(Boolean)
-          .join("\n")
-
-      : "";
+          return `${name}: ${value}`;
+        })
+        .filter(Boolean)
+        .join("\n")
+    : "";
 
   // =========================================
   // TIMELINE
   // =========================================
 
-  const formattedTimeline =
-    Array.isArray(timeline)
-
-      ? timeline
-          .map((item, index) => {
-
-            return `
+  const formattedTimeline = Array.isArray(timeline)
+    ? timeline
+        .map((item, index) => {
+          return `
 TIMELINE EVENT ${index + 1}
 
 Date:
@@ -96,29 +74,20 @@ Author:
 ${safe(item?.author)}
 
 Content:
-${safe(
-  item?.content ||
-  item?.body ||
-  item?.value
-)}
+${safe(item?.content || item?.body || item?.value)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
+        })
+        .join("\n")
+    : "";
 
   // =========================================
   // WORK NOTES
   // =========================================
 
-  const formattedWorkNotes =
-    Array.isArray(workNotes)
-
-      ? workNotes
-          .map((note, index) => {
-
-            return `
+  const formattedWorkNotes = Array.isArray(workNotes)
+    ? workNotes
+        .map((note, index) => {
+          return `
 WORK NOTE ${index + 1}
 
 Date:
@@ -128,29 +97,20 @@ Author:
 ${safe(note?.author)}
 
 Content:
-${safe(
-  note?.body ||
-  note?.content ||
-  note?.value
-)}
+${safe(note?.body || note?.content || note?.value)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
+        })
+        .join("\n")
+    : "";
 
   // =========================================
   // EMAILS
   // =========================================
 
-  const formattedEmails =
-    Array.isArray(emails)
-
-      ? emails
-          .map((email, index) => {
-
-            return `
+  const formattedEmails = Array.isArray(emails)
+    ? emails
+        .map((email, index) => {
+          return `
 EMAIL ${index + 1}
 
 Date:
@@ -174,34 +134,22 @@ ${safe(email?.cc)}
 Body:
 ${safe(email?.body)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
+        })
+        .join("\n")
+    : "";
 
   // =========================================
   // FIELD CHANGES
   // =========================================
 
-  const formattedFieldChanges =
-    Array.isArray(fieldChanges)
-
-      ? fieldChanges
-          .map((change, index) => {
-
-            const changes =
-              Array.isArray(change?.fields)
-
-                ? change.fields
-                    .map((item) => {
-
-                      if (
-                        item?.oldValue !== undefined ||
-                        item?.newValue !== undefined
-                      ) {
-
-                        return `
+  const formattedFieldChanges = Array.isArray(fieldChanges)
+    ? fieldChanges
+        .map((change, index) => {
+          const changes = Array.isArray(change?.fields)
+            ? change.fields
+                .map((item) => {
+                  if (item?.oldValue !== undefined || item?.newValue !== undefined) {
+                    return `
 Field:
 ${safe(item?.field)}
 
@@ -211,23 +159,20 @@ ${safe(item?.oldValue)}
 New Value:
 ${safe(item?.newValue)}
 `;
+                  }
 
-                      }
-
-                      return `
+                  return `
 Field:
 ${safe(item?.field)}
 
 Value:
 ${safe(item?.value)}
 `;
+                })
+                .join("\n")
+            : "";
 
-                    })
-                    .join("\n")
-
-                : "";
-
-            return `
+          return `
 FIELD CHANGE ${index + 1}
 
 Date:
@@ -239,105 +184,66 @@ ${safe(change?.author)}
 Changes:
 ${changes}
 `;
-
-          })
-          .join("\n")
-
-      : "";
+        })
+        .join("\n")
+    : "";
 
   // =========================================
   // ATTACHMENTS
   // =========================================
 
-  const formattedAttachments =
-    Array.isArray(attachments)
-
-      ? attachments
-          .map((attachment, index) => {
-
-            return `
+  const formattedAttachments = Array.isArray(attachments)
+    ? attachments
+        .map((attachment, index) => {
+          return `
 ATTACHMENT ${index + 1}
 
 File Name:
 ${safe(
-  attachment?.fileName ||
-  attachment?.name ||
-  attachment?.filename ||
-  attachment?.metadata?.fileName
+  attachment?.fileName || attachment?.name || attachment?.filename || attachment?.metadata?.fileName
 )}
 
 Type:
-${safe(
-  attachment?.type ||
-  attachment?.mimeType
-)}
+${safe(attachment?.type || attachment?.mimeType)}
 
 Extracted Content:
-${safe(
-  attachment?.content ||
-  attachment?.parsed?.content ||
-  attachment?.download?.content
-)}
+${safe(attachment?.content || attachment?.parsed?.content || attachment?.download?.content)}
 
 AI Summary:
-${safe(
-  attachment?.aiAnalysis ||
-  attachment?.analysis ||
-  attachment?.summary
-)}
+${safe(attachment?.aiAnalysis || attachment?.analysis || attachment?.summary)}
 
 Important Findings:
-${safe(
-  attachment?.importantFindings
-)}
+${safe(attachment?.importantFindings)}
 
 Incident Relevance:
-${safe(
-  attachment?.incidentRelevance
-)}
+${safe(attachment?.incidentRelevance)}
 
 Confidence:
-${safe(
-  attachment?.confidence
-)}
+${safe(attachment?.confidence)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
+        })
+        .join("\n")
+    : "";
 
   // =========================================
   // KNOWLEDGE
   // =========================================
 
-  const formattedKnowledge =
-    Array.isArray(knowledge)
-
-      ? knowledge
-          .map((item, index) => {
-
-            return `
+  const formattedKnowledge = Array.isArray(knowledge)
+    ? knowledge
+        .map((item, index) => {
+          return `
 KNOWLEDGE ITEM ${index + 1}
 
 Title:
-${safe(
-  item?.title ||
-  item?.name
-)}
+${safe(item?.title || item?.name)}
 
 Content:
-${safe(
-  item?.content ||
-  item?.body ||
-  item?.value
-)}
+${safe(item?.content || item?.body || item?.value)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
+        })
+        .join("\n")
+    : "";
 
   // =========================================
   // FINAL PROMPT

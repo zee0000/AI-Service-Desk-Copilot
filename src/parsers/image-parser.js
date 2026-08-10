@@ -24,10 +24,7 @@ export async function parseImageFile(file) {
       throw new Error("OpenRouter model not configured.");
     }
 
-    const imageAI = new ImageAI(
-      settings.apiKey,
-      settings.model
-    );
+    const imageAI = new ImageAI(settings.apiKey, settings.model);
 
     const result = await imageAI.analyze(file);
 

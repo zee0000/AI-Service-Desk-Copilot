@@ -5,134 +5,84 @@
 "use strict";
 
 import {
-buildCloseNotesPrompt,
-buildEmailPrompt,
-buildIncidentChatPrompt,
-buildIncidentPrompt,
-buildRootCausePrompt,
-buildWorkNotesPrompt,
+  buildCloseNotesPrompt,
+  buildEmailPrompt,
+  buildIncidentChatPrompt,
+  buildIncidentPrompt,
+  buildRootCausePrompt,
+  buildWorkNotesPrompt,
 } from "../prompts.js";
 // =========================================
 // SEND PROMPT TO OPENROUTER
 // =========================================
 
 async function sendPrompt(prompt, options = {}) {
+  const settings = await chrome.storage.local.get(["openRouterApiKey", "openRouterModel"]);
 
-    const settings =
-        await chrome.storage.local.get([
-            "openRouterApiKey",
-            "openRouterModel"
-        ]);
+  const apiKey = settings.openRouterApiKey;
 
-    const apiKey =
-        settings.openRouterApiKey;
+  if (!apiKey) {
+    throw new Error("OpenRouter API Key is missing.");
+  }
 
-    if (!apiKey) {
-        throw new Error(
-            "OpenRouter API Key is missing."
-        );
-    }
+  const model = settings.openRouterModel || "openai/gpt-oss-20b:free";
 
-    const model =
-        settings.openRouterModel ||
-        "openai/gpt-oss-20b:free";
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
 
-    const response = await fetch(
-        "https://openrouter.ai/api/v1/chat/completions",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+
+      "Content-Type": "application/json",
+
+      "HTTP-Referer": "https://github.com",
+
+      "X-Title": "AI Service Desk Copilot",
+    },
+
+    body: JSON.stringify({
+      model,
+
+      temperature: options.temperature ?? 0.2,
+
+      max_tokens: options.maxTokens ?? 4000,
+
+      messages: [
         {
-            method: "POST",
+          role: "system",
 
-            headers: {
-                Authorization:
-                    `Bearer ${apiKey}`,
+          content:
+            options.systemPrompt || "You are an ITIL v4 ServiceNow Incident Management expert.",
+        },
 
-                "Content-Type":
-                    "application/json",
+        {
+          role: "user",
 
-                "HTTP-Referer":
-                    "https://github.com",
+          content: prompt,
+        },
+      ],
+    }),
+  });
 
-                "X-Title":
-                    "AI Service Desk Copilot"
-            },
+  const json = await response.json();
 
-            body: JSON.stringify({
+  console.log("======================================");
 
-                model,
+  console.log("OPENROUTER RESPONSE");
 
-                temperature:
-                    options.temperature ?? 0.2,
+  console.log("Status:", response.status);
 
-                max_tokens:
-                    options.maxTokens ?? 4000,
+  console.log(json);
 
-                messages: [
-                    {
-                        role: "system",
+  console.log("======================================");
 
-                        content:
-                            options.systemPrompt ||
-                            "You are an ITIL v4 ServiceNow Incident Management expert."
-                    },
+  if (!response.ok) {
+    throw new Error(json?.error?.message || json?.message || "OpenRouter request failed.");
+  }
 
-                    {
-                        role: "user",
-
-                        content: prompt
-                    }
-                ]
-
-            })
-        }
-    );
-
-
-    const json =
-        await response.json();
-
-
-    console.log(
-        "======================================"
-    );
-
-    console.log(
-        "OPENROUTER RESPONSE"
-    );
-
-    console.log(
-        "Status:",
-        response.status
-    );
-
-    console.log(
-        json
-    );
-
-    console.log(
-        "======================================"
-    );
-
-
-    if (!response.ok) {
-
-        throw new Error(
-            json?.error?.message ||
-            json?.message ||
-            "OpenRouter request failed."
-        );
-
-    }
-
-
-    return (
-        json?.choices?.[0]?.message?.content ||
-        ""
-    );
+  return json?.choices?.[0]?.message?.content || "";
 }
 
-
-
-
 // =========================================
 // INCIDENT AI
 // =========================================
@@ -140,71 +90,34 @@ async function sendPrompt(prompt, options = {}) {
 // INCIDENT AI
 // =========================================
 
-export async function analyzeIncidentWithAI(
-  incidentContext
-) {
-  console.log(
-    "========== AI INCIDENT DEBUG =========="
-  );
+export async function analyzeIncidentWithAI(incidentContext) {
+  console.log("========== AI INCIDENT DEBUG ==========");
 
-  console.log(
-    "COMPLETE INCIDENT CONTEXT:",
-    incidentContext
-  );
+  console.log("COMPLETE INCIDENT CONTEXT:", incidentContext);
 
-  console.log(
-    "FIELDS:",
-    incidentContext?.fields
-  );
+  console.log("FIELDS:", incidentContext?.fields);
 
-  console.log(
-    "TIMELINE:",
-    incidentContext?.timeline
-  );
+  console.log("TIMELINE:", incidentContext?.timeline);
 
-  console.log(
-    "WORK NOTES:",
-    incidentContext?.workNotes
-  );
+  console.log("WORK NOTES:", incidentContext?.workNotes);
 
-  console.log(
-    "EMAILS:",
-    incidentContext?.emails
-  );
+  console.log("EMAILS:", incidentContext?.emails);
 
-  console.log(
-    "FIELD CHANGES:",
-    incidentContext?.fieldChanges
-  );
+  console.log("FIELD CHANGES:", incidentContext?.fieldChanges);
 
-  console.log(
-    "ATTACHMENTS:",
-    incidentContext?.attachments
-  );
+  console.log("ATTACHMENTS:", incidentContext?.attachments);
 
-  console.log(
-    "KNOWLEDGE:",
-    incidentContext?.knowledge
-  );
+  console.log("KNOWLEDGE:", incidentContext?.knowledge);
 
-  console.log(
-    "======================================="
-  );
+  console.log("=======================================");
 
-  const prompt =
-    buildIncidentPrompt(
-      incidentContext
-    );
+  const prompt = buildIncidentPrompt(incidentContext);
 
-  console.log(
-    "PROMPT SENT TO OPENROUTER:"
-  );
+  console.log("PROMPT SENT TO OPENROUTER:");
 
   console.log(prompt);
 
-  console.log(
-    "======================================="
-  );
+  console.log("=======================================");
 
   return await sendPrompt(prompt);
 }
@@ -217,60 +130,35 @@ export async function askIncidentChatAI({
   incidentContext = {},
   conversationHistory = [],
 }) {
-
   if (!question?.trim()) {
-    throw new Error(
-      "Please enter a question."
-    );
+    throw new Error("Please enter a question.");
   }
 
-  console.log(
-    "========== INCIDENT CHAT AI =========="
-  );
+  console.log("========== INCIDENT CHAT AI ==========");
 
-  console.log(
-    "QUESTION:",
-    question
-  );
+  console.log("QUESTION:", question);
 
-  console.log(
-    "CONVERSATION HISTORY:",
-    conversationHistory
-  );
+  console.log("CONVERSATION HISTORY:", conversationHistory);
 
-  console.log(
-    "INCIDENT CONTEXT:",
-    incidentContext
-  );
+  console.log("INCIDENT CONTEXT:", incidentContext);
 
-  const prompt =
-    buildIncidentChatPrompt({
-      question,
-      incidentContext,
-      conversationHistory,
-    });
+  const prompt = buildIncidentChatPrompt({
+    question,
+    incidentContext,
+    conversationHistory,
+  });
 
-  console.log(
-    "CHAT PROMPT:",
-    prompt
-  );
+  console.log("CHAT PROMPT:", prompt);
 
-  const response =
-    await sendPrompt(
-      prompt,
-      {
-        temperature: 0.2,
-        maxTokens: 3000,
+  const response = await sendPrompt(prompt, {
+    temperature: 0.2,
+    maxTokens: 3000,
 
-        systemPrompt:
-          "You are an enterprise AI Service Desk Incident Copilot. Answer questions using only the supplied incident evidence. Never fabricate information."
-      }
-    );
+    systemPrompt:
+      "You are an enterprise AI Service Desk Incident Copilot. Answer questions using only the supplied incident evidence. Never fabricate information.",
+  });
 
-  console.log(
-    "CHAT RESPONSE:",
-    response
-  );
+  console.log("CHAT RESPONSE:", response);
 
   return response;
 }
@@ -279,110 +167,60 @@ export async function askIncidentChatAI({
 // =========================================
 
 export async function generateRootCauseAI(fields) {
-
-    return await sendPrompt(
-        buildRootCausePrompt(fields)
-    );
-
+  return await sendPrompt(buildRootCausePrompt(fields));
 }
-
 
 // =========================================
 // WORK NOTES
 // =========================================
 
 export async function generateWorkNotesAI(fields) {
-
-    return await sendPrompt(
-        buildWorkNotesPrompt(fields)
-    );
-
+  return await sendPrompt(buildWorkNotesPrompt(fields));
 }
-
 
 // =========================================
 // CLOSE NOTES
 // =========================================
 
 export async function generateCloseNotesAI(fields) {
-
-    return await sendPrompt(
-        buildCloseNotesPrompt(fields)
-    );
-
+  return await sendPrompt(buildCloseNotesPrompt(fields));
 }
-
 
 // =========================================
 // EMAIL
 // =========================================
 
 export async function generateEmailAI(prompt) {
-
-    return await sendPrompt(
-        buildEmailPrompt(prompt)
-    );
-
+  return await sendPrompt(buildEmailPrompt(prompt));
 }
-
 
 // =========================================
 // DOCUMENT INTELLIGENCE
 // =========================================
 
 export async function analyzeDocumentWithAI(document) {
+  const fileName =
+    document?.fileName || document?.name || document?.metadata?.fileName || "Unknown document";
 
-    const fileName =
-        document?.fileName ||
-        document?.name ||
-        document?.metadata?.fileName ||
-        "Unknown document";
+  const fileType = document?.type || "unknown";
 
+  const content = document?.content || "";
 
-    const fileType =
-        document?.type ||
-        "unknown";
+  const data = document?.data || {};
 
+  console.log("======================================");
 
-    const content =
-        document?.content ||
-        "";
+  console.log("AI DOCUMENT INTELLIGENCE");
 
+  console.log("File:", fileName);
 
-    const data =
-        document?.data ||
-        {};
+  console.log("Type:", fileType);
 
+  console.log("Content Length:", content.length);
 
-    console.log(
-        "======================================"
-    );
+  console.log("======================================");
 
-    console.log(
-        "AI DOCUMENT INTELLIGENCE"
-    );
-
-    console.log(
-        "File:",
-        fileName
-    );
-
-    console.log(
-        "Type:",
-        fileType
-    );
-
-    console.log(
-        "Content Length:",
-        content.length
-    );
-
-    console.log(
-        "======================================"
-    );
-
-
-    const prompt = `
+  const prompt = `
 
 You are an expert IT Service Desk and
 ServiceNow incident analyst.
@@ -468,232 +306,113 @@ Rules:
 
 `;
 
+  const response = await sendPrompt(prompt, {
+    temperature: 0.1,
+    maxTokens: 4000,
 
-    const response =
-        await sendPrompt(
-            prompt,
-            {
-                temperature: 0.1,
-                maxTokens: 4000,
+    systemPrompt:
+      "You are an expert ITIL v4 ServiceNow Incident Management analyst. Return strictly valid JSON.",
+  });
 
-                systemPrompt:
-                    "You are an expert ITIL v4 ServiceNow Incident Management analyst. Return strictly valid JSON."
-            }
-        );
+  console.log("AI DOCUMENT RAW RESPONSE:", response);
 
+  let cleaned = response
+    .replace(/^```json/i, "")
+    .replace(/^```/i, "")
+    .replace(/```$/i, "")
+    .trim();
 
-    console.log(
-        "AI DOCUMENT RAW RESPONSE:",
-        response
-    );
+  const start = cleaned.indexOf("{");
 
+  const end = cleaned.lastIndexOf("}");
 
-    let cleaned =
-        response
-            .replace(
-                /^```json/i,
-                ""
-            )
-            .replace(
-                /^```/i,
-                ""
-            )
-            .replace(
-                /```$/i,
-                ""
-            )
-            .trim();
+  if (start >= 0 && end >= start) {
+    cleaned = cleaned.substring(start, end + 1);
+  }
 
+  try {
+    const result = JSON.parse(cleaned);
 
-    const start =
-        cleaned.indexOf("{");
+    return {
+      documentName: result.documentName || fileName,
 
+      documentType: result.documentType || fileType,
 
-    const end =
-        cleaned.lastIndexOf("}");
+      summary: result.summary || "",
 
+      purpose: result.purpose || "",
 
-    if (
-        start >= 0 &&
-        end >= start
-    ) {
+      people: Array.isArray(result.people) ? result.people : [],
 
-        cleaned =
-            cleaned.substring(
-                start,
-                end + 1
-            );
+      serviceDeskInformation: Array.isArray(result.serviceDeskInformation)
+        ? result.serviceDeskInformation
+        : [],
 
-    }
+      technicalInformation: Array.isArray(result.technicalInformation)
+        ? result.technicalInformation
+        : [],
 
+      errors: Array.isArray(result.errors) ? result.errors : [],
 
-    try {
+      emails: Array.isArray(result.emails) ? result.emails : [],
 
-        const result =
-            JSON.parse(cleaned);
+      servers: Array.isArray(result.servers) ? result.servers : [],
 
+      applications: Array.isArray(result.applications) ? result.applications : [],
 
-        return {
+      ticketNumbers: Array.isArray(result.ticketNumbers) ? result.ticketNumbers : [],
 
-            documentName:
-                result.documentName ||
-                fileName,
+      urls: Array.isArray(result.urls) ? result.urls : [],
 
-            documentType:
-                result.documentType ||
-                fileType,
+      importantFindings: Array.isArray(result.importantFindings) ? result.importantFindings : [],
 
-            summary:
-                result.summary ||
-                "",
+      imageDescription: result.imageDescription || "",
 
-            purpose:
-                result.purpose ||
-                "",
+      relevantEvidence: Array.isArray(result.relevantEvidence) ? result.relevantEvidence : [],
 
-            people:
-                Array.isArray(
-                    result.people
-                )
-                    ? result.people
-                    : [],
+      incidentRelevance: result.incidentRelevance || "",
 
-            serviceDeskInformation:
-                Array.isArray(
-                    result.serviceDeskInformation
-                )
-                    ? result.serviceDeskInformation
-                    : [],
+      confidence: Number(result.confidence) || 0,
+    };
+  } catch (error) {
+    console.error("DOCUMENT AI JSON PARSE ERROR:", error);
 
-            technicalInformation:
-                Array.isArray(
-                    result.technicalInformation
-                )
-                    ? result.technicalInformation
-                    : [],
+    return {
+      documentName: fileName,
 
-            errors:
-                Array.isArray(
-                    result.errors
-                )
-                    ? result.errors
-                    : [],
+      documentType: fileType,
 
-            emails:
-                Array.isArray(
-                    result.emails
-                )
-                    ? result.emails
-                    : [],
+      summary: response,
 
-            servers:
-                Array.isArray(
-                    result.servers
-                )
-                    ? result.servers
-                    : [],
+      purpose: "",
 
-            applications:
-                Array.isArray(
-                    result.applications
-                )
-                    ? result.applications
-                    : [],
+      people: [],
 
-            ticketNumbers:
-                Array.isArray(
-                    result.ticketNumbers
-                )
-                    ? result.ticketNumbers
-                    : [],
+      serviceDeskInformation: [],
 
-            urls:
-                Array.isArray(
-                    result.urls
-                )
-                    ? result.urls
-                    : [],
+      technicalInformation: [],
 
-            importantFindings:
-                Array.isArray(
-                    result.importantFindings
-                )
-                    ? result.importantFindings
-                    : [],
+      errors: [],
 
-            imageDescription:
-                result.imageDescription ||
-                "",
+      emails: [],
 
-            relevantEvidence:
-                Array.isArray(
-                    result.relevantEvidence
-                )
-                    ? result.relevantEvidence
-                    : [],
+      servers: [],
 
-            incidentRelevance:
-                result.incidentRelevance ||
-                "",
+      applications: [],
 
-            confidence:
-                Number(
-                    result.confidence
-                ) || 0
+      ticketNumbers: [],
 
-        };
+      urls: [],
 
-    } catch (error) {
+      importantFindings: [],
 
-        console.error(
-            "DOCUMENT AI JSON PARSE ERROR:",
-            error
-        );
+      imageDescription: "",
 
+      relevantEvidence: [],
 
-        return {
+      incidentRelevance: "",
 
-            documentName:
-                fileName,
-
-            documentType:
-                fileType,
-
-            summary:
-                response,
-
-            purpose: "",
-
-            people: [],
-
-            serviceDeskInformation: [],
-
-            technicalInformation: [],
-
-            errors: [],
-
-            emails: [],
-
-            servers: [],
-
-            applications: [],
-
-            ticketNumbers: [],
-
-            urls: [],
-
-            importantFindings: [],
-
-            imageDescription: "",
-
-            relevantEvidence: [],
-
-            incidentRelevance: "",
-
-            confidence: 0
-
-        };
-
-    }
-
+      confidence: 0,
+    };
+  }
 }

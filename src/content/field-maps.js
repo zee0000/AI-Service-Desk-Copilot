@@ -39,7 +39,7 @@ export const INCIDENT_FIELDS = [
   "additionalComments",
 
   "closeCode",
-  "closeNotes"
+  "closeNotes",
 ];
 
 // =========================================
@@ -47,118 +47,55 @@ export const INCIDENT_FIELDS = [
 // =========================================
 
 export const FIELD_ALIASES = {
-  number: [
-    "Number",
-    "Incident Number"
-  ],
+  number: ["Number", "Incident Number"],
 
-  caller: [
-    "Caller",
-    "Caller ID",
-    "Requested For"
-  ],
+  caller: ["Caller", "Caller ID", "Requested For"],
 
-  company: [
-    "Company"
-  ],
+  company: ["Company"],
 
-  location: [
-    "Location"
-  ],
+  location: ["Location"],
 
-  department: [
-    "Department"
-  ],
+  department: ["Department"],
 
-  country: [
-    "Country"
-  ],
+  country: ["Country"],
 
-  timeZone: [
-    "Time Zone",
-    "Timezone"
-  ],
+  timeZone: ["Time Zone", "Timezone"],
 
-  opened: [
-    "Opened",
-    "Opened At"
-  ],
+  opened: ["Opened", "Opened At"],
 
-  openedBy: [
-    "Opened By"
-  ],
+  openedBy: ["Opened By"],
 
-  assignmentGroup: [
-    "Assignment Group"
-  ],
+  assignmentGroup: ["Assignment Group"],
 
-  assignedTo: [
-    "Assigned To"
-  ],
+  assignedTo: ["Assigned To"],
 
-  state: [
-    "State"
-  ],
+  state: ["State"],
 
-  substate: [
-    "Substate"
-  ],
+  substate: ["Substate"],
 
-  priority: [
-    "Priority"
-  ],
+  priority: ["Priority"],
 
-  impact: [
-    "Impact"
-  ],
+  impact: ["Impact"],
 
-  urgency: [
-    "Urgency"
-  ],
+  urgency: ["Urgency"],
 
-  configurationItem: [
-    "Configuration Item",
-    "CI",
-    "ConfigurationItem"
-  ],
+  configurationItem: ["Configuration Item", "CI", "ConfigurationItem"],
 
-  businessService: [
-    "Business Service",
-    "Service",
-    "BusinessService"
-  ],
+  businessService: ["Business Service", "Service", "BusinessService"],
 
-  category: [
-    "Category"
-  ],
+  category: ["Category"],
 
-  subcategory: [
-    "Subcategory"
-  ],
+  subcategory: ["Subcategory"],
 
-  shortDescription: [
-    "Short Description"
-  ],
+  shortDescription: ["Short Description"],
 
-  description: [
-    "Description"
-  ],
+  description: ["Description"],
 
-  workNotes: [
-    "Work Notes"
-  ],
+  workNotes: ["Work Notes"],
 
-  additionalComments: [
-    "Additional Comments",
-    "Customer Comments",
-    "Comments"
-  ],
+  additionalComments: ["Additional Comments", "Customer Comments", "Comments"],
 
-  closeCode: [
-    "Close Code"
-  ],
+  closeCode: ["Close Code"],
 
-  closeNotes: [
-    "Close Notes"
-  ]
+  closeNotes: ["Close Notes"],
 };

@@ -23,9 +23,7 @@ export async function parseExcelFile(file) {
       text += `===== Sheet: ${worksheet.name} =====\n`;
 
       worksheet.eachRow((row) => {
-        const values = row.values
-          .slice(1)
-          .map((v) => (v == null ? "" : String(v)));
+        const values = row.values.slice(1).map((v) => (v == null ? "" : String(v)));
 
         text += values.join(" | ") + "\n";
       });

@@ -2,10 +2,7 @@
 // OPTIONS PAGE
 // =========================================
 
-import {
-  getAISettings,
-  saveAISettings,
-} from "../storage/storage.js";
+import { getAISettings, saveAISettings } from "../storage/storage.js";
 
 const apiKey = document.getElementById("apiKey");
 const model = document.getElementById("model");
@@ -68,32 +65,29 @@ testBtn.onclick = async () => {
   status.innerText = "Testing OpenRouter...";
 
   try {
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
 
-        headers: {
-          Authorization: `Bearer ${apiKey.value.trim()}`,
-          "Content-Type": "application/json",
-        },
+      headers: {
+        Authorization: `Bearer ${apiKey.value.trim()}`,
+        "Content-Type": "application/json",
+      },
 
-        body: JSON.stringify({
-          model: model.value,
+      body: JSON.stringify({
+        model: model.value,
 
-          messages: [
-            {
-              role: "user",
-              content: "Reply with only the word OK.",
-            },
-          ],
+        messages: [
+          {
+            role: "user",
+            content: "Reply with only the word OK.",
+          },
+        ],
 
-          temperature: Number(temperature.value),
+        temperature: Number(temperature.value),
 
-          max_tokens: 10,
-        }),
-      }
-    );
+        max_tokens: 10,
+      }),
+    });
 
     if (!response.ok) {
       throw new Error(await response.text());

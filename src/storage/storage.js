@@ -68,24 +68,15 @@ export async function getAISettings() {
       ],
       (result) => {
         resolve({
-          apiKey:
-            result.openRouterApiKey ||
-            result.openrouterApiKey ||
-            "",
+          apiKey: result.openRouterApiKey || result.openrouterApiKey || "",
 
-          model:
-            result.openRouterModel ||
-            result.openrouterModel ||
-            "google/gemini-2.5-flash-lite",
+          model: result.openRouterModel || result.openrouterModel || "google/gemini-2.5-flash-lite",
 
-          temperature:
-            result.temperature ?? 0.2,
+          temperature: result.temperature ?? 0.2,
 
-          maxTokens:
-            result.maxTokens ?? 4000,
+          maxTokens: result.maxTokens ?? 4000,
 
-          visionEnabled:
-            result.visionEnabled ?? true,
+          visionEnabled: result.visionEnabled ?? true,
         });
       }
     );

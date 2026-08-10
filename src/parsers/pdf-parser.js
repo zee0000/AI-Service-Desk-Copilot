@@ -4,10 +4,7 @@
 
 import * as pdfjsLib from "pdfjs-dist";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  chrome.runtime.getURL(
-    "src/assets/pdf/pdf.worker.min.mjs"
-  );
+pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL("src/assets/pdf/pdf.worker.min.mjs");
 
 export async function parsePDFFile(file) {
   console.log("=================================");
@@ -29,9 +26,7 @@ export async function parsePDFFile(file) {
 
       const content = await page.getTextContent();
 
-      text += content.items
-        .map((item) => item.str)
-        .join(" ");
+      text += content.items.map((item) => item.str).join(" ");
 
       text += "\n\n";
     }

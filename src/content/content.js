@@ -776,11 +776,7 @@ function parseActivities() {
   return timeline;
 }
 function getTags() {
-
-  console.log(
-    "Tag container:",
-    document.querySelector("#document_tags")
-);
+  console.log("Tag container:", document.querySelector("#document_tags"));
   console.log("getTags() called");
 
   const tags = [];
@@ -798,10 +794,7 @@ function getTags() {
 }
 function getKnowledge() {
   const knowledge = [];
-console.log(
-    "KB table:",
-    document.querySelector("#incident\\.m2m_kb_task\\.task_table")
-);
+  console.log("KB table:", document.querySelector("#incident\\.m2m_kb_task\\.task_table"));
   document.querySelectorAll("#incident\\.m2m_kb_task\\.task_table tbody tr").forEach((row) => {
     const cells = row.querySelectorAll("td");
 
@@ -829,15 +822,15 @@ function getAttachments() {
   const seen = new Set();
 
   const links = document.querySelectorAll(
-  "a[href*='sys_attachment'], a[href*='view=true&sys_id=']"
-);
+    "a[href*='sys_attachment'], a[href*='view=true&sys_id=']"
+  );
 
-console.log("Links found:", links.length);
+  console.log("Links found:", links.length);
 
   console.log("FOUND LINKS:", links.length);
   console.log("Document readyState:", document.readyState);
-console.log("URL:", location.href);
-console.log("Body length:", document.body?.innerText.length);
+  console.log("URL:", location.href);
+  console.log("Body length:", document.body?.innerText.length);
 
   links.forEach((link) => {
     console.log({
@@ -853,14 +846,14 @@ console.log("Body length:", document.body?.innerText.length);
       link.getAttribute("download") ||
       link.getAttribute("aria-label") ||
       "Attachment";
-      // Ignore activity stream labels
-if (
-  name.startsWith("Attached by") ||
-  name.startsWith("Added by") ||
-  name.startsWith("Uploaded by")
-) {
-  return;
-}
+    // Ignore activity stream labels
+    if (
+      name.startsWith("Attached by") ||
+      name.startsWith("Added by") ||
+      name.startsWith("Uploaded by")
+    ) {
+      return;
+    }
 
     if (seen.has(name)) return;
 
@@ -993,32 +986,29 @@ function testEmailIframe() {
 }
 async function getEmails() {
   const emails = [];
-console.log("===== GET EMAILS =====");
+  console.log("===== GET EMAILS =====");
   for (const card of document.querySelectorAll(".h-card")) {
     console.log("CARD FOUND");
     const type = card.querySelector(".sn-card-component-time span");
 
     if (!type) {
-    console.log("NO TYPE");
-    continue;
-}
+      console.log("NO TYPE");
+      continue;
+    }
 
     const eventType = type.innerText.trim();
-const event = eventType.toLowerCase();
+    const event = eventType.toLowerCase();
 
-console.log("EVENT:", eventType);
+    console.log("EVENT:", eventType);
 
-if (
-    !event.includes("email sent") &&
-    !event.includes("email received")
-) {
-    console.log("SKIPPED");
-    continue;
-}
+    if (!event.includes("email sent") && !event.includes("email received")) {
+      console.log("SKIPPED");
+      continue;
+    }
 
-console.log("EMAIL FOUND");
+    console.log("EMAIL FOUND");
 
-console.log("EMAIL FOUND");
+    console.log("EMAIL FOUND");
 
     const email = {
       type: eventType,
@@ -1067,33 +1057,31 @@ console.log("EMAIL FOUND");
     // Read email body from iframe
     console.log(card);
     // ==========================================
-// READ EMAIL BODY
-// ==========================================
+    // READ EMAIL BODY
+    // ==========================================
 
-// ==========================================
-// READ EMAIL BODY
-// ==========================================
+    // ==========================================
+    // READ EMAIL BODY
+    // ==========================================
 
-// Expand collapsed emails first
+    // Expand collapsed emails first
 
+    // ==========================================
+    // LOAD EMAIL BODY (No UI Click)
+    // ==========================================
 
-// ==========================================
-// LOAD EMAIL BODY (No UI Click)
-// ==========================================
+    const showLink = card.querySelector('a[action-type="show-email"]');
 
-const showLink = card.querySelector('a[action-type="show-email"]');
+    console.log("SHOW LINK:", showLink);
 
-console.log("SHOW LINK:", showLink);
-
-if (showLink) {
-    try {
-
+    if (showLink) {
+      try {
         console.log("START FETCH");
 
         const url = new URL(showLink.getAttribute("href"), window.location.origin);
 
         const response = await fetch(url.href, {
-            credentials: "include"
+          credentials: "include",
         });
 
         console.log("STATUS:", response.status);
@@ -1106,23 +1094,19 @@ if (showLink) {
         const doc = parser.parseFromString(html, "text/html");
 
         email.body = doc.body?.innerText?.trim() || "";
-
-    } catch (e) {
-
+      } catch (e) {
         console.error("FETCH FAILED", e);
-
+      }
     }
+
+    console.log("ADDING EMAIL");
+    console.log(email);
+    emails.push(email);
   }
-
-
-console.log("ADDING EMAIL");
-console.log(email);
-emails.push(email);
-}
 
   console.log("========== EMAILS ==========");
   console.log(emails);
-console.log("TOTAL EMAILS:", emails.length);
+  console.log("TOTAL EMAILS:", emails.length);
   return emails;
 }
 function getWorkNotes() {
@@ -1350,11 +1334,10 @@ function extractFormFields() {
     });
   });
   // =========================================
-// ServiceNow Rich Text Description
-// =========================================
+  // ServiceNow Rich Text Description
+  // =========================================
 
-const descriptionCandidates = [
-
+  const descriptionCandidates = [
     "#incident\\.description",
 
     "textarea[name='incident.description']",
@@ -1369,43 +1352,33 @@ const descriptionCandidates = [
 
     ".cke_editable",
 
-    ".CodeMirror-code"
+    ".CodeMirror-code",
+  ];
 
-];
-
-for (const selector of descriptionCandidates) {
-
+  for (const selector of descriptionCandidates) {
     const element = document.querySelector(selector);
 
     if (!element) continue;
 
-    const value = (
-        element.value ||
-        element.innerText ||
-        element.textContent ||
-        ""
-    ).trim();
+    const value = (element.value || element.innerText || element.textContent || "").trim();
 
     if (!value) continue;
 
     fields.push({
+      name: "description",
 
-        name: "description",
+      id: "incident.description",
 
-        id: "incident.description",
+      type: "textarea",
 
-        type: "textarea",
-
-        value
-
+      value,
     });
 
     console.log("DESCRIPTION FOUND");
     console.log(value);
 
     break;
-
-}
+  }
   console.log("========== GENERIC FIELDS ==========");
   console.table(fields);
 
@@ -1899,27 +1872,26 @@ chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
       return true;
     }
     case "GET_ATTACHMENTS": {
+      const attachments = getAttachments();
+      const knowledge = getKnowledge();
+      const tags = getTags();
 
-    const attachments = getAttachments();
-    const knowledge = getKnowledge();
-    const tags = getTags();
-
-    console.log("===== GET_ATTACHMENTS =====");
-    console.log({
+      console.log("===== GET_ATTACHMENTS =====");
+      console.log({
         attachments,
         knowledge,
-        tags
-    });
+        tags,
+      });
 
-    sendResponse({
+      sendResponse({
         success: true,
         attachments,
         knowledge,
-        tags
-    });
+        tags,
+      });
 
-    return true;
-}
+      return true;
+    }
 
     default:
       sendResponse({

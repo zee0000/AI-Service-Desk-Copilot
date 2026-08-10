@@ -39,23 +39,23 @@ Return ONLY valid JSON.
   "errorMessages":[],
   "tables":[]
 }
-`
+`,
       },
       {
         role: "user",
         content: [
           {
             type: "text",
-            text: "Analyze this image."
+            text: "Analyze this image.",
           },
           {
             type: "image_url",
             image_url: {
-              url: image
-            }
-          }
-        ]
-      }
+              url: image,
+            },
+          },
+        ],
+      },
     ]);
 
     let content = response.choices[0].message.content.trim();

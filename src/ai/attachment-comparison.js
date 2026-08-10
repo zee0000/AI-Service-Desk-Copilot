@@ -5,39 +5,33 @@
 import { normalizeAttachment } from "./normalize-attachment.js";
 
 export function compareAttachments(attachments = []) {
+  const result = {
+    similarities: [],
 
-    const result = {
+    differences: [],
 
-        similarities: [],
+    conflicts: [],
 
-        differences: [],
+    missing: [],
 
-        conflicts: [],
+    evidence: [],
+  };
 
-        missing: [],
+  if (attachments.length === 0) {
+    result.missing.push({
+      title: "Attachments",
+      value: "No attachments found.",
+    });
 
-        evidence: []
+    return result;
+  }
 
-    };
+  // ==========================================
+  // Normalize all attachments
+  // ==========================================
 
-    if (attachments.length === 0) {
-
-        result.missing.push({
-            title: "Attachments",
-            value: "No attachments found."
-        });
-
-        return result;
-
-    }
-
-    // ==========================================
-    // Normalize all attachments
-    // ==========================================
-
-    const normalized = attachments.map(normalizeAttachment);
-    const fieldsToCompare = [
-
+  const normalized = attachments.map(normalizeAttachment);
+  const fieldsToCompare = [
     ["incidentNumber", "Incident Number"],
     ["company", "Company"],
     ["caller", "Caller"],
@@ -63,56 +57,35 @@ export function compareAttachments(attachments = []) {
     ["ci", "Configuration Item"],
     ["businessService", "Business Service"],
 
-    ["kb", "Knowledge Article"]
-
-];
-for (const [key, label] of fieldsToCompare) {
-
-    const values = [
-        ...new Set(
-            normalized
-                .map(x => x[key])
-                .filter(Boolean)
-        )
-    ];
+    ["kb", "Knowledge Article"],
+  ];
+  for (const [key, label] of fieldsToCompare) {
+    const values = [...new Set(normalized.map((x) => x[key]).filter(Boolean))];
 
     if (values.length === 1) {
+      result.similarities.push({
+        title: `✅ ${label}`,
 
-        result.similarities.push({
+        value: values[0],
+      });
+    } else if (values.length > 1) {
+      result.differences.push({
+        title: `⚠ ${label}`,
 
-            title: `✅ ${label}`,
-
-            value: values[0]
-
-        });
-
+        value: values.join("  vs  "),
+      });
     }
+  }
 
-    else if (values.length > 1) {
+  // ==========================================
+  // Evidence
+  // ==========================================
 
-        result.differences.push({
+  normalized.forEach((file) => {
+    result.evidence.push({
+      title: file.fileName || "Unknown",
 
-            title: `⚠ ${label}`,
-
-            value: values.join("  vs  ")
-
-        });
-
-    }
-
-}
-
-    // ==========================================
-    // Evidence
-    // ==========================================
-
-    normalized.forEach(file => {
-
-       result.evidence.push({
-
-    title: file.fileName || "Unknown",
-
-    value: `
+      value: `
 
 Type : ${file.type}
 
@@ -120,14 +93,9 @@ Type : ${file.type}
 
 Status : AI Ready
 
-`
-
-});
-
+`,
     });
+  });
 
-    
-
-    return result;
-
+  return result;
 }

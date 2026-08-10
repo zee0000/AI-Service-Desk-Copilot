@@ -13,7 +13,6 @@ import { parseMSGFile } from "./msg-parser.js";
 import { parseZIPFile } from "./zip-parser.js";
 
 export async function parseAttachment(file) {
-
   const fileInfo = detectFileType(file);
 
   console.log("=================================");
@@ -23,15 +22,12 @@ export async function parseAttachment(file) {
   console.log("=================================");
 
   try {
-
     switch (fileInfo.category) {
-
       // =========================================
       // TEXT
       // =========================================
 
       case "text":
-
         return {
           success: true,
           type: "text",
@@ -48,7 +44,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "email": {
-
         const result = await parseEmailFile(file);
 
         result.type = "email";
@@ -61,7 +56,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "msg": {
-
         const result = await parseMSGFile(file);
 
         result.type = "msg";
@@ -74,7 +68,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "zip": {
-
         const result = await parseZIPFile(file);
 
         result.type = "zip";
@@ -87,7 +80,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "image": {
-
         const result = await parseImageFile(file);
 
         result.type = "image";
@@ -100,7 +92,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "pdf": {
-
         const result = await parsePDFFile(file);
 
         result.type = "pdf";
@@ -113,7 +104,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "word": {
-
         const result = await parseDOCXFile(file);
 
         result.type = "word";
@@ -126,7 +116,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       case "excel": {
-
         const result = await parseExcelFile(file);
 
         result.type = "excel";
@@ -139,7 +128,6 @@ export async function parseAttachment(file) {
       // =========================================
 
       default:
-
         return {
           success: false,
           type: "unknown",
@@ -151,11 +139,8 @@ export async function parseAttachment(file) {
             size: file.size,
           },
         };
-
     }
-
   } catch (error) {
-
     console.error("Attachment Parser Error:", error);
 
     return {
@@ -169,7 +154,5 @@ export async function parseAttachment(file) {
         size: file.size,
       },
     };
-
   }
-
 }

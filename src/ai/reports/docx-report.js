@@ -73,10 +73,7 @@ function safeArray(value) {
 }
 
 function normalizeConfidence(value) {
-  const confidence = safeString(
-    value,
-    "NOT_ESTABLISHED"
-  ).toUpperCase();
+  const confidence = safeString(value, "NOT_ESTABLISHED").toUpperCase();
 
   if (
     confidence === "HIGH" ||
@@ -119,33 +116,23 @@ function confidenceColor(value) {
 }
 
 function statusColor(value) {
-  const status =
-    safeString(value, "Unknown").toLowerCase();
+  const status = safeString(value, "Unknown").toLowerCase();
 
-  if (
-    status.includes("resolved") ||
-    status.includes("closed")
-  ) {
+  if (status.includes("resolved") || status.includes("closed")) {
     return {
       text: COLORS.GREEN,
       background: COLORS.GREEN_BG,
     };
   }
 
-  if (
-    status.includes("progress") ||
-    status.includes("investigat")
-  ) {
+  if (status.includes("progress") || status.includes("investigat")) {
     return {
       text: COLORS.AMBER,
       background: COLORS.AMBER_BG,
     };
   }
 
-  if (
-    status.includes("unresolved") ||
-    status.includes("open")
-  ) {
+  if (status.includes("unresolved") || status.includes("open")) {
     return {
       text: COLORS.RED,
       background: COLORS.RED_BG,
@@ -217,11 +204,7 @@ function subtitleParagraph(text) {
 // SECTION HEADING
 // =========================================
 
-function sectionHeading(
-  icon,
-  title,
-  subtitle = ""
-) {
+function sectionHeading(icon, title, subtitle = "") {
   const children = [
     new TextRun({
       text: `${icon}  ${title}`,
@@ -264,10 +247,7 @@ function sectionHeading(
 // BODY PARAGRAPH
 // =========================================
 
-function bodyParagraph(
-  value,
-  fallback = "Not available in the supplied incident evidence."
-) {
+function bodyParagraph(value, fallback = "Not available in the supplied incident evidence.") {
   const text = safeString(value, fallback);
 
   return new Paragraph({
@@ -315,14 +295,10 @@ function bulletParagraph(value) {
 
 function listParagraphs(
   values,
-  fallback =
-    "No information available in the supplied incident evidence."
+  fallback = "No information available in the supplied incident evidence."
 ) {
   const items = safeArray(values).filter(
-    (item) =>
-      item !== null &&
-      item !== undefined &&
-      String(item).trim() !== ""
+    (item) => item !== null && item !== undefined && String(item).trim() !== ""
   );
 
   if (!items.length) {
@@ -330,11 +306,7 @@ function listParagraphs(
   }
 
   return items.map((item) =>
-    bulletParagraph(
-      typeof item === "string"
-        ? item
-        : JSON.stringify(item)
-    )
+    bulletParagraph(typeof item === "string" ? item : JSON.stringify(item))
   );
 }
 
@@ -342,10 +314,7 @@ function listParagraphs(
 // LABEL / VALUE
 // =========================================
 
-function labelValueParagraph(
-  label,
-  value
-) {
+function labelValueParagraph(label, value) {
   return new Paragraph({
     spacing: {
       after: 70,
@@ -372,11 +341,7 @@ function labelValueParagraph(
 // COLORED BADGE
 // =========================================
 
-function badgeCell(
-  label,
-  value,
-  colors
-) {
+function badgeCell(label, value, colors) {
   return new TableCell({
     width: {
       size: 25,
@@ -422,25 +387,14 @@ function badgeCell(
 // STATUS TABLE
 // =========================================
 
-function buildStatusTable(
-  metadata,
-  statusAssessment
-) {
-  const status =
-    statusAssessment?.status ||
-    metadata?.status ||
-    "Unknown";
+function buildStatusTable(metadata, statusAssessment) {
+  const status = statusAssessment?.status || metadata?.status || "Unknown";
 
-  const statusColors =
-    statusColor(status);
+  const statusColors = statusColor(status);
 
-  const confidence =
-    normalizeConfidence(
-      statusAssessment?.confidence
-    );
+  const confidence = normalizeConfidence(statusAssessment?.confidence);
 
-  const confidenceColors =
-    confidenceColor(confidence);
+  const confidenceColors = confidenceColor(confidence);
 
   return new Table({
     width: {
@@ -451,32 +405,16 @@ function buildStatusTable(
     rows: [
       new TableRow({
         children: [
-          badgeCell(
-            "Status",
-            status,
-            statusColors
-          ),
-          badgeCell(
-            "Priority",
-            metadata?.priority,
-            {
-              text: COLORS.BLUE,
-              background: COLORS.LIGHT_BLUE,
-            }
-          ),
-          badgeCell(
-            "Impact",
-            metadata?.impact,
-            {
-              text: COLORS.PURPLE,
-              background: COLORS.PURPLE_BG,
-            }
-          ),
-          badgeCell(
-            "Confidence",
-            confidence.replace("_", " "),
-            confidenceColors
-          ),
+          badgeCell("Status", status, statusColors),
+          badgeCell("Priority", metadata?.priority, {
+            text: COLORS.BLUE,
+            background: COLORS.LIGHT_BLUE,
+          }),
+          badgeCell("Impact", metadata?.impact, {
+            text: COLORS.PURPLE,
+            background: COLORS.PURPLE_BG,
+          }),
+          badgeCell("Confidence", confidence.replace("_", " "), confidenceColors),
         ],
       }),
     ],
@@ -547,10 +485,7 @@ function buildDetailsTable(metadata) {
                 new Paragraph({
                   children: [
                     new TextRun({
-                      text: safeString(
-                        value,
-                        "Not available"
-                      ),
+                      text: safeString(value, "Not available"),
                       size: 17,
                       color: COLORS.TEXT,
                     }),
@@ -568,16 +503,10 @@ function buildDetailsTable(metadata) {
 // INFORMATION BLOCK
 // =========================================
 
-function informationBlock(
-  title,
-  content,
-  options = {}
-) {
-  const color =
-    options.color || COLORS.BLUE;
+function informationBlock(title, content, options = {}) {
+  const color = options.color || COLORS.BLUE;
 
-  const background =
-    options.background || COLORS.LIGHT_BLUE;
+  const background = options.background || COLORS.LIGHT_BLUE;
 
   const paragraphs = [
     new Paragraph({
@@ -596,13 +525,9 @@ function informationBlock(
   ];
 
   if (Array.isArray(content)) {
-    paragraphs.push(
-      ...listParagraphs(content)
-    );
+    paragraphs.push(...listParagraphs(content));
   } else {
-    paragraphs.push(
-      bodyParagraph(content)
-    );
+    paragraphs.push(bodyParagraph(content));
   }
 
   return new Table({
@@ -660,12 +585,10 @@ function buildTimelineTable(timeline) {
                 type: ShadingType.CLEAR,
                 fill: COLORS.BLUE,
               },
-              verticalAlign:
-                VerticalAlign.CENTER,
+              verticalAlign: VerticalAlign.CENTER,
               children: [
                 new Paragraph({
-                  alignment:
-                    AlignmentType.CENTER,
+                  alignment: AlignmentType.CENTER,
                   children: [
                     new TextRun({
                       text: String(index + 1),
@@ -689,30 +612,19 @@ function buildTimelineTable(timeline) {
                 fill: COLORS.GRAY_BG,
               },
               children: [
-                labelValueParagraph(
-                  "Date",
-                  item?.date
-                ),
-                bodyParagraph(
-                  item?.event,
-                  "Event not available."
-                ),
-                labelValueParagraph(
-                  "Source",
-                  item?.source
-                ),
+                labelValueParagraph("Date", item?.date),
+                bodyParagraph(item?.event, "Event not available."),
+                labelValueParagraph("Source", item?.source),
                 new Paragraph({
                   children: [
                     new TextRun({
-                      text: `Confidence: ${normalizeConfidence(
-                        item?.confidence
-                      ).replace("_", " ")}`,
+                      text: `Confidence: ${normalizeConfidence(item?.confidence).replace(
+                        "_",
+                        " "
+                      )}`,
                       bold: true,
                       size: 15,
-                      color:
-                        confidenceColor(
-                          item?.confidence
-                        ).text,
+                      color: confidenceColor(item?.confidence).text,
                     }),
                   ],
                 }),
@@ -728,12 +640,8 @@ function buildTimelineTable(timeline) {
 // ATTACHMENTS
 // =========================================
 
-function buildAttachmentSections(
-  attachments
-) {
-  const items = safeArray(
-    attachments
-  );
+function buildAttachmentSections(attachments) {
+  const items = safeArray(attachments);
 
   if (!items.length) {
     return [
@@ -747,10 +655,7 @@ function buildAttachmentSections(
   const result = [];
 
   for (const item of items) {
-    const colors =
-      confidenceColor(
-        item?.confidence
-      );
+    const colors = confidenceColor(item?.confidence);
 
     result.push(
       new Table({
@@ -768,24 +673,16 @@ function buildAttachmentSections(
                   fill: COLORS.GRAY_BG,
                 },
                 children: [
-                  labelValueParagraph(
-                    "Attachment",
-                    item?.fileName
-                  ),
-                  labelValueParagraph(
-                    "Type",
-                    item?.type
-                  ),
-                  bodyParagraph(
-                    item?.summary,
-                    "No attachment summary available."
-                  ),
+                  labelValueParagraph("Attachment", item?.fileName),
+                  labelValueParagraph("Type", item?.type),
+                  bodyParagraph(item?.summary, "No attachment summary available."),
                   new Paragraph({
                     children: [
                       new TextRun({
-                        text: `Confidence: ${normalizeConfidence(
-                          item?.confidence
-                        ).replace("_", " ")}`,
+                        text: `Confidence: ${normalizeConfidence(item?.confidence).replace(
+                          "_",
+                          " "
+                        )}`,
                         bold: true,
                         size: 16,
                         color: colors.text,
@@ -806,9 +703,7 @@ function buildAttachmentSections(
                       }),
                     ],
                   }),
-                  ...listParagraphs(
-                    item?.importantFindings
-                  ),
+                  ...listParagraphs(item?.importantFindings),
                   new Paragraph({
                     spacing: {
                       before: 80,
@@ -823,10 +718,7 @@ function buildAttachmentSections(
                       }),
                     ],
                   }),
-                  bodyParagraph(
-                    item?.incidentRelevance,
-                    "Not established."
-                  ),
+                  bodyParagraph(item?.incidentRelevance, "Not established."),
                 ],
               }),
             ],
@@ -843,54 +735,32 @@ function buildAttachmentSections(
 // ROOT CAUSE
 // =========================================
 
-function buildRootCauseSections(
-  rootCause
-) {
+function buildRootCauseSections(rootCause) {
   return [
-    informationBlock(
-      "Confirmed Findings",
-      rootCause?.confirmed,
-      {
-        color: COLORS.GREEN,
-        background: COLORS.GREEN_BG,
-      }
-    ),
+    informationBlock("Confirmed Findings", rootCause?.confirmed, {
+      color: COLORS.GREEN,
+      background: COLORS.GREEN_BG,
+    }),
 
-    informationBlock(
-      "Likely Causes",
-      rootCause?.likely,
-      {
-        color: COLORS.AMBER,
-        background: COLORS.AMBER_BG,
-      }
-    ),
+    informationBlock("Likely Causes", rootCause?.likely, {
+      color: COLORS.AMBER,
+      background: COLORS.AMBER_BG,
+    }),
 
-    informationBlock(
-      "Contributing Factors",
-      rootCause?.contributingFactors,
-      {
-        color: COLORS.BLUE,
-        background: COLORS.LIGHT_BLUE,
-      }
-    ),
+    informationBlock("Contributing Factors", rootCause?.contributingFactors, {
+      color: COLORS.BLUE,
+      background: COLORS.LIGHT_BLUE,
+    }),
 
-    informationBlock(
-      "Unknowns",
-      rootCause?.unknowns,
-      {
-        color: COLORS.RED,
-        background: COLORS.RED_BG,
-      }
-    ),
+    informationBlock("Unknowns", rootCause?.unknowns, {
+      color: COLORS.RED,
+      background: COLORS.RED_BG,
+    }),
 
-    informationBlock(
-      "Overall Root Cause Assessment",
-      rootCause?.overallAssessment,
-      {
-        color: COLORS.PURPLE,
-        background: COLORS.PURPLE_BG,
-      }
-    ),
+    informationBlock("Overall Root Cause Assessment", rootCause?.overallAssessment, {
+      color: COLORS.PURPLE,
+      background: COLORS.PURPLE_BG,
+    }),
 
     new Paragraph({
       spacing: {
@@ -899,15 +769,10 @@ function buildRootCauseSections(
       },
       children: [
         new TextRun({
-          text: `Confidence: ${normalizeConfidence(
-            rootCause?.confidence
-          ).replace("_", " ")}`,
+          text: `Confidence: ${normalizeConfidence(rootCause?.confidence).replace("_", " ")}`,
           bold: true,
           size: 17,
-          color:
-            confidenceColor(
-              rootCause?.confidence
-            ).text,
+          color: confidenceColor(rootCause?.confidence).text,
         }),
       ],
     }),
@@ -918,38 +783,20 @@ function buildRootCauseSections(
 // RESOLUTION
 // =========================================
 
-function buildResolutionSections(
-  resolution
-) {
+function buildResolutionSections(resolution) {
   return [
-    informationBlock(
-      "Resolution Summary",
-      resolution?.summary
-    ),
+    informationBlock("Resolution Summary", resolution?.summary),
 
-    informationBlock(
-      "Actions Actually Performed",
-      resolution?.actionsPerformed
-    ),
+    informationBlock("Actions Actually Performed", resolution?.actionsPerformed),
 
-    informationBlock(
-      "Verification",
-      resolution?.verification
-    ),
+    informationBlock("Verification", resolution?.verification),
 
-    informationBlock(
-      "Customer Confirmation",
-      resolution?.customerConfirmation
-    ),
+    informationBlock("Customer Confirmation", resolution?.customerConfirmation),
 
-    informationBlock(
-      "Remaining Risk",
-      resolution?.remainingRisk,
-      {
-        color: COLORS.RED,
-        background: COLORS.RED_BG,
-      }
-    ),
+    informationBlock("Remaining Risk", resolution?.remainingRisk, {
+      color: COLORS.RED,
+      background: COLORS.RED_BG,
+    }),
 
     new Paragraph({
       spacing: {
@@ -958,15 +805,13 @@ function buildResolutionSections(
       },
       children: [
         new TextRun({
-          text: `Resolution Confidence: ${normalizeConfidence(
-            resolution?.confidence
-          ).replace("_", " ")}`,
+          text: `Resolution Confidence: ${normalizeConfidence(resolution?.confidence).replace(
+            "_",
+            " "
+          )}`,
           bold: true,
           size: 17,
-          color:
-            confidenceColor(
-              resolution?.confidence
-            ).text,
+          color: confidenceColor(resolution?.confidence).text,
         }),
       ],
     }),
@@ -977,9 +822,7 @@ function buildResolutionSections(
 // OUTSTANDING ACTIONS
 // =========================================
 
-function buildOutstandingActions(
-  actions
-) {
+function buildOutstandingActions(actions) {
   const items = safeArray(actions);
 
   if (!items.length) {
@@ -1007,10 +850,7 @@ function buildOutstandingActions(
               new Paragraph({
                 children: [
                   new TextRun({
-                    text: safeString(
-                      item?.action,
-                      "Action not specified"
-                    ),
+                    text: safeString(item?.action, "Action not specified"),
                     bold: true,
                     size: 18,
                     color: COLORS.TEXT,
@@ -1023,10 +863,7 @@ function buildOutstandingActions(
                 },
                 children: [
                   new TextRun({
-                    text: safeString(
-                      item?.reason,
-                      "Reason not specified"
-                    ),
+                    text: safeString(item?.reason, "Reason not specified"),
                     size: 16,
                     color: COLORS.MUTED,
                   }),
@@ -1046,10 +883,7 @@ function buildOutstandingActions(
                 alignment: AlignmentType.RIGHT,
                 children: [
                   new TextRun({
-                    text: safeString(
-                      item?.priority,
-                      "Normal"
-                    ),
+                    text: safeString(item?.priority, "Normal"),
                     bold: true,
                     size: 16,
                     color: COLORS.AMBER,
@@ -1075,16 +909,11 @@ function buildOutstandingActions(
 // EVIDENCE MATRIX
 // =========================================
 
-function buildEvidenceMatrix(
-  evidence
-) {
+function buildEvidenceMatrix(evidence) {
   const items = safeArray(evidence);
 
   if (!items.length) {
-    return informationBlock(
-      "Evidence Matrix",
-      "No evidence matrix entries were returned."
-    );
+    return informationBlock("Evidence Matrix", "No evidence matrix entries were returned.");
   }
 
   return new Table({
@@ -1094,12 +923,7 @@ function buildEvidenceMatrix(
     },
     rows: [
       new TableRow({
-        children: [
-          "Finding",
-          "Evidence Sources",
-          "Supporting Evidence",
-          "Confidence",
-        ].map(
+        children: ["Finding", "Evidence Sources", "Supporting Evidence", "Confidence"].map(
           (header) =>
             new TableCell({
               margins: CELL_MARGIN,
@@ -1129,29 +953,17 @@ function buildEvidenceMatrix(
             children: [
               new TableCell({
                 margins: CELL_MARGIN,
-                children: [
-                  bodyParagraph(
-                    item?.finding,
-                    "Finding not specified."
-                  ),
-                ],
+                children: [bodyParagraph(item?.finding, "Finding not specified.")],
               }),
 
               new TableCell({
                 margins: CELL_MARGIN,
-                children: listParagraphs(
-                  item?.evidenceSources
-                ),
+                children: listParagraphs(item?.evidenceSources),
               }),
 
               new TableCell({
                 margins: CELL_MARGIN,
-                children: [
-                  bodyParagraph(
-                    item?.evidence,
-                    "Supporting evidence not specified."
-                  ),
-                ],
+                children: [bodyParagraph(item?.evidence, "Supporting evidence not specified.")],
               }),
 
               new TableCell({
@@ -1160,18 +972,10 @@ function buildEvidenceMatrix(
                   new Paragraph({
                     children: [
                       new TextRun({
-                        text: normalizeConfidence(
-                          item?.confidence
-                        ).replace(
-                          "_",
-                          " "
-                        ),
+                        text: normalizeConfidence(item?.confidence).replace("_", " "),
                         bold: true,
                         size: 15,
-                        color:
-                          confidenceColor(
-                            item?.confidence
-                          ).text,
+                        color: confidenceColor(item?.confidence).text,
                       }),
                     ],
                   }),
@@ -1188,9 +992,7 @@ function buildEvidenceMatrix(
 // EXECUTIVE SUMMARY CARD
 // =========================================
 
-function buildExecutiveSummary(
-  summary
-) {
+function buildExecutiveSummary(summary) {
   return new Table({
     width: {
       size: 100,
@@ -1224,10 +1026,7 @@ function buildExecutiveSummary(
                   }),
                 ],
               }),
-              bodyParagraph(
-                summary,
-                "No executive summary was returned."
-              ),
+              bodyParagraph(summary, "No executive summary was returned."),
             ],
           }),
         ],
@@ -1265,41 +1064,24 @@ function buildHeaderFooter() {
 // GENERATE DOCX
 // =========================================
 
-export async function generateIncidentReportDOCX(
-  report = {}
-) {
-  const metadata =
-    report?.metadata || {};
+export async function generateIncidentReportDOCX(report = {}) {
+  const metadata = report?.metadata || {};
 
-  const overview =
-    report?.incidentOverview || {};
+  const overview = report?.incidentOverview || {};
 
-  const statusAssessment =
-    report?.statusAssessment || {};
+  const statusAssessment = report?.statusAssessment || {};
 
-  const investigation =
-    report?.investigation || {};
+  const investigation = report?.investigation || {};
 
-  const communication =
-    report?.customerCommunication || {};
+  const communication = report?.customerCommunication || {};
 
-  const rootCause =
-    report?.rootCause || {};
+  const rootCause = report?.rootCause || {};
 
-  const resolution =
-    report?.resolutionAnalysis || {};
+  const resolution = report?.resolutionAnalysis || {};
 
-  const incidentNumber =
-    safeString(
-      metadata?.incidentNumber,
-      "Incident"
-    );
+  const incidentNumber = safeString(metadata?.incidentNumber, "Incident");
 
-  const shortDescription =
-    safeString(
-      metadata?.shortDescription,
-      "Incident Investigation Report"
-    );
+  const shortDescription = safeString(metadata?.shortDescription, "Incident Investigation Report");
 
   // =====================================
   // DOCUMENT
@@ -1332,17 +1114,12 @@ export async function generateIncidentReportDOCX(
                 fill: COLORS.NAVY,
               },
               children: [
-                titleParagraph(
-                  "Incident Investigation Report"
-                ),
+                titleParagraph("Incident Investigation Report"),
 
-                subtitleParagraph(
-                  "AI Service Desk Copilot"
-                ),
+                subtitleParagraph("AI Service Desk Copilot"),
 
                 new Paragraph({
-                  alignment:
-                    AlignmentType.CENTER,
+                  alignment: AlignmentType.CENTER,
                   spacing: {
                     before: 100,
                   },
@@ -1357,8 +1134,7 @@ export async function generateIncidentReportDOCX(
                 }),
 
                 new Paragraph({
-                  alignment:
-                    AlignmentType.CENTER,
+                  alignment: AlignmentType.CENTER,
                   spacing: {
                     before: 80,
                   },
@@ -1392,53 +1168,28 @@ export async function generateIncidentReportDOCX(
   // =====================================
 
   children.push(
-    sectionHeading(
-      "🎯",
-      "Executive Summary",
-      "AI synthesis of the complete incident evidence"
-    )
+    sectionHeading("🎯", "Executive Summary", "AI synthesis of the complete incident evidence")
   );
 
-  children.push(
-    buildExecutiveSummary(
-      report?.executiveSummary
-    )
-  );
+  children.push(buildExecutiveSummary(report?.executiveSummary));
 
   // =====================================
   // STATUS
   // =====================================
 
-  children.push(
-    sectionHeading(
-      "📊",
-      "Incident Status",
-      "Current operational assessment"
-    )
-  );
+  children.push(sectionHeading("📊", "Incident Status", "Current operational assessment"));
 
-  children.push(
-    buildStatusTable(
-      metadata,
-      statusAssessment
-    )
-  );
+  children.push(buildStatusTable(metadata, statusAssessment));
 
   // =====================================
   // INCIDENT OVERVIEW
   // =====================================
 
   children.push(
-    sectionHeading(
-      "📋",
-      "Incident Overview",
-      "Core incident information and business context"
-    )
+    sectionHeading("📋", "Incident Overview", "Core incident information and business context")
   );
 
-  children.push(
-    buildDetailsTable(metadata)
-  );
+  children.push(buildDetailsTable(metadata));
 
   children.push(
     new Paragraph({
@@ -1457,11 +1208,7 @@ export async function generateIncidentReportDOCX(
     })
   );
 
-  children.push(
-    bodyParagraph(
-      overview?.reportedProblem
-    )
-  );
+  children.push(bodyParagraph(overview?.reportedProblem));
 
   children.push(
     new Paragraph({
@@ -1476,11 +1223,7 @@ export async function generateIncidentReportDOCX(
     })
   );
 
-  children.push(
-    bodyParagraph(
-      overview?.businessImpact
-    )
-  );
+  children.push(bodyParagraph(overview?.businessImpact));
 
   children.push(
     new Paragraph({
@@ -1495,11 +1238,7 @@ export async function generateIncidentReportDOCX(
     })
   );
 
-  children.push(
-    ...listParagraphs(
-      overview?.affectedUsers
-    )
-  );
+  children.push(...listParagraphs(overview?.affectedUsers));
 
   children.push(
     new Paragraph({
@@ -1514,11 +1253,7 @@ export async function generateIncidentReportDOCX(
     })
   );
 
-  children.push(
-    ...listParagraphs(
-      overview?.affectedServices
-    )
-  );
+  children.push(...listParagraphs(overview?.affectedServices));
 
   children.push(
     new Paragraph({
@@ -1533,11 +1268,7 @@ export async function generateIncidentReportDOCX(
     })
   );
 
-  children.push(
-    bodyParagraph(
-      overview?.currentSituation
-    )
-  );
+  children.push(bodyParagraph(overview?.currentSituation));
 
   // =====================================
   // INVESTIGATION
@@ -1551,43 +1282,21 @@ export async function generateIncidentReportDOCX(
     )
   );
 
-  children.push(
-    informationBlock(
-      "Observed Symptoms",
-      investigation?.symptoms
-    )
-  );
+  children.push(informationBlock("Observed Symptoms", investigation?.symptoms));
 
   children.push(
-    informationBlock(
-      "Troubleshooting Performed",
-      investigation?.troubleshootingPerformed
-    )
+    informationBlock("Troubleshooting Performed", investigation?.troubleshootingPerformed)
   );
 
-  children.push(
-    informationBlock(
-      "Technical Findings",
-      investigation?.technicalFindings
-    )
-  );
+  children.push(informationBlock("Technical Findings", investigation?.technicalFindings));
+
+  children.push(informationBlock("Important Events", investigation?.importantEvents));
 
   children.push(
-    informationBlock(
-      "Important Events",
-      investigation?.importantEvents
-    )
-  );
-
-  children.push(
-    informationBlock(
-      "Investigation Analysis",
-      investigation?.analysis,
-      {
-        color: COLORS.PURPLE,
-        background: COLORS.PURPLE_BG,
-      }
-    )
+    informationBlock("Investigation Analysis", investigation?.analysis, {
+      color: COLORS.PURPLE,
+      background: COLORS.PURPLE_BG,
+    })
   );
 
   // =====================================
@@ -1595,166 +1304,87 @@ export async function generateIncidentReportDOCX(
   // =====================================
 
   children.push(
-    sectionHeading(
-      "🕒",
-      "Incident Timeline",
-      "Chronological sequence of important evidence"
-    )
+    sectionHeading("🕒", "Incident Timeline", "Chronological sequence of important evidence")
   );
 
-  children.push(
-    buildTimelineTable(
-      report?.timeline
-    )
-  );
+  children.push(buildTimelineTable(report?.timeline));
 
   // =====================================
   // COMMUNICATION
   // =====================================
 
   children.push(
-    sectionHeading(
-      "💬",
-      "Customer Communication",
-      "Important communications and customer impact"
-    )
+    sectionHeading("💬", "Customer Communication", "Important communications and customer impact")
   );
 
-  children.push(
-    informationBlock(
-      "Communication Summary",
-      communication?.summary
-    )
-  );
+  children.push(informationBlock("Communication Summary", communication?.summary));
 
-  children.push(
-    informationBlock(
-      "Key Communications",
-      communication?.keyCommunications
-    )
-  );
+  children.push(informationBlock("Key Communications", communication?.keyCommunications));
 
-  children.push(
-    informationBlock(
-      "Customer Impact",
-      communication?.customerImpact
-    )
-  );
+  children.push(informationBlock("Customer Impact", communication?.customerImpact));
 
-  children.push(
-    informationBlock(
-      "Outstanding Requests",
-      communication?.outstandingRequests
-    )
-  );
+  children.push(informationBlock("Outstanding Requests", communication?.outstandingRequests));
 
   // =====================================
   // ATTACHMENTS
   // =====================================
 
   children.push(
-    sectionHeading(
-      "📎",
-      "Attachment Intelligence",
-      "Evidence extracted from incident attachments"
-    )
+    sectionHeading("📎", "Attachment Intelligence", "Evidence extracted from incident attachments")
   );
 
-  children.push(
-    ...buildAttachmentSections(
-      report?.attachmentIntelligence
-    )
-  );
+  children.push(...buildAttachmentSections(report?.attachmentIntelligence));
 
   // =====================================
   // ROOT CAUSE
   // =====================================
 
   children.push(
-    sectionHeading(
-      "🧠",
-      "Root Cause Assessment",
-      "Confirmed findings separated from AI assessment"
-    )
+    sectionHeading("🧠", "Root Cause Assessment", "Confirmed findings separated from AI assessment")
   );
 
-  children.push(
-    ...buildRootCauseSections(
-      rootCause
-    )
-  );
+  children.push(...buildRootCauseSections(rootCause));
 
   // =====================================
   // RESOLUTION
   // =====================================
 
   children.push(
-    sectionHeading(
-      "✅",
-      "Resolution Analysis",
-      "Actions, validation and remaining risk"
-    )
+    sectionHeading("✅", "Resolution Analysis", "Actions, validation and remaining risk")
   );
 
-  children.push(
-    ...buildResolutionSections(
-      resolution
-    )
-  );
+  children.push(...buildResolutionSections(resolution));
 
   // =====================================
   // OUTSTANDING ACTIONS
   // =====================================
 
   children.push(
-    sectionHeading(
-      "⚠️",
-      "Outstanding Actions",
-      "Items that may still require attention"
-    )
+    sectionHeading("⚠️", "Outstanding Actions", "Items that may still require attention")
   );
 
-  children.push(
-    buildOutstandingActions(
-      report?.outstandingActions
-    )
-  );
+  children.push(buildOutstandingActions(report?.outstandingActions));
 
   // =====================================
   // EVIDENCE
   // =====================================
 
   children.push(
-    sectionHeading(
-      "🛡️",
-      "Evidence & Confidence",
-      "Traceability of important findings"
-    )
+    sectionHeading("🛡️", "Evidence & Confidence", "Traceability of important findings")
   );
 
-  children.push(
-    buildEvidenceMatrix(
-      report?.evidenceMatrix
-    )
-  );
+  children.push(buildEvidenceMatrix(report?.evidenceMatrix));
 
   // =====================================
   // AI ASSESSMENT
   // =====================================
 
-  children.push(
-    sectionHeading(
-      "🤖",
-      "AI Assessment",
-      "Evidence-based professional assessment"
-    )
-  );
+  children.push(sectionHeading("🤖", "AI Assessment", "Evidence-based professional assessment"));
 
   children.push(
     informationBlock(
       "Professional Assessment",
-      rootCause?.overallAssessment ||
-        statusAssessment?.reason,
+      rootCause?.overallAssessment || statusAssessment?.reason,
       {
         color: COLORS.PURPLE,
         background: COLORS.PURPLE_BG,
@@ -1770,15 +1400,13 @@ export async function generateIncidentReportDOCX(
       },
       children: [
         new TextRun({
-          text: `Assessment Confidence: ${normalizeConfidence(
-            statusAssessment?.confidence
-          ).replace("_", " ")}`,
+          text: `Assessment Confidence: ${normalizeConfidence(statusAssessment?.confidence).replace(
+            "_",
+            " "
+          )}`,
           bold: true,
           size: 17,
-          color:
-            confidenceColor(
-              statusAssessment?.confidence
-            ).text,
+          color: confidenceColor(statusAssessment?.confidence).text,
         }),
       ],
     })
@@ -1803,8 +1431,7 @@ export async function generateIncidentReportDOCX(
       },
       children: [
         new TextRun({
-          text:
-            "Evidence Notice: This report is generated from the incident data and evidence supplied to the AI. Unsupported conclusions are not treated as confirmed facts.",
+          text: "Evidence Notice: This report is generated from the incident data and evidence supplied to the AI. Unsupported conclusions are not treated as confirmed facts.",
           italics: true,
           size: 15,
           color: COLORS.MUTED,
@@ -1817,95 +1444,80 @@ export async function generateIncidentReportDOCX(
   // BUILD DOCUMENT
   // =====================================
 
-  const document =
-    new Document({
-      creator:
-        "AI Service Desk Copilot",
+  const document = new Document({
+    creator: "AI Service Desk Copilot",
 
-      title:
-        `Incident Investigation Report - ${incidentNumber}`,
+    title: `Incident Investigation Report - ${incidentNumber}`,
 
-      subject:
-        shortDescription,
+    subject: shortDescription,
 
-      description:
-        "Evidence-based AI incident investigation report.",
+    description: "Evidence-based AI incident investigation report.",
 
-      keywords:
-        "ServiceNow, Incident, Investigation, AI, Service Desk",
+    keywords: "ServiceNow, Incident, Investigation, AI, Service Desk",
 
-      styles: {
-        default: {
-          document: {
-            run: {
-              font: "Aptos",
-              size: 19,
-              color: COLORS.TEXT,
-            },
-            paragraph: {
-              spacing: {
-                after: 100,
-                line: 300,
-              },
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: "Aptos",
+            size: 19,
+            color: COLORS.TEXT,
+          },
+          paragraph: {
+            spacing: {
+              after: 100,
+              line: 300,
             },
           },
         },
-
-        paragraphStyles: [
-          {
-            id: "Normal",
-            name: "Normal",
-            run: {
-              font: "Aptos",
-              size: 19,
-              color: COLORS.TEXT,
-            },
-          },
-        ],
       },
 
-      sections: [
+      paragraphStyles: [
         {
-          properties: {
-            page: {
-              margin: {
-                top: 720,
-                bottom: 720,
-                left: 720,
-                right: 720,
-              },
-            },
+          id: "Normal",
+          name: "Normal",
+          run: {
+            font: "Aptos",
+            size: 19,
+            color: COLORS.TEXT,
           },
-
-          headers: buildHeaderFooter(),
-
-          children,
         },
       ],
-    });
+    },
 
-  const blob =
-    await Packer.toBlob(
-      document
-    );
+    sections: [
+      {
+        properties: {
+          page: {
+            margin: {
+              top: 720,
+              bottom: 720,
+              left: 720,
+              right: 720,
+            },
+          },
+        },
+
+        headers: buildHeaderFooter(),
+
+        children,
+      },
+    ],
+  });
+
+  const blob = await Packer.toBlob(document);
 
   // =====================================
   // DOWNLOAD
   // =====================================
 
-  const url =
-    URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
 
-  const anchor =
-    document.createElement("a");
+  const anchor = document.createElement("a");
 
   anchor.href = url;
 
-  anchor.download =
-    `Incident_Report_${incidentNumber.replace(
-      /[^a-z0-9_-]/gi,
-      "_"
-    )}.docx`;
+  anchor.download = `Incident_Report_${incidentNumber.replace(/[^a-z0-9_-]/gi, "_")}.docx`;
 
   document.body.appendChild(anchor);
 
@@ -1913,10 +1525,7 @@ export async function generateIncidentReportDOCX(
 
   anchor.remove();
 
-  setTimeout(
-    () => URL.revokeObjectURL(url),
-    1000
-  );
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 
   return blob;
 }

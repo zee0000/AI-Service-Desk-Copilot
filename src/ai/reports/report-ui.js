@@ -14,10 +14,7 @@
 // =========================================
 
 function safeString(value, fallback = "Not available") {
-  if (
-    value === null ||
-    value === undefined
-  ) {
+  if (value === null || value === undefined) {
     return fallback;
   }
 
@@ -35,9 +32,7 @@ function escapeHtml(value) {
     .replace(/'/g, "&#039;");
 }
 function safeArray(value) {
-  return Array.isArray(value)
-    ? value
-    : [];
+  return Array.isArray(value) ? value : [];
 }
 
 function getElement(id) {
@@ -49,8 +44,7 @@ function setText(id, value, fallback = "Not available") {
 
   if (!element) return;
 
-  element.textContent =
-    safeString(value, fallback);
+  element.textContent = safeString(value, fallback);
 }
 
 function setHTML(id, html) {
@@ -66,11 +60,7 @@ function setHTML(id, html) {
 // =========================================
 
 function normalizeConfidence(value) {
-  const confidence =
-    safeString(
-      value,
-      "NOT_ESTABLISHED"
-    ).toUpperCase();
+  const confidence = safeString(value, "NOT_ESTABLISHED").toUpperCase();
 
   if (
     confidence === "HIGH" ||
@@ -85,14 +75,11 @@ function normalizeConfidence(value) {
 }
 
 function confidenceClass(value) {
-  return normalizeConfidence(value)
-    .toLowerCase()
-    .replace("_", "-");
+  return normalizeConfidence(value).toLowerCase().replace("_", "-");
 }
 
 function confidenceBadge(value) {
-  const confidence =
-    normalizeConfidence(value);
+  const confidence = normalizeConfidence(value);
 
   return `
     <span class="report-confidence ${confidenceClass(confidence)}">
@@ -106,35 +93,21 @@ function confidenceBadge(value) {
 // =========================================
 
 function normalizeStatus(value) {
-  return safeString(
-    value,
-    "Unknown"
-  );
+  return safeString(value, "Unknown");
 }
 
 function statusClass(value) {
-  const status =
-    normalizeStatus(value)
-      .toLowerCase();
+  const status = normalizeStatus(value).toLowerCase();
 
-  if (
-    status.includes("closed") ||
-    status.includes("resolved")
-  ) {
+  if (status.includes("closed") || status.includes("resolved")) {
     return "resolved";
   }
 
-  if (
-    status.includes("progress") ||
-    status.includes("investigat")
-  ) {
+  if (status.includes("progress") || status.includes("investigat")) {
     return "investigating";
   }
 
-  if (
-    status.includes("unresolved") ||
-    status.includes("open")
-  ) {
+  if (status.includes("unresolved") || status.includes("open")) {
     return "unresolved";
   }
 
@@ -146,29 +119,17 @@ function statusClass(value) {
 // =========================================
 
 function priorityClass(value) {
-  const priority =
-    safeString(value, "")
-      .toLowerCase();
+  const priority = safeString(value, "").toLowerCase();
 
-  if (
-    priority.includes("1") ||
-    priority.includes("critical")
-  ) {
+  if (priority.includes("1") || priority.includes("critical")) {
     return "critical";
   }
 
-  if (
-    priority.includes("2") ||
-    priority.includes("high")
-  ) {
+  if (priority.includes("2") || priority.includes("high")) {
     return "high";
   }
 
-  if (
-    priority.includes("3") ||
-    priority.includes("moderate") ||
-    priority.includes("medium")
-  ) {
+  if (priority.includes("3") || priority.includes("moderate") || priority.includes("medium")) {
     return "medium";
   }
 
@@ -179,25 +140,16 @@ function priorityClass(value) {
 // LIST RENDERER
 // =========================================
 
-function renderList(
-  items,
-  options = {}
-) {
-  const values =
-    safeArray(items)
-      .filter(
-        (item) =>
-          item !== null &&
-          item !== undefined &&
-          String(item).trim() !== ""
-      );
+function renderList(items, options = {}) {
+  const values = safeArray(items).filter(
+    (item) => item !== null && item !== undefined && String(item).trim() !== ""
+  );
 
   if (!values.length) {
     return `
       <div class="report-empty-state">
         ${escapeHtml(
-          options.empty ||
-          "No information available in the supplied incident evidence."
+          options.empty || "No information available in the supplied incident evidence."
         )}
       </div>
     `;
@@ -209,11 +161,7 @@ function renderList(
         .map(
           (item) => `
             <li>
-              ${escapeHtml(
-                typeof item === "string"
-                  ? item
-                  : JSON.stringify(item)
-              )}
+              ${escapeHtml(typeof item === "string" ? item : JSON.stringify(item))}
             </li>
           `
         )
@@ -226,12 +174,8 @@ function renderList(
 // PARAGRAPH RENDERER
 // =========================================
 
-function renderParagraph(
-  value,
-  fallback = "Not available in the supplied incident evidence."
-) {
-  const text =
-    safeString(value, "");
+function renderParagraph(value, fallback = "Not available in the supplied incident evidence.") {
+  const text = safeString(value, "");
 
   if (!text) {
     return `
@@ -243,8 +187,7 @@ function renderParagraph(
 
   return `
     <div class="report-rich-text">
-      ${escapeHtml(text)
-        .replace(/\n/g, "<br>")}
+      ${escapeHtml(text).replace(/\n/g, "<br>")}
     </div>
   `;
 }
@@ -282,12 +225,7 @@ function renderIncidentDetails(metadata) {
               </div>
 
               <div class="report-detail-value">
-                ${escapeHtml(
-                  safeString(
-                    value,
-                    "Not available"
-                  )
-                )}
+                ${escapeHtml(safeString(value, "Not available"))}
               </div>
 
             </div>
@@ -302,9 +240,7 @@ function renderIncidentDetails(metadata) {
 // INCIDENT OVERVIEW
 // =========================================
 
-function renderIncidentOverview(
-  overview
-) {
+function renderIncidentOverview(overview) {
   return `
     <div class="report-overview-grid">
 
@@ -313,9 +249,7 @@ function renderIncidentOverview(
           Reported Problem
         </div>
 
-        ${renderParagraph(
-          overview?.reportedProblem
-        )}
+        ${renderParagraph(overview?.reportedProblem)}
       </div>
 
       <div class="report-overview-block">
@@ -323,9 +257,7 @@ function renderIncidentOverview(
           Business Impact
         </div>
 
-        ${renderParagraph(
-          overview?.businessImpact
-        )}
+        ${renderParagraph(overview?.businessImpact)}
       </div>
 
       <div class="report-overview-block">
@@ -333,9 +265,7 @@ function renderIncidentOverview(
           Affected Users
         </div>
 
-        ${renderList(
-          overview?.affectedUsers
-        )}
+        ${renderList(overview?.affectedUsers)}
       </div>
 
       <div class="report-overview-block">
@@ -343,9 +273,7 @@ function renderIncidentOverview(
           Affected Services
         </div>
 
-        ${renderList(
-          overview?.affectedServices
-        )}
+        ${renderList(overview?.affectedServices)}
       </div>
 
       <div class="report-overview-block report-overview-wide">
@@ -353,9 +281,7 @@ function renderIncidentOverview(
           Current Situation
         </div>
 
-        ${renderParagraph(
-          overview?.currentSituation
-        )}
+        ${renderParagraph(overview?.currentSituation)}
       </div>
 
     </div>
@@ -366,9 +292,7 @@ function renderIncidentOverview(
 // INVESTIGATION
 // =========================================
 
-function renderInvestigation(
-  investigation
-) {
+function renderInvestigation(investigation) {
   return `
     <div class="report-investigation-grid">
 
@@ -377,9 +301,7 @@ function renderInvestigation(
           Observed Symptoms
         </div>
 
-        ${renderList(
-          investigation?.symptoms
-        )}
+        ${renderList(investigation?.symptoms)}
       </div>
 
       <div class="report-investigation-block">
@@ -387,9 +309,7 @@ function renderInvestigation(
           Troubleshooting Performed
         </div>
 
-        ${renderList(
-          investigation?.troubleshootingPerformed
-        )}
+        ${renderList(investigation?.troubleshootingPerformed)}
       </div>
 
       <div class="report-investigation-block">
@@ -397,9 +317,7 @@ function renderInvestigation(
           Technical Findings
         </div>
 
-        ${renderList(
-          investigation?.technicalFindings
-        )}
+        ${renderList(investigation?.technicalFindings)}
       </div>
 
       <div class="report-investigation-block">
@@ -407,9 +325,7 @@ function renderInvestigation(
           Important Events
         </div>
 
-        ${renderList(
-          investigation?.importantEvents
-        )}
+        ${renderList(investigation?.importantEvents)}
       </div>
 
     </div>
@@ -420,9 +336,7 @@ function renderInvestigation(
         Investigation Analysis
       </div>
 
-      ${renderParagraph(
-        investigation?.analysis
-      )}
+      ${renderParagraph(investigation?.analysis)}
 
     </div>
   `;
@@ -432,11 +346,8 @@ function renderInvestigation(
 // TIMELINE
 // =========================================
 
-function renderTimeline(
-  timeline
-) {
-  const events =
-    safeArray(timeline);
+function renderTimeline(timeline) {
+  const events = safeArray(timeline);
 
   if (!events.length) {
     return `
@@ -459,37 +370,20 @@ function renderTimeline(
           <div class="report-timeline-body">
 
             <div class="report-timeline-date">
-              ${escapeHtml(
-                safeString(
-                  item?.date,
-                  "Date not available"
-                )
-              )}
+              ${escapeHtml(safeString(item?.date, "Date not available"))}
             </div>
 
             <div class="report-timeline-event">
-              ${escapeHtml(
-                safeString(
-                  item?.event,
-                  "Event not available"
-                )
-              )}
+              ${escapeHtml(safeString(item?.event, "Event not available"))}
             </div>
 
             <div class="report-timeline-source">
               Source:
-              ${escapeHtml(
-                safeString(
-                  item?.source,
-                  "Incident evidence"
-                )
-              )}
+              ${escapeHtml(safeString(item?.source, "Incident evidence"))}
             </div>
 
             <div>
-              ${confidenceBadge(
-                item?.confidence
-              )}
+              ${confidenceBadge(item?.confidence)}
             </div>
 
           </div>
@@ -504,9 +398,7 @@ function renderTimeline(
 // CUSTOMER COMMUNICATION
 // =========================================
 
-function renderCommunication(
-  communication
-) {
+function renderCommunication(communication) {
   return `
     <div class="report-communication-summary">
 
@@ -514,9 +406,7 @@ function renderCommunication(
         Communication Summary
       </div>
 
-      ${renderParagraph(
-        communication?.summary
-      )}
+      ${renderParagraph(communication?.summary)}
 
     </div>
 
@@ -528,9 +418,7 @@ function renderCommunication(
           Key Communications
         </div>
 
-        ${renderList(
-          communication?.keyCommunications
-        )}
+        ${renderList(communication?.keyCommunications)}
 
       </div>
 
@@ -540,9 +428,7 @@ function renderCommunication(
           Customer Impact
         </div>
 
-        ${renderParagraph(
-          communication?.customerImpact
-        )}
+        ${renderParagraph(communication?.customerImpact)}
 
       </div>
 
@@ -552,9 +438,7 @@ function renderCommunication(
           Outstanding Requests
         </div>
 
-        ${renderList(
-          communication?.outstandingRequests
-        )}
+        ${renderList(communication?.outstandingRequests)}
 
       </div>
 
@@ -566,11 +450,8 @@ function renderCommunication(
 // ATTACHMENTS
 // =========================================
 
-function renderAttachments(
-  attachments
-) {
-  const items =
-    safeArray(attachments);
+function renderAttachments(attachments) {
+  const items = safeArray(attachments);
 
   if (!items.length) {
     return `
@@ -593,37 +474,20 @@ function renderAttachments(
 
                 <div>
                   <div class="report-attachment-name">
-                    ${escapeHtml(
-                      safeString(
-                        item?.fileName,
-                        "Unknown Attachment"
-                      )
-                    )}
+                    ${escapeHtml(safeString(item?.fileName, "Unknown Attachment"))}
                   </div>
 
                   <div class="report-attachment-type">
-                    ${escapeHtml(
-                      safeString(
-                        item?.type,
-                        "Unknown type"
-                      )
-                    )}
+                    ${escapeHtml(safeString(item?.type, "Unknown type"))}
                   </div>
                 </div>
 
-                ${confidenceBadge(
-                  item?.confidence
-                )}
+                ${confidenceBadge(item?.confidence)}
 
               </div>
 
               <div class="report-attachment-summary">
-                ${escapeHtml(
-                  safeString(
-                    item?.summary,
-                    "No attachment summary available."
-                  )
-                )}
+                ${escapeHtml(safeString(item?.summary, "No attachment summary available."))}
               </div>
 
               <div class="report-attachment-findings">
@@ -632,9 +496,7 @@ function renderAttachments(
                   Important Findings
                 </div>
 
-                ${renderList(
-                  item?.importantFindings
-                )}
+                ${renderList(item?.importantFindings)}
 
               </div>
 
@@ -644,12 +506,7 @@ function renderAttachments(
                   Incident Relevance
                 </div>
 
-                ${escapeHtml(
-                  safeString(
-                    item?.incidentRelevance,
-                    "Not established."
-                  )
-                )}
+                ${escapeHtml(safeString(item?.incidentRelevance, "Not established."))}
 
               </div>
 
@@ -666,9 +523,7 @@ function renderAttachments(
 // ROOT CAUSE
 // =========================================
 
-function renderRootCause(
-  rootCause
-) {
+function renderRootCause(rootCause) {
   return `
     <div class="report-rootcause-grid">
 
@@ -678,9 +533,7 @@ function renderRootCause(
           ✓ Confirmed Findings
         </div>
 
-        ${renderList(
-          rootCause?.confirmed
-        )}
+        ${renderList(rootCause?.confirmed)}
 
       </div>
 
@@ -690,9 +543,7 @@ function renderRootCause(
           ◐ Likely Causes
         </div>
 
-        ${renderList(
-          rootCause?.likely
-        )}
+        ${renderList(rootCause?.likely)}
 
       </div>
 
@@ -702,9 +553,7 @@ function renderRootCause(
           + Contributing Factors
         </div>
 
-        ${renderList(
-          rootCause?.contributingFactors
-        )}
+        ${renderList(rootCause?.contributingFactors)}
 
       </div>
 
@@ -714,9 +563,7 @@ function renderRootCause(
           ? Unknowns
         </div>
 
-        ${renderList(
-          rootCause?.unknowns
-        )}
+        ${renderList(rootCause?.unknowns)}
 
       </div>
 
@@ -728,14 +575,10 @@ function renderRootCause(
         Overall Root Cause Assessment
       </div>
 
-      ${renderParagraph(
-        rootCause?.overallAssessment
-      )}
+      ${renderParagraph(rootCause?.overallAssessment)}
 
       <div class="report-confidence-wrapper">
-        ${confidenceBadge(
-          rootCause?.confidence
-        )}
+        ${confidenceBadge(rootCause?.confidence)}
       </div>
 
     </div>
@@ -746,9 +589,7 @@ function renderRootCause(
 // RESOLUTION
 // =========================================
 
-function renderResolution(
-  resolution
-) {
+function renderResolution(resolution) {
   return `
     <div class="report-resolution-grid">
 
@@ -758,9 +599,7 @@ function renderResolution(
           Resolution Summary
         </div>
 
-        ${renderParagraph(
-          resolution?.summary
-        )}
+        ${renderParagraph(resolution?.summary)}
 
       </div>
 
@@ -770,9 +609,7 @@ function renderResolution(
           Actions Actually Performed
         </div>
 
-        ${renderList(
-          resolution?.actionsPerformed
-        )}
+        ${renderList(resolution?.actionsPerformed)}
 
       </div>
 
@@ -782,9 +619,7 @@ function renderResolution(
           Verification
         </div>
 
-        ${renderParagraph(
-          resolution?.verification
-        )}
+        ${renderParagraph(resolution?.verification)}
 
       </div>
 
@@ -794,9 +629,7 @@ function renderResolution(
           Customer Confirmation
         </div>
 
-        ${renderParagraph(
-          resolution?.customerConfirmation
-        )}
+        ${renderParagraph(resolution?.customerConfirmation)}
 
       </div>
 
@@ -806,18 +639,14 @@ function renderResolution(
           Remaining Risk
         </div>
 
-        ${renderParagraph(
-          resolution?.remainingRisk
-        )}
+        ${renderParagraph(resolution?.remainingRisk)}
 
       </div>
 
     </div>
 
     <div class="report-confidence-wrapper">
-      ${confidenceBadge(
-        resolution?.confidence
-      )}
+      ${confidenceBadge(resolution?.confidence)}
     </div>
   `;
 }
@@ -826,11 +655,8 @@ function renderResolution(
 // OUTSTANDING ACTIONS
 // =========================================
 
-function renderOutstandingActions(
-  actions
-) {
-  const items =
-    safeArray(actions);
+function renderOutstandingActions(actions) {
+  const items = safeArray(actions);
 
   if (!items.length) {
     return `
@@ -852,34 +678,17 @@ function renderOutstandingActions(
               <div class="report-action-main">
 
                 <div class="report-action-title">
-                  ${escapeHtml(
-                    safeString(
-                      item?.action,
-                      "Action not specified"
-                    )
-                  )}
+                  ${escapeHtml(safeString(item?.action, "Action not specified"))}
                 </div>
 
                 <div class="report-action-reason">
-                  ${escapeHtml(
-                    safeString(
-                      item?.reason,
-                      "Reason not specified"
-                    )
-                  )}
+                  ${escapeHtml(safeString(item?.reason, "Reason not specified"))}
                 </div>
 
               </div>
 
-              <div class="report-action-priority ${priorityClass(
-                item?.priority
-              )}">
-                ${escapeHtml(
-                  safeString(
-                    item?.priority,
-                    "Normal"
-                  )
-                )}
+              <div class="report-action-priority ${priorityClass(item?.priority)}">
+                ${escapeHtml(safeString(item?.priority, "Normal"))}
               </div>
 
             </div>
@@ -895,11 +704,8 @@ function renderOutstandingActions(
 // EVIDENCE MATRIX
 // =========================================
 
-function renderEvidence(
-  evidence
-) {
-  const items =
-    safeArray(evidence);
+function renderEvidence(evidence) {
+  const items = safeArray(evidence);
 
   if (!items.length) {
     return `
@@ -920,31 +726,20 @@ function renderEvidence(
               <div class="report-evidence-header">
 
                 <div class="report-evidence-finding">
-                  ${escapeHtml(
-                    safeString(
-                      item?.finding,
-                      "Finding not specified"
-                    )
-                  )}
+                  ${escapeHtml(safeString(item?.finding, "Finding not specified"))}
                 </div>
 
-                ${confidenceBadge(
-                  item?.confidence
-                )}
+                ${confidenceBadge(item?.confidence)}
 
               </div>
 
               <div class="report-evidence-sources">
 
-                ${safeArray(
-                  item?.evidenceSources
-                )
+                ${safeArray(item?.evidenceSources)
                   .map(
                     (source) => `
                       <span class="report-source-badge">
-                        ${escapeHtml(
-                          source
-                        )}
+                        ${escapeHtml(source)}
                       </span>
                     `
                   )
@@ -953,12 +748,7 @@ function renderEvidence(
               </div>
 
               <div class="report-evidence-text">
-                ${escapeHtml(
-                  safeString(
-                    item?.evidence,
-                    "Supporting evidence not specified."
-                  )
-                )}
+                ${escapeHtml(safeString(item?.evidence, "Supporting evidence not specified."))}
               </div>
 
             </div>
@@ -974,14 +764,10 @@ function renderEvidence(
 // AI ASSESSMENT
 // =========================================
 
-function renderAssessment(
-  report
-) {
-  const rootCause =
-    report?.rootCause || {};
+function renderAssessment(report) {
+  const rootCause = report?.rootCause || {};
 
-  const status =
-    report?.statusAssessment || {};
+  const status = report?.statusAssessment || {};
 
   return `
     <div class="report-final-assessment">
@@ -995,14 +781,10 @@ function renderAssessment(
         <div class="report-assessment-text">
           ${escapeHtml(
             safeString(
-              rootCause?.overallAssessment ||
-              status?.reason,
+              rootCause?.overallAssessment || status?.reason,
               "No additional AI assessment is available."
             )
-          ).replace(
-            /\n/g,
-            "<br>"
-          )}
+          ).replace(/\n/g, "<br>")}
         </div>
 
       </div>
@@ -1013,9 +795,7 @@ function renderAssessment(
           Assessment Confidence
         </div>
 
-        ${confidenceBadge(
-          status?.confidence
-        )}
+        ${confidenceBadge(status?.confidence)}
 
       </div>
 
@@ -1027,31 +807,20 @@ function renderAssessment(
 // REPORT META
 // =========================================
 
-function updateReportMeta(
-  metadata
-) {
+function updateReportMeta(metadata) {
   const parts = [];
 
   if (metadata?.incidentNumber) {
-    parts.push(
-      metadata.incidentNumber
-    );
+    parts.push(metadata.incidentNumber);
   }
 
   if (metadata?.shortDescription) {
-    parts.push(
-      metadata.shortDescription
-    );
+    parts.push(metadata.shortDescription);
   }
 
-  const meta =
-    parts.join(" • ");
+  const meta = parts.join(" • ");
 
-  setText(
-    "reportResultMeta",
-    meta,
-    "AI-generated evidence-based incident investigation"
-  );
+  setText("reportResultMeta", meta, "AI-generated evidence-based incident investigation");
 }
 
 // =========================================
@@ -1059,8 +828,7 @@ function updateReportMeta(
 // =========================================
 
 export function showReportResult() {
-  const result =
-    getElement("reportResult");
+  const result = getElement("reportResult");
 
   if (!result) return;
 
@@ -1072,8 +840,7 @@ export function showReportResult() {
 // =========================================
 
 export function hideReportResult() {
-  const result =
-    getElement("reportResult");
+  const result = getElement("reportResult");
 
   if (!result) return;
 
@@ -1084,35 +851,24 @@ export function hideReportResult() {
 // RENDER COMPLETE REPORT
 // =========================================
 
-export function renderIncidentReport(
-  report
-) {
+export function renderIncidentReport(report) {
   if (!report) {
-    throw new Error(
-      "Cannot render an empty incident report."
-    );
+    throw new Error("Cannot render an empty incident report.");
   }
 
-  const metadata =
-    report?.metadata || {};
+  const metadata = report?.metadata || {};
 
-  const overview =
-    report?.incidentOverview || {};
+  const overview = report?.incidentOverview || {};
 
-  const status =
-    report?.statusAssessment || {};
+  const status = report?.statusAssessment || {};
 
-  const investigation =
-    report?.investigation || {};
+  const investigation = report?.investigation || {};
 
-  const communication =
-    report?.customerCommunication || {};
+  const communication = report?.customerCommunication || {};
 
-  const rootCause =
-    report?.rootCause || {};
+  const rootCause = report?.rootCause || {};
 
-  const resolution =
-    report?.resolutionAnalysis || {};
+  const resolution = report?.resolutionAnalysis || {};
 
   // ---------------------------------------
   // Main sections
@@ -1120,69 +876,39 @@ export function renderIncidentReport(
 
   setHTML(
     "reportExecutiveSummary",
-    renderParagraph(
-      report?.executiveSummary,
-      "No executive summary was returned."
-    )
+    renderParagraph(report?.executiveSummary, "No executive summary was returned.")
   );
 
   // ---------------------------------------
   // Status cards
   // ---------------------------------------
 
-  const statusElement =
-    getElement("reportStatus");
+  const statusElement = getElement("reportStatus");
 
   if (statusElement) {
-    statusElement.textContent =
-      safeString(
-        status?.status ||
-        metadata?.status,
-        "Unknown"
-      );
+    statusElement.textContent = safeString(status?.status || metadata?.status, "Unknown");
 
-    statusElement.className =
-      `report-status-value ${statusClass(
-        status?.status ||
-        metadata?.status
-      )}`;
+    statusElement.className = `report-status-value ${statusClass(
+      status?.status || metadata?.status
+    )}`;
   }
 
-  const priorityElement =
-    getElement("reportPriority");
+  const priorityElement = getElement("reportPriority");
 
   if (priorityElement) {
-    priorityElement.textContent =
-      safeString(
-        metadata?.priority,
-        "Unknown"
-      );
+    priorityElement.textContent = safeString(metadata?.priority, "Unknown");
 
-    priorityElement.className =
-      `report-status-value ${priorityClass(
-        metadata?.priority
-      )}`;
+    priorityElement.className = `report-status-value ${priorityClass(metadata?.priority)}`;
   }
 
-  setText(
-    "reportImpact",
-    metadata?.impact,
-    "Unknown"
-  );
+  setText("reportImpact", metadata?.impact, "Unknown");
 
-  const confidenceElement =
-    getElement("reportConfidence");
+  const confidenceElement = getElement("reportConfidence");
 
   if (confidenceElement) {
-    const confidence =
-      normalizeConfidence(
-        status?.confidence
-      );
+    const confidence = normalizeConfidence(status?.confidence);
 
-    confidenceElement.innerHTML =
-      confidenceBadge(
-        confidence
-      );
+    confidenceElement.innerHTML = confidenceBadge(confidence);
   }
 
   // ---------------------------------------
@@ -1192,13 +918,9 @@ export function renderIncidentReport(
   setHTML(
     "reportIncidentOverview",
     `
-      ${renderIncidentDetails(
-        metadata
-      )}
+      ${renderIncidentDetails(metadata)}
 
-      ${renderIncidentOverview(
-        overview
-      )}
+      ${renderIncidentOverview(overview)}
     `
   );
 
@@ -1206,108 +928,61 @@ export function renderIncidentReport(
   // Investigation
   // ---------------------------------------
 
-  setHTML(
-    "reportInvestigation",
-    renderInvestigation(
-      investigation
-    )
-  );
+  setHTML("reportInvestigation", renderInvestigation(investigation));
 
   // ---------------------------------------
   // Timeline
   // ---------------------------------------
 
-  setHTML(
-    "reportTimeline",
-    renderTimeline(
-      report?.timeline
-    )
-  );
+  setHTML("reportTimeline", renderTimeline(report?.timeline));
 
   // ---------------------------------------
   // Communication
   // ---------------------------------------
 
-  setHTML(
-    "reportCommunication",
-    renderCommunication(
-      communication
-    )
-  );
+  setHTML("reportCommunication", renderCommunication(communication));
 
   // ---------------------------------------
   // Attachments
   // ---------------------------------------
 
-  setHTML(
-    "reportAttachments",
-    renderAttachments(
-      report?.attachmentIntelligence
-    )
-  );
+  setHTML("reportAttachments", renderAttachments(report?.attachmentIntelligence));
 
   // ---------------------------------------
   // Root cause
   // ---------------------------------------
 
-  setHTML(
-    "reportRootCause",
-    renderRootCause(
-      rootCause
-    )
-  );
+  setHTML("reportRootCause", renderRootCause(rootCause));
 
   // ---------------------------------------
   // Resolution
   // ---------------------------------------
 
-  setHTML(
-    "reportResolution",
-    renderResolution(
-      resolution
-    )
-  );
+  setHTML("reportResolution", renderResolution(resolution));
 
   // ---------------------------------------
   // Outstanding actions
   // ---------------------------------------
 
-  setHTML(
-    "reportOutstandingActions",
-    renderOutstandingActions(
-      report?.outstandingActions
-    )
-  );
+  setHTML("reportOutstandingActions", renderOutstandingActions(report?.outstandingActions));
 
   // ---------------------------------------
   // Evidence
   // ---------------------------------------
 
-  setHTML(
-    "reportEvidence",
-    renderEvidence(
-      report?.evidenceMatrix
-    )
-  );
+  setHTML("reportEvidence", renderEvidence(report?.evidenceMatrix));
 
   // ---------------------------------------
   // AI assessment
   // ---------------------------------------
 
-  setHTML(
-    "reportAssessment",
-    renderAssessment(
-      report
-    )
-  );
+  setHTML("reportAssessment", renderAssessment(report));
 
   // ---------------------------------------
   // Meta
   // ---------------------------------------
 
-  updateReportMeta(
-    metadata
-  );
+  updateReportMeta(metadata);
 
   // ---------------------------------------
   // Display
@@ -1319,8 +994,7 @@ export function renderIncidentReport(
   // Scroll report into view
   // ---------------------------------------
 
-  const result =
-    getElement("reportResult");
+  const result = getElement("reportResult");
 
   result?.scrollIntoView({
     behavior: "smooth",

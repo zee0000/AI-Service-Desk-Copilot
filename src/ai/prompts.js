@@ -12,106 +12,68 @@
 // INCIDENT ANALYSIS
 // =========================================
 
-export function buildIncidentPrompt(
-    incidentContext = {}
-) {
+export function buildIncidentPrompt(incidentContext = {}) {
+  const {
+    fields = [],
+    timeline = [],
+    workNotes = [],
+    emails = [],
+    fieldChanges = [],
+    attachments = [],
+    knowledge = [],
+  } = incidentContext || {};
 
-    const {
-        fields = [],
-        timeline = [],
-        workNotes = [],
-        emails = [],
-        fieldChanges = [],
-        attachments = [],
-        knowledge = [],
-    } = incidentContext || {};
+  // =====================================
+  // SAFE VALUE FORMATTER
+  // =====================================
 
+  const formatValue = (value) => {
+    if (value === null || value === undefined) {
+      return "";
+    }
 
-    // =====================================
-    // SAFE VALUE FORMATTER
-    // =====================================
+    if (typeof value === "string") {
+      return value.trim();
+    }
 
-    const formatValue = (value) => {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  };
 
-        if (
-            value === null ||
-            value === undefined
-        ) {
+  // =====================================
+  // INCIDENT FIELDS
+  // =====================================
+
+  const formattedFields = Array.isArray(fields)
+    ? fields
+        .map((field) => {
+          const name = field?.name || field?.label || field?.id || "Unknown Field";
+
+          const value = formatValue(field?.value);
+
+          if (!value) {
             return "";
-        }
+          }
 
-        if (
-            typeof value === "string"
-        ) {
-            return value.trim();
-        }
+          return `${name}: ${value}`;
+        })
+        .filter(Boolean)
+        .join("\n")
+    : "";
 
-        try {
+  // =====================================
+  // ACTIVITY TIMELINE
+  // =====================================
 
-            return JSON.stringify(
-                value
-            );
+  const formattedTimeline = Array.isArray(timeline)
+    ? timeline
+        .map((item, index) => {
+          const content = item?.content || item?.body || item?.value || "";
 
-        } catch {
-
-            return String(value);
-
-        }
-
-    };
-
-
-    // =====================================
-    // INCIDENT FIELDS
-    // =====================================
-
-    const formattedFields =
-        Array.isArray(fields)
-
-            ? fields
-                .map((field) => {
-
-                    const name =
-                        field?.name ||
-                        field?.label ||
-                        field?.id ||
-                        "Unknown Field";
-
-                    const value =
-                        formatValue(
-                            field?.value
-                        );
-
-                    if (!value) {
-                        return "";
-                    }
-
-                    return `${name}: ${value}`;
-
-                })
-                .filter(Boolean)
-                .join("\n")
-
-            : "";
-
-
-    // =====================================
-    // ACTIVITY TIMELINE
-    // =====================================
-
-    const formattedTimeline =
-        Array.isArray(timeline)
-
-            ? timeline
-                .map((item, index) => {
-
-                    const content =
-                        item?.content ||
-                        item?.body ||
-                        item?.value ||
-                        "";
-
-                    return `
+          return `
 Activity ${index + 1}
 
 Type:
@@ -126,30 +88,20 @@ ${formatValue(item?.date)}
 Content:
 ${formatValue(content)}
 `;
+        })
+        .join("\n")
+    : "";
 
-                })
-                .join("\n")
+  // =====================================
+  // WORK NOTES
+  // =====================================
 
-            : "";
+  const formattedWorkNotes = Array.isArray(workNotes)
+    ? workNotes
+        .map((note, index) => {
+          const content = note?.body || note?.content || note?.value || "";
 
-
-    // =====================================
-    // WORK NOTES
-    // =====================================
-
-    const formattedWorkNotes =
-        Array.isArray(workNotes)
-
-            ? workNotes
-                .map((note, index) => {
-
-                    const content =
-                        note?.body ||
-                        note?.content ||
-                        note?.value ||
-                        "";
-
-                    return `
+          return `
 Work Note ${index + 1}
 
 Author:
@@ -161,24 +113,18 @@ ${formatValue(note?.date)}
 Content:
 ${formatValue(content)}
 `;
+        })
+        .join("\n")
+    : "";
 
-                })
-                .join("\n")
+  // =====================================
+  // EMAIL COMMUNICATIONS
+  // =====================================
 
-            : "";
-
-
-    // =====================================
-    // EMAIL COMMUNICATIONS
-    // =====================================
-
-    const formattedEmails =
-        Array.isArray(emails)
-
-            ? emails
-                .map((email, index) => {
-
-                    return `
+  const formattedEmails = Array.isArray(emails)
+    ? emails
+        .map((email, index) => {
+          return `
 Email ${index + 1}
 
 Type:
@@ -202,55 +148,37 @@ ${formatValue(email?.cc)}
 Body:
 ${formatValue(email?.body)}
 `;
+        })
+        .join("\n")
+    : "";
 
-                })
-                .join("\n")
+  // =====================================
+  // FIELD CHANGES
+  // =====================================
 
-            : "";
-
-
-    // =====================================
-    // FIELD CHANGES
-    // =====================================
-
-    const formattedFieldChanges =
-        Array.isArray(fieldChanges)
-
-            ? fieldChanges
-                .map((change, index) => {
-
-                    const changes =
-                        Array.isArray(
-                            change?.fields
-                        )
-
-                            ? change.fields
-                                .map((item) => {
-
-                                    if (
-                                        item?.oldValue !== undefined ||
-                                        item?.newValue !== undefined
-                                    ) {
-
-                                        return `
+  const formattedFieldChanges = Array.isArray(fieldChanges)
+    ? fieldChanges
+        .map((change, index) => {
+          const changes = Array.isArray(change?.fields)
+            ? change.fields
+                .map((item) => {
+                  if (item?.oldValue !== undefined || item?.newValue !== undefined) {
+                    return `
 ${item?.field}:
 Old Value: ${formatValue(item?.oldValue)}
 New Value: ${formatValue(item?.newValue)}
 `;
+                  }
 
-                                    }
-
-                                    return `
+                  return `
 ${item?.field}:
 Value: ${formatValue(item?.value)}
 `;
+                })
+                .join("\n")
+            : "";
 
-                                })
-                                .join("\n")
-
-                            : "";
-
-                    return `
+          return `
 Field Change ${index + 1}
 
 Author:
@@ -262,93 +190,61 @@ ${formatValue(change?.date)}
 Changes:
 ${changes}
 `;
+        })
+        .join("\n")
+    : "";
 
-                })
-                .join("\n")
+  // =====================================
+  // ATTACHMENT INTELLIGENCE
+  // =====================================
 
-            : "";
+  const formattedAttachments = Array.isArray(attachments)
+    ? attachments
+        .map((attachment, index) => {
+          const analysis =
+            attachment?.aiAnalysis || attachment?.analysis || attachment?.summary || "";
 
-
-    // =====================================
-    // ATTACHMENT INTELLIGENCE
-    // =====================================
-
-    const formattedAttachments =
-        Array.isArray(attachments)
-
-            ? attachments
-                .map((attachment, index) => {
-
-                    const analysis =
-                        attachment?.aiAnalysis ||
-                        attachment?.analysis ||
-                        attachment?.summary ||
-                        "";
-
-                    return `
+          return `
 Attachment ${index + 1}
 
 Name:
-${formatValue(
-    attachment?.name ||
-    attachment?.fileName ||
-    attachment?.filename
-)}
+${formatValue(attachment?.name || attachment?.fileName || attachment?.filename)}
 
 Type:
-${formatValue(
-    attachment?.type ||
-    attachment?.mimeType
-)}
+${formatValue(attachment?.type || attachment?.mimeType)}
 
 AI Analysis:
 ${formatValue(analysis)}
 `;
+        })
+        .join("\n")
+    : "";
 
-                })
-                .join("\n")
+  // =====================================
+  // KNOWLEDGE
+  // =====================================
 
-            : "";
-
-
-    // =====================================
-    // KNOWLEDGE
-    // =====================================
-
-    const formattedKnowledge =
-        Array.isArray(knowledge)
-
-            ? knowledge
-                .map((item, index) => {
-
-                    return `
+  const formattedKnowledge = Array.isArray(knowledge)
+    ? knowledge
+        .map((item, index) => {
+          return `
 Knowledge Item ${index + 1}
 
 Title:
-${formatValue(
-    item?.title ||
-    item?.name
-)}
+${formatValue(item?.title || item?.name)}
 
 Content:
-${formatValue(
-    item?.content ||
-    item?.body ||
-    item?.value
-)}
+${formatValue(item?.content || item?.body || item?.value)}
 `;
+        })
+        .join("\n")
+    : "";
 
-                })
-                .join("\n")
+  // =====================================
+  // FINAL AI PROMPT
+  // =====================================
 
-            : "";
-
-
-    // =====================================
-    // FINAL AI PROMPT
-    // =====================================
-
-    return `
+  return `
 
 You are a Senior IT Service Desk Incident Manager,
 ServiceNow Incident Manager, and ITIL v4 expert.
@@ -715,7 +611,6 @@ export function buildIncidentChatPrompt({
   incidentContext = {},
   conversationHistory = [],
 }) {
-
   const {
     fields = [],
     timeline = [],
@@ -731,11 +626,7 @@ export function buildIncidentChatPrompt({
   // -----------------------------------------
 
   const formatValue = (value) => {
-
-    if (
-      value === null ||
-      value === undefined
-    ) {
+    if (value === null || value === undefined) {
       return "";
     }
 
@@ -748,112 +639,76 @@ export function buildIncidentChatPrompt({
     } catch {
       return String(value);
     }
-
   };
-
 
   // -----------------------------------------
   // INCIDENT FIELDS
   // -----------------------------------------
 
-  const formattedFields =
-    Array.isArray(fields)
+  const formattedFields = Array.isArray(fields)
+    ? fields
+        .map((field) => {
+          const name = field?.name || field?.label || field?.id || "Unknown Field";
 
-      ? fields
-          .map((field) => {
+          const value = formatValue(field?.value);
 
-            const name =
-              field?.name ||
-              field?.label ||
-              field?.id ||
-              "Unknown Field";
+          if (!value) {
+            return "";
+          }
 
-            const value =
-              formatValue(field?.value);
-
-            if (!value) {
-              return "";
-            }
-
-            return `${name}: ${value}`;
-
-          })
-          .filter(Boolean)
-          .join("\n")
-
-      : "";
-
+          return `${name}: ${value}`;
+        })
+        .filter(Boolean)
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // TIMELINE
   // -----------------------------------------
 
-  const formattedTimeline =
-    Array.isArray(timeline)
+  const formattedTimeline = Array.isArray(timeline)
+    ? timeline
+        .map((item, index) => {
+          const content = item?.content || item?.body || item?.value || "";
 
-      ? timeline
-          .map((item, index) => {
-
-            const content =
-              item?.content ||
-              item?.body ||
-              item?.value ||
-              "";
-
-            return `
+          return `
 Timeline Entry ${index + 1}
 Type: ${formatValue(item?.type)}
 Author: ${formatValue(item?.author)}
 Date: ${formatValue(item?.date)}
 Content: ${formatValue(content)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // WORK NOTES
   // -----------------------------------------
 
-  const formattedWorkNotes =
-    Array.isArray(workNotes)
+  const formattedWorkNotes = Array.isArray(workNotes)
+    ? workNotes
+        .map((note, index) => {
+          const content = note?.body || note?.content || note?.value || "";
 
-      ? workNotes
-          .map((note, index) => {
-
-            const content =
-              note?.body ||
-              note?.content ||
-              note?.value ||
-              "";
-
-            return `
+          return `
 Work Note ${index + 1}
 Author: ${formatValue(note?.author)}
 Date: ${formatValue(note?.date)}
 Content: ${formatValue(content)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // EMAILS
   // -----------------------------------------
 
-  const formattedEmails =
-    Array.isArray(emails)
-
-      ? emails
-          .map((email, index) => {
-
-            return `
+  const formattedEmails = Array.isArray(emails)
+    ? emails
+        .map((email, index) => {
+          return `
 Email ${index + 1}
 Type: ${formatValue(email?.type)}
 Date: ${formatValue(email?.date)}
@@ -863,152 +718,95 @@ To: ${formatValue(email?.to)}
 CC: ${formatValue(email?.cc)}
 Body: ${formatValue(email?.body)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // FIELD CHANGES
   // -----------------------------------------
 
-  const formattedFieldChanges =
-    Array.isArray(fieldChanges)
-
-      ? fieldChanges
-          .map((change, index) => {
-
-            const changes =
-              Array.isArray(change?.fields)
-
-                ? change.fields
-                    .map((item) => {
-
-                      if (
-                        item?.oldValue !== undefined ||
-                        item?.newValue !== undefined
-                      ) {
-
-                        return `
+  const formattedFieldChanges = Array.isArray(fieldChanges)
+    ? fieldChanges
+        .map((change, index) => {
+          const changes = Array.isArray(change?.fields)
+            ? change.fields
+                .map((item) => {
+                  if (item?.oldValue !== undefined || item?.newValue !== undefined) {
+                    return `
 ${item?.field}
 Old Value: ${formatValue(item?.oldValue)}
 New Value: ${formatValue(item?.newValue)}
 `;
+                  }
 
-                      }
-
-                      return `
+                  return `
 ${item?.field}
 Value: ${formatValue(item?.value)}
 `;
+                })
+                .join("\n")
+            : "";
 
-                    })
-                    .join("\n")
-
-                : "";
-
-            return `
+          return `
 Field Change ${index + 1}
 Author: ${formatValue(change?.author)}
 Date: ${formatValue(change?.date)}
 Changes:
 ${changes}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // ATTACHMENTS
   // -----------------------------------------
 
-  const formattedAttachments =
-    Array.isArray(attachments)
-
-      ? attachments
-          .map((attachment, index) => {
-
-            return `
+  const formattedAttachments = Array.isArray(attachments)
+    ? attachments
+        .map((attachment, index) => {
+          return `
 Attachment ${index + 1}
-Name: ${formatValue(
-  attachment?.name ||
-  attachment?.fileName ||
-  attachment?.filename
-)}
-Type: ${formatValue(
-  attachment?.type ||
-  attachment?.contentType
-)}
-Size: ${formatValue(
-  attachment?.size
-)}
-Content: ${formatValue(
-  attachment?.content ||
-  attachment?.text ||
-  attachment?.extractedText
-)}
+Name: ${formatValue(attachment?.name || attachment?.fileName || attachment?.filename)}
+Type: ${formatValue(attachment?.type || attachment?.contentType)}
+Size: ${formatValue(attachment?.size)}
+Content: ${formatValue(attachment?.content || attachment?.text || attachment?.extractedText)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // KNOWLEDGE
   // -----------------------------------------
 
-  const formattedKnowledge =
-    Array.isArray(knowledge)
-
-      ? knowledge
-          .map((item, index) => {
-
-            return `
+  const formattedKnowledge = Array.isArray(knowledge)
+    ? knowledge
+        .map((item, index) => {
+          return `
 Knowledge Item ${index + 1}
-Title: ${formatValue(
-  item?.title ||
-  item?.name
-)}
-Content: ${formatValue(
-  item?.content ||
-  item?.text ||
-  item?.value
-)}
+Title: ${formatValue(item?.title || item?.name)}
+Content: ${formatValue(item?.content || item?.text || item?.value)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // CONVERSATION HISTORY
   // -----------------------------------------
 
-  const formattedConversation =
-    Array.isArray(conversationHistory)
-
-      ? conversationHistory
-          .map((message) => {
-
-            return `
+  const formattedConversation = Array.isArray(conversationHistory)
+    ? conversationHistory
+        .map((message) => {
+          return `
 ${message?.role === "user" ? "User" : "AI"}:
 ${formatValue(message?.content)}
 `;
-
-          })
-          .join("\n")
-
-      : "";
-
+        })
+        .join("\n")
+    : "";
 
   // -----------------------------------------
   // FINAL PROMPT
@@ -1156,7 +954,6 @@ ${userPrompt}
 
 `;
 }
-
 
 // =========================================
 // AI INCIDENT CHAT

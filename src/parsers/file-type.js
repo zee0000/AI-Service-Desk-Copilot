@@ -6,9 +6,7 @@ export function detectFileType(file) {
   const name = (file.name || "").toLowerCase();
   const mime = (file.type || "").toLowerCase();
 
-  const extension = name.includes(".")
-    ? name.split(".").pop()
-    : "";
+  const extension = name.includes(".") ? name.split(".").pop() : "";
 
   // Images
   if (
@@ -77,9 +75,7 @@ export function detectFileType(file) {
   }
 
   // Text
-  if (
-    ["txt", "log", "csv", "json", "xml", "html", "htm"].includes(extension)
-  ) {
+  if (["txt", "log", "csv", "json", "xml", "html", "htm"].includes(extension)) {
     return {
       category: "text",
       extension,

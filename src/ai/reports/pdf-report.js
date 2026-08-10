@@ -54,8 +54,7 @@ function array(value) {
 }
 
 function confidenceColor(value) {
-  const confidence = text(value, "")
-    .toUpperCase();
+  const confidence = text(value, "").toUpperCase();
 
   if (confidence === "HIGH") {
     return {
@@ -85,33 +84,23 @@ function confidenceColor(value) {
 }
 
 function statusColor(value) {
-  const status = text(value, "")
-    .toLowerCase();
+  const status = text(value, "").toLowerCase();
 
-  if (
-    status.includes("resolved") ||
-    status.includes("closed")
-  ) {
+  if (status.includes("resolved") || status.includes("closed")) {
     return {
       bg: COLORS.greenLight,
       fg: COLORS.green,
     };
   }
 
-  if (
-    status.includes("progress") ||
-    status.includes("investigat")
-  ) {
+  if (status.includes("progress") || status.includes("investigat")) {
     return {
       bg: COLORS.amberLight,
       fg: COLORS.amber,
     };
   }
 
-  if (
-    status.includes("unresolved") ||
-    status.includes("open")
-  ) {
+  if (status.includes("unresolved") || status.includes("open")) {
     return {
       bg: COLORS.redLight,
       fg: COLORS.red,
@@ -125,34 +114,23 @@ function statusColor(value) {
 }
 
 function priorityColor(value) {
-  const priority = text(value, "")
-    .toLowerCase();
+  const priority = text(value, "").toLowerCase();
 
-  if (
-    priority.includes("1") ||
-    priority.includes("critical")
-  ) {
+  if (priority.includes("1") || priority.includes("critical")) {
     return {
       bg: COLORS.redLight,
       fg: COLORS.red,
     };
   }
 
-  if (
-    priority.includes("2") ||
-    priority.includes("high")
-  ) {
+  if (priority.includes("2") || priority.includes("high")) {
     return {
       bg: COLORS.amberLight,
       fg: COLORS.amber,
     };
   }
 
-  if (
-    priority.includes("3") ||
-    priority.includes("medium") ||
-    priority.includes("moderate")
-  ) {
+  if (priority.includes("3") || priority.includes("medium") || priority.includes("moderate")) {
     return {
       bg: COLORS.blueLight,
       fg: COLORS.blue,
@@ -170,9 +148,7 @@ function priorityColor(value) {
 // =========================================
 
 class IncidentPDF {
-
   constructor(report) {
-
     this.report = report || {};
 
     this.doc = new jsPDF({
@@ -182,17 +158,13 @@ class IncidentPDF {
       compress: true,
     });
 
-    this.pageWidth =
-      this.doc.internal.pageSize.getWidth();
+    this.pageWidth = this.doc.internal.pageSize.getWidth();
 
-    this.pageHeight =
-      this.doc.internal.pageSize.getHeight();
+    this.pageHeight = this.doc.internal.pageSize.getHeight();
 
     this.margin = 16;
 
-    this.contentWidth =
-      this.pageWidth -
-      this.margin * 2;
+    this.contentWidth = this.pageWidth - this.margin * 2;
 
     this.y = this.margin;
 
@@ -204,11 +176,7 @@ class IncidentPDF {
   // =======================================
 
   checkPage(requiredHeight = 15) {
-
-    if (
-      this.y + requiredHeight >
-      this.pageHeight - 20
-    ) {
+    if (this.y + requiredHeight > this.pageHeight - 20) {
       this.addPage();
       return true;
     }
@@ -217,7 +185,6 @@ class IncidentPDF {
   }
 
   addPage() {
-
     this.doc.addPage();
 
     this.pageNumber++;
@@ -228,19 +195,13 @@ class IncidentPDF {
   }
 
   drawFooter() {
-
     const savedY = this.y;
 
-    this.doc.setFont(
-      "helvetica",
-      "normal"
-    );
+    this.doc.setFont("helvetica", "normal");
 
     this.doc.setFontSize(7);
 
-    this.doc.setTextColor(
-      ...COLORS.gray
-    );
+    this.doc.setTextColor(...COLORS.gray);
 
     this.doc.text(
       "AI Service Desk Copilot • Evidence-based incident investigation report",
@@ -248,14 +209,9 @@ class IncidentPDF {
       this.pageHeight - 8
     );
 
-    this.doc.text(
-      `Page ${this.pageNumber}`,
-      this.pageWidth - this.margin,
-      this.pageHeight - 8,
-      {
-        align: "right",
-      }
-    );
+    this.doc.text(`Page ${this.pageNumber}`, this.pageWidth - this.margin, this.pageHeight - 8, {
+      align: "right",
+    });
 
     this.y = savedY;
   }
@@ -264,67 +220,41 @@ class IncidentPDF {
   // TEXT
   // =======================================
 
-  writeText(
-    value,
-    options = {}
-  ) {
-
-    const content =
-      text(value, "");
+  writeText(value, options = {}) {
+    const content = text(value, "");
 
     if (!content) {
       return;
     }
 
-    const size =
-      options.size || 9;
+    const size = options.size || 9;
 
-    const color =
-      options.color || COLORS.slate;
+    const color = options.color || COLORS.slate;
 
-    const style =
-      options.style || "normal";
+    const style = options.style || "normal";
 
-    const lineHeight =
-      options.lineHeight || 4.8;
+    const lineHeight = options.lineHeight || 4.8;
 
-    const width =
-      options.width || this.contentWidth;
+    const width = options.width || this.contentWidth;
 
-    const lines =
-      this.doc.splitTextToSize(
-        content,
-        width
-      );
+    const lines = this.doc.splitTextToSize(content, width);
 
-    const height =
-      lines.length *
-      lineHeight;
+    const height = lines.length * lineHeight;
 
     this.checkPage(height + 3);
 
-    this.doc.setFont(
-      "helvetica",
-      style
-    );
+    this.doc.setFont("helvetica", style);
 
     this.doc.setFontSize(size);
 
-    this.doc.setTextColor(
-      ...color
-    );
+    this.doc.setTextColor(...color);
 
-    this.doc.text(
-      lines,
-      this.margin,
-      this.y
-    );
+    this.doc.text(lines, this.margin, this.y);
 
     this.y += height;
 
     if (options.spacing !== false) {
-      this.y +=
-        options.spacing || 2;
+      this.y += options.spacing || 2;
     }
   }
 
@@ -332,80 +262,38 @@ class IncidentPDF {
   // TITLE
   // =======================================
 
-  sectionTitle(
-    icon,
-    title,
-    subtitle = "",
-    color = COLORS.blue
-  ) {
-
+  sectionTitle(icon, title, subtitle = "", color = COLORS.blue) {
     this.checkPage(18);
 
-    this.doc.setFillColor(
-      ...color
-    );
+    this.doc.setFillColor(...color);
 
-    this.doc.roundedRect(
-      this.margin,
-      this.y - 5,
-      7,
-      7,
-      1.5,
-      1.5,
-      "F"
-    );
+    this.doc.roundedRect(this.margin, this.y - 5, 7, 7, 1.5, 1.5, "F");
 
-    this.doc.setFont(
-      "helvetica",
-      "bold"
-    );
+    this.doc.setFont("helvetica", "bold");
 
     this.doc.setFontSize(12);
 
-    this.doc.setTextColor(
-      ...COLORS.navy
-    );
+    this.doc.setTextColor(...COLORS.navy);
 
-    this.doc.text(
-      `${icon} ${title}`,
-      this.margin + 10,
-      this.y + 1
-    );
+    this.doc.text(`${icon} ${title}`, this.margin + 10, this.y + 1);
 
     this.y += 7;
 
     if (subtitle) {
-
-      this.doc.setFont(
-        "helvetica",
-        "normal"
-      );
+      this.doc.setFont("helvetica", "normal");
 
       this.doc.setFontSize(7.5);
 
-      this.doc.setTextColor(
-        ...COLORS.gray
-      );
+      this.doc.setTextColor(...COLORS.gray);
 
-      this.doc.text(
-        subtitle,
-        this.margin + 10,
-        this.y
-      );
+      this.doc.text(subtitle, this.margin + 10, this.y);
 
       this.y += 5;
     }
 
-    this.doc.setDrawColor(
-      ...COLORS.border
-    );
+    this.doc.setDrawColor(...COLORS.border);
 
-    this.doc.line(
-      this.margin,
-      this.y,
-      this.pageWidth - this.margin,
-      this.y
-    );
+    this.doc.line(this.margin, this.y, this.pageWidth - this.margin, this.y);
 
     this.y += 6;
   }
@@ -415,118 +303,58 @@ class IncidentPDF {
   // =======================================
 
   drawHeader() {
+    const metadata = this.report.metadata || {};
 
-    const metadata =
-      this.report.metadata || {};
+    this.doc.setFillColor(...COLORS.navy);
 
-    this.doc.setFillColor(
-      ...COLORS.navy
-    );
+    this.doc.rect(0, 0, this.pageWidth, 42, "F");
 
-    this.doc.rect(
-      0,
-      0,
-      this.pageWidth,
-      42,
-      "F"
-    );
-
-    this.doc.setFont(
-      "helvetica",
-      "bold"
-    );
+    this.doc.setFont("helvetica", "bold");
 
     this.doc.setFontSize(8);
 
-    this.doc.setTextColor(
-      147,
-      197,
-      253
-    );
+    this.doc.setTextColor(147, 197, 253);
 
-    this.doc.text(
-      "AI SERVICE DESK COPILOT",
-      this.margin,
-      11
-    );
+    this.doc.text("AI SERVICE DESK COPILOT", this.margin, 11);
 
     this.doc.setFontSize(19);
 
-    this.doc.setTextColor(
-      ...COLORS.white
-    );
+    this.doc.setTextColor(...COLORS.white);
 
-    this.doc.text(
-      "Incident Investigation Report",
-      this.margin,
-      21
-    );
+    this.doc.text("Incident Investigation Report", this.margin, 21);
 
     this.doc.setFontSize(9);
 
-    this.doc.setTextColor(
-      203,
-      213,
-      225
-    );
+    this.doc.setTextColor(203, 213, 225);
 
     this.doc.text(
-      text(
-        metadata.shortDescription,
-        "AI-generated evidence-based investigation"
-      ),
+      text(metadata.shortDescription, "AI-generated evidence-based investigation"),
       this.margin,
       29,
       {
-        maxWidth:
-          this.contentWidth - 55,
+        maxWidth: this.contentWidth - 55,
       }
     );
 
-    this.doc.setFont(
-      "helvetica",
-      "bold"
-    );
+    this.doc.setFont("helvetica", "bold");
 
     this.doc.setFontSize(9);
 
-    this.doc.setTextColor(
-      ...COLORS.white
-    );
+    this.doc.setTextColor(...COLORS.white);
 
-    this.doc.text(
-      text(
-        metadata.incidentNumber,
-        "INCIDENT"
-      ),
-      this.pageWidth - this.margin,
-      13,
-      {
-        align: "right",
-      }
-    );
+    this.doc.text(text(metadata.incidentNumber, "INCIDENT"), this.pageWidth - this.margin, 13, {
+      align: "right",
+    });
 
-    this.doc.setFont(
-      "helvetica",
-      "normal"
-    );
+    this.doc.setFont("helvetica", "normal");
 
     this.doc.setFontSize(7);
 
-    this.doc.setTextColor(
-      203,
-      213,
-      225
-    );
+    this.doc.setTextColor(203, 213, 225);
 
-    this.doc.text(
-      "CONFIDENTIAL",
-      this.pageWidth - this.margin,
-      21,
-      {
-        align: "right",
-      }
-    );
+    this.doc.text("CONFIDENTIAL", this.pageWidth - this.margin, 21, {
+      align: "right",
+    });
 
     this.y = 51;
 
@@ -538,41 +366,24 @@ class IncidentPDF {
   // =======================================
 
   drawStatusCards() {
+    const metadata = this.report.metadata || {};
 
-    const metadata =
-      this.report.metadata || {};
-
-    const status =
-      this.report.statusAssessment || {};
+    const status = this.report.statusAssessment || {};
 
     const cards = [
       {
         label: "STATUS",
-        value:
-          status.status ||
-          metadata.status ||
-          "Unknown",
-        colors:
-          statusColor(
-            status.status ||
-            metadata.status
-          ),
+        value: status.status || metadata.status || "Unknown",
+        colors: statusColor(status.status || metadata.status),
       },
       {
         label: "PRIORITY",
-        value:
-          metadata.priority ||
-          "Unknown",
-        colors:
-          priorityColor(
-            metadata.priority
-          ),
+        value: metadata.priority || "Unknown",
+        colors: priorityColor(metadata.priority),
       },
       {
         label: "IMPACT",
-        value:
-          metadata.impact ||
-          "Unknown",
+        value: metadata.impact || "Unknown",
         colors: {
           bg: COLORS.blueLight,
           fg: COLORS.blue,
@@ -580,80 +391,38 @@ class IncidentPDF {
       },
       {
         label: "CONFIDENCE",
-        value:
-          status.confidence ||
-          "NOT ESTABLISHED",
-        colors:
-          confidenceColor(
-            status.confidence
-          ),
+        value: status.confidence || "NOT ESTABLISHED",
+        colors: confidenceColor(status.confidence),
       },
     ];
 
     const gap = 4;
 
-    const width =
-      (
-        this.contentWidth -
-        gap * 3
-      ) / 4;
+    const width = (this.contentWidth - gap * 3) / 4;
 
-    cards.forEach(
-      (card, index) => {
+    cards.forEach((card, index) => {
+      const x = this.margin + index * (width + gap);
 
-        const x =
-          this.margin +
-          index *
-            (width + gap);
+      this.doc.setFillColor(...card.colors.bg);
 
-        this.doc.setFillColor(
-          ...card.colors.bg
-        );
+      this.doc.roundedRect(x, this.y, width, 18, 2.5, 2.5, "F");
 
-        this.doc.roundedRect(
-          x,
-          this.y,
-          width,
-          18,
-          2.5,
-          2.5,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(6.5);
 
-        this.doc.setFontSize(6.5);
+      this.doc.setTextColor(...COLORS.gray);
 
-        this.doc.setTextColor(
-          ...COLORS.gray
-        );
+      this.doc.text(card.label, x + 4, this.y + 6);
 
-        this.doc.text(
-          card.label,
-          x + 4,
-          this.y + 6
-        );
+      this.doc.setFontSize(8.5);
 
-        this.doc.setFontSize(8.5);
+      this.doc.setTextColor(...card.colors.fg);
 
-        this.doc.setTextColor(
-          ...card.colors.fg
-        );
-
-        this.doc.text(
-          text(card.value),
-          x + 4,
-          this.y + 13,
-          {
-            maxWidth:
-              width - 8,
-          }
-        );
-      }
-    );
+      this.doc.text(text(card.value), x + 4, this.y + 13, {
+        maxWidth: width - 8,
+      });
+    });
 
     this.y += 27;
   }
@@ -663,7 +432,6 @@ class IncidentPDF {
   // =======================================
 
   executiveSummary() {
-
     this.sectionTitle(
       "🎯",
       "Executive Summary",
@@ -671,53 +439,25 @@ class IncidentPDF {
       COLORS.blue
     );
 
-    const summary =
-      text(
-        this.report.executiveSummary,
-        "No executive summary was returned."
-      );
+    const summary = text(this.report.executiveSummary, "No executive summary was returned.");
 
-    this.doc.setFillColor(
-      ...COLORS.blueLight
-    );
+    this.doc.setFillColor(...COLORS.blueLight);
 
-    const lines =
-      this.doc.splitTextToSize(
-        summary,
-        this.contentWidth - 12
-      );
+    const lines = this.doc.splitTextToSize(summary, this.contentWidth - 12);
 
-    const height =
-      lines.length * 4.8 + 10;
+    const height = lines.length * 4.8 + 10;
 
     this.checkPage(height + 4);
 
-    this.doc.roundedRect(
-      this.margin,
-      this.y,
-      this.contentWidth,
-      height,
-      3,
-      3,
-      "F"
-    );
+    this.doc.roundedRect(this.margin, this.y, this.contentWidth, height, 3, 3, "F");
 
-    this.doc.setFont(
-      "helvetica",
-      "normal"
-    );
+    this.doc.setFont("helvetica", "normal");
 
     this.doc.setFontSize(9);
 
-    this.doc.setTextColor(
-      ...COLORS.navy
-    );
+    this.doc.setTextColor(...COLORS.navy);
 
-    this.doc.text(
-      lines,
-      this.margin + 6,
-      this.y + 7
-    );
+    this.doc.text(lines, this.margin + 6, this.y + 7);
 
     this.y += height + 8;
   }
@@ -726,98 +466,44 @@ class IncidentPDF {
   // KEY VALUE TABLE
   // =======================================
 
-  detailTable(
-    rows
-  ) {
-
+  detailTable(rows) {
     const labelWidth = 45;
 
-    rows.forEach(
-      ([label, value]) => {
+    rows.forEach(([label, value]) => {
+      const valueText = text(value);
 
-        const valueText =
-          text(value);
+      const lines = this.doc.splitTextToSize(valueText, this.contentWidth - labelWidth - 8);
 
-        const lines =
-          this.doc.splitTextToSize(
-            valueText,
-            this.contentWidth -
-              labelWidth -
-              8
-          );
+      const height = Math.max(8, lines.length * 4.2 + 4);
 
-        const height =
-          Math.max(
-            8,
-            lines.length * 4.2 + 4
-          );
+      this.checkPage(height + 1);
 
-        this.checkPage(height + 1);
+      this.doc.setFillColor(248, 250, 252);
 
-        this.doc.setFillColor(
-          248,
-          250,
-          252
-        );
+      this.doc.rect(this.margin, this.y, labelWidth, height, "F");
 
-        this.doc.rect(
-          this.margin,
-          this.y,
-          labelWidth,
-          height,
-          "F"
-        );
+      this.doc.setDrawColor(...COLORS.border);
 
-        this.doc.setDrawColor(
-          ...COLORS.border
-        );
+      this.doc.rect(this.margin, this.y, this.contentWidth, height);
 
-        this.doc.rect(
-          this.margin,
-          this.y,
-          this.contentWidth,
-          height
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(7.5);
 
-        this.doc.setFontSize(7.5);
+      this.doc.setTextColor(...COLORS.gray);
 
-        this.doc.setTextColor(
-          ...COLORS.gray
-        );
+      this.doc.text(label, this.margin + 3, this.y + 5);
 
-        this.doc.text(
-          label,
-          this.margin + 3,
-          this.y + 5
-        );
+      this.doc.setFont("helvetica", "normal");
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      this.doc.setFontSize(8);
 
-        this.doc.setFontSize(8);
+      this.doc.setTextColor(...COLORS.navy);
 
-        this.doc.setTextColor(
-          ...COLORS.navy
-        );
+      this.doc.text(lines, this.margin + labelWidth + 4, this.y + 5);
 
-        this.doc.text(
-          lines,
-          this.margin +
-            labelWidth +
-            4,
-          this.y + 5
-        );
-
-        this.y += height;
-      }
-    );
+      this.y += height;
+    });
 
     this.y += 7;
   }
@@ -827,12 +513,9 @@ class IncidentPDF {
   // =======================================
 
   overview() {
+    const metadata = this.report.metadata || {};
 
-    const metadata =
-      this.report.metadata || {};
-
-    const overview =
-      this.report.incidentOverview || {};
+    const overview = this.report.incidentOverview || {};
 
     this.sectionTitle(
       "📋",
@@ -842,126 +525,61 @@ class IncidentPDF {
     );
 
     this.detailTable([
-      [
-        "Incident Number",
-        metadata.incidentNumber,
-      ],
-      [
-        "Short Description",
-        metadata.shortDescription,
-      ],
-      [
-        "Assignment Group",
-        metadata.assignmentGroup,
-      ],
-      [
-        "Assigned To",
-        metadata.assignedTo,
-      ],
-      [
-        "Caller",
-        metadata.caller,
-      ],
-      [
-        "Affected Service",
-        metadata.affectedService,
-      ],
-      [
-        "Configuration Item",
-        metadata.configurationItem,
-      ],
-      [
-        "Category",
-        metadata.category,
-      ],
-      [
-        "Subcategory",
-        metadata.subcategory,
-      ],
+      ["Incident Number", metadata.incidentNumber],
+      ["Short Description", metadata.shortDescription],
+      ["Assignment Group", metadata.assignmentGroup],
+      ["Assigned To", metadata.assignedTo],
+      ["Caller", metadata.caller],
+      ["Affected Service", metadata.affectedService],
+      ["Configuration Item", metadata.configurationItem],
+      ["Category", metadata.category],
+      ["Subcategory", metadata.subcategory],
     ]);
 
-    this.subBlock(
-      "Reported Problem",
-      overview.reportedProblem
-    );
+    this.subBlock("Reported Problem", overview.reportedProblem);
 
-    this.subBlock(
-      "Business Impact",
-      overview.businessImpact
-    );
+    this.subBlock("Business Impact", overview.businessImpact);
 
     this.subBlock(
       "Affected Users",
-      array(
-        overview.affectedUsers
-      )
-        .map((item) =>
-          typeof item === "string"
-            ? item
-            : JSON.stringify(item)
-        )
+      array(overview.affectedUsers)
+        .map((item) => (typeof item === "string" ? item : JSON.stringify(item)))
         .join(" • ")
     );
 
     this.subBlock(
       "Affected Services",
-      array(
-        overview.affectedServices
-      )
-        .map((item) =>
-          typeof item === "string"
-            ? item
-            : JSON.stringify(item)
-        )
+      array(overview.affectedServices)
+        .map((item) => (typeof item === "string" ? item : JSON.stringify(item)))
         .join(" • ")
     );
 
-    this.subBlock(
-      "Current Situation",
-      overview.currentSituation
-    );
+    this.subBlock("Current Situation", overview.currentSituation);
   }
 
   // =======================================
   // SUB BLOCK
   // =======================================
 
-  subBlock(
-    title,
-    value,
-    color = COLORS.blue
-  ) {
-
+  subBlock(title, value, color = COLORS.blue) {
     this.checkPage(18);
 
-    this.doc.setFont(
-      "helvetica",
-      "bold"
-    );
+    this.doc.setFont("helvetica", "bold");
 
     this.doc.setFontSize(8);
 
-    this.doc.setTextColor(
-      ...color
-    );
+    this.doc.setTextColor(...color);
 
-    this.doc.text(
-      title,
-      this.margin,
-      this.y
-    );
+    this.doc.text(title, this.margin, this.y);
 
     this.y += 4;
 
-    this.writeText(
-      value,
-      {
-        size: 8.5,
-        lineHeight: 4.5,
-        color: COLORS.slate,
-        spacing: 4,
-      }
-    );
+    this.writeText(value, {
+      size: 8.5,
+      lineHeight: 4.5,
+      color: COLORS.slate,
+      spacing: 4,
+    });
   }
 
   // =======================================
@@ -969,9 +587,7 @@ class IncidentPDF {
   // =======================================
 
   investigation() {
-
-    const investigation =
-      this.report.investigation || {};
+    const investigation = this.report.investigation || {};
 
     this.sectionTitle(
       "🔎",
@@ -980,11 +596,7 @@ class IncidentPDF {
       COLORS.purple
     );
 
-    this.listBlock(
-      "Observed Symptoms",
-      investigation.symptoms,
-      COLORS.blue
-    );
+    this.listBlock("Observed Symptoms", investigation.symptoms, COLORS.blue);
 
     this.listBlock(
       "Troubleshooting Performed",
@@ -992,137 +604,69 @@ class IncidentPDF {
       COLORS.purple
     );
 
-    this.listBlock(
-      "Technical Findings",
-      investigation.technicalFindings,
-      COLORS.green
-    );
+    this.listBlock("Technical Findings", investigation.technicalFindings, COLORS.green);
 
-    this.listBlock(
-      "Important Events",
-      investigation.importantEvents,
-      COLORS.amber
-    );
+    this.listBlock("Important Events", investigation.importantEvents, COLORS.amber);
 
-    this.subBlock(
-      "Investigation Analysis",
-      investigation.analysis,
-      COLORS.purple
-    );
+    this.subBlock("Investigation Analysis", investigation.analysis, COLORS.purple);
   }
 
   // =======================================
   // LIST BLOCK
   // =======================================
 
-  listBlock(
-    title,
-    values,
-    color = COLORS.blue
-  ) {
-
-    const items =
-      array(values);
+  listBlock(title, values, color = COLORS.blue) {
+    const items = array(values);
 
     this.checkPage(16);
 
-    this.doc.setFont(
-      "helvetica",
-      "bold"
-    );
+    this.doc.setFont("helvetica", "bold");
 
     this.doc.setFontSize(8);
 
-    this.doc.setTextColor(
-      ...color
-    );
+    this.doc.setTextColor(...color);
 
-    this.doc.text(
-      title,
-      this.margin,
-      this.y
-    );
+    this.doc.text(title, this.margin, this.y);
 
     this.y += 5;
 
     if (!items.length) {
-
-      this.writeText(
-        "No information available in the supplied incident evidence.",
-        {
-          size: 8,
-          color: COLORS.gray,
-          spacing: 4,
-        }
-      );
+      this.writeText("No information available in the supplied incident evidence.", {
+        size: 8,
+        color: COLORS.gray,
+        spacing: 4,
+      });
 
       return;
     }
 
-    items.forEach(
-      (item) => {
+    items.forEach((item) => {
+      const value = typeof item === "string" ? item : JSON.stringify(item);
 
-        const value =
-          typeof item === "string"
-            ? item
-            : JSON.stringify(item);
+      const lines = this.doc.splitTextToSize(text(value), this.contentWidth - 10);
 
-        const lines =
-          this.doc.splitTextToSize(
-            text(value),
-            this.contentWidth - 10
-          );
+      const height = lines.length * 4.3 + 5;
 
-        const height =
-          lines.length * 4.3 + 5;
+      this.checkPage(height);
 
-        this.checkPage(height);
+      this.doc.setFillColor(...COLORS.slateLight);
 
-        this.doc.setFillColor(
-          ...COLORS.slateLight
-        );
+      this.doc.roundedRect(this.margin, this.y - 3, this.contentWidth, height, 2, 2, "F");
 
-        this.doc.roundedRect(
-          this.margin,
-          this.y - 3,
-          this.contentWidth,
-          height,
-          2,
-          2,
-          "F"
-        );
+      this.doc.setFillColor(...color);
 
-        this.doc.setFillColor(
-          ...color
-        );
+      this.doc.circle(this.margin + 4, this.y + 1, 1.1, "F");
 
-        this.doc.circle(
-          this.margin + 4,
-          this.y + 1,
-          1.1,
-          "F"
-        );
+      this.doc.setFont("helvetica", "normal");
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      this.doc.setFontSize(8);
 
-        this.doc.setFontSize(8);
+      this.doc.setTextColor(...COLORS.slate);
 
-        this.doc.setTextColor(
-          ...COLORS.slate
-        );
+      this.doc.text(lines, this.margin + 8, this.y + 2);
 
-        this.doc.text(
-          lines,
-          this.margin + 8,
-          this.y + 2
-        );
-
-        this.y += height + 2;
-      }
-    );
+      this.y += height + 2;
+    });
 
     this.y += 4;
   }
@@ -1132,9 +676,7 @@ class IncidentPDF {
   // =======================================
 
   timeline() {
-
-    const events =
-      array(this.report.timeline);
+    const events = array(this.report.timeline);
 
     this.sectionTitle(
       "🕒",
@@ -1144,7 +686,6 @@ class IncidentPDF {
     );
 
     if (!events.length) {
-
       this.writeText(
         "No meaningful timeline events were identified in the supplied incident evidence.",
         {
@@ -1156,131 +697,66 @@ class IncidentPDF {
       return;
     }
 
-    events.forEach(
-      (event, index) => {
+    events.forEach((event, index) => {
+      this.checkPage(24);
 
-        this.checkPage(24);
+      const confidence = confidenceColor(event?.confidence);
 
-        const confidence =
-          confidenceColor(
-            event?.confidence
-          );
+      this.doc.setFillColor(...confidence.bg);
 
-        this.doc.setFillColor(
-          ...confidence.bg
-        );
+      this.doc.circle(this.margin + 4, this.y, 3, "F");
 
-        this.doc.circle(
-          this.margin + 4,
-          this.y,
-          3,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(7);
 
-        this.doc.setFontSize(7);
+      this.doc.setTextColor(...confidence.fg);
 
-        this.doc.setTextColor(
-          ...confidence.fg
-        );
+      this.doc.text(String(index + 1), this.margin + 4, this.y + 2, {
+        align: "center",
+      });
 
-        this.doc.text(
-          String(index + 1),
-          this.margin + 4,
-          this.y + 2,
-          {
-            align: "center",
-          }
-        );
+      const x = this.margin + 11;
 
-        const x =
-          this.margin + 11;
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(7.5);
 
-        this.doc.setFontSize(7.5);
+      this.doc.setTextColor(...COLORS.gray);
 
-        this.doc.setTextColor(
-          ...COLORS.gray
-        );
+      this.doc.text(text(event?.date, "Date not available"), x, this.y);
 
-        this.doc.text(
-          text(
-            event?.date,
-            "Date not available"
-          ),
-          x,
-          this.y
-        );
+      this.doc.setFont("helvetica", "normal");
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      this.doc.setFontSize(8.5);
 
-        this.doc.setFontSize(8.5);
+      this.doc.setTextColor(...COLORS.navy);
 
-        this.doc.setTextColor(
-          ...COLORS.navy
-        );
+      const eventLines = this.doc.splitTextToSize(
+        text(event?.event, "Event not available"),
+        this.contentWidth - 15
+      );
 
-        const eventLines =
-          this.doc.splitTextToSize(
-            text(
-              event?.event,
-              "Event not available"
-            ),
-            this.contentWidth - 15
-          );
+      this.doc.text(eventLines, x, this.y + 5);
 
-        this.doc.text(
-          eventLines,
-          x,
-          this.y + 5
-        );
+      this.doc.setFontSize(7);
 
-        this.doc.setFontSize(7);
+      this.doc.setTextColor(...COLORS.gray);
 
-        this.doc.setTextColor(
-          ...COLORS.gray
-        );
+      this.doc.text(
+        `Source: ${text(event?.source, "Incident evidence")}`,
+        x,
+        this.y + 5 + eventLines.length * 4
+      );
 
-        this.doc.text(
-          `Source: ${text(
-            event?.source,
-            "Incident evidence"
-          )}`,
-          x,
-          this.y +
-            5 +
-            eventLines.length * 4
-        );
+      this.y += 12 + eventLines.length * 4;
 
-        this.y +=
-          12 +
-          eventLines.length * 4;
+      this.doc.setDrawColor(...COLORS.border);
 
-        this.doc.setDrawColor(
-          ...COLORS.border
-        );
+      this.doc.line(x, this.y - 4, this.pageWidth - this.margin, this.y - 4);
 
-        this.doc.line(
-          x,
-          this.y - 4,
-          this.pageWidth - this.margin,
-          this.y - 4
-        );
-
-        this.y += 3;
-      }
-    );
+      this.y += 3;
+    });
   }
 
   // =======================================
@@ -1288,9 +764,7 @@ class IncidentPDF {
   // =======================================
 
   communication() {
-
-    const communication =
-      this.report.customerCommunication || {};
+    const communication = this.report.customerCommunication || {};
 
     this.sectionTitle(
       "💬",
@@ -1299,28 +773,13 @@ class IncidentPDF {
       COLORS.blue
     );
 
-    this.subBlock(
-      "Communication Summary",
-      communication.summary
-    );
+    this.subBlock("Communication Summary", communication.summary);
 
-    this.listBlock(
-      "Key Communications",
-      communication.keyCommunications,
-      COLORS.blue
-    );
+    this.listBlock("Key Communications", communication.keyCommunications, COLORS.blue);
 
-    this.subBlock(
-      "Customer Impact",
-      communication.customerImpact,
-      COLORS.amber
-    );
+    this.subBlock("Customer Impact", communication.customerImpact, COLORS.amber);
 
-    this.listBlock(
-      "Outstanding Requests",
-      communication.outstandingRequests,
-      COLORS.red
-    );
+    this.listBlock("Outstanding Requests", communication.outstandingRequests, COLORS.red);
   }
 
   // =======================================
@@ -1328,11 +787,7 @@ class IncidentPDF {
   // =======================================
 
   attachments() {
-
-    const attachments =
-      array(
-        this.report.attachmentIntelligence
-      );
+    const attachments = array(this.report.attachmentIntelligence);
 
     this.sectionTitle(
       "📎",
@@ -1342,209 +797,92 @@ class IncidentPDF {
     );
 
     if (!attachments.length) {
-
-      this.writeText(
-        "No attachment intelligence is available for this incident.",
-        {
-          size: 8.5,
-          color: COLORS.gray,
-        }
-      );
+      this.writeText("No attachment intelligence is available for this incident.", {
+        size: 8.5,
+        color: COLORS.gray,
+      });
 
       return;
     }
 
-    attachments.forEach(
-      (attachment) => {
+    attachments.forEach((attachment) => {
+      const confidence = confidenceColor(attachment?.confidence);
 
-        const confidence =
-          confidenceColor(
-            attachment?.confidence
-          );
+      this.checkPage(28);
 
-        this.checkPage(28);
+      this.doc.setFillColor(...COLORS.slateLight);
 
-        this.doc.setFillColor(
-          ...COLORS.slateLight
-        );
+      const findings = array(attachment?.importantFindings);
 
-        const findings =
-          array(
-            attachment?.importantFindings
-          );
+      const summary = text(attachment?.summary, "No attachment summary available.");
 
-        const summary =
-          text(
-            attachment?.summary,
-            "No attachment summary available."
-          );
+      const summaryLines = this.doc.splitTextToSize(summary, this.contentWidth - 12);
 
-        const summaryLines =
-          this.doc.splitTextToSize(
-            summary,
-            this.contentWidth - 12
-          );
+      const height = 22 + summaryLines.length * 4.2 + findings.length * 7;
 
-        const height =
-          22 +
-          summaryLines.length * 4.2 +
-          findings.length * 7;
+      this.doc.roundedRect(this.margin, this.y, this.contentWidth, Math.max(30, height), 3, 3, "F");
 
-        this.doc.roundedRect(
-          this.margin,
-          this.y,
-          this.contentWidth,
-          Math.max(30, height),
-          3,
-          3,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(8.5);
 
-        this.doc.setFontSize(8.5);
+      this.doc.setTextColor(...COLORS.navy);
 
-        this.doc.setTextColor(
-          ...COLORS.navy
-        );
+      this.doc.text(text(attachment?.fileName, "Unknown Attachment"), this.margin + 6, this.y + 7);
 
-        this.doc.text(
-          text(
-            attachment?.fileName,
-            "Unknown Attachment"
-          ),
-          this.margin + 6,
-          this.y + 7
-        );
+      this.doc.setFont("helvetica", "normal");
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      this.doc.setFontSize(7);
 
-        this.doc.setFontSize(7);
+      this.doc.setTextColor(...COLORS.gray);
 
-        this.doc.setTextColor(
-          ...COLORS.gray
-        );
+      this.doc.text(text(attachment?.type, "Unknown type"), this.margin + 6, this.y + 12);
 
-        this.doc.text(
-          text(
-            attachment?.type,
-            "Unknown type"
-          ),
-          this.margin + 6,
-          this.y + 12
-        );
+      this.doc.setFillColor(...confidence.bg);
 
-        this.doc.setFillColor(
-          ...confidence.bg
-        );
+      this.doc.roundedRect(this.pageWidth - this.margin - 32, this.y + 4, 26, 6, 2, 2, "F");
 
-        this.doc.roundedRect(
-          this.pageWidth -
-            this.margin -
-            32,
-          this.y + 4,
-          26,
-          6,
-          2,
-          2,
-          "F"
-        );
+      this.doc.setTextColor(...confidence.fg);
 
-        this.doc.setTextColor(
-          ...confidence.fg
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(6);
 
-        this.doc.setFontSize(6);
+      this.doc.text(
+        text(attachment?.confidence, "NOT ESTABLISHED"),
+        this.pageWidth - this.margin - 19,
+        this.y + 8,
+        {
+          align: "center",
+        }
+      );
 
-        this.doc.text(
-          text(
-            attachment?.confidence,
-            "NOT ESTABLISHED"
-          ),
-          this.pageWidth -
-            this.margin -
-            19,
-          this.y + 8,
-          {
-            align: "center",
-          }
-        );
+      this.doc.setFont("helvetica", "normal");
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      this.doc.setFontSize(8);
 
-        this.doc.setFontSize(8);
+      this.doc.setTextColor(...COLORS.slate);
 
-        this.doc.setTextColor(
-          ...COLORS.slate
-        );
+      this.doc.text(summaryLines, this.margin + 6, this.y + 19);
 
-        this.doc.text(
-          summaryLines,
-          this.margin + 6,
-          this.y + 19
-        );
+      let cursor = this.y + 19 + summaryLines.length * 4.2 + 3;
 
-        let cursor =
-          this.y +
-          19 +
-          summaryLines.length * 4.2 +
-          3;
+      findings.forEach((finding) => {
+        this.doc.setFillColor(...COLORS.purple);
 
-        findings.forEach(
-          (finding) => {
+        this.doc.circle(this.margin + 7, cursor - 1, 1, "F");
 
-            this.doc.setFillColor(
-              ...COLORS.purple
-            );
+        const findingLines = this.doc.splitTextToSize(text(finding), this.contentWidth - 15);
 
-            this.doc.circle(
-              this.margin + 7,
-              cursor - 1,
-              1,
-              "F"
-            );
+        this.doc.setTextColor(...COLORS.slate);
 
-            const findingLines =
-              this.doc.splitTextToSize(
-                text(finding),
-                this.contentWidth - 15
-              );
+        this.doc.text(findingLines, this.margin + 11, cursor);
 
-            this.doc.setTextColor(
-              ...COLORS.slate
-            );
+        cursor += findingLines.length * 4 + 3;
+      });
 
-            this.doc.text(
-              findingLines,
-              this.margin + 11,
-              cursor
-            );
-
-            cursor +=
-              findingLines.length * 4 +
-              3;
-          }
-        );
-
-        this.y +=
-          Math.max(30, height) +
-          7;
-      }
-    );
+      this.y += Math.max(30, height) + 7;
+    });
   }
 
   // =======================================
@@ -1552,9 +890,7 @@ class IncidentPDF {
   // =======================================
 
   rootCause() {
-
-    const rootCause =
-      this.report.rootCause || {};
+    const rootCause = this.report.rootCause || {};
 
     this.sectionTitle(
       "🧠",
@@ -1563,39 +899,17 @@ class IncidentPDF {
       COLORS.purple
     );
 
-    this.listBlock(
-      "Confirmed Findings",
-      rootCause.confirmed,
-      COLORS.green
-    );
+    this.listBlock("Confirmed Findings", rootCause.confirmed, COLORS.green);
 
-    this.listBlock(
-      "Likely Causes",
-      rootCause.likely,
-      COLORS.amber
-    );
+    this.listBlock("Likely Causes", rootCause.likely, COLORS.amber);
 
-    this.listBlock(
-      "Contributing Factors",
-      rootCause.contributingFactors,
-      COLORS.blue
-    );
+    this.listBlock("Contributing Factors", rootCause.contributingFactors, COLORS.blue);
 
-    this.listBlock(
-      "Unknowns",
-      rootCause.unknowns,
-      COLORS.slate
-    );
+    this.listBlock("Unknowns", rootCause.unknowns, COLORS.slate);
 
-    this.subBlock(
-      "Overall Root Cause Assessment",
-      rootCause.overallAssessment,
-      COLORS.purple
-    );
+    this.subBlock("Overall Root Cause Assessment", rootCause.overallAssessment, COLORS.purple);
 
-    this.confidenceLine(
-      rootCause.confidence
-    );
+    this.confidenceLine(rootCause.confidence);
   }
 
   // =======================================
@@ -1603,9 +917,7 @@ class IncidentPDF {
   // =======================================
 
   resolution() {
-
-    const resolution =
-      this.report.resolutionAnalysis || {};
+    const resolution = this.report.resolutionAnalysis || {};
 
     this.sectionTitle(
       "✅",
@@ -1614,90 +926,41 @@ class IncidentPDF {
       COLORS.green
     );
 
-    this.subBlock(
-      "Resolution Summary",
-      resolution.summary,
-      COLORS.green
-    );
+    this.subBlock("Resolution Summary", resolution.summary, COLORS.green);
 
-    this.listBlock(
-      "Actions Actually Performed",
-      resolution.actionsPerformed,
-      COLORS.green
-    );
+    this.listBlock("Actions Actually Performed", resolution.actionsPerformed, COLORS.green);
 
-    this.subBlock(
-      "Verification",
-      resolution.verification,
-      COLORS.blue
-    );
+    this.subBlock("Verification", resolution.verification, COLORS.blue);
 
-    this.subBlock(
-      "Customer Confirmation",
-      resolution.customerConfirmation,
-      COLORS.green
-    );
+    this.subBlock("Customer Confirmation", resolution.customerConfirmation, COLORS.green);
 
-    this.subBlock(
-      "Remaining Risk",
-      resolution.remainingRisk,
-      COLORS.red
-    );
+    this.subBlock("Remaining Risk", resolution.remainingRisk, COLORS.red);
 
-    this.confidenceLine(
-      resolution.confidence
-    );
+    this.confidenceLine(resolution.confidence);
   }
 
   // =======================================
   // CONFIDENCE
   // =======================================
 
-  confidenceLine(
-    value
-  ) {
+  confidenceLine(value) {
+    const colors = confidenceColor(value);
 
-    const colors =
-      confidenceColor(value);
-
-    const confidence =
-      text(
-        value,
-        "NOT ESTABLISHED"
-      );
+    const confidence = text(value, "NOT ESTABLISHED");
 
     this.checkPage(12);
 
-    this.doc.setFillColor(
-      ...colors.bg
-    );
+    this.doc.setFillColor(...colors.bg);
 
-    this.doc.roundedRect(
-      this.margin,
-      this.y,
-      42,
-      8,
-      2,
-      2,
-      "F"
-    );
+    this.doc.roundedRect(this.margin, this.y, 42, 8, 2, 2, "F");
 
-    this.doc.setFont(
-      "helvetica",
-      "bold"
-    );
+    this.doc.setFont("helvetica", "bold");
 
     this.doc.setFontSize(7);
 
-    this.doc.setTextColor(
-      ...colors.fg
-    );
+    this.doc.setTextColor(...colors.fg);
 
-    this.doc.text(
-      `Confidence: ${confidence}`,
-      this.margin + 4,
-      this.y + 5
-    );
+    this.doc.text(`Confidence: ${confidence}`, this.margin + 4, this.y + 5);
 
     this.y += 14;
   }
@@ -1707,11 +970,7 @@ class IncidentPDF {
   // =======================================
 
   outstandingActions() {
-
-    const actions =
-      array(
-        this.report.outstandingActions
-      );
+    const actions = array(this.report.outstandingActions);
 
     this.sectionTitle(
       "⚠",
@@ -1721,134 +980,64 @@ class IncidentPDF {
     );
 
     if (!actions.length) {
-
-      this.writeText(
-        "No outstanding actions were identified in the supplied evidence.",
-        {
-          size: 8.5,
-          color: COLORS.green,
-        }
-      );
+      this.writeText("No outstanding actions were identified in the supplied evidence.", {
+        size: 8.5,
+        color: COLORS.green,
+      });
 
       return;
     }
 
-    actions.forEach(
-      (action) => {
+    actions.forEach((action) => {
+      const colors = priorityColor(action?.priority);
 
-        const colors =
-          priorityColor(
-            action?.priority
-          );
+      this.checkPage(20);
 
-        this.checkPage(20);
+      this.doc.setFillColor(...COLORS.slateLight);
 
-        this.doc.setFillColor(
-          ...COLORS.slateLight
-        );
+      this.doc.roundedRect(this.margin, this.y, this.contentWidth, 17, 2, 2, "F");
 
-        this.doc.roundedRect(
-          this.margin,
-          this.y,
-          this.contentWidth,
-          17,
-          2,
-          2,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(8);
 
-        this.doc.setFontSize(8);
+      this.doc.setTextColor(...COLORS.navy);
 
-        this.doc.setTextColor(
-          ...COLORS.navy
-        );
+      this.doc.text(text(action?.action, "Action not specified"), this.margin + 5, this.y + 6, {
+        maxWidth: this.contentWidth - 40,
+      });
 
-        this.doc.text(
-          text(
-            action?.action,
-            "Action not specified"
-          ),
-          this.margin + 5,
-          this.y + 6,
-          {
-            maxWidth:
-              this.contentWidth - 40,
-          }
-        );
+      this.doc.setFont("helvetica", "normal");
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      this.doc.setFontSize(7);
 
-        this.doc.setFontSize(7);
+      this.doc.setTextColor(...COLORS.gray);
 
-        this.doc.setTextColor(
-          ...COLORS.gray
-        );
+      this.doc.text(text(action?.reason, "Reason not specified"), this.margin + 5, this.y + 11, {
+        maxWidth: this.contentWidth - 40,
+      });
 
-        this.doc.text(
-          text(
-            action?.reason,
-            "Reason not specified"
-          ),
-          this.margin + 5,
-          this.y + 11,
-          {
-            maxWidth:
-              this.contentWidth - 40,
-          }
-        );
+      this.doc.setFillColor(...colors.bg);
 
-        this.doc.setFillColor(
-          ...colors.bg
-        );
+      this.doc.roundedRect(this.pageWidth - this.margin - 28, this.y + 4, 23, 7, 2, 2, "F");
 
-        this.doc.roundedRect(
-          this.pageWidth -
-            this.margin -
-            28,
-          this.y + 4,
-          23,
-          7,
-          2,
-          2,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(6);
 
-        this.doc.setFontSize(6);
+      this.doc.setTextColor(...colors.fg);
 
-        this.doc.setTextColor(
-          ...colors.fg
-        );
+      this.doc.text(
+        text(action?.priority, "Normal"),
+        this.pageWidth - this.margin - 16.5,
+        this.y + 8.5,
+        {
+          align: "center",
+        }
+      );
 
-        this.doc.text(
-          text(
-            action?.priority,
-            "Normal"
-          ),
-          this.pageWidth -
-            this.margin -
-            16.5,
-          this.y + 8.5,
-          {
-            align: "center",
-          }
-        );
-
-        this.y += 21;
-      }
-    );
+      this.y += 21;
+    });
 
     this.y += 3;
   }
@@ -1858,11 +1047,7 @@ class IncidentPDF {
   // =======================================
 
   evidence() {
-
-    const evidence =
-      array(
-        this.report.evidenceMatrix
-      );
+    const evidence = array(this.report.evidenceMatrix);
 
     this.sectionTitle(
       "🛡",
@@ -1872,181 +1057,86 @@ class IncidentPDF {
     );
 
     if (!evidence.length) {
-
-      this.writeText(
-        "No evidence matrix entries were returned.",
-        {
-          size: 8.5,
-          color: COLORS.gray,
-        }
-      );
+      this.writeText("No evidence matrix entries were returned.", {
+        size: 8.5,
+        color: COLORS.gray,
+      });
 
       return;
     }
 
-    evidence.forEach(
-      (item) => {
+    evidence.forEach((item) => {
+      const colors = confidenceColor(item?.confidence);
 
-        const colors =
-          confidenceColor(
-            item?.confidence
-          );
+      this.checkPage(28);
 
-        this.checkPage(28);
+      const finding = text(item?.finding, "Finding not specified");
 
-        const finding =
-          text(
-            item?.finding,
-            "Finding not specified"
-          );
+      const evidenceText = text(item?.evidence, "Supporting evidence not specified.");
 
-        const evidenceText =
-          text(
-            item?.evidence,
-            "Supporting evidence not specified."
-          );
+      const findingLines = this.doc.splitTextToSize(finding, this.contentWidth - 12);
 
-        const findingLines =
-          this.doc.splitTextToSize(
-            finding,
-            this.contentWidth - 12
-          );
+      const evidenceLines = this.doc.splitTextToSize(evidenceText, this.contentWidth - 12);
 
-        const evidenceLines =
-          this.doc.splitTextToSize(
-            evidenceText,
-            this.contentWidth - 12
-          );
+      const height = 17 + findingLines.length * 4 + evidenceLines.length * 4;
 
-        const height =
-          17 +
-          findingLines.length * 4 +
-          evidenceLines.length * 4;
+      this.doc.setFillColor(...COLORS.slateLight);
 
-        this.doc.setFillColor(
-          ...COLORS.slateLight
-        );
+      this.doc.roundedRect(this.margin, this.y, this.contentWidth, height, 2.5, 2.5, "F");
 
-        this.doc.roundedRect(
-          this.margin,
-          this.y,
-          this.contentWidth,
-          height,
-          2.5,
-          2.5,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(8.5);
 
-        this.doc.setFontSize(8.5);
+      this.doc.setTextColor(...COLORS.navy);
 
-        this.doc.setTextColor(
-          ...COLORS.navy
-        );
+      this.doc.text(findingLines, this.margin + 6, this.y + 7);
 
-        this.doc.text(
-          findingLines,
-          this.margin + 6,
-          this.y + 7
-        );
+      this.doc.setFillColor(...colors.bg);
 
-        this.doc.setFillColor(
-          ...colors.bg
-        );
+      this.doc.roundedRect(this.pageWidth - this.margin - 32, this.y + 3, 26, 6, 2, 2, "F");
 
-        this.doc.roundedRect(
-          this.pageWidth -
-            this.margin -
-            32,
-          this.y + 3,
-          26,
-          6,
-          2,
-          2,
-          "F"
-        );
+      this.doc.setFont("helvetica", "bold");
 
-        this.doc.setFont(
-          "helvetica",
-          "bold"
-        );
+      this.doc.setFontSize(6);
 
-        this.doc.setFontSize(6);
+      this.doc.setTextColor(...colors.fg);
 
-        this.doc.setTextColor(
-          ...colors.fg
-        );
-
-        this.doc.text(
-          text(
-            item?.confidence,
-            "NOT ESTABLISHED"
-          ),
-          this.pageWidth -
-            this.margin -
-            19,
-          this.y + 7,
-          {
-            align: "center",
-          }
-        );
-
-        let sourceY =
-          this.y +
-          10 +
-          findingLines.length * 4;
-
-        const sources =
-          array(
-            item?.evidenceSources
-          );
-
-        if (sources.length) {
-
-          this.doc.setFont(
-            "helvetica",
-            "bold"
-          );
-
-          this.doc.setFontSize(6.5);
-
-          this.doc.setTextColor(
-            ...COLORS.blue
-          );
-
-          this.doc.text(
-            `Sources: ${sources.join(", ")}`,
-            this.margin + 6,
-            sourceY
-          );
-
-          sourceY += 4;
+      this.doc.text(
+        text(item?.confidence, "NOT ESTABLISHED"),
+        this.pageWidth - this.margin - 19,
+        this.y + 7,
+        {
+          align: "center",
         }
+      );
 
-        this.doc.setFont(
-          "helvetica",
-          "normal"
-        );
+      let sourceY = this.y + 10 + findingLines.length * 4;
 
-        this.doc.setFontSize(7.5);
+      const sources = array(item?.evidenceSources);
 
-        this.doc.setTextColor(
-          ...COLORS.slate
-        );
+      if (sources.length) {
+        this.doc.setFont("helvetica", "bold");
 
-        this.doc.text(
-          evidenceLines,
-          this.margin + 6,
-          sourceY
-        );
+        this.doc.setFontSize(6.5);
 
-        this.y += height + 6;
+        this.doc.setTextColor(...COLORS.blue);
+
+        this.doc.text(`Sources: ${sources.join(", ")}`, this.margin + 6, sourceY);
+
+        sourceY += 4;
       }
-    );
+
+      this.doc.setFont("helvetica", "normal");
+
+      this.doc.setFontSize(7.5);
+
+      this.doc.setTextColor(...COLORS.slate);
+
+      this.doc.text(evidenceLines, this.margin + 6, sourceY);
+
+      this.y += height + 6;
+    });
   }
 
   // =======================================
@@ -2054,12 +1144,9 @@ class IncidentPDF {
   // =======================================
 
   assessment() {
+    const rootCause = this.report.rootCause || {};
 
-    const rootCause =
-      this.report.rootCause || {};
-
-    const status =
-      this.report.statusAssessment || {};
+    const status = this.report.statusAssessment || {};
 
     this.sectionTitle(
       "🤖",
@@ -2068,66 +1155,34 @@ class IncidentPDF {
       COLORS.purple
     );
 
-    const assessment =
-      text(
-        rootCause.overallAssessment ||
-        status.reason,
-        "No additional AI assessment is available."
-      );
+    const assessment = text(
+      rootCause.overallAssessment || status.reason,
+      "No additional AI assessment is available."
+    );
 
-    const colors =
-      confidenceColor(
-        status.confidence
-      );
+    const colors = confidenceColor(status.confidence);
 
-    const lines =
-      this.doc.splitTextToSize(
-        assessment,
-        this.contentWidth - 12
-      );
+    const lines = this.doc.splitTextToSize(assessment, this.contentWidth - 12);
 
-    const height =
-      lines.length * 4.7 + 16;
+    const height = lines.length * 4.7 + 16;
 
     this.checkPage(height);
 
-    this.doc.setFillColor(
-      ...COLORS.purpleLight
-    );
+    this.doc.setFillColor(...COLORS.purpleLight);
 
-    this.doc.roundedRect(
-      this.margin,
-      this.y,
-      this.contentWidth,
-      height,
-      3,
-      3,
-      "F"
-    );
+    this.doc.roundedRect(this.margin, this.y, this.contentWidth, height, 3, 3, "F");
 
-    this.doc.setFont(
-      "helvetica",
-      "normal"
-    );
+    this.doc.setFont("helvetica", "normal");
 
     this.doc.setFontSize(8.5);
 
-    this.doc.setTextColor(
-      ...COLORS.navy
-    );
+    this.doc.setTextColor(...COLORS.navy);
 
-    this.doc.text(
-      lines,
-      this.margin + 6,
-      this.y + 8
-    );
+    this.doc.text(lines, this.margin + 6, this.y + 8);
 
-    this.y +=
-      height - 3;
+    this.y += height - 3;
 
-    this.confidenceLine(
-      status.confidence
-    );
+    this.confidenceLine(status.confidence);
   }
 
   // =======================================
@@ -2135,7 +1190,6 @@ class IncidentPDF {
   // =======================================
 
   generate() {
-
     this.drawHeader();
 
     this.executiveSummary();
@@ -2161,15 +1215,9 @@ class IncidentPDF {
     this.assessment();
 
     // Footer on every page.
-    const totalPages =
-      this.doc.internal.getNumberOfPages();
+    const totalPages = this.doc.internal.getNumberOfPages();
 
-    for (
-      let page = 1;
-      page <= totalPages;
-      page++
-    ) {
-
+    for (let page = 1; page <= totalPages; page++) {
       this.doc.setPage(page);
 
       this.pageNumber = page;
@@ -2186,19 +1234,13 @@ class IncidentPDF {
 // =========================================
 
 export function exportIncidentReportPDF(report) {
-
   if (!report) {
-    throw new Error(
-      "No incident report is available for PDF export."
-    );
+    throw new Error("No incident report is available for PDF export.");
   }
 
-  const pdf =
-    new IncidentPDF(report).generate();
+  const pdf = new IncidentPDF(report).generate();
 
   return pdf.output("blob");
 }
 
 export default exportIncidentReportPDF;
-
-

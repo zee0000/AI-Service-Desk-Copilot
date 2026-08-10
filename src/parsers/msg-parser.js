@@ -32,64 +32,47 @@ export async function parseMSGFile(file) {
       try {
         const attachmentData = reader.getAttachment(attachment);
 
-      const extension = attachmentData.fileName
-  .split(".")
-  .pop()
-  .toLowerCase();
+        const extension = attachmentData.fileName.split(".").pop().toLowerCase();
 
-const mimeTypes = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  bmp: "image/bmp",
+        const mimeTypes = {
+          png: "image/png",
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+          gif: "image/gif",
+          webp: "image/webp",
+          bmp: "image/bmp",
 
-  pdf: "application/pdf",
+          pdf: "application/pdf",
 
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  xls: "application/vnd.ms-excel",
+          xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          xls: "application/vnd.ms-excel",
 
-  txt: "text/plain",
+          txt: "text/plain",
 
-  msg: "application/vnd.ms-outlook",
+          msg: "application/vnd.ms-outlook",
 
-  eml: "message/rfc822",
-};
+          eml: "message/rfc822",
+        };
 
-const attachmentFile = new File(
-  [attachmentData.content],
-  attachmentData.fileName,
-  {
-    type: mimeTypes[extension] || "application/octet-stream",
-  }
-);
+        const attachmentFile = new File([attachmentData.content], attachmentData.fileName, {
+          type: mimeTypes[extension] || "application/octet-stream",
+        });
 
-        console.log(
-          "Parsing attachment:",
-          attachmentFile.name
-        );
+        console.log("Parsing attachment:", attachmentFile.name);
 
-        const parsed = await parseAttachment(
-          attachmentFile
-        );
+        const parsed = await parseAttachment(attachmentFile);
 
         parsedAttachments.push({
           fileName: attachmentData.fileName,
           parsed,
         });
       } catch (err) {
-        console.error(
-          "Attachment parse failed:",
-          err
-        );
+        console.error("Attachment parse failed:", err);
 
         parsedAttachments.push({
-          fileName:
-            attachment.fileName ||
-            "Unknown",
+          fileName: attachment.fileName || "Unknown",
 
           error: err.message,
         });
@@ -100,24 +83,12 @@ const attachmentFile = new File(
     // EMAIL CONTENT
     // =========================================
 
-    const sender =
-      msg.senderName ||
-      msg.senderEmail ||
-      msg.lastModifierName ||
-      "";
+    const sender = msg.senderName || msg.senderEmail || msg.lastModifierName || "";
 
     const content = [
       `Subject: ${msg.subject || ""}`,
       `From: ${sender}`,
-      `To: ${recipients
-        .map(
-          (r) =>
-            r.name ||
-            r.email ||
-            r.displayName ||
-            ""
-        )
-        .join(", ")}`,
+      `To: ${recipients.map((r) => r.name || r.email || r.displayName || "").join(", ")}`,
       `Date: ${msg.messageDeliveryTime || ""}`,
       "",
       msg.body || "",
@@ -139,31 +110,24 @@ const attachmentFile = new File(
 
         size: file.size,
 
-        subject:
-          msg.subject || "",
+        subject: msg.subject || "",
 
-        conversationTopic:
-          msg.conversationTopic || "",
+        conversationTopic: msg.conversationTopic || "",
 
         sender,
 
         recipients,
 
-        attachmentCount:
-          attachments.length,
+        attachmentCount: attachments.length,
 
-        attachments:
-          parsedAttachments,
+        attachments: parsedAttachments,
 
-        created:
-          msg.creationTime || "",
+        created: msg.creationTime || "",
 
-        delivered:
-          msg.messageDeliveryTime || "",
+        delivered: msg.messageDeliveryTime || "",
       },
 
-      parser:
-        "@kenjiuno/msgreader",
+      parser: "@kenjiuno/msgreader",
 
       status: "completed",
     };
@@ -187,8 +151,7 @@ const attachmentFile = new File(
         size: file.size,
       },
 
-      parser:
-        "@kenjiuno/msgreader",
+      parser: "@kenjiuno/msgreader",
 
       status: "failed",
     };

@@ -28,9 +28,7 @@ export async function parseZIPFile(file) {
 
       content += `===== ${fileName} =====\n`;
 
-      if (
-        /\.(txt|log|csv|json|xml|md)$/i.test(fileName)
-      ) {
+      if (/\.(txt|log|csv|json|xml|md)$/i.test(fileName)) {
         try {
           content += await entry.async("text");
         } catch {

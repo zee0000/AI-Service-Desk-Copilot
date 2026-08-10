@@ -3,193 +3,105 @@
 // =========================================
 
 export class OpenRouterClient {
+  constructor(apiKey, model, options = {}) {
+    this.apiKey = apiKey;
 
-    constructor(apiKey, model, options = {}) {
+    this.model = model;
 
-        this.apiKey = apiKey;
+    this.temperature = options.temperature ?? 0.2;
 
-        this.model = model;
+    this.maxTokens = options.maxTokens ?? 4000;
+  }
 
-        this.temperature =
-            options.temperature ?? 0.2;
+  // =========================================
+  // BASIC CHAT
+  // =========================================
 
-        this.maxTokens =
-            options.maxTokens ?? 4000;
+  async chat(messages) {
+    console.log("======================================");
+    console.log("OPENROUTER REQUEST");
+    console.log("Model:", this.model);
 
+    console.log("API Key:", this.apiKey ? this.apiKey.substring(0, 12) + "..." : "NOT SET");
+
+    console.log("Temperature:", this.temperature);
+
+    console.log("Max Tokens:", this.maxTokens);
+
+    console.log("Messages:", messages);
+
+    console.log("======================================");
+
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+
+        "Content-Type": "application/json",
+
+        "HTTP-Referer": "https://github.com",
+
+        "X-Title": "AI Service Desk Copilot",
+      },
+
+      body: JSON.stringify({
+        model: this.model,
+
+        messages,
+
+        temperature: this.temperature,
+
+        max_tokens: this.maxTokens,
+      }),
+    });
+
+    const json = await response.json();
+
+    console.log("======================================");
+
+    console.log("OPENROUTER RESPONSE");
+
+    console.log("Status:", response.status);
+
+    console.log(json);
+
+    console.log("======================================");
+
+    if (!response.ok) {
+      throw new Error(json?.error?.message || json?.message || "OpenRouter request failed.");
     }
 
+    return json;
+  }
 
-    // =========================================
-    // BASIC CHAT
-    // =========================================
+  // =========================================
+  // DOCUMENT INTELLIGENCE
+  // =========================================
 
-    async chat(messages) {
+  async analyzeDocument(document) {
+    const fileName =
+      document?.name || document?.fileName || document?.metadata?.fileName || "Unknown document";
 
-        console.log("======================================");
-        console.log("OPENROUTER REQUEST");
-        console.log("Model:", this.model);
+    const fileType = document?.type || "unknown";
 
-        console.log(
-            "API Key:",
-            this.apiKey
-                ? this.apiKey.substring(0, 12) + "..."
-                : "NOT SET"
-        );
+    const content = document?.content || "";
 
-        console.log(
-            "Temperature:",
-            this.temperature
-        );
+    const data = document?.data || {};
 
-        console.log(
-            "Max Tokens:",
-            this.maxTokens
-        );
+    console.log("======================================");
 
-        console.log(
-            "Messages:",
-            messages
-        );
+    console.log("DOCUMENT INTELLIGENCE");
 
-        console.log("======================================");
+    console.log("File:", fileName);
 
+    console.log("Type:", fileType);
 
-        const response = await fetch(
-            "https://openrouter.ai/api/v1/chat/completions",
-            {
-                method: "POST",
+    console.log("Content Length:", content.length);
 
-                headers: {
-                    Authorization:
-                        `Bearer ${this.apiKey}`,
+    console.log("======================================");
 
-                    "Content-Type":
-                        "application/json",
-
-                    "HTTP-Referer":
-                        "https://github.com",
-
-                    "X-Title":
-                        "AI Service Desk Copilot"
-                },
-
-                body: JSON.stringify({
-
-                    model: this.model,
-
-                    messages,
-
-                    temperature:
-                        this.temperature,
-
-                    max_tokens:
-                        this.maxTokens
-
-                })
-
-            }
-        );
-
-
-        const json =
-            await response.json();
-
-
-        console.log(
-            "======================================"
-        );
-
-        console.log(
-            "OPENROUTER RESPONSE"
-        );
-
-        console.log(
-            "Status:",
-            response.status
-        );
-
-        console.log(
-            json
-        );
-
-        console.log(
-            "======================================"
-        );
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                json?.error?.message ||
-                json?.message ||
-                "OpenRouter request failed."
-            );
-
-        }
-
-
-        return json;
-
-    }
-
-
-    // =========================================
-    // DOCUMENT INTELLIGENCE
-    // =========================================
-
-    async analyzeDocument(document) {
-
-        const fileName =
-            document?.name ||
-            document?.fileName ||
-            document?.metadata?.fileName ||
-            "Unknown document";
-
-
-        const fileType =
-            document?.type ||
-            "unknown";
-
-
-        const content =
-            document?.content ||
-            "";
-
-
-        const data =
-            document?.data ||
-            {};
-
-
-        console.log(
-            "======================================"
-        );
-
-        console.log(
-            "DOCUMENT INTELLIGENCE"
-        );
-
-        console.log(
-            "File:",
-            fileName
-        );
-
-        console.log(
-            "Type:",
-            fileType
-        );
-
-        console.log(
-            "Content Length:",
-            content.length
-        );
-
-        console.log(
-            "======================================"
-        );
-
-
-        const prompt = `
+    const prompt = `
 
 You are an expert IT Service Desk
 and ServiceNow incident analyst.
@@ -277,281 +189,156 @@ Rules:
 
 `;
 
+    const response = await this.chat([
+      {
+        role: "system",
 
-        const response =
-            await this.chat([
+        content: "You are an expert ITIL v4 ServiceNow Incident Management analyst.",
+      },
 
-                {
-                    role: "system",
+      {
+        role: "user",
 
-                    content:
-                        "You are an expert ITIL v4 ServiceNow Incident Management analyst."
-                },
+        content: prompt,
+      },
+    ]);
 
-                {
-                    role: "user",
+    let contentResponse = response?.choices?.[0]?.message?.content || "";
 
-                    content: prompt
-                }
+    console.log("AI DOCUMENT RESPONSE:", contentResponse);
 
-            ]);
+    // =========================================
+    // CLEAN AI RESPONSE
+    // =========================================
 
+    contentResponse = contentResponse
+      .replace(/^```json/i, "")
+      .replace(/^```/i, "")
+      .replace(/```$/i, "")
+      .trim();
 
-        let contentResponse =
-            response?.choices?.[0]?.message?.content ||
-            "";
+    // =========================================
+    // EXTRACT JSON
+    // =========================================
 
+    const start = contentResponse.indexOf("{");
 
-        console.log(
-            "AI DOCUMENT RESPONSE:",
-            contentResponse
-        );
+    const end = contentResponse.lastIndexOf("}");
 
-
-        // =========================================
-        // CLEAN AI RESPONSE
-        // =========================================
-
-        contentResponse =
-            contentResponse
-                .replace(
-                    /^```json/i,
-                    ""
-                )
-                .replace(
-                    /^```/i,
-                    ""
-                )
-                .replace(
-                    /```$/i,
-                    ""
-                )
-                .trim();
-
-
-        // =========================================
-        // EXTRACT JSON
-        // =========================================
-
-        const start =
-            contentResponse.indexOf("{");
-
-
-        const end =
-            contentResponse.lastIndexOf("}");
-
-
-        if (
-            start >= 0 &&
-            end >= start
-        ) {
-
-            contentResponse =
-                contentResponse.substring(
-                    start,
-                    end + 1
-                );
-
-        }
-
-
-        // =========================================
-        // PARSE JSON
-        // =========================================
-
-        try {
-
-            const result =
-                JSON.parse(
-                    contentResponse
-                );
-
-
-            return {
-
-                documentName:
-                    result.documentName ||
-                    fileName,
-
-                documentType:
-                    result.documentType ||
-                    fileType,
-
-                summary:
-                    result.summary ||
-                    "",
-
-                purpose:
-                    result.purpose ||
-                    "",
-
-                people:
-                    Array.isArray(result.people)
-                        ? result.people
-                        : [],
-
-                serviceDeskInformation:
-                    Array.isArray(
-                        result.serviceDeskInformation
-                    )
-                        ? result.serviceDeskInformation
-                        : [],
-
-                technicalInformation:
-                    Array.isArray(
-                        result.technicalInformation
-                    )
-                        ? result.technicalInformation
-                        : [],
-
-                errors:
-                    Array.isArray(result.errors)
-                        ? result.errors
-                        : [],
-
-                emails:
-                    Array.isArray(result.emails)
-                        ? result.emails
-                        : [],
-
-                servers:
-                    Array.isArray(result.servers)
-                        ? result.servers
-                        : [],
-
-                applications:
-                    Array.isArray(
-                        result.applications
-                    )
-                        ? result.applications
-                        : [],
-
-                ticketNumbers:
-                    Array.isArray(
-                        result.ticketNumbers
-                    )
-                        ? result.ticketNumbers
-                        : [],
-
-                urls:
-                    Array.isArray(result.urls)
-                        ? result.urls
-                        : [],
-
-                importantFindings:
-                    Array.isArray(
-                        result.importantFindings
-                    )
-                        ? result.importantFindings
-                        : [],
-
-                imageDescription:
-                    result.imageDescription ||
-                    "",
-
-                relevantEvidence:
-                    Array.isArray(
-                        result.relevantEvidence
-                    )
-                        ? result.relevantEvidence
-                        : [],
-
-                incidentRelevance:
-                    result.incidentRelevance ||
-                    "",
-
-                confidence:
-                    Number(
-                        result.confidence
-                    ) || 0
-
-            };
-
-        } catch (error) {
-
-            console.error(
-                "DOCUMENT AI JSON PARSE ERROR:",
-                error
-            );
-
-
-            return {
-
-                documentName:
-                    fileName,
-
-                documentType:
-                    fileType,
-
-                summary:
-                    contentResponse,
-
-                purpose: "",
-
-                people: [],
-
-                serviceDeskInformation: [],
-
-                technicalInformation: [],
-
-                errors: [],
-
-                emails: [],
-
-                servers: [],
-
-                applications: [],
-
-                ticketNumbers: [],
-
-                urls: [],
-
-                importantFindings: [],
-
-                imageDescription: "",
-
-                relevantEvidence: [],
-
-                incidentRelevance: "",
-
-                confidence: 0
-
-            };
-
-        }
-
+    if (start >= 0 && end >= start) {
+      contentResponse = contentResponse.substring(start, end + 1);
     }
 
+    // =========================================
+    // PARSE JSON
+    // =========================================
+
+    try {
+      const result = JSON.parse(contentResponse);
+
+      return {
+        documentName: result.documentName || fileName,
+
+        documentType: result.documentType || fileType,
+
+        summary: result.summary || "",
+
+        purpose: result.purpose || "",
+
+        people: Array.isArray(result.people) ? result.people : [],
+
+        serviceDeskInformation: Array.isArray(result.serviceDeskInformation)
+          ? result.serviceDeskInformation
+          : [],
+
+        technicalInformation: Array.isArray(result.technicalInformation)
+          ? result.technicalInformation
+          : [],
+
+        errors: Array.isArray(result.errors) ? result.errors : [],
+
+        emails: Array.isArray(result.emails) ? result.emails : [],
+
+        servers: Array.isArray(result.servers) ? result.servers : [],
+
+        applications: Array.isArray(result.applications) ? result.applications : [],
+
+        ticketNumbers: Array.isArray(result.ticketNumbers) ? result.ticketNumbers : [],
+
+        urls: Array.isArray(result.urls) ? result.urls : [],
+
+        importantFindings: Array.isArray(result.importantFindings) ? result.importantFindings : [],
+
+        imageDescription: result.imageDescription || "",
+
+        relevantEvidence: Array.isArray(result.relevantEvidence) ? result.relevantEvidence : [],
+
+        incidentRelevance: result.incidentRelevance || "",
+
+        confidence: Number(result.confidence) || 0,
+      };
+    } catch (error) {
+      console.error("DOCUMENT AI JSON PARSE ERROR:", error);
+
+      return {
+        documentName: fileName,
+
+        documentType: fileType,
+
+        summary: contentResponse,
+
+        purpose: "",
+
+        people: [],
+
+        serviceDeskInformation: [],
+
+        technicalInformation: [],
+
+        errors: [],
+
+        emails: [],
+
+        servers: [],
+
+        applications: [],
+
+        ticketNumbers: [],
+
+        urls: [],
+
+        importantFindings: [],
+
+        imageDescription: "",
+
+        relevantEvidence: [],
+
+        incidentRelevance: "",
+
+        confidence: 0,
+      };
+    }
+  }
 }
 // =========================================
 // DOCUMENT INTELLIGENCE
 // =========================================
 
 export async function analyzeDocumentWithAI(document) {
+  const settings = await chrome.storage.local.get(["openRouterApiKey", "openRouterModel"]);
 
-    const settings = await chrome.storage.local.get([
-        "openRouterApiKey",
-        "openRouterModel"
-    ]);
+  const apiKey = settings.openRouterApiKey;
 
-    const apiKey = settings.openRouterApiKey;
+  if (!apiKey) {
+    throw new Error("OpenRouter API Key is missing.");
+  }
 
-    if (!apiKey) {
-        throw new Error("OpenRouter API Key is missing.");
-    }
+  const model = settings.openRouterModel || "openai/gpt-oss-20b:free";
 
-    const model =
-        settings.openRouterModel ||
-        "openai/gpt-oss-20b:free";
+  const client = new OpenRouterClient(apiKey, model, {
+    temperature: 0.2,
+    maxTokens: 4000,
+  });
 
-    const client = new OpenRouterClient(
-        apiKey,
-        model,
-        {
-            temperature: 0.2,
-            maxTokens: 4000
-        }
-    );
-
-    return await client.analyzeDocument(document);
+  return await client.analyzeDocument(document);
 }

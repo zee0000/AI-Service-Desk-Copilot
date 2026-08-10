@@ -1,160 +1,120 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>AI Service Desk Copilot Settings</title>
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI Service Desk Copilot Settings</title>
 
-<style>
-body{
-    font-family:Arial,Helvetica,sans-serif;
-    background:#f5f7fb;
-    margin:40px;
-}
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #f5f7fb;
+        margin: 40px;
+      }
 
-.container{
-    max-width:850px;
-    background:white;
-    padding:30px;
-    border-radius:12px;
-    box-shadow:0 5px 20px rgba(0,0,0,.1);
-}
+      .container {
+        max-width: 850px;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+      }
 
-h1{
-    margin-top:0;
-}
+      h1 {
+        margin-top: 0;
+      }
 
-.section{
-    margin-top:30px;
-}
+      .section {
+        margin-top: 30px;
+      }
 
-label{
-    display:block;
-    margin-top:18px;
-    margin-bottom:6px;
-    font-weight:bold;
-}
+      label {
+        display: block;
+        margin-top: 18px;
+        margin-bottom: 6px;
+        font-weight: bold;
+      }
 
-input,
-select{
-    width:100%;
-    padding:10px;
-    border:1px solid #ccc;
-    border-radius:6px;
-    font-size:14px;
-    box-sizing:border-box;
-}
+      input,
+      select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 14px;
+        box-sizing: border-box;
+      }
 
-button{
-    margin-top:25px;
-    padding:12px 22px;
-    border:none;
-    border-radius:6px;
-    cursor:pointer;
-    background:#0b5cff;
-    color:white;
-    font-size:15px;
-    margin-right:10px;
-}
+      button {
+        margin-top: 25px;
+        padding: 12px 22px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: #0b5cff;
+        color: white;
+        font-size: 15px;
+        margin-right: 10px;
+      }
 
-button:hover{
-    background:#0846c7;
-}
+      button:hover {
+        background: #0846c7;
+      }
 
-#status{
-    margin-top:20px;
-    color:green;
-    font-weight:bold;
-}
-</style>
+      #status {
+        margin-top: 20px;
+        color: green;
+        font-weight: bold;
+      }
+    </style>
+  </head>
 
-</head>
+  <body>
+    <div class="container">
+      <h1>AI Service Desk Copilot</h1>
 
-<body>
+      <p>Configure your OpenRouter AI settings.</p>
 
-<div class="container">
+      <div class="section">
+        <label>OpenRouter API Key</label>
 
-<h1>AI Service Desk Copilot</h1>
+        <input id="apiKey" type="password" placeholder="sk-or-v1-..." />
 
-<p>
-Configure your OpenRouter AI settings.
-</p>
+        <label>Model</label>
 
-<div class="section">
+        <select id="model">
+          <option value="openai/gpt-5">OpenAI GPT-5</option>
 
-<label>OpenRouter API Key</label>
+          <option value="openai/gpt-5-mini">OpenAI GPT-5 Mini</option>
 
-<input
-id="apiKey"
-type="password"
-placeholder="sk-or-v1-..."
->
+          <option value="anthropic/claude-sonnet-4">Claude Sonnet 4</option>
 
-<label>Model</label>
+          <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
 
-<select id="model">
+          <option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
+        </select>
 
-<option value="openai/gpt-5">OpenAI GPT-5</option>
+        <label>Temperature</label>
 
-<option value="openai/gpt-5-mini">OpenAI GPT-5 Mini</option>
+        <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2" />
 
-<option value="anthropic/claude-sonnet-4">Claude Sonnet 4</option>
+        <label>Max Tokens</label>
 
-<option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
+        <input id="maxTokens" type="number" value="4000" />
 
-<option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
+        <label>
+          <input id="vision" type="checkbox" checked />
 
-</select>
+          Enable Image Intelligence (Vision)
+        </label>
 
-<label>Temperature</label>
+        <button id="saveBtn">Save Settings</button>
 
-<input
-id="temperature"
-type="number"
-min="0"
-max="2"
-step="0.1"
-value="0.2"
->
+        <button id="testBtn">Test Connection</button>
 
-<label>Max Tokens</label>
+        <div id="status"></div>
+      </div>
+    </div>
 
-<input
-id="maxTokens"
-type="number"
-value="4000"
->
-
-<label>
-
-<input
-id="vision"
-type="checkbox"
-checked
->
-
-Enable Image Intelligence (Vision)
-
-</label>
-
-<button id="saveBtn">
-
-Save Settings
-
-</button>
-
-<button id="testBtn">
-
-Test Connection
-
-</button>
-
-<div id="status"></div>
-
-</div>
-
-</div>
-
-<script type="module" src="options.js"></script>
-
-</body>
+    <script type="module" src="options.js"></script>
+  </body>
 </html>

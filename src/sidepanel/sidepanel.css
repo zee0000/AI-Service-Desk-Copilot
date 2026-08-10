@@ -2547,20 +2547,20 @@ pre {
 ========================================================== */
 
 .topGrid {
-    display: flex;
-    align-items: center;
-    gap: 30px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
 }
 .currentCard {
-    flex: 1;
+  flex: 1;
 }
 
 .analyzeColumn {
-    flex: 0 0 220px;
+  flex: 0 0 220px;
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 /* ==========================================================
@@ -2654,698 +2654,601 @@ pre {
 ========================================= */
 
 .analyze-circle {
-    width: 185px;
-    height: 185px;
+  width: 185px;
+  height: 185px;
 
-    border: none;
-    border-radius: 50%;
+  border: none;
+  border-radius: 50%;
 
-    background: linear-gradient(
-        135deg,
-        var(--primary),
-        var(--primaryHover)
-    );
+  background: linear-gradient(135deg, var(--primary), var(--primaryHover));
 
-    color: white;
+  color: white;
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 
-    cursor: pointer;
+  cursor: pointer;
 
-    box-shadow: 0 16px 40px rgba(0,0,0,.22);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
 
-    transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .analyze-circle:hover {
-    transform: scale(1.05);
+  transform: scale(1.05);
 }
 
 .analyze-text {
-    font-size: 20px;
-    font-weight: 700;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .analyze-circle:hover {
-    transform: scale(1.05);
+  transform: scale(1.05);
 }
 
 .analyze-circle:active {
-    transform: scale(.97);
+  transform: scale(0.97);
 }
 
 .analyze-text {
-    font-size: 22px;
-    font-weight: 700;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .analyze-circle:hover {
+  transform: translateY(-4px) scale(1.05);
 
-    transform: translateY(-4px) scale(1.05);
-
-    box-shadow:
-        0 18px 40px rgba(0,0,0,.25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
 }
 
 .analyze-circle:active {
-
-    transform: scale(.96);
+  transform: scale(0.96);
 }
 
 .analyze-icon {
+  font-size: 48px;
 
-    font-size: 48px;
-
-    line-height: 1;
+  line-height: 1;
 }
 
 .analyze-text {
+  font-size: 24px;
 
-    font-size: 24px;
+  font-weight: 700;
 
-    font-weight: 700;
-
-    line-height: 1;
+  line-height: 1;
 }
 .analyzeContainer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
 }
 .analyzeColumn {
-    display: flex;
+  display: flex;
 
-    justify-content: flex-start;
+  justify-content: flex-start;
 
-    align-items: center;
+  align-items: center;
 
-    height: 100%;
+  height: 100%;
 
-    margin-left: -45px;   /* Move left */
+  margin-left: -45px; /* Move left */
 }
 /* ==========================================================
    DASHBOARD TOP
 ========================================================== */
 
-.dashboardTop{
-    display:grid;
-    grid-template-columns:380px 1fr;
-    gap:24px;
-    margin-bottom:24px;
-    align-items:start;
+.dashboardTop {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+  align-items: start;
 }
 
 .dashboardLeft,
-.dashboardRight{
-    display:flex;
-    flex-direction:column;
-    gap:20px;
-    min-width:0;
+.dashboardRight {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
 /* ==========================================================
    CURRENT RECORD
 ========================================================== */
 
-.currentCard{
-    min-height:220px;
+.currentCard {
+  min-height: 220px;
 }
 
 /* ==========================================================
    ANALYZE BUTTON
 ========================================================== */
 
-.analyzeCard{
-
-    padding:16px;
-
+.analyzeCard {
+  padding: 16px;
 }
 
-.analyzeButton{
+.analyzeButton {
+  width: 100%;
+  height: 130px;
 
-    width:100%;
-    height:130px;
+  border: none;
+  border-radius: 16px;
 
-    border:none;
-    border-radius:16px;
+  cursor: pointer;
 
-    cursor:pointer;
+  background: linear-gradient(135deg, var(--primary), var(--primaryHover));
 
-    background:linear-gradient(
-        135deg,
-        var(--primary),
-        var(--primaryHover)
-    );
+  color: #fff;
 
-    color:#fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    align-items:center;
+  transition: 0.25s;
 
-    transition:.25s;
-
-    box-shadow:0 10px 24px rgba(0,0,0,.18);
-
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
-.analyzeButton:hover{
-
-    transform:translateY(-3px);
-
+.analyzeButton:hover {
+  transform: translateY(-3px);
 }
 
+.analyzeIcon {
+  font-size: 40px;
 
-.analyzeIcon{
-
-    font-size:40px;
-
-    margin-bottom:8px;
-
+  margin-bottom: 8px;
 }
 
-.analyzeTitle{
+.analyzeTitle {
+  font-size: 20px;
 
-    font-size:20px;
-
-    font-weight:700;
-
+  font-weight: 700;
 }
 
-.analyzeSubtitle{
+.analyzeSubtitle {
+  margin-top: 4px;
 
-    margin-top:4px;
+  font-size: 13px;
 
-    font-size:13px;
-
-    opacity:.9;
-
+  opacity: 0.9;
 }
 
 /* ==========================================================
    INCIDENT INFORMATION
 ========================================================== */
 
-.incidentInfoCard{
-
-    flex:1;
-
+.incidentInfoCard {
+  flex: 1;
 }
 
-.incidentStatusList{
+.incidentStatusList {
+  display: flex;
 
-    display:flex;
+  flex-direction: column;
 
-    flex-direction:column;
+  gap: 8px;
 
-    gap:8px;
-
-    margin-top:8px;
-
+  margin-top: 8px;
 }
 
-.statusRow{
+.statusRow {
+  display: flex;
 
-    display:flex;
+  justify-content: space-between;
 
-    justify-content:space-between;
+  align-items: center;
 
-    align-items:center;
+  padding: 12px 14px;
 
-    padding:12px 14px;
+  border-radius: 10px;
 
-    border-radius:10px;
-
-    background:var(--surface2);
-
+  background: var(--surface2);
 }
 
-.statusChip{
+.statusChip {
+  padding: 6px 12px;
 
-    padding:6px 12px;
+  border-radius: 999px;
 
-    border-radius:999px;
+  font-size: 12px;
 
-    font-size:12px;
-
-    font-weight:700;
-
+  font-weight: 700;
 }
 
-.statusChip.green{
+.statusChip.green {
+  background: #16a34a;
 
-    background:#16a34a;
-
-    color:#fff;
-
+  color: #fff;
 }
 
-.statusChip.red{
+.statusChip.red {
+  background: #dc2626;
 
-    background:#dc2626;
-
-    color:#fff;
-
+  color: #fff;
 }
 /* ==========================================
    COMPARISON WORKSPACE
 ========================================== */
 
-.comparisonPanel{
-
-    display:flex;
-    flex-direction:column;
-    gap:12px;
-
+.comparisonPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.compareCard{
+.compareCard {
+  background: var(--surface2);
 
-    background:var(--surface2);
+  border-left: 4px solid var(--primary);
 
-    border-left:4px solid var(--primary);
+  border-radius: 14px;
 
-    border-radius:14px;
+  padding: 16px;
 
-    padding:16px;
+  transition: 0.25s;
 
-    transition:.25s;
-
-    box-shadow:0 2px 8px rgba(0,0,0,.15);
-
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.compareCard:hover{
+.compareCard:hover {
+  transform: translateY(-2px);
 
-    transform:translateY(-2px);
-
-    box-shadow:0 8px 18px rgba(0,0,0,.25);
-
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
 }
 
-.compareTitle{
+.compareTitle {
+  font-size: 15px;
 
-    font-size:15px;
+  font-weight: 700;
 
-    font-weight:700;
-
-    margin-bottom:6px;
-
+  margin-bottom: 6px;
 }
 
-.compareValue{
+.compareValue {
+  opacity: 0.9;
 
-    opacity:.9;
-
-    line-height:1.6;
-
+  line-height: 1.6;
 }
 
-.compareSuccess{
+.compareSuccess {
+  color: #34d399;
 
-    color:#34d399;
-
-    font-weight:700;
-
+  font-weight: 700;
 }
 
-.compareWarning{
+.compareWarning {
+  color: #f59e0b;
 
-    color:#f59e0b;
-
-    font-weight:700;
-
+  font-weight: 700;
 }
 
-.compareDanger{
+.compareDanger {
+  color: #ef4444;
 
-    color:#ef4444;
-
-    font-weight:700;
-
+  font-weight: 700;
 }
-.workNotesTimeline{
+.workNotesTimeline {
+  display: flex;
 
-display:flex;
+  flex-direction: column;
 
-flex-direction:column;
+  gap: 12px;
 
-gap:12px;
-
-margin-top:10px;
-
+  margin-top: 10px;
 }
 
-.timelineCard{
+.timelineCard {
+  padding: 12px;
 
-padding:12px;
+  border-radius: 10px;
 
-border-radius:10px;
+  background: #f7f8fc;
 
-background:#f7f8fc;
-
-border-left:4px solid #3b82f6;
-
+  border-left: 4px solid #3b82f6;
 }
 
-.timelineDate{
+.timelineDate {
+  font-size: 12px;
 
-font-size:12px;
+  font-weight: 700;
 
-font-weight:700;
+  color: #3b82f6;
 
-color:#3b82f6;
-
-margin-bottom:4px;
-
+  margin-bottom: 4px;
 }
 
-.timelineAuthor{
+.timelineAuthor {
+  font-size: 13px;
 
-font-size:13px;
+  font-weight: 600;
 
-font-weight:600;
-
-margin-bottom:8px;
-
+  margin-bottom: 8px;
 }
 
-.timelineBody{
+.timelineBody {
+  white-space: pre-wrap;
 
-white-space:pre-wrap;
+  font-size: 13px;
 
-font-size:13px;
+  line-height: 1.5;
 
-line-height:1.5;
-
-color:#444;
-
+  color: #444;
 }
-.emailTimeline{
+.emailTimeline {
+  display: flex;
 
-display:flex;
+  flex-direction: column;
 
-flex-direction:column;
+  gap: 14px;
 
-gap:14px;
-
-margin-top:12px;
-
+  margin-top: 12px;
 }
 
-.emailCard{
+.emailCard {
+  background: #fff;
 
-background:#fff;
+  border-left: 4px solid #ff6d3a;
 
-border-left:4px solid #ff6d3a;
+  border-radius: 10px;
 
-border-radius:10px;
+  padding: 14px;
 
-padding:14px;
-
-box-shadow:0 2px 8px rgba(0,0,0,.08);
-
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-.emailType{
+.emailType {
+  font-weight: 700;
 
-font-weight:700;
+  color: #ff6d3a;
 
-color:#ff6d3a;
-
-margin-bottom:6px;
-
+  margin-bottom: 6px;
 }
 
-.emailDate{
+.emailDate {
+  font-size: 12px;
 
-font-size:12px;
+  color: #777;
 
-color:#777;
-
-margin-bottom:8px;
-
+  margin-bottom: 8px;
 }
 
-.emailSubject{
+.emailSubject {
+  font-size: 15px;
 
-font-size:15px;
+  font-weight: 700;
 
-font-weight:700;
-
-margin-bottom:8px;
-
+  margin-bottom: 8px;
 }
 
 .emailFrom,
-
 .emailTo,
+.emailCc {
+  font-size: 13px;
 
-.emailCc{
-
-font-size:13px;
-
-margin-bottom:4px;
-
+  margin-bottom: 4px;
 }
 
-.emailBody{
+.emailBody {
+  margin-top: 12px;
 
-margin-top:12px;
+  padding-top: 12px;
 
-padding-top:12px;
+  border-top: 1px solid #eee;
 
-border-top:1px solid #eee;
+  white-space: pre-wrap;
 
-white-space:pre-wrap;
-
-line-height:1.6;
-
+  line-height: 1.6;
 }
-.fieldChangesTimeline{
-    display:flex;
-    flex-direction:column;
-    gap:12px;
+.fieldChangesTimeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.fieldChangeRow{
-    margin-top:10px;
-    padding:10px;
-    border-left:3px solid #2b7cff;
-    background:#f8faff;
-    border-radius:8px;
+.fieldChangeRow {
+  margin-top: 10px;
+  padding: 10px;
+  border-left: 3px solid #2b7cff;
+  background: #f8faff;
+  border-radius: 8px;
 }
 
-.changeName{
-    font-weight:600;
-    margin-bottom:8px;
+.changeName {
+  font-weight: 600;
+  margin-bottom: 8px;
 }
 
-.oldValue{
-    color:#c0392b;
+.oldValue {
+  color: #c0392b;
 }
 
-.newValue{
-    color:#27ae60;
-    margin-top:4px;
+.newValue {
+  color: #27ae60;
+  margin-top: 4px;
 }
 
-.changeArrow{
-    text-align:center;
-    font-size:18px;
-    margin:4px 0;
+.changeArrow {
+  text-align: center;
+  font-size: 18px;
+  margin: 4px 0;
 }
-.accordion{
-    margin-top:10px;
-}
-
-.accordionHeader{
-
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-
-    background:var(--surface2);
-
-    border:1px solid var(--border);
-
-    color:var(--primary);
-
-    padding:12px 16px;
-
-    border-radius:12px;
-
-    cursor:pointer;
-
-    transition:.25s;
-
-    font-weight:600;
+.accordion {
+  margin-top: 10px;
 }
 
-.accordionHeader:hover{
+.accordionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 
-    background:var(--surface);
+  background: var(--surface2);
 
-    border-color:var(--primary);
+  border: 1px solid var(--border);
 
-    box-shadow:var(--shadow);
+  color: var(--primary);
 
+  padding: 12px 16px;
+
+  border-radius: 12px;
+
+  cursor: pointer;
+
+  transition: 0.25s;
+
+  font-weight: 600;
 }
 
-.accordionBody{
+.accordionHeader:hover {
+  background: var(--surface);
 
-    display:none;
+  border-color: var(--primary);
 
-    margin-top:12px;
-
-}
-.itemAccordion{
-    margin-top:10px;
-    border:1px solid var(--border);
-    border-radius:10px;
-    overflow:hidden;
-    background:var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.itemHeader{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:12px 15px;
-    cursor:pointer;
-    background:var(--surface2);
-    transition:.2s;
+.accordionBody {
+  display: none;
+
+  margin-top: 12px;
+}
+.itemAccordion {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
 }
 
-.itemHeader:hover{
-    background:var(--surface);
+.itemHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  cursor: pointer;
+  background: var(--surface2);
+  transition: 0.2s;
 }
 
-.itemTitle{
-    font-weight:600;
-    color:var(--text);
+.itemHeader:hover {
+  background: var(--surface);
 }
 
-.itemSubTitle{
-    font-size:12px;
-    color:var(--text2);
-    margin-top:3px;
+.itemTitle {
+  font-weight: 600;
+  color: var(--text);
 }
 
-.itemArrow{
-    color:var(--primary);
-    font-size:16px;
-    transition:.2s;
+.itemSubTitle {
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: 3px;
 }
 
-.itemContent{
-    display:none;
-    padding:15px;
-    border-top:1px solid var(--border);
-    background:var(--surface);
-    color:var(--text);
+.itemArrow {
+  color: var(--primary);
+  font-size: 16px;
+  transition: 0.2s;
 }
 
-.itemAccordion.open .itemContent{
-    display:block;
+.itemContent {
+  display: none;
+  padding: 15px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
 }
 
-.itemAccordion.open .itemArrow{
-    transform:rotate(90deg);
+.itemAccordion.open .itemContent {
+  display: block;
+}
+
+.itemAccordion.open .itemArrow {
+  transform: rotate(90deg);
 }
 /* =========================================================
    AI DOCUMENT COMPARISON WORKSPACE
 ========================================================= */
 
 .comparisonStatus {
-    margin: 12px 0;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: var(--panel-bg, #f5f7fa);
-    color: var(--text-color, #4b5563);
-    font-size: 13px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--panel-bg, #f5f7fa);
+  color: var(--text-color, #4b5563);
+  font-size: 13px;
 }
-
 
 /* =========================================================
    COMPARISON VIEWER
 ========================================================= */
 
 .documentComparisonViewer {
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border: 1px solid var(--border-color, #e5e7eb);
-    border-radius: 10px;
-    background: var(--card-bg, #ffffff);
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: var(--card-bg, #ffffff);
 }
-
 
 /* =========================================================
    COMPARISON TABLE
 ========================================================= */
-
-
-
 
 /* =========================================================
    DOCUMENT HEADER
 ========================================================= */
 
 .comparisonDocumentHeader {
-    min-width: 300px;
-    padding: 16px;
-    border-right: 1px solid var(--border-color, #e5e7eb);
-    background: #f8fafc;
-    position: sticky;
-    top: 0;
-    z-index: 2;
+  min-width: 300px;
+  padding: 16px;
+  border-right: 1px solid var(--border-color, #e5e7eb);
+  background: #f8fafc;
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 .comparisonDocumentHeader:last-child {
-    border-right: none;
+  border-right: none;
 }
 
 .comparisonDocumentName {
-    font-size: 14px;
-    font-weight: 700;
-    color: #111827;
-    word-break: break-word;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  word-break: break-word;
 }
 
 .comparisonDocumentType {
-    margin-top: 5px;
-    font-size: 11px;
-    color: #6b7280;
-    text-transform: uppercase;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #6b7280;
+  text-transform: uppercase;
 }
-
 
 /* =========================================================
    COMPARISON ROW
 ========================================================= */
 
 .comparisonRow {
-    display: contents;
+  display: contents;
 }
-
-
 
 .comparisonCell:last-child {
-    border-right: none;
+  border-right: none;
 }
-
 
 /* =========================================================
    INFORMATION LABEL
 ========================================================= */
-
-
-
 
 /* =========================================================
    TEXT HIGHLIGHTING
@@ -3354,633 +3257,564 @@ line-height:1.6;
 /* Exact/common match */
 
 .comparisonMatch {
-    background: #dcfce7;
-    color: #166534;
-    border-radius: 4px;
-    padding: 2px 5px;
-    font-weight: 600;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-weight: 600;
 }
-
 
 /* Different information */
 
 .comparisonDifference {
-    background: #fee2e2;
-    color: #b91c1c;
-    border-radius: 4px;
-    padding: 2px 5px;
-    font-weight: 600;
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-weight: 600;
 }
-
 
 /* Related / partial match */
 
 .comparisonRelated {
-    background: #fef3c7;
-    color: #92400e;
-    border-radius: 4px;
-    padding: 2px 5px;
-    font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-weight: 600;
 }
-
 
 /* Information unavailable */
 
 .comparisonMissing {
-    background: #f3f4f6;
-    color: #6b7280;
-    border-radius: 4px;
-    padding: 2px 5px;
+  background: #f3f4f6;
+  color: #6b7280;
+  border-radius: 4px;
+  padding: 2px 5px;
 }
-
 
 /* =========================================================
    LEGEND
 ========================================================= */
 
 .comparisonLegend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 12px 4px;
-    font-size: 12px;
-    color: #4b5563;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 4px;
+  font-size: 12px;
+  color: #4b5563;
 }
 
 .comparisonLegendItem {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .comparisonLegendColor {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
 }
 
 .comparisonLegendColor.match {
-    background: #dcfce7;
-    border: 1px solid #86efac;
+  background: #dcfce7;
+  border: 1px solid #86efac;
 }
 
 .comparisonLegendColor.difference {
-    background: #fee2e2;
-    border: 1px solid #fca5a5;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
 }
 
 .comparisonLegendColor.related {
-    background: #fef3c7;
-    border: 1px solid #fcd34d;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
 }
 
 .comparisonLegendColor.missing {
-    background: #f3f4f6;
-    border: 1px solid #d1d5db;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
 }
-
 
 /* =========================================================
    EMPTY STATE
 ========================================================= */
 
 .comparisonEmptyState {
-    padding: 45px 20px;
-    text-align: center;
-    color: #6b7280;
+  padding: 45px 20px;
+  text-align: center;
+  color: #6b7280;
 }
 
 .comparisonEmptyIcon {
-    font-size: 34px;
-    margin-bottom: 10px;
+  font-size: 34px;
+  margin-bottom: 10px;
 }
 
 .comparisonEmptyTitle {
-    font-size: 17px;
-    font-weight: 700;
-    color: #374151;
+  font-size: 17px;
+  font-weight: 700;
+  color: #374151;
 }
 
 .comparisonEmptyText {
-    margin-top: 7px;
-    font-size: 13px;
+  margin-top: 7px;
+  font-size: 13px;
 }
-
 
 /* =========================================================
    AI SUMMARY
 ========================================================= */
 
 .comparisonSummary {
-    margin-top: 18px;
-    border: 1px solid var(--border-color, #e5e7eb);
-    border-radius: 10px;
-    overflow: hidden;
-    background: #ffffff;
+  margin-top: 18px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
 }
 
 .comparisonSummaryHeader {
-    padding: 15px 18px;
-    background: #f8fafc;
-    border-bottom: 1px solid var(--border-color, #e5e7eb);
+  padding: 15px 18px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
 .comparisonSummaryTitle {
-    font-size: 15px;
-    font-weight: 700;
-    color: #111827;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
 }
 
 .comparisonSummaryContent {
-    padding: 18px;
-    font-size: 13px;
-    line-height: 1.7;
-    color: #374151;
+  padding: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #374151;
 }
-
 
 /* =========================================================
    SUMMARY SECTIONS
 ========================================================= */
 
 .comparisonSummarySection {
-    margin-bottom: 20px;
+  margin-bottom: 20px;
 }
 
 .comparisonSummarySection:last-child {
-    margin-bottom: 0;
+  margin-bottom: 0;
 }
 
 .comparisonSummarySectionTitle {
-    margin-bottom: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #111827;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111827;
 }
 
 .comparisonSummaryText {
-    color: #4b5563;
+  color: #4b5563;
 }
-
 
 /* =========================================================
    HORIZONTAL SCROLLBAR
 ========================================================= */
 
 .documentComparisonViewer::-webkit-scrollbar {
-    height: 8px;
+  height: 8px;
 }
 
 .documentComparisonViewer::-webkit-scrollbar-track {
-    background: #f1f5f9;
+  background: #f1f5f9;
 }
 
 .documentComparisonViewer::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
+  background: #cbd5e1;
+  border-radius: 10px;
 }
 
 .documentComparisonViewer::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+  background: #94a3b8;
 }
-
 
 /* =========================================================
    DARK MODE
 ========================================================= */
 
 @media (prefers-color-scheme: dark) {
+  .comparisonStatus,
+  .comparisonDocumentHeader,
+  .comparisonInformationLabel,
+  .comparisonSummaryHeader {
+    background: #1f2937;
+    color: #e5e7eb;
+  }
 
-    .comparisonStatus,
-    .comparisonDocumentHeader,
-    .comparisonInformationLabel,
-    .comparisonSummaryHeader {
-        background: #1f2937;
-        color: #e5e7eb;
-    }
+  .documentComparisonViewer,
+  .comparisonCell,
+  .comparisonSummary {
+    background: #111827;
+    border-color: #374151;
+  }
 
-    .documentComparisonViewer,
-    .comparisonCell,
-    .comparisonSummary {
-        background: #111827;
-        border-color: #374151;
-    }
+  .comparisonDocumentHeader,
+  .comparisonInformationLabel,
+  .comparisonCell {
+    border-color: #374151;
+  }
 
-    .comparisonDocumentHeader,
-    .comparisonInformationLabel,
-    .comparisonCell {
-        border-color: #374151;
-    }
+  .comparisonDocumentName,
+  .comparisonSummaryTitle,
+  .comparisonSummarySectionTitle {
+    color: #f9fafb;
+  }
 
-    .comparisonDocumentName,
-    .comparisonSummaryTitle,
-    .comparisonSummarySectionTitle {
-        color: #f9fafb;
-    }
+  .comparisonCell,
+  .comparisonSummaryContent {
+    color: #d1d5db;
+  }
 
-    .comparisonCell,
-    .comparisonSummaryContent {
-        color: #d1d5db;
-    }
+  .comparisonSummaryText {
+    color: #9ca3af;
+  }
 
-    .comparisonSummaryText {
-        color: #9ca3af;
-    }
+  .comparisonMatch {
+    background: #14532d;
+    color: #bbf7d0;
+  }
 
-    .comparisonMatch {
-        background: #14532d;
-        color: #bbf7d0;
-    }
+  .comparisonDifference {
+    background: #7f1d1d;
+    color: #fecaca;
+  }
 
-    .comparisonDifference {
-        background: #7f1d1d;
-        color: #fecaca;
-    }
+  .comparisonRelated {
+    background: #78350f;
+    color: #fde68a;
+  }
 
-    .comparisonRelated {
-        background: #78350f;
-        color: #fde68a;
-    }
-
-    .comparisonMissing {
-        background: #374151;
-        color: #d1d5db;
-    }
-
+  .comparisonMissing {
+    background: #374151;
+    color: #d1d5db;
+  }
 }
 /* =========================================================
    SIDE-BY-SIDE DOCUMENT COMPARISON
 ========================================================= */
 
 .comparisonSideBySide {
+  width: 100%;
 
-    width: 100%;
+  max-width: 100%;
 
-    max-width: 100%;
+  display: grid;
 
-    display: grid;
+  gap: 8px;
 
-    gap: 8px;
+  box-sizing: border-box;
 
-    box-sizing: border-box;
-
-    overflow: hidden;
-
+  overflow: hidden;
 }
-
 
 .comparisonDocumentColumn {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 
-    border: 1px solid var(--border);
+  border: 1px solid var(--border);
 
-    border-radius: 8px;
+  border-radius: 8px;
 
-    background: var(--surface);
+  background: var(--surface);
 
-    overflow: hidden;
+  overflow: hidden;
 }
-
 
 .comparisonDocumentHeader {
-    min-width: 0;
+  min-width: 0;
 
-    padding: 9px 10px;
+  padding: 9px 10px;
 
-    background: var(--surface2);
+  background: var(--surface2);
 
-    border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 
-    box-sizing: border-box;
+  box-sizing: border-box;
 
-    color: var(--text);
+  color: var(--text);
 }
-
 
 .comparisonDocumentName {
+  font-size: 13px;
 
-    font-size: 13px;
+  font-weight: 700;
 
-    font-weight: 700;
+  color: var(--text);
 
-    color: var(--text);
+  line-height: 1.35;
 
-    line-height: 1.35;
+  overflow-wrap: anywhere;
 
-    overflow-wrap: anywhere;
-
-    word-break: break-word;
-
+  word-break: break-word;
 }
-
 
 .comparisonDocumentType {
+  margin-top: 3px;
 
-    margin-top: 3px;
+  font-size: 10px;
 
-    font-size: 10px;
+  color: var(--text2);
 
-   color: var(--text2);
+  overflow-wrap: anywhere;
 
-    overflow-wrap: anywhere;
-
-    word-break: break-word;
-
+  word-break: break-word;
 }
-
 
 .comparisonDocumentContent {
+  width: 100%;
 
-    width: 100%;
+  min-width: 0;
 
-    min-width: 0;
+  max-width: 100%;
 
-    max-width: 100%;
+  padding: 7px;
 
-    padding: 7px;
+  box-sizing: border-box;
 
-    box-sizing: border-box;
-
-    overflow: hidden;
-
+  overflow: hidden;
 }
-
 
 .comparisonTextBlock {
-    width: 100%;
-    max-width: 100%;
+  width: 100%;
+  max-width: 100%;
 
-    box-sizing: border-box;
+  box-sizing: border-box;
 
-    margin-bottom: 5px;
+  margin-bottom: 5px;
 
-    padding: 5px 6px;
+  padding: 5px 6px;
 
-    border-radius: 5px;
+  border-radius: 5px;
 
-    font-size: 11px;
+  font-size: 11px;
 
-    line-height: 1.45;
+  line-height: 1.45;
 
-    color: var(--text);
+  color: var(--text);
 
-    background: var(--surface2);
+  background: var(--surface2);
 
-    border: 1px solid var(--border);
+  border: 1px solid var(--border);
 
-    overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 
-    word-break: break-word;
+  word-break: break-word;
 }
-
 
 .comparisonTextMatch {
-
-    border-left: 3px solid #22c55e;
-
+  border-left: 3px solid #22c55e;
 }
-
 
 .comparisonTextDifferent {
-
-    border-left: 3px solid #ef4444;
-
+  border-left: 3px solid #ef4444;
 }
-
 
 .comparisonTextRelated {
-
-    border-left: 3px solid #eab308;
-
+  border-left: 3px solid #eab308;
 }
-
 
 .comparisonWordMatch {
+  background: #166534;
 
-    background: #166534;
+  color: #dcfce7;
 
-    color: #dcfce7;
+  border-radius: 3px;
 
-    border-radius: 3px;
+  padding: 1px 2px;
 
-    padding: 1px 2px;
-
-    overflow-wrap: anywhere;
-
+  overflow-wrap: anywhere;
 }
-
 
 .comparisonWordDifferent {
+  background: #991b1b;
 
-    background: #991b1b;
+  color: #fee2e2;
 
-    color: #fee2e2;
+  border-radius: 3px;
 
-    border-radius: 3px;
+  padding: 1px 2px;
 
-    padding: 1px 2px;
-
-    overflow-wrap: anywhere;
-
+  overflow-wrap: anywhere;
 }
-
 
 .comparisonWordRelated {
+  background: #854d0e;
 
-    background: #854d0e;
+  color: #fef3c7;
 
-    color: #fef3c7;
+  border-radius: 3px;
 
-    border-radius: 3px;
+  padding: 1px 2px;
 
-    padding: 1px 2px;
-
-    overflow-wrap: anywhere;
-
+  overflow-wrap: anywhere;
 }
-
 
 .comparisonUnavailable {
+  padding: 12px 8px;
 
-    padding: 12px 8px;
+  color: #9ca3af;
 
-    color: #9ca3af;
+  font-size: 11px;
 
-    font-size: 11px;
+  text-align: center;
 
-    text-align: center;
-
-    overflow-wrap: anywhere;
-
+  overflow-wrap: anywhere;
 }
-
 
 .comparisonEmptyState {
+  padding: 30px;
 
-    padding: 30px;
+  text-align: center;
 
-    text-align: center;
-
-    color: #9ca3af;
-
+  color: #9ca3af;
 }
-
 
 /* =========================================================
    RESPONSIVE COLUMNS
 ========================================================= */
 
 @media (max-width: 850px) {
+  .comparisonDocumentHeader {
+    padding: 7px;
+  }
 
-    .comparisonDocumentHeader {
+  .comparisonDocumentName {
+    font-size: 11px;
+  }
 
-        padding: 7px;
+  .comparisonTextBlock {
+    font-size: 10px;
 
-    }
-
-    .comparisonDocumentName {
-
-        font-size: 11px;
-
-    }
-
-    .comparisonTextBlock {
-
-        font-size: 10px;
-
-        padding: 4px;
-
-    }
-
+    padding: 4px;
+  }
 }
 
-
 @media (max-width: 600px) {
+  .comparisonSideBySide {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+  }
 
-    .comparisonSideBySide {
+  .comparisonTextBlock {
+    font-size: 9px;
 
-        grid-template-columns:
-            repeat(
-                auto-fit,
-                minmax(0, 1fr)
-            ) !important;
-
-    }
-
-    .comparisonTextBlock {
-
-        font-size: 9px;
-
-        line-height: 1.35;
-
-    }
-
+    line-height: 1.35;
+  }
 }
 /* =========================================================
    AI DOCUMENT COMPARISON — LIGHT THEME
    ========================================================= */
 
 .comparisonSideBySide {
-    width: 100%;
-    max-width: 100%;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 14px;
-    box-sizing: border-box;
-    overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 14px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 /* Individual document column */
 .comparisonDocumentColumn {
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 
-    background: #ffffff;
-    border: 1px solid #dbe3ec;
-    border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #dbe3ec;
+  border-radius: 10px;
 
-    overflow: hidden;
+  overflow: hidden;
 }
 
 /* Document header */
 .comparisonDocumentHeader {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 
-    padding: 14px 16px;
+  padding: 14px 16px;
 
-    background: #f8fafc;
-    border-bottom: 1px solid #dbe3ec;
+  background: #f8fafc;
+  border-bottom: 1px solid #dbe3ec;
 
-    color: #172033;
+  color: #172033;
 
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .comparisonDocumentName {
-    color: #172033 !important;
-    font-size: 14px;
-    font-weight: 700;
+  color: #172033 !important;
+  font-size: 14px;
+  font-weight: 700;
 
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .comparisonDocumentType {
-    margin-top: 3px;
+  margin-top: 3px;
 
-    color: #64748b !important;
-    font-size: 11px;
+  color: #64748b !important;
+  font-size: 11px;
 
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Document content */
 .comparisonDocumentContent {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 
-    padding: 14px;
+  padding: 14px;
 
-    background: #ffffff;
-    color: #334155;
+  background: #ffffff;
+  color: #334155;
 
-    overflow: hidden;
+  overflow: hidden;
 }
 
 /* Main comparison text */
 .comparisonTextBlock {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 
-    box-sizing: border-box;
+  box-sizing: border-box;
 
-    padding: 12px;
+  padding: 12px;
 
-    background: #ffffff;
+  background: #ffffff;
 
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
 
-    color: #334155;
+  color: #334155;
 
-    font-size: 12px;
-    line-height: 1.65;
+  font-size: 12px;
+  line-height: 1.65;
 
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 
-    overflow: hidden;
+  overflow: hidden;
 }
 
 /* =========================================================
@@ -3990,15 +3824,15 @@ line-height:1.6;
 .comparisonTextMatch,
 .comparisonWordMatch,
 .comparisonMatch {
-    background: #dcfce7 !important;
-    color: #166534 !important;
+  background: #dcfce7 !important;
+  color: #166534 !important;
 
-    border-radius: 3px;
+  border-radius: 3px;
 
-    padding: 1px 3px;
+  padding: 1px 3px;
 
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* =========================================================
@@ -4008,15 +3842,15 @@ line-height:1.6;
 .comparisonTextDifferent,
 .comparisonWordDifference,
 .comparisonDifference {
-    background: #fee2e2 !important;
-    color: #991b1b !important;
+  background: #fee2e2 !important;
+  color: #991b1b !important;
 
-    border-radius: 3px;
+  border-radius: 3px;
 
-    padding: 1px 3px;
+  padding: 1px 3px;
 
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* =========================================================
@@ -4026,15 +3860,15 @@ line-height:1.6;
 .comparisonTextRelated,
 .comparisonWordRelated,
 .comparisonRelated {
-    background: #fef3c7 !important;
-    color: #92400e !important;
+  background: #fef3c7 !important;
+  color: #92400e !important;
 
-    border-radius: 3px;
+  border-radius: 3px;
 
-    padding: 1px 3px;
+  padding: 1px 3px;
 
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* =========================================================
@@ -4042,18 +3876,18 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonMissing {
-    display: inline-block;
+  display: inline-block;
 
-    background: #f1f5f9 !important;
-    color: #64748b !important;
+  background: #f1f5f9 !important;
+  color: #64748b !important;
 
-    border: 1px solid #cbd5e1;
+  border: 1px solid #cbd5e1;
 
-    border-radius: 4px;
+  border-radius: 4px;
 
-    padding: 3px 6px;
+  padding: 3px 6px;
 
-    font-size: 11px;
+  font-size: 11px;
 }
 
 /* =========================================================
@@ -4061,53 +3895,53 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonLegend {
-    display: flex;
-    flex-wrap: wrap;
+  display: flex;
+  flex-wrap: wrap;
 
-    gap: 16px;
+  gap: 16px;
 
-    margin: 12px 0;
+  margin: 12px 0;
 
-    color: #475569;
+  color: #475569;
 
-    font-size: 12px;
+  font-size: 12px;
 }
 
 .comparisonLegendItem {
-    display: inline-flex;
+  display: inline-flex;
 
-    align-items: center;
+  align-items: center;
 
-    gap: 6px;
+  gap: 6px;
 }
 
 .comparisonLegendColor {
-    width: 13px;
-    height: 13px;
+  width: 13px;
+  height: 13px;
 
-    border-radius: 4px;
+  border-radius: 4px;
 
-    border: 1px solid #cbd5e1;
+  border: 1px solid #cbd5e1;
 }
 
 .comparisonLegendMatch {
-    background: #dcfce7;
-    border-color: #86efac;
+  background: #dcfce7;
+  border-color: #86efac;
 }
 
 .comparisonLegendDifference {
-    background: #fee2e2;
-    border-color: #fca5a5;
+  background: #fee2e2;
+  border-color: #fca5a5;
 }
 
 .comparisonLegendRelated {
-    background: #fef3c7;
-    border-color: #fcd34d;
+  background: #fef3c7;
+  border-color: #fcd34d;
 }
 
 .comparisonLegendMissing {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
 }
 
 /* =========================================================
@@ -4115,66 +3949,66 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonSummary {
-    width: 100%;
-    max-width: 100%;
+  width: 100%;
+  max-width: 100%;
 
-    margin-top: 18px;
+  margin-top: 18px;
 
-    box-sizing: border-box;
+  box-sizing: border-box;
 
-    background: #ffffff;
+  background: #ffffff;
 
-    border: 1px solid #dbe3ec;
+  border: 1px solid #dbe3ec;
 
-    border-radius: 10px;
+  border-radius: 10px;
 
-    overflow: hidden;
+  overflow: hidden;
 }
 
 .comparisonSummaryTitle {
-    padding: 14px 16px;
+  padding: 14px 16px;
 
-    background: #f8fafc;
+  background: #f8fafc;
 
-    border-bottom: 1px solid #dbe3ec;
+  border-bottom: 1px solid #dbe3ec;
 
-    color: #172033 !important;
+  color: #172033 !important;
 
-    font-size: 14px;
-    font-weight: 700;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .comparisonSummaryContent {
-    padding: 16px;
+  padding: 16px;
 
-    background: #ffffff;
+  background: #ffffff;
 
-    color: #334155 !important;
+  color: #334155 !important;
 
-    font-size: 12px;
-    line-height: 1.65;
+  font-size: 12px;
+  line-height: 1.65;
 
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 
-    overflow: hidden;
+  overflow: hidden;
 }
 
 .comparisonSummarySectionTitle {
-    margin-top: 12px;
-    margin-bottom: 6px;
+  margin-top: 12px;
+  margin-bottom: 6px;
 
-    color: #172033 !important;
+  color: #172033 !important;
 
-    font-size: 13px;
-    font-weight: 700;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .comparisonSummaryText {
-    color: #475569 !important;
+  color: #475569 !important;
 
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* =========================================================
@@ -4188,13 +4022,13 @@ line-height:1.6;
 .comparisonDocumentContent,
 .comparisonTextBlock,
 .comparisonSummary {
-    max-width: 100%;
-    box-sizing: border-box;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 #comparisonDashboard {
-    width: 100%;
-    overflow-x: hidden;
+  width: 100%;
+  overflow-x: hidden;
 }
 
 /* =========================================================
@@ -4202,24 +4036,19 @@ line-height:1.6;
    ========================================================= */
 
 @media (max-width: 900px) {
+  .comparisonSideBySide {
+    grid-template-columns: 1fr;
+  }
 
-    .comparisonSideBySide {
-        grid-template-columns: 1fr;
-    }
-
-    .comparisonDocumentColumn {
-        width: 100%;
-    }
-
+  .comparisonDocumentColumn {
+    width: 100%;
+  }
 }
 
 @media (min-width: 901px) {
-
-    .comparisonSideBySide {
-        grid-template-columns:
-            repeat(auto-fit, minmax(0, 1fr));
-    }
-
+  .comparisonSideBySide {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
 }
 /* =========================================================
    FINAL AI DOCUMENT COMPARISON LIGHT THEME
@@ -4229,39 +4058,39 @@ line-height:1.6;
 /* Main comparison workspace */
 #comparisonDashboard,
 .documentComparisonViewer {
-    background: #ffffff !important;
-    color: #334155 !important;
-    border-color: #dbe3ec !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  border-color: #dbe3ec !important;
 }
 
 /* Status / instruction bar */
 .comparisonStatus {
-    background: #f8fafc !important;
-    color: #334155 !important;
-    border-color: #dbe3ec !important;
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border-color: #dbe3ec !important;
 }
 
 /* Empty comparison state */
 .comparisonEmptyState {
-    background: #ffffff !important;
-    color: #334155 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
 
-    border: 1px dashed #cbd5e1 !important;
-    border-radius: 10px;
+  border: 1px dashed #cbd5e1 !important;
+  border-radius: 10px;
 
-    overflow: hidden;
+  overflow: hidden;
 }
 
 .comparisonEmptyIcon {
-    color: #64748b !important;
+  color: #64748b !important;
 }
 
 .comparisonEmptyTitle {
-    color: #334155 !important;
+  color: #334155 !important;
 }
 
 .comparisonEmptyText {
-    color: #64748b !important;
+  color: #64748b !important;
 }
 
 /* =========================================================
@@ -4269,130 +4098,130 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonSideBySide {
-    width: 100% !important;
-    max-width: 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
 
-    display: grid !important;
+  display: grid !important;
 
-    gap: 12px !important;
+  gap: 12px !important;
 
-    box-sizing: border-box !important;
+  box-sizing: border-box !important;
 
-    overflow: hidden !important;
+  overflow: hidden !important;
 }
 
 .comparisonDocumentColumn {
-    min-width: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
 
-    box-sizing: border-box !important;
+  box-sizing: border-box !important;
 
-    background: #ffffff !important;
+  background: #ffffff !important;
 
-    border: 1px solid #dbe3ec !important;
+  border: 1px solid #dbe3ec !important;
 
-    border-radius: 10px !important;
+  border-radius: 10px !important;
 
-    color: #334155 !important;
+  color: #334155 !important;
 
-    overflow: hidden !important;
+  overflow: hidden !important;
 }
 
 /* Document header */
 .comparisonDocumentHeader {
-    min-width: 0 !important;
+  min-width: 0 !important;
 
-    padding: 10px 12px !important;
+  padding: 10px 12px !important;
 
-    background: #f8fafc !important;
+  background: #f8fafc !important;
 
-    border-bottom: 1px solid #dbe3ec !important;
+  border-bottom: 1px solid #dbe3ec !important;
 
-    color: #172033 !important;
+  color: #172033 !important;
 
-    box-sizing: border-box !important;
+  box-sizing: border-box !important;
 
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 .comparisonDocumentName {
-    color: #172033 !important;
+  color: #172033 !important;
 
-    font-size: 13px !important;
+  font-size: 13px !important;
 
-    font-weight: 700 !important;
+  font-weight: 700 !important;
 
-    line-height: 1.35 !important;
+  line-height: 1.35 !important;
 
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 .comparisonDocumentType {
-    margin-top: 3px !important;
+  margin-top: 3px !important;
 
-    color: #64748b !important;
+  color: #64748b !important;
 
-    font-size: 10px !important;
+  font-size: 10px !important;
 
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 /* Document content */
 .comparisonDocumentContent {
-    width: 100% !important;
+  width: 100% !important;
 
-    min-width: 0 !important;
+  min-width: 0 !important;
 
-    max-width: 100% !important;
+  max-width: 100% !important;
 
-    padding: 8px !important;
+  padding: 8px !important;
 
-    box-sizing: border-box !important;
+  box-sizing: border-box !important;
 
-    background: #ffffff !important;
+  background: #ffffff !important;
 
-    color: #334155 !important;
+  color: #334155 !important;
 
-    overflow: hidden !important;
+  overflow: hidden !important;
 }
 
 /* Text block */
 .comparisonTextBlock {
-    width: 100% !important;
+  width: 100% !important;
 
-    max-width: 100% !important;
+  max-width: 100% !important;
 
-    min-width: 0 !important;
+  min-width: 0 !important;
 
-    box-sizing: border-box !important;
+  box-sizing: border-box !important;
 
-    margin-bottom: 6px !important;
+  margin-bottom: 6px !important;
 
-    padding: 7px 8px !important;
+  padding: 7px 8px !important;
 
-    background: #ffffff !important;
+  background: #ffffff !important;
 
-    border: 1px solid #e2e8f0 !important;
+  border: 1px solid #e2e8f0 !important;
 
-    border-radius: 6px !important;
+  border-radius: 6px !important;
 
-    color: #334155 !important;
+  color: #334155 !important;
 
-    font-size: 11px !important;
+  font-size: 11px !important;
 
-    line-height: 1.5 !important;
+  line-height: 1.5 !important;
 
-    white-space: normal !important;
+  white-space: normal !important;
 
-    overflow-wrap: anywhere !important;
+  overflow-wrap: anywhere !important;
 
-    word-break: break-word !important;
+  word-break: break-word !important;
 
-    overflow: hidden !important;
+  overflow: hidden !important;
 }
 
 /* =========================================================
@@ -4402,58 +4231,58 @@ line-height:1.6;
 .comparisonTextMatch,
 .comparisonWordMatch,
 .comparisonMatch {
-    background: #dcfce7 !important;
+  background: #dcfce7 !important;
 
-    color: #166534 !important;
+  color: #166534 !important;
 
-    border-radius: 3px !important;
+  border-radius: 3px !important;
 
-    padding: 1px 3px !important;
+  padding: 1px 3px !important;
 
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .comparisonTextDifferent,
 .comparisonWordDifference,
 .comparisonDifference {
-    background: #fee2e2 !important;
+  background: #fee2e2 !important;
 
-    color: #991b1b !important;
+  color: #991b1b !important;
 
-    border-radius: 3px !important;
+  border-radius: 3px !important;
 
-    padding: 1px 3px !important;
+  padding: 1px 3px !important;
 
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .comparisonTextRelated,
 .comparisonWordRelated,
 .comparisonRelated {
-    background: #fef3c7 !important;
+  background: #fef3c7 !important;
 
-    color: #92400e !important;
+  color: #92400e !important;
 
-    border-radius: 3px !important;
+  border-radius: 3px !important;
 
-    padding: 1px 3px !important;
+  padding: 1px 3px !important;
 
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .comparisonMissing {
-    background: #f1f5f9 !important;
+  background: #f1f5f9 !important;
 
-    color: #64748b !important;
+  color: #64748b !important;
 
-    border: 1px solid #cbd5e1 !important;
+  border: 1px solid #cbd5e1 !important;
 
-    border-radius: 4px !important;
+  border-radius: 4px !important;
 
-    padding: 3px 6px !important;
+  padding: 3px 6px !important;
 }
 
 /* =========================================================
@@ -4461,13 +4290,13 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonLegend {
-    background: transparent !important;
+  background: transparent !important;
 
-    color: #475569 !important;
+  color: #475569 !important;
 }
 
 .comparisonLegendItem {
-    color: #475569 !important;
+  color: #475569 !important;
 }
 
 /* =========================================================
@@ -4476,45 +4305,45 @@ line-height:1.6;
 
 .comparisonSummary,
 .comparisonSummaryHeader {
-    background: #ffffff !important;
+  background: #ffffff !important;
 
-    color: #334155 !important;
+  color: #334155 !important;
 
-    border-color: #dbe3ec !important;
+  border-color: #dbe3ec !important;
 }
 
 .comparisonSummaryHeader {
-    background: #f8fafc !important;
+  background: #f8fafc !important;
 
-    border-bottom: 1px solid #dbe3ec !important;
+  border-bottom: 1px solid #dbe3ec !important;
 }
 
 .comparisonSummaryTitle {
-    background: #f8fafc !important;
+  background: #f8fafc !important;
 
-    color: #172033 !important;
+  color: #172033 !important;
 }
 
 .comparisonSummaryContent {
-    background: #ffffff !important;
+  background: #ffffff !important;
 
-    color: #334155 !important;
+  color: #334155 !important;
 
-    border-color: #dbe3ec !important;
+  border-color: #dbe3ec !important;
 
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 .comparisonSummarySectionTitle {
-    color: #172033 !important;
+  color: #172033 !important;
 }
 
 .comparisonSummaryText {
-    color: #475569 !important;
+  color: #475569 !important;
 
-    overflow-wrap: anywhere !important;
-    word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 /* =========================================================
@@ -4523,15 +4352,15 @@ line-height:1.6;
 
 #comparisonDashboard,
 #comparisonDashboard * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 #comparisonDashboard {
-    width: 100% !important;
+  width: 100% !important;
 
-    max-width: 100% !important;
+  max-width: 100% !important;
 
-    overflow-x: hidden !important;
+  overflow-x: hidden !important;
 }
 
 .comparisonSideBySide,
@@ -4540,11 +4369,11 @@ line-height:1.6;
 .comparisonTextBlock,
 .comparisonSummary,
 .comparisonSummaryContent {
-    max-width: 100% !important;
+  max-width: 100% !important;
 
-    overflow-wrap: anywhere !important;
+  overflow-wrap: anywhere !important;
 
-    word-break: break-word !important;
+  word-break: break-word !important;
 }
 
 /* =========================================================
@@ -4552,21 +4381,16 @@ line-height:1.6;
    ========================================================= */
 
 @media (max-width: 900px) {
-
-    .comparisonSideBySide {
-        grid-template-columns: 1fr !important;
-    }
-
+  .comparisonSideBySide {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 @media (min-width: 901px) {
-
-    .comparisonSideBySide {
-        grid-template-columns:
-            repeat(auto-fit, minmax(0, 1fr)) !important;
-    }
-
-}/* =========================================================
+  .comparisonSideBySide {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+  }
+} /* =========================================================
    THEME-AWARE AI DOCUMENT COMPARISON
    Final override — follows selected extension theme
    ========================================================= */
@@ -4574,68 +4398,68 @@ line-height:1.6;
 /* Main comparison containers */
 #comparisonDashboard,
 .documentComparisonViewer {
-    background: var(--bg) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
 }
 
 /* Status bar */
 .comparisonStatus {
-    background: var(--surface2) !important;
-    color: var(--text2) !important;
-    border-color: var(--border) !important;
+  background: var(--surface2) !important;
+  color: var(--text2) !important;
+  border-color: var(--border) !important;
 }
 
 /* Document columns */
 .comparisonDocumentColumn {
-    background: var(--surface) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
 }
 
 /* Document header */
 .comparisonDocumentHeader {
-    background: var(--surface2) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
 }
 
 /* Document name */
 .comparisonDocumentName {
-    color: var(--text) !important;
+  color: var(--text) !important;
 }
 
 /* Document type */
 .comparisonDocumentType {
-    color: var(--text2) !important;
+  color: var(--text2) !important;
 }
 
 /* Document content */
 .comparisonDocumentContent {
-    background: var(--surface) !important;
-    color: var(--text) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
 }
 
 /* Comparison text blocks */
 .comparisonTextBlock {
-    background: var(--surface2) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
 }
 
 /* Empty state */
 .comparisonEmptyState {
-    background: var(--surface) !important;
-    color: var(--text2) !important;
-    border-color: var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text2) !important;
+  border-color: var(--border) !important;
 }
 
 .comparisonEmptyTitle {
-    color: var(--text) !important;
+  color: var(--text) !important;
 }
 
 .comparisonEmptyText {
-    color: var(--text2) !important;
+  color: var(--text2) !important;
 }
 
 /* =========================================================
@@ -4643,33 +4467,33 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonSummary {
-    background: var(--surface) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
 }
 
 .comparisonSummaryHeader {
-    background: var(--surface2) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
 }
 
 .comparisonSummaryTitle {
-    background: var(--surface2) !important;
-    color: var(--text) !important;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
 }
 
 .comparisonSummaryContent {
-    background: var(--surface) !important;
-    color: var(--text) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
 }
 
 .comparisonSummarySectionTitle {
-    color: var(--text) !important;
+  color: var(--text) !important;
 }
 
 .comparisonSummaryText {
-    color: var(--text2) !important;
+  color: var(--text2) !important;
 }
 
 /* =========================================================
@@ -4677,12 +4501,12 @@ line-height:1.6;
    ========================================================= */
 
 .comparisonLegend {
-    background: transparent !important;
-    color: var(--text2) !important;
+  background: transparent !important;
+  color: var(--text2) !important;
 }
 
 .comparisonLegendItem {
-    color: var(--text2) !important;
+  color: var(--text2) !important;
 }
 
 /* =========================================================
@@ -4690,15 +4514,15 @@ line-height:1.6;
    ========================================================= */
 
 .documentComparisonViewer::-webkit-scrollbar-track {
-    background: var(--surface2);
+  background: var(--surface2);
 }
 
 .documentComparisonViewer::-webkit-scrollbar-thumb {
-    background: var(--border);
+  background: var(--border);
 }
 
 .documentComparisonViewer::-webkit-scrollbar-thumb:hover {
-    background: var(--text2);
+  background: var(--text2);
 }
 /* =========================================================
    AI INCIDENT CHAT ASSISTANT
@@ -4729,8 +4553,7 @@ line-height:1.6;
 
   cursor: pointer;
 
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
 
   z-index: 99999;
 
@@ -4743,8 +4566,7 @@ line-height:1.6;
 .ai-chat-launcher:hover {
   transform: translateY(-2px) scale(1.04);
 
-  box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
 
   background: var(--primaryHover);
 }
@@ -4776,7 +4598,6 @@ line-height:1.6;
   border: 2px solid var(--surface);
 }
 
-
 /* =========================================================
    CHAT WINDOW
 ========================================================= */
@@ -4803,8 +4624,7 @@ line-height:1.6;
 
   overflow: hidden;
 
-  box-shadow:
-    0 18px 45px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
 
   z-index: 99998;
 
@@ -4816,7 +4636,6 @@ line-height:1.6;
 }
 
 @keyframes aiChatOpen {
-
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.98);
@@ -4826,9 +4645,7 @@ line-height:1.6;
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-
 }
-
 
 /* =========================================================
    CHAT HEADER
@@ -4917,14 +4734,12 @@ line-height:1.6;
   align-items: center;
   justify-content: center;
 
-  transition:
-    background 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .ai-chat-close:hover {
   background: rgba(255, 255, 255, 0.16);
 }
-
 
 /* =========================================================
    MESSAGE AREA
@@ -4956,7 +4771,6 @@ line-height:1.6;
   background: var(--border);
   border-radius: 10px;
 }
-
 
 /* =========================================================
    MESSAGE
@@ -5053,7 +4867,6 @@ line-height:1.6;
   text-align: right;
 }
 
-
 /* =========================================================
    TYPING INDICATOR
 ========================================================= */
@@ -5110,7 +4923,6 @@ line-height:1.6;
 }
 
 @keyframes aiTyping {
-
   0%,
   60%,
   100% {
@@ -5122,9 +4934,7 @@ line-height:1.6;
     opacity: 1;
     transform: translateY(-3px);
   }
-
 }
-
 
 /* =========================================================
    INPUT AREA
@@ -5183,13 +4993,7 @@ line-height:1.6;
 .ai-chat-input:focus {
   border-color: var(--primary);
 
-  box-shadow:
-    0 0 0 2px
-    color-mix(
-      in srgb,
-      var(--primary) 15%,
-      transparent
-    );
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .ai-chat-send {
@@ -5237,13 +5041,11 @@ line-height:1.6;
   transform: none;
 }
 
-
 /* =========================================================
    SMALL SIDE PANEL
 ========================================================= */
 
 @media (max-width: 450px) {
-
   .ai-chat-window {
     right: 10px;
     bottom: 78px;
@@ -5261,7 +5063,6 @@ line-height:1.6;
     right: 12px;
     bottom: 12px;
   }
-
 }
 /* =========================================================
    AI INCIDENT REPORT CENTER
@@ -5282,13 +5083,7 @@ line-height:1.6;
   gap: 18px;
   padding: 20px;
   border-radius: 16px;
-  background:
-    linear-gradient(
-      135deg,
-      #eef4ff 0%,
-      #f8fbff 55%,
-      #ffffff 100%
-    );
+  background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 55%, #ffffff 100%);
   border: 1px solid #dbe6f5;
   margin-bottom: 16px;
 }
@@ -5309,7 +5104,7 @@ line-height:1.6;
   background: #2563eb;
   color: white;
   font-size: 23px;
-  box-shadow: 0 5px 14px rgba(37, 99, 235, .25);
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.25);
 }
 
 .reports-title {
@@ -5330,31 +5125,26 @@ line-height:1.6;
   border: 0;
   border-radius: 11px;
   padding: 11px 16px;
-  background: linear-gradient(
-    135deg,
-    #2563eb,
-    #4f46e5
-  );
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
   color: white;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, .22);
-  transition: .18s ease;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22);
+  transition: 0.18s ease;
   white-space: nowrap;
 }
 
 .reports-generate-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, .28);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
 }
 
 /* OPTIONS */
 
 .report-options {
   display: grid;
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -5416,8 +5206,7 @@ line-height:1.6;
   border: 3px solid #dbeafe;
   border-top-color: #2563eb;
   border-radius: 50%;
-  animation:
-    reportSpin .8s linear infinite;
+  animation: reportSpin 0.8s linear infinite;
 }
 
 @keyframes reportSpin {
@@ -5476,10 +5265,10 @@ line-height:1.6;
 }
 
 .report-export-btn {
-  border: 1px solid rgba(255,255,255,.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 8px;
   padding: 8px 10px;
-  background: rgba(255,255,255,.08);
+  background: rgba(255, 255, 255, 0.08);
   color: white;
   cursor: pointer;
   font-size: 11px;
@@ -5487,7 +5276,7 @@ line-height:1.6;
 }
 
 .report-export-btn:hover {
-  background: rgba(255,255,255,.15);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .report-export-btn.pdf {
@@ -5509,8 +5298,7 @@ line-height:1.6;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   padding: 17px;
-  box-shadow:
-    0 2px 7px rgba(15, 23, 42, .035);
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.035);
 }
 
 .report-section-header {
@@ -5564,8 +5352,7 @@ line-height:1.6;
 
 .report-status-grid {
   display: grid;
-  grid-template-columns:
-    repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -5579,7 +5366,7 @@ line-height:1.6;
 .report-status-label {
   font-size: 9px;
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   color: #94a3b8;
 }
 
@@ -5717,7 +5504,6 @@ line-height:1.6;
 /* RESPONSIVE */
 
 @media (max-width: 760px) {
-
   .reports-header {
     align-items: flex-start;
     flex-direction: column;
@@ -5732,8 +5518,7 @@ line-height:1.6;
   }
 
   .report-status-grid {
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .report-toolbar {
@@ -5748,7 +5533,6 @@ line-height:1.6;
   .report-export-btn {
     flex: 1;
   }
-
 }
 /* =========================================
    AI CHAT — INCIDENT REPORT
@@ -5763,7 +5547,7 @@ line-height:1.6;
   max-width: 100%;
   padding: 14px !important;
   background: #172033 !important;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #fff;
   box-sizing: border-box;
 }
@@ -5773,7 +5557,7 @@ line-height:1.6;
   align-items: center;
   gap: 10px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255,255,255,.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ai-chat-report-icon {
@@ -5831,13 +5615,13 @@ line-height:1.6;
   padding: 9px;
   border-radius: 9px;
   background: #202d43;
-  border: 1px solid rgba(255,255,255,.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ai-chat-report-status-label {
   font-size: 8px;
   font-weight: 800;
-  letter-spacing: .07em;
+  letter-spacing: 0.07em;
   color: #94a3b8;
 }
 
@@ -5864,7 +5648,7 @@ line-height:1.6;
   padding: 11px;
   border-radius: 10px;
   background: #202d43;
-  border: 1px solid rgba(255,255,255,.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ai-chat-report-section-title {
@@ -5906,7 +5690,7 @@ line-height:1.6;
 .ai-chat-report-empty {
   padding: 7px;
   border-radius: 7px;
-  background: rgba(255,255,255,.04);
+  background: rgba(255, 255, 255, 0.04);
   color: #94a3b8;
   font-size: 9px;
 }
@@ -5964,8 +5748,8 @@ line-height:1.6;
   margin-top: 8px;
   padding: 9px;
   border-radius: 8px;
-  background: rgba(255,255,255,.035);
-  border: 1px solid rgba(255,255,255,.06);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ai-chat-report-attachment-name {
@@ -5998,22 +5782,22 @@ line-height:1.6;
 }
 
 .ai-chat-report-rootcause.confirmed {
-  background: rgba(34,197,94,.09);
+  background: rgba(34, 197, 94, 0.09);
   border-left: 3px solid #22c55e;
 }
 
 .ai-chat-report-rootcause.likely {
-  background: rgba(245,158,11,.09);
+  background: rgba(245, 158, 11, 0.09);
   border-left: 3px solid #f59e0b;
 }
 
 .ai-chat-report-rootcause.contributing {
-  background: rgba(59,130,246,.09);
+  background: rgba(59, 130, 246, 0.09);
   border-left: 3px solid #3b82f6;
 }
 
 .ai-chat-report-rootcause.unknown {
-  background: rgba(148,163,184,.09);
+  background: rgba(148, 163, 184, 0.09);
   border-left: 3px solid #64748b;
 }
 
@@ -6024,7 +5808,7 @@ line-height:1.6;
   padding: 8px;
   margin-top: 7px;
   border-radius: 8px;
-  background: rgba(255,255,255,.04);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .ai-chat-report-action strong {
@@ -6053,7 +5837,7 @@ line-height:1.6;
 .ai-chat-report-no-risk {
   padding: 8px;
   border-radius: 8px;
-  background: rgba(34,197,94,.08);
+  background: rgba(34, 197, 94, 0.08);
   color: #86efac;
   font-size: 9px;
 }
@@ -6062,7 +5846,7 @@ line-height:1.6;
   margin-top: 7px;
   padding: 9px;
   border-radius: 8px;
-  background: rgba(255,255,255,.035);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .ai-chat-report-evidence-title {
@@ -6108,12 +5892,8 @@ line-height:1.6;
   margin-top: 12px;
   padding: 11px;
   border-radius: 10px;
-  background: linear-gradient(
-    135deg,
-    rgba(37,99,235,.18),
-    rgba(30,41,59,.9)
-  );
-  border: 1px solid rgba(96,165,250,.25);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(30, 41, 59, 0.9));
+  border: 1px solid rgba(96, 165, 250, 0.25);
 }
 
 .ai-chat-report-export-title {
@@ -6137,13 +5917,13 @@ line-height:1.6;
 
 .ai-chat-report-export-btn {
   min-height: 34px;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   cursor: pointer;
   color: white;
   font-size: 9px;
   font-weight: 800;
-  transition: .15s ease;
+  transition: 0.15s ease;
 }
 
 .ai-chat-report-export-btn:hover {
@@ -6164,7 +5944,6 @@ line-height:1.6;
 }
 
 @media (max-width: 420px) {
-
   .ai-chat-report-status-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -6172,7 +5951,6 @@ line-height:1.6;
   .ai-chat-report-export-buttons {
     grid-template-columns: 1fr;
   }
-
 }
 /* =========================================
    AI CHAT — FILE ATTACHMENT
@@ -6202,8 +5980,7 @@ line-height:1.6;
 
   border: 1px solid rgba(255, 255, 255, 0.12);
 
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
 }
 
 .ai-chat-file-icon {
@@ -6306,7 +6083,7 @@ line-height:1.6;
 
   background: #202d43;
 
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .ai-chat-file-icon {
