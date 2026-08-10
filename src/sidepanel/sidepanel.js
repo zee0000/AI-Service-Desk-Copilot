@@ -216,6 +216,95 @@ async function loadAttachmentDashboard() {
     `;
   }
 }
+  // =========================================
+  // AI INCIDENT CHAT
+  // =========================================
+
+  const aiChatLauncher =
+    document.getElementById("aiChatLauncher");
+
+  const aiChatWindow =
+    document.getElementById("aiChatWindow");
+
+  const closeAIChat =
+    document.getElementById("closeAIChat");
+
+  const aiChatInput =
+    document.getElementById("aiChatInput");
+
+
+  // -----------------------------------------
+  // OPEN CHAT
+  // -----------------------------------------
+
+  aiChatLauncher?.addEventListener(
+    "click",
+    () => {
+
+      if (!aiChatWindow) return;
+
+      aiChatWindow.classList.remove("hidden");
+
+      aiChatWindow.setAttribute(
+        "aria-hidden",
+        "false"
+      );
+
+      // Focus the input automatically
+      setTimeout(() => {
+        aiChatInput?.focus();
+      }, 100);
+
+    }
+  );
+
+
+  // -----------------------------------------
+  // CLOSE CHAT
+  // -----------------------------------------
+
+  closeAIChat?.addEventListener(
+    "click",
+    () => {
+
+      if (!aiChatWindow) return;
+
+      aiChatWindow.classList.add("hidden");
+
+      aiChatWindow.setAttribute(
+        "aria-hidden",
+        "true"
+      );
+
+    }
+  );
+
+
+  // -----------------------------------------
+  // ESCAPE TO CLOSE
+  // -----------------------------------------
+
+  document.addEventListener(
+    "keydown",
+    (event) => {
+
+      if (
+        event.key === "Escape" &&
+        aiChatWindow &&
+        !aiChatWindow.classList.contains("hidden")
+      ) {
+
+        aiChatWindow.classList.add("hidden");
+
+        aiChatWindow.setAttribute(
+          "aria-hidden",
+          "true"
+        );
+
+      }
+
+    }
+  );
 // =========================================
 // REGISTER EVENTS
 // =========================================

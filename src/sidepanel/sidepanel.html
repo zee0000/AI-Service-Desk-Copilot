@@ -676,6 +676,151 @@ AI EXECUTIVE SUMMARY
     </section>
 
     <div id="toast"></div>
+    <!-- =========================================================
+     AI INCIDENT CHAT
+========================================================= -->
+
+<!-- Floating Chat Launcher -->
+<button
+  id="aiChatLauncher"
+  class="ai-chat-launcher"
+  type="button"
+  title="Open AI Incident Copilot"
+  aria-label="Open AI Incident Copilot"
+>
+  <span class="ai-chat-launcher-icon">🤖</span>
+  <span class="ai-chat-launcher-status"></span>
+</button>
+
+<!-- Chat Window -->
+<div
+  id="aiChatWindow"
+  class="ai-chat-window hidden"
+  aria-hidden="true"
+>
+
+  <!-- Chat Header -->
+  <div class="ai-chat-header">
+
+    <div class="ai-chat-header-info">
+
+      <div class="ai-chat-avatar">
+        🤖
+      </div>
+
+      <div>
+        <div class="ai-chat-title">
+          Incident Copilot
+        </div>
+
+        <div class="ai-chat-subtitle">
+          Ask anything about this incident
+        </div>
+      </div>
+
+    </div>
+
+    <button
+      id="closeAIChat"
+      class="ai-chat-close"
+      type="button"
+      title="Close chat"
+      aria-label="Close chat"
+    >
+      ×
+    </button>
+
+  </div>
+
+
+  <!-- Chat Messages -->
+  <div
+    id="aiChatMessages"
+    class="ai-chat-messages"
+  >
+
+    <!-- Initial AI Message -->
+    <div class="ai-chat-message ai">
+
+      <div class="ai-chat-message-avatar">
+        🤖
+      </div>
+
+      <div class="ai-chat-message-content">
+
+        <div class="ai-chat-message-bubble">
+
+          Hello! I'm your AI Incident Copilot.
+
+          <br><br>
+
+          I can answer questions using the
+          extracted incident information,
+          including Work Notes, Emails,
+          Timeline and Field Changes.
+
+          <br><br>
+
+          How can I help you?
+
+        </div>
+
+        <div class="ai-chat-message-time">
+          AI Assistant
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Typing Indicator -->
+  <div
+    id="aiChatTyping"
+    class="ai-chat-typing hidden"
+  >
+
+    <div class="ai-chat-message-avatar">
+      🤖
+    </div>
+
+    <div class="ai-chat-typing-bubble">
+
+      <span></span>
+      <span></span>
+      <span></span>
+
+    </div>
+
+  </div>
+
+
+  <!-- Chat Input -->
+  <div class="ai-chat-input-container">
+
+    <textarea
+      id="aiChatInput"
+      class="ai-chat-input"
+      rows="1"
+      placeholder="Ask anything about this incident..."
+      aria-label="Ask AI about this incident"
+    ></textarea>
+
+    <button
+      id="sendAIChat"
+      class="ai-chat-send"
+      type="button"
+      title="Send message"
+      aria-label="Send message"
+    >
+      ➤
+    </button>
+
+  </div>
+
+</div>
 
     <script src="sidepanel.js" type="module"></script>
   </body>
