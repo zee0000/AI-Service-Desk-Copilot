@@ -56,6 +56,12 @@ let currentAIResponse = "";
 
 let lastAIAction = "summary";
 let currentAIType = "";
+// =========================================
+// AI CHAT STATE
+// =========================================
+
+let aiChatConversation = [];
+let aiChatBusy = false;
 
 // =========================================
 // DOM
@@ -376,240 +382,296 @@ function addAIChatMessage(text, type = "ai") {
   aiChatMessages.scrollTop =
     aiChatMessages.scrollHeight;
 }
-// -----------------------------------------
-// SEND CHAT MESSAGE
-// -----------------------------------------
+// =========================================
+// AI CHAT UI HELPERS
+// =========================================
 
-// -----------------------------------------
-// SEND AI CHAT MESSAGE
-// -----------------------------------------
+function getAIChatMessagesContainer() {
 
-async function sendAIChatMessage() {
+  return document.getElementById(
+    "aiChatMessages"
+  );
 
-  if (!aiChatInput) return;
+}
 
-  const question =
-    aiChatInput.value.trim();
 
-  if (!question) {
+function addAIChatMessage(
+  role,
+  content
+) {
 
-    aiChatInput.focus();
+  const container =
+    getAIChatMessagesContainer();
 
+  if (!container) return;
+
+
+  const isUser =
+    role === "user";
+
+
+  const message =
+    document.createElement("div");
+
+  message.className =
+    `ai-chat-message ${
+      isUser ? "user" : "ai"
+    }`;
+
+
+  message.innerHTML = `
+
+    <div class="ai-chat-message-avatar">
+      ${isUser ? "👤" : "🤖"}
+    </div>
+
+    <div class="ai-chat-message-content">
+
+      <div class="ai-chat-message-bubble">
+        ${escapeHtml(content)
+          .replace(/\n/g, "<br>")}
+      </div>
+
+      <div class="ai-chat-message-time">
+        ${isUser ? "You" : "AI Assistant"}
+      </div>
+
+    </div>
+
+  `;
+
+
+  container.appendChild(message);
+
+
+  container.scrollTop =
+    container.scrollHeight;
+
+}
+
+
+function showAIChatTyping() {
+
+  const container =
+    getAIChatMessagesContainer();
+
+  if (!container) return;
+
+
+  if (
+    document.getElementById(
+      "aiChatTyping"
+    )
+  ) {
     return;
   }
 
 
+  const typing =
+    document.createElement("div");
+
+  typing.id =
+    "aiChatTyping";
+
+  typing.className =
+    "ai-chat-message ai";
+
+
+  typing.innerHTML = `
+
+    <div class="ai-chat-message-avatar">
+      🤖
+    </div>
+
+    <div class="ai-chat-message-content">
+
+      <div class="ai-chat-typing-bubble">
+
+        <span></span>
+        <span></span>
+        <span></span>
+
+      </div>
+
+    </div>
+
+  `;
+
+
+  container.appendChild(typing);
+
+
+  container.scrollTop =
+    container.scrollHeight;
+
+}
+
+
+function hideAIChatTyping() {
+
+  document
+    .getElementById(
+      "aiChatTyping"
+    )
+    ?.remove();
+
+}
+
+
+// =========================================
+// BUILD CHAT INCIDENT CONTEXT
+// =========================================
+
+function buildAIChatIncidentContext() {
+
+  return {
+
+    fields:
+      currentIncident?.fields || [],
+
+    timeline:
+      currentContext?.timeline ||
+      window.currentTimeline ||
+      [],
+
+    workNotes:
+      currentContext?.workNotes ||
+      window.currentWorkNotes ||
+      [],
+
+    emails:
+      currentContext?.communications ||
+      window.currentEmails ||
+      [],
+
+    fieldChanges:
+      currentContext?.fieldChanges ||
+      window.currentFieldChanges ||
+      [],
+
+    attachments:
+      currentAttachments ||
+      currentContext?.attachments ||
+      [],
+
+    knowledge:
+      currentContext?.knowledge ||
+      window.currentKnowledge ||
+      [],
+
+  };
+
+}
+
+
+// =========================================
+// SEND CHAT MESSAGE
+// =========================================
+
+async function sendAIChatMessage() {
+
+  if (aiChatBusy) return;
+
+
+  const input =
+    document.getElementById(
+      "aiChatInput"
+    );
+
+  if (!input) return;
+
+
+  const question =
+    input.value.trim();
+
+
+  if (!question) return;
+
+
   // -----------------------------------------
-  // Make sure incident data exists
+  // Check incident
   // -----------------------------------------
 
   if (!currentIncident) {
 
     addAIChatMessage(
-      "Please analyze the current ServiceNow incident first so I can access its incident data.",
-      "ai"
+      "ai",
+      "Please analyze the current ServiceNow incident first so I can access its incident data."
     );
 
     return;
+
   }
 
 
   // -----------------------------------------
-  // Display user message
+  // Add user message
   // -----------------------------------------
 
   addAIChatMessage(
-    question,
-    "user"
+    "user",
+    question
   );
 
 
-  // -----------------------------------------
-  // Clear input
-  // -----------------------------------------
+  aiChatConversation.push({
 
-  aiChatInput.value = "";
-
-  aiChatInput.focus();
-
-
-  // -----------------------------------------
-  // Add question to conversation history
-  // -----------------------------------------
-
-  aiChatHistory.push({
     role: "user",
+
     content: question,
+
   });
 
 
-  // -----------------------------------------
-  // Temporary thinking message
-  // -----------------------------------------
-
-  const thinkingId =
-    `ai-thinking-${Date.now()}`;
-
-  const thinking =
-    document.createElement("div");
-
-  thinking.id = thinkingId;
-
-  thinking.className =
-    "ai-chat-message ai";
+  input.value = "";
 
 
-  const thinkingAvatar =
-    document.createElement("div");
-
-  thinkingAvatar.className =
-    "ai-chat-message-avatar";
-
-  thinkingAvatar.textContent =
-    "🤖";
+  aiChatBusy = true;
 
 
-  const thinkingContent =
-    document.createElement("div");
-
-  thinkingContent.className =
-    "ai-chat-message-content";
-
-
-  const thinkingBubble =
-    document.createElement("div");
-
-  thinkingBubble.className =
-    "ai-chat-message-bubble";
-
-  thinkingBubble.textContent =
-    "Analyzing incident evidence...";
-
-
-  thinkingContent.appendChild(
-    thinkingBubble
-  );
-
-  thinking.appendChild(
-    thinkingAvatar
-  );
-
-  thinking.appendChild(
-    thinkingContent
-  );
-
-  aiChatMessages?.appendChild(
-    thinking
-  );
-
-
-  if (aiChatMessages) {
-
-    aiChatMessages.scrollTop =
-      aiChatMessages.scrollHeight;
-
-  }
+  showAIChatTyping();
 
 
   try {
 
-    // ---------------------------------------
-    // Build complete incident context
-    // ---------------------------------------
-
-    const incidentContext = {
-
-      fields:
-        currentIncident?.fields ||
-        [],
-
-      timeline:
-        currentContext?.timeline ||
-        window.currentTimeline ||
-        [],
-
-      workNotes:
-        currentContext?.workNotes ||
-        window.currentWorkNotes ||
-        [],
-
-      emails:
-        currentContext?.communications ||
-        window.currentEmails ||
-        [],
-
-      fieldChanges:
-        currentContext?.fieldChanges ||
-        window.currentFieldChanges ||
-        [],
-
-      attachments:
-        currentContext?.attachments ||
-        currentAttachments ||
-        [],
-
-      knowledge:
-        currentContext?.knowledge ||
-        window.currentKnowledge ||
-        [],
-
-    };
+    const incidentContext =
+      buildAIChatIncidentContext();
 
 
-    console.log(
-      "CHAT INCIDENT CONTEXT:",
-      incidentContext
-    );
+   const answer =
+  await askIncidentChatAI({
+    question,
+    incidentContext,
+    conversationHistory: aiChatConversation,
+  });
 
 
-    // ---------------------------------------
-    // Ask AI
-    // ---------------------------------------
-
-    const answer =
-      await askIncidentChatAI({
-
-        question,
-
-        incidentContext,
-
-        conversationHistory:
-          aiChatHistory,
-
-      });
+    hideAIChatTyping();
 
 
-    // ---------------------------------------
-    // Remove thinking message
-    // ---------------------------------------
+    const cleanAnswer =
+      answer?.trim() ||
+      "I could not generate an answer from the available incident data.";
 
-    thinking.remove();
-
-
-    // ---------------------------------------
-    // Display AI answer
-    // ---------------------------------------
 
     addAIChatMessage(
-      answer ||
-      "I could not generate an answer from the available incident evidence.",
-      "ai"
+      "ai",
+      cleanAnswer
     );
 
 
-    // ---------------------------------------
-    // Save AI response to conversation
-    // ---------------------------------------
+    aiChatConversation.push({
 
-    aiChatHistory.push({
       role: "assistant",
-      content: answer || "",
+
+      content: cleanAnswer,
+
     });
 
 
   } catch (error) {
 
-    thinking.remove();
+    hideAIChatTyping();
 
 
     console.error(
@@ -618,49 +680,56 @@ async function sendAIChatMessage() {
     );
 
 
-    const message =
-      error?.message ||
-      "Unable to process your question.";
-
-
     addAIChatMessage(
-      `I was unable to answer that question. ${message}`,
-      "ai"
+
+      "ai",
+
+      `I was unable to answer that question.
+
+${error?.message || "Unknown AI error."}`
+
     );
+
+  } finally {
+
+    aiChatBusy = false;
+
+    input.focus();
 
   }
 
 }
-// -----------------------------------------
-// SEND BUTTON
-// -----------------------------------------
+// =========================================
+// CHAT SEND EVENTS
+// =========================================
 
-sendAIChat?.addEventListener(
-  "click",
-  sendAIChatMessage
-);
-// -----------------------------------------
-// ENTER TO SEND
-// SHIFT + ENTER = NEW LINE
-// -----------------------------------------
+document
+  .getElementById("sendAIChat")
+  ?.addEventListener(
+    "click",
+    sendAIChatMessage
+  );
 
-aiChatInput?.addEventListener(
-  "keydown",
-  (event) => {
 
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey
-    ) {
+document
+  .getElementById("aiChatInput")
+  ?.addEventListener(
+    "keydown",
+    (event) => {
 
-      event.preventDefault();
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey
+      ) {
 
-      sendAIChatMessage();
+        event.preventDefault();
+
+        sendAIChatMessage();
+
+      }
 
     }
-
-  }
-);
+  );
 // =========================================
 // REGISTER EVENTS
 // =========================================
@@ -3473,6 +3542,9 @@ if (aiChatMessages) {
         parsedRecord.extractedFields?.length ??
         0,
     };
+    // Reset AI chat for the new incident
+aiChatConversation = [];
+aiChatBusy = false;
     // =========================================
     // Universal Record Model
     // =========================================

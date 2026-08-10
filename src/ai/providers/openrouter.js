@@ -5,12 +5,12 @@
 "use strict";
 
 import {
-  buildCloseNotesPrompt,
-  buildEmailPrompt,
-  buildIncidentChatPrompt,
-  buildIncidentPrompt,
-  buildRootCausePrompt,
-  buildWorkNotesPrompt,
+buildCloseNotesPrompt,
+buildEmailPrompt,
+buildIncidentChatPrompt,
+buildIncidentPrompt,
+buildRootCausePrompt,
+buildWorkNotesPrompt,
 } from "../prompts.js";
 // =========================================
 // SEND PROMPT TO OPENROUTER
