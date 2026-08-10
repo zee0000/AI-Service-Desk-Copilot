@@ -5,14 +5,13 @@
 "use strict";
 
 import {
-    buildCloseNotesPrompt,
-    buildEmailPrompt,
-    buildIncidentPrompt,
-    buildRootCausePrompt,
-    buildWorkNotesPrompt,
+  buildCloseNotesPrompt,
+  buildEmailPrompt,
+  buildIncidentChatPrompt,
+  buildIncidentPrompt,
+  buildRootCausePrompt,
+  buildWorkNotesPrompt,
 } from "../prompts.js";
-
-
 // =========================================
 // SEND PROMPT TO OPENROUTER
 // =========================================
@@ -208,6 +207,72 @@ export async function analyzeIncidentWithAI(
   );
 
   return await sendPrompt(prompt);
+}
+// =========================================
+// INCIDENT CHAT AI
+// =========================================
+
+export async function askIncidentChatAI({
+  question = "",
+  incidentContext = {},
+  conversationHistory = [],
+}) {
+
+  if (!question?.trim()) {
+    throw new Error(
+      "Please enter a question."
+    );
+  }
+
+  console.log(
+    "========== INCIDENT CHAT AI =========="
+  );
+
+  console.log(
+    "QUESTION:",
+    question
+  );
+
+  console.log(
+    "CONVERSATION HISTORY:",
+    conversationHistory
+  );
+
+  console.log(
+    "INCIDENT CONTEXT:",
+    incidentContext
+  );
+
+  const prompt =
+    buildIncidentChatPrompt({
+      question,
+      incidentContext,
+      conversationHistory,
+    });
+
+  console.log(
+    "CHAT PROMPT:",
+    prompt
+  );
+
+  const response =
+    await sendPrompt(
+      prompt,
+      {
+        temperature: 0.2,
+        maxTokens: 3000,
+
+        systemPrompt:
+          "You are an enterprise AI Service Desk Incident Copilot. Answer questions using only the supplied incident evidence. Never fabricate information."
+      }
+    );
+
+  console.log(
+    "CHAT RESPONSE:",
+    response
+  );
+
+  return response;
 }
 // =========================================
 // ROOT CAUSE

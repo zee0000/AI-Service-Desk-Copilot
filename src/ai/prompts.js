@@ -707,6 +707,423 @@ Requirements:
 `;
 }
 // =========================================
+// INCIDENT CHAT
+// =========================================
+
+export function buildIncidentChatPrompt({
+  question = "",
+  incidentContext = {},
+  conversationHistory = [],
+}) {
+
+  const {
+    fields = [],
+    timeline = [],
+    workNotes = [],
+    emails = [],
+    fieldChanges = [],
+    attachments = [],
+    knowledge = [],
+  } = incidentContext || {};
+
+  // -----------------------------------------
+  // SAFE VALUE FORMATTER
+  // -----------------------------------------
+
+  const formatValue = (value) => {
+
+    if (
+      value === null ||
+      value === undefined
+    ) {
+      return "";
+    }
+
+    if (typeof value === "string") {
+      return value.trim();
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+
+  };
+
+
+  // -----------------------------------------
+  // INCIDENT FIELDS
+  // -----------------------------------------
+
+  const formattedFields =
+    Array.isArray(fields)
+
+      ? fields
+          .map((field) => {
+
+            const name =
+              field?.name ||
+              field?.label ||
+              field?.id ||
+              "Unknown Field";
+
+            const value =
+              formatValue(field?.value);
+
+            if (!value) {
+              return "";
+            }
+
+            return `${name}: ${value}`;
+
+          })
+          .filter(Boolean)
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // TIMELINE
+  // -----------------------------------------
+
+  const formattedTimeline =
+    Array.isArray(timeline)
+
+      ? timeline
+          .map((item, index) => {
+
+            const content =
+              item?.content ||
+              item?.body ||
+              item?.value ||
+              "";
+
+            return `
+Timeline Entry ${index + 1}
+Type: ${formatValue(item?.type)}
+Author: ${formatValue(item?.author)}
+Date: ${formatValue(item?.date)}
+Content: ${formatValue(content)}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // WORK NOTES
+  // -----------------------------------------
+
+  const formattedWorkNotes =
+    Array.isArray(workNotes)
+
+      ? workNotes
+          .map((note, index) => {
+
+            const content =
+              note?.body ||
+              note?.content ||
+              note?.value ||
+              "";
+
+            return `
+Work Note ${index + 1}
+Author: ${formatValue(note?.author)}
+Date: ${formatValue(note?.date)}
+Content: ${formatValue(content)}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // EMAILS
+  // -----------------------------------------
+
+  const formattedEmails =
+    Array.isArray(emails)
+
+      ? emails
+          .map((email, index) => {
+
+            return `
+Email ${index + 1}
+Type: ${formatValue(email?.type)}
+Date: ${formatValue(email?.date)}
+Subject: ${formatValue(email?.subject)}
+From: ${formatValue(email?.from)}
+To: ${formatValue(email?.to)}
+CC: ${formatValue(email?.cc)}
+Body: ${formatValue(email?.body)}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // FIELD CHANGES
+  // -----------------------------------------
+
+  const formattedFieldChanges =
+    Array.isArray(fieldChanges)
+
+      ? fieldChanges
+          .map((change, index) => {
+
+            const changes =
+              Array.isArray(change?.fields)
+
+                ? change.fields
+                    .map((item) => {
+
+                      if (
+                        item?.oldValue !== undefined ||
+                        item?.newValue !== undefined
+                      ) {
+
+                        return `
+${item?.field}
+Old Value: ${formatValue(item?.oldValue)}
+New Value: ${formatValue(item?.newValue)}
+`;
+
+                      }
+
+                      return `
+${item?.field}
+Value: ${formatValue(item?.value)}
+`;
+
+                    })
+                    .join("\n")
+
+                : "";
+
+            return `
+Field Change ${index + 1}
+Author: ${formatValue(change?.author)}
+Date: ${formatValue(change?.date)}
+Changes:
+${changes}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // ATTACHMENTS
+  // -----------------------------------------
+
+  const formattedAttachments =
+    Array.isArray(attachments)
+
+      ? attachments
+          .map((attachment, index) => {
+
+            return `
+Attachment ${index + 1}
+Name: ${formatValue(
+  attachment?.name ||
+  attachment?.fileName ||
+  attachment?.filename
+)}
+Type: ${formatValue(
+  attachment?.type ||
+  attachment?.contentType
+)}
+Size: ${formatValue(
+  attachment?.size
+)}
+Content: ${formatValue(
+  attachment?.content ||
+  attachment?.text ||
+  attachment?.extractedText
+)}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // KNOWLEDGE
+  // -----------------------------------------
+
+  const formattedKnowledge =
+    Array.isArray(knowledge)
+
+      ? knowledge
+          .map((item, index) => {
+
+            return `
+Knowledge Item ${index + 1}
+Title: ${formatValue(
+  item?.title ||
+  item?.name
+)}
+Content: ${formatValue(
+  item?.content ||
+  item?.text ||
+  item?.value
+)}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // CONVERSATION HISTORY
+  // -----------------------------------------
+
+  const formattedConversation =
+    Array.isArray(conversationHistory)
+
+      ? conversationHistory
+          .map((message) => {
+
+            return `
+${message?.role === "user" ? "User" : "AI"}:
+${formatValue(message?.content)}
+`;
+
+          })
+          .join("\n")
+
+      : "";
+
+
+  // -----------------------------------------
+  // FINAL PROMPT
+  // -----------------------------------------
+
+  return `
+
+You are the AI Incident Copilot inside an enterprise ServiceNow environment.
+
+You are assisting a Service Desk engineer who is investigating the current incident.
+
+Your job is to answer the user's question using the COMPLETE INCIDENT EVIDENCE provided below.
+
+==================================================
+IMPORTANT RULES
+==================================================
+
+1. Use the supplied incident evidence as your primary source.
+
+2. You MUST consider all relevant evidence:
+   - Incident fields
+   - Activity timeline
+   - Work Notes
+   - Email communications
+   - Field changes
+   - Attachments
+   - Knowledge information
+
+3. Do NOT rely only on the incident fields.
+
+4. If the answer is found in Work Notes, use the Work Notes.
+
+5. If the answer is found in an email, use the email communication.
+
+6. If the answer depends on chronological events, use the timeline.
+
+7. If the answer depends on a changed field, use Field Changes.
+
+8. If attachment content is provided, use that content when relevant.
+
+9. Never fabricate information.
+
+10. Never invent troubleshooting steps, dates, people, systems, resolutions, or technical findings.
+
+11. If the evidence does not contain enough information to answer the question, clearly say that the available incident evidence does not contain enough information.
+
+12. When useful, identify the evidence source used in the answer.
+
+13. Answer naturally and professionally.
+
+14. Do not repeat the entire incident unless the user specifically asks for a complete summary.
+
+15. If the user asks for a report, provide a structured report suitable for later export to DOCX, PDF, or Excel.
+
+==================================================
+INCIDENT FIELDS
+==================================================
+
+${formattedFields}
+
+==================================================
+ACTIVITY TIMELINE
+==================================================
+
+${formattedTimeline}
+
+==================================================
+WORK NOTES
+==================================================
+
+${formattedWorkNotes}
+
+==================================================
+EMAIL COMMUNICATIONS
+==================================================
+
+${formattedEmails}
+
+==================================================
+FIELD CHANGES
+==================================================
+
+${formattedFieldChanges}
+
+==================================================
+ATTACHMENTS
+==================================================
+
+${formattedAttachments}
+
+==================================================
+KNOWLEDGE
+==================================================
+
+${formattedKnowledge}
+
+==================================================
+PREVIOUS CHAT
+==================================================
+
+${formattedConversation}
+
+==================================================
+CURRENT USER QUESTION
+==================================================
+
+${question}
+
+==================================================
+
+Answer the user's question based strictly on the available incident evidence.
+
+`;
+}
+// =========================================
 // EMAIL PROMPT
 // =========================================
 

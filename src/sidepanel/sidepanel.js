@@ -15,6 +15,7 @@ import {
 import {
   analyzeIncidentWithAI,
   analyzeDocumentWithAI,
+  askIncidentChatAI,
   generateCloseNotesAI,
   generateEmailAI,
   generateRootCauseAI,
@@ -36,6 +37,7 @@ let currentIncident = null;
 let currentRecordModel = null;
 let currentAttachments = [];
 let currentContext = null;
+let aiChatHistory = [];
 const attachmentService = new AttachmentService();
 
 const aiResponses = {
@@ -378,16 +380,17 @@ function addAIChatMessage(text, type = "ai") {
 // SEND CHAT MESSAGE
 // -----------------------------------------
 
-function sendAIChatMessage() {
+// -----------------------------------------
+// SEND AI CHAT MESSAGE
+// -----------------------------------------
+
+async function sendAIChatMessage() {
 
   if (!aiChatInput) return;
 
   const question =
     aiChatInput.value.trim();
 
-  /*
-   * Ignore empty messages.
-   */
   if (!question) {
 
     aiChatInput.focus();
@@ -395,23 +398,237 @@ function sendAIChatMessage() {
     return;
   }
 
-  /*
-   * Display the user's message.
-   */
+
+  // -----------------------------------------
+  // Make sure incident data exists
+  // -----------------------------------------
+
+  if (!currentIncident) {
+
+    addAIChatMessage(
+      "Please analyze the current ServiceNow incident first so I can access its incident data.",
+      "ai"
+    );
+
+    return;
+  }
+
+
+  // -----------------------------------------
+  // Display user message
+  // -----------------------------------------
+
   addAIChatMessage(
     question,
     "user"
   );
 
-  /*
-   * Clear the input.
-   */
+
+  // -----------------------------------------
+  // Clear input
+  // -----------------------------------------
+
   aiChatInput.value = "";
 
-  /*
-   * Keep focus in the chat box.
-   */
   aiChatInput.focus();
+
+
+  // -----------------------------------------
+  // Add question to conversation history
+  // -----------------------------------------
+
+  aiChatHistory.push({
+    role: "user",
+    content: question,
+  });
+
+
+  // -----------------------------------------
+  // Temporary thinking message
+  // -----------------------------------------
+
+  const thinkingId =
+    `ai-thinking-${Date.now()}`;
+
+  const thinking =
+    document.createElement("div");
+
+  thinking.id = thinkingId;
+
+  thinking.className =
+    "ai-chat-message ai";
+
+
+  const thinkingAvatar =
+    document.createElement("div");
+
+  thinkingAvatar.className =
+    "ai-chat-message-avatar";
+
+  thinkingAvatar.textContent =
+    "🤖";
+
+
+  const thinkingContent =
+    document.createElement("div");
+
+  thinkingContent.className =
+    "ai-chat-message-content";
+
+
+  const thinkingBubble =
+    document.createElement("div");
+
+  thinkingBubble.className =
+    "ai-chat-message-bubble";
+
+  thinkingBubble.textContent =
+    "Analyzing incident evidence...";
+
+
+  thinkingContent.appendChild(
+    thinkingBubble
+  );
+
+  thinking.appendChild(
+    thinkingAvatar
+  );
+
+  thinking.appendChild(
+    thinkingContent
+  );
+
+  aiChatMessages?.appendChild(
+    thinking
+  );
+
+
+  if (aiChatMessages) {
+
+    aiChatMessages.scrollTop =
+      aiChatMessages.scrollHeight;
+
+  }
+
+
+  try {
+
+    // ---------------------------------------
+    // Build complete incident context
+    // ---------------------------------------
+
+    const incidentContext = {
+
+      fields:
+        currentIncident?.fields ||
+        [],
+
+      timeline:
+        currentContext?.timeline ||
+        window.currentTimeline ||
+        [],
+
+      workNotes:
+        currentContext?.workNotes ||
+        window.currentWorkNotes ||
+        [],
+
+      emails:
+        currentContext?.communications ||
+        window.currentEmails ||
+        [],
+
+      fieldChanges:
+        currentContext?.fieldChanges ||
+        window.currentFieldChanges ||
+        [],
+
+      attachments:
+        currentContext?.attachments ||
+        currentAttachments ||
+        [],
+
+      knowledge:
+        currentContext?.knowledge ||
+        window.currentKnowledge ||
+        [],
+
+    };
+
+
+    console.log(
+      "CHAT INCIDENT CONTEXT:",
+      incidentContext
+    );
+
+
+    // ---------------------------------------
+    // Ask AI
+    // ---------------------------------------
+
+    const answer =
+      await askIncidentChatAI({
+
+        question,
+
+        incidentContext,
+
+        conversationHistory:
+          aiChatHistory,
+
+      });
+
+
+    // ---------------------------------------
+    // Remove thinking message
+    // ---------------------------------------
+
+    thinking.remove();
+
+
+    // ---------------------------------------
+    // Display AI answer
+    // ---------------------------------------
+
+    addAIChatMessage(
+      answer ||
+      "I could not generate an answer from the available incident evidence.",
+      "ai"
+    );
+
+
+    // ---------------------------------------
+    // Save AI response to conversation
+    // ---------------------------------------
+
+    aiChatHistory.push({
+      role: "assistant",
+      content: answer || "",
+    });
+
+
+  } catch (error) {
+
+    thinking.remove();
+
+
+    console.error(
+      "AI CHAT ERROR:",
+      error
+    );
+
+
+    const message =
+      error?.message ||
+      "Unable to process your question.";
+
+
+    addAIChatMessage(
+      `I was unable to answer that question. ${message}`,
+      "ai"
+    );
+
+  }
 
 }
 // -----------------------------------------
@@ -3222,6 +3439,15 @@ console.log("SAVED ATTACHMENTS", currentAttachments);
       extractedFields: response.extractedFields || [],
       fieldCount: response.fieldCount || 0,
     };
+    // =========================================
+// RESET AI CHAT FOR NEW INCIDENT
+// =========================================
+
+aiChatHistory = [];
+
+if (aiChatMessages) {
+  aiChatMessages.innerHTML = "";
+}
 
     currentIncident = {
       ...(parsedRecord.incident || {}),
