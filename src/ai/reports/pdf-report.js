@@ -467,18 +467,7 @@ class IncidentPDF {
     );
 
     // -----------------------------------------------------
-    // PDF FONT
-    // -----------------------------------------------------
-
-    const fontSize = 9;
-    const lineHeightFactor = 1.15;
-
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(fontSize);
-    this.doc.setTextColor(...COLORS.navy);
-
-    // -----------------------------------------------------
-    // REAL PAGE GEOMETRY
+    // PDF GEOMETRY
     // -----------------------------------------------------
 
     const pageWidth =
@@ -490,136 +479,167 @@ class IncidentPDF {
     const boxWidth =
       pageWidth - (margin * 2);
 
-    // Text starts 7 units inside the box.
     const textX =
       margin + 7;
 
-    // Leave 7 units on the right.
-    const textRightPadding = 7;
-
-    const maxTextWidth =
-      boxWidth - 14;
-
-    // -----------------------------------------------------
-    // MANUAL WORD WRAPPING
-    //
-    // We deliberately DO NOT use:
-    //   splitTextToSize()
-    //   maxWidth
-    //
-    // Every line is measured with getTextWidth().
-    // -----------------------------------------------------
-
-    function wrapTextExactly(value, width) {
-      const paragraphs = String(value ?? "").split(/\r?\n/);
-      const result = [];
-
-      for (const paragraph of paragraphs) {
-        const words = paragraph.trim().split(/\s+/);
-
-        if (!words.length || !words[0]) {
-          result.push("");
-          continue;
-        }
-
-        let line = "";
-
-        for (const word of words) {
-          const candidate =
-            line ? `${line} ${word}` : word;
-
-          const candidateWidth =
-            this.doc.getTextWidth(candidate);
-
-          if (
-            candidateWidth <= width ||
-            !line
-          ) {
-            line = candidate;
-            continue;
-          }
-
-          result.push(line);
-
-          // Handle a single extremely long word.
-          if (
-            this.doc.getTextWidth(word) > width
-          ) {
-            let chunk = "";
-
-            for (const char of word) {
-              const testChunk =
-                chunk + char;
-
-              if (
-                this.doc.getTextWidth(testChunk) <= width
-              ) {
-                chunk = testChunk;
-              } else {
-                if (chunk) {
-                  result.push(chunk);
-                }
-
-                chunk = char;
-              }
-            }
-
-            line = chunk;
-          } else {
-            line = word;
-          }
-        }
-
-        if (line) {
-          result.push(line);
-        }
-      }
-
-      return result.length ? result : [""];
-    }
-
-    const lines =
-      wrapTextExactly.call(
-        this,
-        summary,
-        maxTextWidth
+    /*
+     * IMPORTANT:
+     *
+     * We intentionally use a conservative width.
+     * This prevents jsPDF/font metric differences from
+     * ever allowing text to reach the right page edge.
+     */
+    const textWidth =
+      Math.min(
+        boxWidth - 14,
+        0.82 * boxWidth
       );
 
     // -----------------------------------------------------
-    // LINE HEIGHT
+    // FONT
     // -----------------------------------------------------
 
-    const scaleFactor =
-      Number(
-        this.doc.internal?.scaleFactor
-      ) || 1;
+    const fontSize = 9;
 
-    const lineHeight =
-      (fontSize * lineHeightFactor) /
-      scaleFactor;
+    this.doc.setFont(
+      "helvetica",
+      "normal"
+    );
+
+    this.doc.setFontSize(
+      fontSize
+    );
+
+    this.doc.setTextColor(
+      ...COLORS.navy
+    );
+
+    // -----------------------------------------------------
+    // ABSOLUTE WORD WRAPPER
+    // -----------------------------------------------------
+
+    const wrapLine = (value) => {
+      const words =
+        String(value || "")
+          .trim()
+          .split(/\s+/);
+
+      const lines = [];
+      let current = "";
+
+      for (const word of words) {
+
+        const candidate =
+          current
+            ? `${current} ${word}`
+            : word;
+
+        const measured =
+          this.doc.getTextWidth(candidate);
+
+        if (
+          !current ||
+          measured <= textWidth
+        ) {
+          current = candidate;
+          continue;
+        }
+
+        lines.push(current);
+        current = word;
+      }
+
+      if (current) {
+        lines.push(current);
+      }
+
+      return lines;
+    };
+
+    const paragraphs =
+      String(summary)
+        .split(/\r?\n/);
+
+    const lines = [];
+
+    for (const paragraph of paragraphs) {
+      if (!paragraph.trim()) {
+        lines.push("");
+        continue;
+      }
+
+      lines.push(
+        ...wrapLine(paragraph)
+      );
+    }
+
+    if (!lines.length) {
+      lines.push(
+        "No executive summary was returned."
+      );
+    }
+
+    // -----------------------------------------------------
+    // HARD SAFETY CHECK
+    //
+    // If a line is somehow still too wide, split it
+    // character-by-character.
+    // -----------------------------------------------------
+
+    const safeLines = [];
+
+    for (const originalLine of lines) {
+
+      let line = "";
+
+      for (const character of originalLine) {
+
+        const candidate =
+          line + character;
+
+        if (
+          !line ||
+          this.doc.getTextWidth(candidate) <= textWidth
+        ) {
+          line = candidate;
+        } else {
+          safeLines.push(line);
+          line = character;
+        }
+      }
+
+      if (line) {
+        safeLines.push(line);
+      }
+    }
+
+    // -----------------------------------------------------
+    // DIMENSIONS
+    // -----------------------------------------------------
+
+    const lineHeight = 4.6;
 
     const topPadding = 7;
     const bottomPadding = 8;
 
-    const textHeight =
+    const boxHeight =
       Math.max(
-        lineHeight,
-        lines.length * lineHeight
+        18,
+        safeLines.length * lineHeight +
+        topPadding +
+        bottomPadding
       );
 
-    const boxHeight =
-      textHeight +
-      topPadding +
-      bottomPadding;
-
     // -----------------------------------------------------
-    // PAGE BREAK
+    // PAGE SAFETY
     // -----------------------------------------------------
 
-    this.checkPage(boxHeight + 12);
+    this.checkPage(
+      boxHeight + 12
+    );
 
     // -----------------------------------------------------
-    // SUMMARY BACKGROUND
+    // BLUE SUMMARY BOX
     // -----------------------------------------------------
 
     this.doc.setFillColor(
@@ -637,7 +657,12 @@ class IncidentPDF {
     );
 
     // -----------------------------------------------------
-    // SUMMARY TEXT
+    // DRAW EVERY LINE INDIVIDUALLY
+    //
+    // This is deliberate.
+    // No array text rendering.
+    // No splitTextToSize().
+    // No maxWidth.
     // -----------------------------------------------------
 
     this.doc.setFont(
@@ -653,24 +678,26 @@ class IncidentPDF {
       ...COLORS.navy
     );
 
-    // IMPORTANT:
-    // The lines are already manually wrapped.
-    // Therefore there is NO maxWidth here.
-    this.doc.text(
-      lines,
-      textX,
-      this.y + topPadding,
-      {
-        lineHeightFactor,
-      }
-    );
+    let lineY =
+      this.y + topPadding;
+
+    for (const line of safeLines) {
+
+      this.doc.text(
+        line,
+        textX,
+        lineY
+      );
+
+      lineY += lineHeight;
+    }
 
     // -----------------------------------------------------
-    // MOVE BELOW THE ENTIRE BOX
+    // MOVE TO A DEFINITELY SAFE POSITION
     // -----------------------------------------------------
 
     this.y +=
-      boxHeight + 14;
+      boxHeight + 16;
   }
 
 
