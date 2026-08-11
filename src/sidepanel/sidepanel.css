@@ -7286,3 +7286,782 @@ pre {
 
 }
 
+
+
+/* ==========================================================
+   🌌 GALAXY
+   ========================================================== */
+
+[data-theme="galaxy"] {
+  --bg: #F5F3FF;
+  --surface: #ffffff;
+  --surface2: #FAF8FF;
+
+  --header: #6D28D9;
+  --primary: #7C3AED;
+  --primaryHover: #6D28D9;
+
+  --text: #21133D;
+  --text2: #6B5B82;
+  --border: #E5D8F5;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #0F172A, #4C1D95, #DB2777
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #F5F3FF, #EEF2FF, #FDF2F8
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #1E1B4B, #6D28D9, #DB2777
+    );
+}
+
+
+
+
+/* ==========================================================
+   🦚 PEACOCK
+   ========================================================== */
+
+[data-theme="peacock"] {
+  --bg: #EFFBFC;
+  --surface: #ffffff;
+  --surface2: #F4FDFF;
+
+  --header: #0F766E;
+  --primary: #0F766E;
+  --primaryHover: #115E59;
+
+  --text: #12343A;
+  --text2: #5B737B;
+  --border: #CBE7EA;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #0F766E, #06B6D4, #2563EB
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #ECFEFF, #F0FDFA, #EFF6FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #0F766E, #06B6D4, #2563EB
+    );
+}
+
+
+
+
+/* ==========================================================
+   💎 CRYSTAL
+   ========================================================== */
+
+[data-theme="crystal"] {
+  --bg: #F0FAFF;
+  --surface: #ffffff;
+  --surface2: #F8FCFF;
+
+  --header: #0284C7;
+  --primary: #0EA5E9;
+  --primaryHover: #0284C7;
+
+  --text: #172B3A;
+  --text2: #617386;
+  --border: #CDE7F5;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #06B6D4, #BAE6FD, #8B5CF6
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #ECFEFF, #F0F9FF, #F5F3FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #06B6D4, #60A5FA, #8B5CF6
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌅 SUNRISE
+   ========================================================== */
+
+[data-theme="sunrise"] {
+  --bg: #FFF7F2;
+  --surface: #ffffff;
+  --surface2: #FFF9F7;
+
+  --header: #EA580C;
+  --primary: #F97316;
+  --primaryHover: #EA580C;
+
+  --text: #3B1C1A;
+  --text2: #795B58;
+  --border: #F5D6CE;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #F97316, #FB7185, #EC4899, #7C3AED
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #FFF7ED, #FFF1F2, #FDF2F8
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #F97316, #EC4899, #7C3AED
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌊 DEEP OCEAN
+   ========================================================== */
+
+[data-theme="deep-ocean"] {
+  --bg: #EFF8FA;
+  --surface: #ffffff;
+  --surface2: #F5FBFC;
+
+  --header: #0F766E;
+  --primary: #0F766E;
+  --primaryHover: #115E59;
+
+  --text: #102C35;
+  --text2: #60747B;
+  --border: #CBE3E7;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #0F172A, #0F766E, #06B6D4
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #ECFEFF, #F0FDFA, #F1F5F9
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #0F172A, #0F766E, #06B6D4
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌃 NEON CITY
+   ========================================================== */
+
+[data-theme="neon-city"] {
+  --bg: #F3F5FA;
+  --surface: #ffffff;
+  --surface2: #F8F9FC;
+
+  --header: #2563EB;
+  --primary: #2563EB;
+  --primaryHover: #1D4ED8;
+
+  --text: #172033;
+  --text2: #606B80;
+  --border: #D9DEEA;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #020617, #2563EB, #EC4899
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #F1F5FF, #EEF2FF, #FDF2F8
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #111827, #2563EB, #EC4899
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌹 ROSE GOLD
+   ========================================================== */
+
+[data-theme="rose-gold"] {
+  --bg: #FFF7F8;
+  --surface: #ffffff;
+  --surface2: #FFF9FA;
+
+  --header: #BE123C;
+  --primary: #E11D48;
+  --primaryHover: #BE123C;
+
+  --text: #3F1B28;
+  --text2: #7A5A68;
+  --border: #F1D5DC;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #BE123C, #EC4899, #FDE68A
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #FFF1F2, #FDF2F8, #FFFBEB
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #BE123C, #EC4899, #F59E0B
+    );
+}
+
+
+
+
+/* ==========================================================
+   🍇 GRAPE LUXE
+   ========================================================== */
+
+[data-theme="grape-luxe"] {
+  --bg: #F5F2FF;
+  --surface: #ffffff;
+  --surface2: #FAF8FF;
+
+  --header: #6D28D9;
+  --primary: #7C3AED;
+  --primaryHover: #6D28D9;
+
+  --text: #281B43;
+  --text2: #705E8A;
+  --border: #E2D8F4;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #312E81, #7C3AED, #D946EF
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #EEF2FF, #F5F3FF, #FDF4FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #312E81, #7C3AED, #D946EF
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌲 EMERALD LUXE
+   ========================================================== */
+
+[data-theme="emerald-luxe"] {
+  --bg: #EFFBF6;
+  --surface: #ffffff;
+  --surface2: #F5FCF9;
+
+  --header: #047857;
+  --primary: #059669;
+  --primaryHover: #047857;
+
+  --text: #12382E;
+  --text2: #5C766C;
+  --border: #CBE6DB;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #064E3B, #059669, #14B8A6
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #ECFDF5, #F0FDFA, #ECFEFF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #064E3B, #059669, #14B8A6
+    );
+}
+
+
+
+
+/* ==========================================================
+   🔥 INFERNO
+   ========================================================== */
+
+[data-theme="inferno"] {
+  --bg: #FFF8F4;
+  --surface: #ffffff;
+  --surface2: #FFFAF7;
+
+  --header: #DC2626;
+  --primary: #EF4444;
+  --primaryHover: #DC2626;
+
+  --text: #3D1B16;
+  --text2: #7A5E57;
+  --border: #F2D4CB;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #991B1B, #EF4444, #F97316, #F59E0B
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #FFF5F5, #FFF7ED, #FFFBEB
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #991B1B, #EF4444, #F97316
+    );
+}
+
+
+
+
+/* ==========================================================
+   🧊 ARCTIC AURORA
+   ========================================================== */
+
+[data-theme="arctic-aurora"] {
+  --bg: #F1FBFC;
+  --surface: #ffffff;
+  --surface2: #F7FDFF;
+
+  --header: #0891B2;
+  --primary: #06B6D4;
+  --primaryHover: #0891B2;
+
+  --text: #12343C;
+  --text2: #60767D;
+  --border: #CDE7EA;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #38BDF8, #06B6D4, #34D399, #8B5CF6
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #F0F9FF, #ECFEFF, #ECFDF5, #F5F3FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #0EA5E9, #06B6D4, #10B981, #8B5CF6
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌺 TROPICAL
+   ========================================================== */
+
+[data-theme="tropical"] {
+  --bg: #F1FBF7;
+  --surface: #ffffff;
+  --surface2: #F8FCFA;
+
+  --header: #059669;
+  --primary: #10B981;
+  --primaryHover: #047857;
+
+  --text: #17372C;
+  --text2: #61776D;
+  --border: #CEE5DA;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #059669, #14B8A6, #FB7185
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #ECFDF5, #F0FDFA, #FFF1F2
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #059669, #14B8A6, #FB7185
+    );
+}
+
+
+
+
+/* ==========================================================
+   🪻 LAVENDER SKY
+   ========================================================== */
+
+[data-theme="lavender-sky"] {
+  --bg: #F7F4FF;
+  --surface: #ffffff;
+  --surface2: #FBFAFF;
+
+  --header: #7C3AED;
+  --primary: #8B5CF6;
+  --primaryHover: #7C3AED;
+
+  --text: #2B2145;
+  --text2: #716585;
+  --border: #E2D9F2;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #C4B5FD, #8B5CF6, #38BDF8
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #F5F3FF, #FAF5FF, #F0F9FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #8B5CF6, #7C3AED, #38BDF8
+    );
+}
+
+
+
+
+/* ==========================================================
+   🍷 BORDEAUX LUXE
+   ========================================================== */
+
+[data-theme="bordeaux-luxe"] {
+  --bg: #FFF6F7;
+  --surface: #ffffff;
+  --surface2: #FFFAFA;
+
+  --header: #881337;
+  --primary: #9F1239;
+  --primaryHover: #881337;
+
+  --text: #3C1724;
+  --text2: #785A66;
+  --border: #EFD5DC;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #4C0519, #881337, #E11D48
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #FFF1F2, #FFF5F6, #FDF2F8
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #4C0519, #881337, #E11D48
+    );
+}
+
+
+
+
+/* ==========================================================
+   ⚡ ELECTRIC STORM
+   ========================================================== */
+
+[data-theme="electric-storm"] {
+  --bg: #F0F6FC;
+  --surface: #ffffff;
+  --surface2: #F7FAFF;
+
+  --header: #2563EB;
+  --primary: #2563EB;
+  --primaryHover: #1D4ED8;
+
+  --text: #17243D;
+  --text2: #5F6E84;
+  --border: #D5E0F0;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #172554, #2563EB, #06B6D4, #8B5CF6
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #EFF6FF, #ECFEFF, #F5F3FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #172554, #2563EB, #06B6D4, #7C3AED
+    );
+}
+
+
+
+
+/* ==========================================================
+   🖤 OBSIDIAN GLOW
+   ========================================================== */
+
+[data-theme="obsidian-glow"] {
+  --bg: #F2F3F8;
+  --surface: #ffffff;
+  --surface2: #F8F8FC;
+
+  --header: #312E81;
+  --primary: #4F46E5;
+  --primaryHover: #4338CA;
+
+  --text: #1B1D2B;
+  --text2: #62667B;
+  --border: #D9DBE6;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #020617, #111827, #312E81, #4C1D95
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #F1F3FA, #EEF2FF, #F5F3FF
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #020617, #312E81, #4C1D95
+    );
+}
+
+
+
+
+/* ==========================================================
+   🌙 MOONLIGHT
+   ========================================================== */
+
+[data-theme="moonlight"] {
+  --bg: #F2F5F9;
+  --surface: #ffffff;
+  --surface2: #F8FAFC;
+
+  --header: #475569;
+  --primary: #4F46E5;
+  --primaryHover: #4338CA;
+
+  --text: #1E293B;
+  --text2: #64748B;
+  --border: #D7DEE8;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #334155, #4F46E5, #94A3B8
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #F1F5F9, #EEF2FF, #F8FAFC
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #334155, #4F46E5, #64748B
+    );
+}
+
+
+
+
+/* ==========================================================
+   🧡 AMBER GLOW
+   ========================================================== */
+
+[data-theme="amber-glow"] {
+  --bg: #FFF9ED;
+  --surface: #ffffff;
+  --surface2: #FFFDF7;
+
+  --header: #D97706;
+  --primary: #F59E0B;
+  --primaryHover: #D97706;
+
+  --text: #3B2610;
+  --text2: #78644A;
+  --border: #F2DFC0;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #FDE047, #F59E0B, #F97316, #DC2626
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #FEFCE8, #FFF7ED, #FFF1F2
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #F59E0B, #F97316, #DC2626
+    );
+}
+
+
+
+
+/* ==========================================================
+   🧬 CYBER FUSION
+   ========================================================== */
+
+[data-theme="cyber-fusion"] {
+  --bg: #F2F6FC;
+  --surface: #ffffff;
+  --surface2: #F9FAFF;
+
+  --header: #2563EB;
+  --primary: #4F46E5;
+  --primaryHover: #4338CA;
+
+  --text: #17203A;
+  --text2: #626D86;
+  --border: #D8DEEC;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #06B6D4, #2563EB, #7C3AED, #EC4899
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #ECFEFF, #EFF6FF, #F5F3FF, #FDF2F8
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #06B6D4, #2563EB, #7C3AED, #EC4899
+    );
+}
+
+
+
+
+/* ==========================================================
+   🏆 ROYAL GOLD
+   ========================================================== */
+
+[data-theme="royal-gold"] {
+  --bg: #F5F4FC;
+  --surface: #ffffff;
+  --surface2: #FAF9FE;
+
+  --header: #4338CA;
+  --primary: #6366F1;
+  --primaryHover: #4F46E5;
+
+  --text: #211D3D;
+  --text2: #69627D;
+  --border: #DDD9EC;
+
+  --gradient-main:
+    linear-gradient(
+      135deg,
+      #312E81, #4338CA, #7C3AED, #F59E0B
+    );
+
+  --gradient-soft:
+    linear-gradient(
+      135deg,
+      #EEF2FF, #F5F3FF, #FFFBEB
+    );
+
+  --gradient-button:
+    linear-gradient(
+      135deg,
+      #312E81, #4338CA, #7C3AED, #F59E0B
+    );
+}
+
