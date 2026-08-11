@@ -393,20 +393,80 @@ function hideAIChatTyping() {
 // =========================================
 
 function buildAIChatIncidentContext() {
+  // -------------------------------------------------------
+  // Prefer populated context arrays.
+  //
+  // IMPORTANT:
+  // An empty JavaScript array [] is truthy, so using:
+  //
+  // currentContext?.workNotes || window.currentWorkNotes
+  //
+  // can incorrectly keep an empty array and ignore the
+  // populated fallback.
+  // -------------------------------------------------------
+
+  const populatedArray = (...candidates) => {
+    for (const candidate of candidates) {
+      if (Array.isArray(candidate) && candidate.length > 0) {
+        return candidate;
+      }
+    }
+
+    return [];
+  };
+
+  const workNotes = populatedArray(
+    currentContext?.workNotes,
+    window.currentWorkNotes
+  );
+
+  const timeline = populatedArray(
+    currentContext?.timeline,
+    window.currentTimeline
+  );
+
+  const emails = populatedArray(
+    currentContext?.communications,
+    window.currentEmails
+  );
+
+  const fieldChanges = populatedArray(
+    currentContext?.fieldChanges,
+    window.currentFieldChanges
+  );
+
+  const knowledge = populatedArray(
+    currentContext?.knowledge,
+    window.currentKnowledge
+  );
+
+  console.log("========== CHAT AI CONTEXT ==========");
+  console.log("Work Notes:", workNotes.length);
+  console.log("Timeline:", timeline.length);
+  console.log("Emails:", emails.length);
+  console.log("Field Changes:", fieldChanges.length);
+  console.log("Knowledge:", knowledge.length);
+  console.log("=====================================");
+
   return {
     fields: currentIncident?.fields || [],
 
-    timeline: currentContext?.timeline || window.currentTimeline || [],
+    timeline,
 
-    workNotes: currentContext?.workNotes || window.currentWorkNotes || [],
+    workNotes,
 
-    emails: currentContext?.communications || window.currentEmails || [],
+    emails,
 
-    fieldChanges: currentContext?.fieldChanges || window.currentFieldChanges || [],
+    fieldChanges,
 
-    attachments: currentAttachments || currentContext?.attachments || [],
+    attachments:
+      Array.isArray(currentAttachments) && currentAttachments.length
+        ? currentAttachments
+        : Array.isArray(currentContext?.attachments)
+          ? currentContext.attachments
+          : [],
 
-    knowledge: currentContext?.knowledge || window.currentKnowledge || [],
+    knowledge,
   };
 }
 
