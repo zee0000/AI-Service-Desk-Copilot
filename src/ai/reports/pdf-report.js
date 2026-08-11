@@ -457,123 +457,220 @@ class IncidentPDF {
       COLORS.blue
     );
 
+    // =====================================================
+    // EXECUTIVE SUMMARY
+    // =====================================================
+
     const summary = text(
       this.report.executiveSummary,
       "No executive summary was returned."
     );
 
-    // ---------------------------------------------------
-    // CALCULATE THE REAL PDF PAGE WIDTH
-    // ---------------------------------------------------
+    // -----------------------------------------------------
+    // PDF FONT
+    // -----------------------------------------------------
+
+    const fontSize = 9;
+    const lineHeightFactor = 1.15;
+
+    this.doc.setFont("helvetica", "normal");
+    this.doc.setFontSize(fontSize);
+    this.doc.setTextColor(...COLORS.navy);
+
+    // -----------------------------------------------------
+    // REAL PAGE GEOMETRY
+    // -----------------------------------------------------
 
     const pageWidth =
       this.doc.internal.pageSize.getWidth();
 
-    const margin = Number(this.margin) || 18;
-
-    // Text starts 6 units inside the box.
-    const textX = margin + 6;
-
-    // Keep a safe 8-unit gap from the right margin.
-    const rightLimit = pageWidth - margin - 8;
-
-    // This is the ACTUAL available width for text.
-    const textWidth = Math.max(
-      20,
-      rightLimit - textX
-    );
-
-    // ---------------------------------------------------
-    // WRAP TEXT TO THE REAL AVAILABLE WIDTH
-    // ---------------------------------------------------
-
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(9);
-
-    const lines = this.doc.splitTextToSize(
-      summary,
-      textWidth
-    );
-
-    // ---------------------------------------------------
-    // CALCULATE ACTUAL TEXT HEIGHT
-    // ---------------------------------------------------
-
-    let textHeight = 0;
-
-    try {
-      const dimensions = this.doc.getTextDimensions(lines, {
-        fontSize: 9,
-      });
-
-      textHeight = Number(dimensions?.h) || 0;
-    } catch (error) {
-      console.warn(
-        "Unable to calculate summary dimensions:",
-        error
-      );
-    }
-
-    if (!textHeight || textHeight < 5) {
-      textHeight = lines.length * 4.6;
-    }
-
-    const topPadding = 7;
-    const bottomPadding = 8;
-
-    const height =
-      textHeight +
-      topPadding +
-      bottomPadding;
-
-    // ---------------------------------------------------
-    // PAGE BREAK SAFETY
-    // ---------------------------------------------------
-
-    this.checkPage(height + 12);
-
-    // ---------------------------------------------------
-    // SUMMARY BOX
-    // ---------------------------------------------------
+    const margin =
+      Number(this.margin) || 18;
 
     const boxWidth =
       pageWidth - (margin * 2);
 
-    this.doc.setFillColor(...COLORS.blueLight);
+    // Text starts 7 units inside the box.
+    const textX =
+      margin + 7;
+
+    // Leave 7 units on the right.
+    const textRightPadding = 7;
+
+    const maxTextWidth =
+      boxWidth - 14;
+
+    // -----------------------------------------------------
+    // MANUAL WORD WRAPPING
+    //
+    // We deliberately DO NOT use:
+    //   splitTextToSize()
+    //   maxWidth
+    //
+    // Every line is measured with getTextWidth().
+    // -----------------------------------------------------
+
+    function wrapTextExactly(value, width) {
+      const paragraphs = String(value ?? "").split(/\r?\n/);
+      const result = [];
+
+      for (const paragraph of paragraphs) {
+        const words = paragraph.trim().split(/\s+/);
+
+        if (!words.length || !words[0]) {
+          result.push("");
+          continue;
+        }
+
+        let line = "";
+
+        for (const word of words) {
+          const candidate =
+            line ? `${line} ${word}` : word;
+
+          const candidateWidth =
+            this.doc.getTextWidth(candidate);
+
+          if (
+            candidateWidth <= width ||
+            !line
+          ) {
+            line = candidate;
+            continue;
+          }
+
+          result.push(line);
+
+          // Handle a single extremely long word.
+          if (
+            this.doc.getTextWidth(word) > width
+          ) {
+            let chunk = "";
+
+            for (const char of word) {
+              const testChunk =
+                chunk + char;
+
+              if (
+                this.doc.getTextWidth(testChunk) <= width
+              ) {
+                chunk = testChunk;
+              } else {
+                if (chunk) {
+                  result.push(chunk);
+                }
+
+                chunk = char;
+              }
+            }
+
+            line = chunk;
+          } else {
+            line = word;
+          }
+        }
+
+        if (line) {
+          result.push(line);
+        }
+      }
+
+      return result.length ? result : [""];
+    }
+
+    const lines =
+      wrapTextExactly.call(
+        this,
+        summary,
+        maxTextWidth
+      );
+
+    // -----------------------------------------------------
+    // LINE HEIGHT
+    // -----------------------------------------------------
+
+    const scaleFactor =
+      Number(
+        this.doc.internal?.scaleFactor
+      ) || 1;
+
+    const lineHeight =
+      (fontSize * lineHeightFactor) /
+      scaleFactor;
+
+    const topPadding = 7;
+    const bottomPadding = 8;
+
+    const textHeight =
+      Math.max(
+        lineHeight,
+        lines.length * lineHeight
+      );
+
+    const boxHeight =
+      textHeight +
+      topPadding +
+      bottomPadding;
+
+    // -----------------------------------------------------
+    // PAGE BREAK
+    // -----------------------------------------------------
+
+    this.checkPage(boxHeight + 12);
+
+    // -----------------------------------------------------
+    // SUMMARY BACKGROUND
+    // -----------------------------------------------------
+
+    this.doc.setFillColor(
+      ...COLORS.blueLight
+    );
 
     this.doc.roundedRect(
       margin,
       this.y,
       boxWidth,
-      height,
+      boxHeight,
       3,
       3,
       "F"
     );
 
-    // ---------------------------------------------------
+    // -----------------------------------------------------
     // SUMMARY TEXT
-    // ---------------------------------------------------
+    // -----------------------------------------------------
 
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(9);
-    this.doc.setTextColor(...COLORS.navy);
+    this.doc.setFont(
+      "helvetica",
+      "normal"
+    );
+
+    this.doc.setFontSize(
+      fontSize
+    );
+
+    this.doc.setTextColor(
+      ...COLORS.navy
+    );
 
     // IMPORTANT:
-    // Do not pass maxWidth here.
-    //
-    // splitTextToSize() already performed the wrapping.
+    // The lines are already manually wrapped.
+    // Therefore there is NO maxWidth here.
     this.doc.text(
       lines,
       textX,
-      this.y + topPadding
+      this.y + topPadding,
+      {
+        lineHeightFactor,
+      }
     );
 
-    // ---------------------------------------------------
-    // MOVE BELOW THE COMPLETE SUMMARY
-    // ---------------------------------------------------
+    // -----------------------------------------------------
+    // MOVE BELOW THE ENTIRE BOX
+    // -----------------------------------------------------
 
-    this.y += height + 14;
+    this.y +=
+      boxHeight + 14;
   }
 
 
