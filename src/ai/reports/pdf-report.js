@@ -450,56 +450,60 @@ class IncidentPDF {
   // =======================================
 
   executiveSummary() {
+    // =====================================================
+    // EXECUTIVE SUMMARY
+    // =====================================================
+
+    // Do not use emoji here.
+    // jsPDF Helvetica does not reliably render emoji glyphs.
     this.sectionTitle(
-      "🎯",
+      "",
       "Executive Summary",
       "AI synthesis of the complete incident",
       COLORS.blue
     );
-
-    // =====================================================
-    // EXECUTIVE SUMMARY
-    // =====================================================
 
     const summary = text(
       this.report.executiveSummary,
       "No executive summary was returned."
     );
 
-    // -----------------------------------------------------
+    // =====================================================
     // PDF GEOMETRY
-    // -----------------------------------------------------
+    // =====================================================
 
     const pageWidth =
-      this.doc.internal.pageSize.getWidth();
+      typeof this.doc.internal?.pageSize?.getWidth === "function"
+        ? this.doc.internal.pageSize.getWidth()
+        : this.pageWidth;
 
     const margin =
       Number(this.margin) || 18;
 
     const boxWidth =
-      pageWidth - (margin * 2);
-
-    const textX =
-      margin + 7;
-
-    /*
-     * IMPORTANT:
-     *
-     * We intentionally use a conservative width.
-     * This prevents jsPDF/font metric differences from
-     * ever allowing text to reach the right page edge.
-     */
-    const textWidth =
-      Math.min(
-        boxWidth - 14,
-        0.82 * boxWidth
+      Math.max(
+        40,
+        pageWidth - (margin * 2)
       );
 
-    // -----------------------------------------------------
-    // FONT
-    // -----------------------------------------------------
+    const paddingLeft = 8;
+    const paddingRight = 8;
 
-    const fontSize = 9;
+    const textX =
+      margin + paddingLeft;
+
+    const textWidth =
+      Math.max(
+        20,
+        boxWidth - paddingLeft - paddingRight
+      );
+
+    // =====================================================
+    // FONT
+    // =====================================================
+
+    const fontSize = 8.5;
+    const lineHeight = 4.4;
 
     this.doc.setFont(
       "helvetica",
@@ -514,39 +518,98 @@ class IncidentPDF {
       ...COLORS.navy
     );
 
-    // -----------------------------------------------------
-    // ABSOLUTE WORD WRAPPER
-    // -----------------------------------------------------
+    // =====================================================
+    // SAFE TEXT MEASUREMENT
+    // =====================================================
 
-    const wrapLine = (value) => {
-      const words =
+    const measure = (value) => {
+      try {
+        return this.doc.getTextWidth(
+          String(value || "")
+        );
+      } catch {
+        return String(value || "").length * 3;
+      }
+    };
+
+    // =====================================================
+    // HARD WORD WRAPPER
+    // =====================================================
+
+    const wrapParagraph = (value) => {
+
+      const paragraph =
         String(value || "")
-          .trim()
-          .split(/\s+/);
+          .replace(/\r/g, "")
+          .replace(/\t/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+      if (!paragraph) {
+        return [""];
+      }
+
+      const words =
+        paragraph.split(" ");
 
       const lines = [];
+
       let current = "";
 
       for (const word of words) {
 
-        const candidate =
-          current
-            ? `${current} ${word}`
-            : word;
-
-        const measured =
-          this.doc.getTextWidth(candidate);
+        // -------------------------------------------------
+        // Handle very long words / URLs
+        // -------------------------------------------------
 
         if (
-          !current ||
-          measured <= textWidth
+          measure(word) > textWidth
         ) {
-          current = candidate;
+
+          if (current) {
+            lines.push(current);
+            current = "";
+          }
+
+          let chunk = "";
+
+          for (const character of word) {
+
+            const candidate =
+              chunk + character;
+
+            if (
+              chunk &&
+              measure(candidate) > textWidth
+            ) {
+              lines.push(chunk);
+              chunk = character;
+            } else {
+              chunk = candidate;
+            }
+          }
+
+          if (chunk) {
+            current = chunk;
+          }
+
           continue;
         }
 
-        lines.push(current);
-        current = word;
+        const candidate =
+          current
+            ? current + " " + word
+            : word;
+
+        if (
+          !current ||
+          measure(candidate) <= textWidth
+        ) {
+          current = candidate;
+        } else {
+          lines.push(current);
+          current = word;
+        }
       }
 
       if (current) {
@@ -556,20 +619,25 @@ class IncidentPDF {
       return lines;
     };
 
+    // =====================================================
+    // BUILD WRAPPED LINES
+    // =====================================================
+
+    const lines = [];
+
     const paragraphs =
       String(summary)
         .split(/\r?\n/);
 
-    const lines = [];
-
     for (const paragraph of paragraphs) {
+
       if (!paragraph.trim()) {
         lines.push("");
         continue;
       }
 
       lines.push(
-        ...wrapLine(paragraph)
+        ...wrapParagraph(paragraph)
       );
     }
 
@@ -579,45 +647,45 @@ class IncidentPDF {
       );
     }
 
-    // -----------------------------------------------------
-    // HARD SAFETY CHECK
-    //
-    // If a line is somehow still too wide, split it
-    // character-by-character.
-    // -----------------------------------------------------
+    // =====================================================
+    // FINAL CHARACTER-LEVEL SAFETY CHECK
+    // =====================================================
 
     const safeLines = [];
 
     for (const originalLine of lines) {
 
-      let line = "";
+      if (!originalLine) {
+        safeLines.push("");
+        continue;
+      }
+
+      let current = "";
 
       for (const character of originalLine) {
 
         const candidate =
-          line + character;
+          current + character;
 
         if (
-          !line ||
-          this.doc.getTextWidth(candidate) <= textWidth
+          current &&
+          measure(candidate) > textWidth
         ) {
-          line = candidate;
+          safeLines.push(current);
+          current = character;
         } else {
-          safeLines.push(line);
-          line = character;
+          current = candidate;
         }
       }
 
-      if (line) {
-        safeLines.push(line);
+      if (current) {
+        safeLines.push(current);
       }
     }
 
-    // -----------------------------------------------------
-    // DIMENSIONS
-    // -----------------------------------------------------
-
-    const lineHeight = 4.6;
+    // =====================================================
+    // SUMMARY BOX HEIGHT
+    // =====================================================
 
     const topPadding = 7;
     const bottomPadding = 8;
@@ -626,21 +694,21 @@ class IncidentPDF {
       Math.max(
         18,
         safeLines.length * lineHeight +
-        topPadding +
-        bottomPadding
+          topPadding +
+          bottomPadding
       );
 
-    // -----------------------------------------------------
+    // =====================================================
     // PAGE SAFETY
-    // -----------------------------------------------------
+    // =====================================================
 
     this.checkPage(
       boxHeight + 12
     );
 
-    // -----------------------------------------------------
-    // BLUE SUMMARY BOX
-    // -----------------------------------------------------
+    // =====================================================
+    // SUMMARY BOX
+    // =====================================================
 
     this.doc.setFillColor(
       ...COLORS.blueLight
@@ -656,14 +724,9 @@ class IncidentPDF {
       "F"
     );
 
-    // -----------------------------------------------------
-    // DRAW EVERY LINE INDIVIDUALLY
-    //
-    // This is deliberate.
-    // No array text rendering.
-    // No splitTextToSize().
-    // No maxWidth.
-    // -----------------------------------------------------
+    // =====================================================
+    // DRAW TEXT
+    // =====================================================
 
     this.doc.setFont(
       "helvetica",
@@ -683,73 +746,26 @@ class IncidentPDF {
 
     for (const line of safeLines) {
 
-      this.doc.text(
-        line,
-        textX,
-        lineY
-      );
+      if (line) {
+        this.doc.text(
+          line,
+          textX,
+          lineY
+        );
+      }
 
       lineY += lineHeight;
     }
 
-    // -----------------------------------------------------
-    // MOVE TO A DEFINITELY SAFE POSITION
-    // -----------------------------------------------------
+    // =====================================================
+    // MOVE BELOW COMPLETE SUMMARY BOX
+    // =====================================================
 
-    this.y +=
-      boxHeight + 16;
+    this.y =
+      this.y +
+      boxHeight +
+      12;
   }
-
-
-  // =======================================
-  // KEY VALUE TABLE
-  // =======================================
-
-  detailTable(rows) {
-    const labelWidth = 45;
-
-    rows.forEach(([label, value]) => {
-      const valueText = text(value);
-
-      const lines = this.doc.splitTextToSize(valueText, this.contentWidth - labelWidth - 8);
-
-      const height = Math.max(8, lines.length * 4.2 + 4);
-
-      this.checkPage(height + 1);
-
-      this.doc.setFillColor(248, 250, 252);
-
-      this.doc.rect(this.margin, this.y, labelWidth, height, "F");
-
-      this.doc.setDrawColor(...COLORS.border);
-
-      this.doc.rect(this.margin, this.y, this.contentWidth, height);
-
-      this.doc.setFont("helvetica", "bold");
-
-      this.doc.setFontSize(7.5);
-
-      this.doc.setTextColor(...COLORS.gray);
-
-      this.doc.text(label, this.margin + 3, this.y + 5);
-
-      this.doc.setFont("helvetica", "normal");
-
-      this.doc.setFontSize(8);
-
-      this.doc.setTextColor(...COLORS.navy);
-
-      this.doc.text(lines, this.margin + labelWidth + 4, this.y + 5);
-
-      this.y += height;
-    });
-
-    this.y += 7;
-  }
-
-  // =======================================
-  // OVERVIEW
-  // =======================================
 
   overview() {
     const metadata = this.report.metadata || {};
