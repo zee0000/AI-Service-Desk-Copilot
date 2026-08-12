@@ -2051,13 +2051,104 @@ export function normalizeQAResult(
   );
 
 
+  /*
+   * Q13 must use normalized incident evidence.
+   *
+   * The raw ServiceNow object may expose:
+   * - short description in fields[]
+   * - configuration item under cmdb_ci
+   * - tags in fields[] / labels / tags
+   * - KB/knowledge in separate evidence collections
+   *
+   * Build a normalized Q13 incident object so the deterministic
+   * scenario engine receives the evidence we already discovered.
+   */
+  const q13Evidence =
+    context.incidentEvidence ||
+    {};
+
+  const q13Incident = {
+    ...(context.incident || {}),
+
+    shortDescription:
+      q13Evidence.shortDescription ||
+      context.incident?.shortDescription ||
+      context.incident?.short_description ||
+      "",
+
+    short_description:
+      q13Evidence.shortDescription ||
+      context.incident?.short_description ||
+      context.incident?.shortDescription ||
+      "",
+
+    configurationItem:
+      q13Evidence.configurationItem ||
+      context.incident?.configurationItem ||
+      context.incident?.configuration_item ||
+      context.incident?.cmdb_ci ||
+      "",
+
+    configuration_item:
+      q13Evidence.configurationItem ||
+      context.incident?.configuration_item ||
+      context.incident?.configurationItem ||
+      context.incident?.cmdb_ci ||
+      "",
+
+    cmdb_ci:
+      q13Evidence.configurationItem ||
+      context.incident?.cmdb_ci ||
+      context.incident?.configurationItem ||
+      "",
+
+    caller:
+      q13Evidence.caller ||
+      context.incident?.caller ||
+      context.incident?.callerName ||
+      context.incident?.user ||
+      "",
+
+    tags:
+      Array.isArray(q13Evidence.tags)
+        ? q13Evidence.tags
+        : context.incident?.tags || [],
+
+    knowledge:
+      Array.isArray(q13Evidence.knowledge)
+        ? q13Evidence.knowledge
+        : context.knowledge || context.kb || [],
+
+    kb:
+      Array.isArray(q13Evidence.kb)
+        ? q13Evidence.kb
+        : context.kb || context.knowledge || [],
+  };
+
+  console.log("========================================");
+  console.log("Q13 FINAL NORMALIZED EVIDENCE");
+  console.log("Q13 Short Description:", q13Incident.shortDescription);
+  console.log("Q13 Configuration Item:", q13Incident.configurationItem);
+  console.log("Q13 Tags:", q13Incident.tags);
+  console.log("Q13 KB:", q13Incident.kb);
+  console.log("Q13 Knowledge:", q13Incident.knowledge);
+  console.log("Q13 Transcript:", context.transcript || "");
+  console.log("========================================");
+
   const q13Scenario =
     evaluateQ13Scenario({
       incident:
-        context.incident ||
-        {},
+        q13Incident,
 
-      context,
+      context: {
+        ...context,
+
+        incident:
+          q13Incident,
+
+        incidentEvidence:
+          q13Evidence,
+      },
 
       audioAnalysis:
         context.audioAnalysis ||
@@ -2109,6 +2200,14 @@ export function normalizeQAResult(
   // =========================================================
 
   const actualKBPresent =
+    (
+      Array.isArray(context.incidentEvidence?.kb) &&
+      context.incidentEvidence.kb.length > 0
+    ) ||
+    (
+      Array.isArray(context.incidentEvidence?.knowledge) &&
+      context.incidentEvidence.knowledge.length > 0
+    ) ||
     q13HasKBArticle(
       context.incident || {},
       context
@@ -2182,24 +2281,6 @@ export function normalizeQAResult(
 
       reason:
         "Insufficient evidence to evaluate KB attachment.",
-    };
-  }
-
-  if (context.rules?.tagAttached) {
-    results.q13 = {
-      result:
-        context.rules.tagAttached,
-
-      confidence:
-        "HIGH",
-
-      evidence:
-        context.rules.tagAttached === QA_RESULTS.YES
-          ? "A tag was detected."
-          : "No tag was detected.",
-
-      reason:
-        "Q13 checks tag presence only.",
     };
   }
 
