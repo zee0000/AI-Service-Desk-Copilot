@@ -536,22 +536,26 @@ function normalizeItem(item) {
       : {};
 
   /*
-   * Gemini may return the QA decision using different property
-   * names even though the requested schema uses "result".
+   * Gemini may return the QA decision using either:
    *
-   * Internally, "result" remains the canonical property.
+   *   result: "YES"
+   *
+   * or:
+   *
+   *   answer: "YES"
+   *
+   * Accept both formats.
    */
   const rawResult =
     source.result ??
     source.answer ??
-    source.decision ??
-    source.status ??
     "";
 
   return {
     result:
       normalizeResult(
-        rawResult
+        rawResult,
+        QA_RESULTS.UNDETERMINED
       ),
 
     confidence:
@@ -561,16 +565,12 @@ function normalizeItem(item) {
 
     evidence:
       asText(
-        source.evidence ??
-        source.supportingEvidence ??
-        source.evidenceText
+        source.evidence
       ),
 
     reason:
       asText(
-        source.reason ??
-        source.explanation ??
-        source.rationale
+        source.reason
       ),
   };
 }
@@ -794,10 +794,83 @@ export function normalizeQAResult(
       ? raw
       : {};
 
+  /*
+   * Gemini can return QA criteria in either structure:
+   *
+   * A:
+   * {
+   *   results: {
+   *     q6: {...}
+   *   }
+   * }
+   *
+   * B:
+   * {
+   *   q6: {...},
+   *   q7: {...}
+   * }
+   *
+   * Support both.
+   */
+  /*
+   * Gemini can return QA criteria in either structure:
+   *
+   * A:
+   * {
+   *   results: {
+   *     q6: {...}
+   *   }
+   * }
+   *
+   * B:
+   * {
+   *   q6: {...},
+   *   q7: {...}
+   * }
+   *
+   * Support both.
+   */
   const rawResults =
-    source.results || {};
+    source.results &&
+    typeof source.results === "object"
+      ? source.results
+      : source;
 
   const results = {};
+
+  /*
+   * Q16 compatibility:
+   * Gemini may return q16.answer or q16.score.
+   */
+  const rawQ16 =
+    (
+      source.q16 &&
+      typeof source.q16 === "object"
+    )
+      ? source.q16
+      : (
+          rawResults.q16 &&
+          typeof rawResults.q16 === "object"
+        )
+        ? rawResults.q16
+        : null;
+
+  if (rawQ16) {
+    rawResults.q16 = {
+      ...rawQ16,
+
+      answer:
+        rawQ16.answer ??
+        rawQ16.score ??
+        7,
+
+      score:
+        rawQ16.score ??
+        rawQ16.answer ??
+        7,
+    };
+  }
+
 
   for (let id = 6; id <= 15; id += 1) {
     results[`q${id}`] =
