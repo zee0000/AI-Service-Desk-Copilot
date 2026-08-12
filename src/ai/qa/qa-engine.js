@@ -216,51 +216,24 @@ function q13Flatten(value) {
     .trim();
 }
 
-function q13TagsText(incident = {}) {
-  const values = [
-    incident.tags,
-    incident.tag,
-    incident.tagAttached,
-    incident.fields,
-  ];
-
-  return q13Flatten(values).toLowerCase();
+function q13TagsText(
+  incident = {},
+  context = {}
+) {
+  return qaExtractTags(
+    incident,
+    context
+  ).toLowerCase();
 }
 
-function q13ShortDescription(incident = {}, context = {}) {
-  const candidates = [
-    incident.shortDescription,
-    incident.short_description,
-    incident.shortDesc,
-    context?.shortDescription,
-    context?.short_description,
-  ];
-
-  for (const value of candidates) {
-    const text = q13Flatten(value);
-
-    if (text) {
-      return text;
-    }
-  }
-
-  const fields = asArray(incident.fields);
-
-  for (const field of fields) {
-    const name = q13Flatten(
-      field?.name || field?.id || ""
-    ).toLowerCase();
-
-    if (
-      name === "short description" ||
-      name === "short_description" ||
-      name === "shortdescription"
-    ) {
-      return q13Flatten(field?.value);
-    }
-  }
-
-  return "";
+function q13ShortDescription(
+  incident = {},
+  context = {}
+) {
+  return qaExtractShortDescription(
+    incident,
+    context
+  );
 }
 
 function q13Transcript(context = {}, audioAnalysis = {}) {
@@ -1336,6 +1309,31 @@ export function normalizeQAResult(
         rawResults[`q${id}`]
       );
   }
+
+  console.log(
+    "Q13 INCIDENT SHORT DESCRIPTION:",
+    qaExtractShortDescription(
+      context.incident || {},
+      context
+    )
+  );
+
+  console.log(
+    "Q13 INCIDENT TAGS:",
+    qaExtractTags(
+      context.incident || {},
+      context
+    )
+  );
+
+  console.log(
+    "Q13 KB DETECTED:",
+    qaHasKBArticle(
+      context.incident || {},
+      context
+    )
+  );
+
 
   const q13Scenario =
     evaluateQ13Scenario({
