@@ -877,6 +877,40 @@ export async function evaluateQA({
     );
 
   // =========================================================
+  // QA_Q12_DETERMINISTIC_V4
+  // =========================================================
+  //
+  // The evidence collector already knows whether a KB article
+  // exists. Gemini must not downgrade concrete KB evidence to N/A.
+  // =========================================================
+
+  if (
+    qaContext?.rules?.kbAttached ===
+    QA_RESULTS.YES
+  ) {
+    normalized.results.q12 = {
+      result: QA_RESULTS.YES,
+      confidence: "HIGH",
+      evidence:
+        "A KB article was detected in the supplied KB/Knowledge evidence.",
+      reason:
+        "Q12 is determined from actual KB evidence.",
+    };
+  } else if (
+    qaContext?.rules?.kbAttached ===
+    QA_RESULTS.NO
+  ) {
+    normalized.results.q12 = {
+      result: QA_RESULTS.NO,
+      confidence: "HIGH",
+      evidence:
+        "No KB article was detected in the supplied KB/Knowledge evidence.",
+      reason:
+        "Q12 is determined from actual KB evidence.",
+    };
+  }
+
+  // =========================================================
   // QA NORMALIZATION RESULT DIAGNOSTICS
   // =========================================================
 

@@ -1176,6 +1176,7 @@ export function buildQAMetadata({
   };
 }
 
+
 export function buildQAContext({
   incident = {},
   transcript = "",
@@ -1185,66 +1186,202 @@ export function buildQAContext({
 } = {}) {
 
   /*
-   * "knowledge" is the name used by the ServiceNow/sidepanel
-   * evidence collector.
+   * =========================================================
+   * QA_EVIDENCE_CONTEXT_V4
+   * =========================================================
    *
-   * "kb" is the historical QA-engine name.
+   * Normalize all incident evidence before QA evaluation.
    *
-   * Accept both so KB evidence cannot disappear between
-   * the sidepanel and the QA prompt.
+   * Important:
+   * - Work notes are NOT universally mandatory.
+   * - NotaryCam can be identified through Configuration Item.
+   * - Caller information can exist in multiple fields.
+   * - Explicit KB/Knowledge evidence is authoritative.
+   * =========================================================
    */
-  const effectiveKB =
-    Array.isArray(kb) && kb.length
-      ? kb
-      : Array.isArray(knowledge)
-        ? knowledge
-        : [];
-  const metadata = buildQAMetadata({
-    incident,
-    audio,
-    transcript,
-  });
+
+  const safeIncident =
+    incident &&
+    typeof incident === "object"
+      ? incident
+      : {};
+
+  const shortDescription =
+    qaExtractShortDescription(
+      safeIncident,
+      safeIncident
+    );
+
+  const tags =
+    qaExtractTags(
+      safeIncident,
+      safeIncident
+    );
+
+  const configurationItem =
+    getIncidentValue(
+      safeIncident,
+      "configurationItem",
+      "configuration_item",
+      "configItem",
+      "cmdb_ci",
+      "cmdbCi",
+      "configurationitem",
+      "ci"
+    ) || "";
+
+  const caller =
+    getIncidentValue(
+      safeIncident,
+      "caller",
+      "callerName",
+      "caller_name",
+      "user",
+      "userName",
+      "user_name",
+      "requestedFor",
+      "requested_for",
+      "anonymousUser",
+      "anonymous_user"
+    ) || "";
+
+  const description =
+    getIncidentValue(
+      safeIncident,
+      "description",
+      "detailedDescription",
+      "detailed_description",
+      "comments"
+    ) || "";
+
+  /*
+   * KB evidence can come from:
+   *   explicit kb
+   *   explicit knowledge
+   *   incident.knowledge
+   *   incident.kb
+   */
+  const incidentKnowledge =
+    Array.isArray(safeIncident.knowledge)
+      ? safeIncident.knowledge
+      : [];
+
+  const incidentKB =
+    Array.isArray(safeIncident.kb)
+      ? safeIncident.kb
+      : [];
+
+  let effectiveKB = [];
+
+  if (Array.isArray(kb) && kb.length) {
+    effectiveKB = kb;
+  } else if (
+    Array.isArray(knowledge) &&
+    knowledge.length
+  ) {
+    effectiveKB = knowledge;
+  } else if (incidentKnowledge.length) {
+    effectiveKB = incidentKnowledge;
+  } else if (incidentKB.length) {
+    effectiveKB = incidentKB;
+  }
+
+  const combinedNotaryText = [
+    configurationItem,
+    shortDescription,
+    description,
+  ]
+    .map((value) =>
+      asText(value).toLowerCase()
+    )
+    .join(" ");
+
+  const isNotaryCam =
+    /\bnotarycam\b/i.test(
+      combinedNotaryText
+    ) ||
+    /\bnotary\s*cam\b/i.test(
+      combinedNotaryText
+    );
 
   const videoRequirement =
     detectVideoVerificationRequirement(
-      incident,
+      safeIncident,
       transcript
     );
 
+  /*
+   * Explicit KB evidence is authoritative.
+   */
+  const kbAttached =
+    effectiveKB.length > 0 ||
+    hasKB(safeIncident);
+
+  const tagAttached =
+    tags.length > 0 ||
+    hasTag(safeIncident);
+
   return {
-    metadata,
+    metadata:
+      buildQAMetadata({
+        incident: safeIncident,
+        audio,
+        transcript,
+      }),
 
-    incident,
+    incident:
+      safeIncident,
 
-    transcript: asText(transcript),
+    transcript:
+      asText(transcript),
 
     audio,
 
-    kb: asArray(effectiveKB),
+    kb:
+      asArray(effectiveKB),
+
+    knowledge:
+      asArray(effectiveKB),
 
     /*
-     * Keep the original naming available to downstream code.
+     * Explicit normalized evidence.
      */
-    knowledge: asArray(effectiveKB),
+    incidentEvidence: {
+      shortDescription,
+      configurationItem,
+      caller,
+      description,
+      tags,
+      knowledge: asArray(effectiveKB),
+      kb: asArray(effectiveKB),
+      isNotaryCam,
+    },
 
     rules: {
       serviceDeskAssignmentGroup:
-        isServiceDeskIncident(incident)
+        isServiceDeskIncident(
+          safeIncident
+        )
           ? QA_RESULTS.NA
           : QA_RESULTS.YES,
 
       kbAttached:
-        hasKB(incident)
+        kbAttached
           ? QA_RESULTS.YES
           : QA_RESULTS.NO,
 
       tagAttached:
-        hasTag(incident)
+        tagAttached
           ? QA_RESULTS.YES
           : QA_RESULTS.NO,
 
       videoVerification:
         videoRequirement,
+
+      isNotaryCam:
+        isNotaryCam
+          ? QA_RESULTS.YES
+          : QA_RESULTS.NO,
     },
   };
 }
@@ -1253,8 +1390,11 @@ export function buildQAEvaluationPrompt(context = {}) {
   const safe = {
     metadata: context.metadata || {},
     incident: context.incident || {},
+    incidentEvidence:
+      context.incidentEvidence || {},
     transcript: context.transcript || "",
     kb: context.kb || [],
+    knowledge: context.knowledge || [],
     rules: context.rules || {},
   };
 
@@ -1291,17 +1431,71 @@ The agent does NOT have to personally fix every technical issue.
 
 Correct troubleshooting followed by correct escalation/routing to another team can be a correct resolution when supported by the incident evidence and relevant KB content.
 
+Q7:
+
+Evaluate ALL supplied incident evidence.
+
+Caller information may exist in the caller field, user field,
+anonymous user, requested-for, short description, description,
+or other incident fields.
+
+Do NOT automatically fail Q7 because a dedicated caller field
+or work notes are empty.
+
+For NotaryCam incidents, Configuration Item = NotaryCam is valid
+evidence identifying the interaction type.
+
+Work notes are not automatically mandatory for a NotaryCam call.
+
 Q12:
 
-Only verify whether a KB article is attached.
+Q12 is based on actual KB attachment evidence.
 
-Do NOT judge whether it is the best KB for Q12.
+If the supplied KB/Knowledge evidence contains at least one
+KB article, Q12 MUST be YES.
+
+If no KB article is supplied, Q12 MUST be NO.
+
+Do NOT return N/A when concrete KB evidence has been supplied.
 
 Q13:
 
-Only verify whether a tag is attached.
+Q13 is scenario-based.
 
-Do NOT judge whether it is the perfect tag for Q13.
+Use the supplied:
+- short description
+- configuration item
+- tags
+- transcript
+- incident evidence
+- KB evidence
+
+For Call Center L2 Escalation:
+
+Determine from the transcript whether the agent attempted,
+intended, or stated that the call should be transferred/escalated.
+
+For NotaryCam:
+
+If transfer to the Notary was required and the Notary person
+was unavailable or the transfer could not be completed:
+
+- required Notary transfer tag present = YES
+- required Notary transfer tag missing = NO
+
+If short description is "Call Center No Escalation Required",
+the Notary transfer tag is not mandatory.
+
+For SDO L2:
+
+If the agent states or clearly intends to transfer/escalate
+the call to SDO L2:
+
+- required SDO L2 tag present = YES
+- required SDO L2 tag missing = NO
+
+If the transfer scenario genuinely cannot be established,
+use N/A rather than inventing a failure.
 
 Q14:
 
