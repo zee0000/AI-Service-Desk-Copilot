@@ -703,6 +703,8 @@ function q13ShortDescription(
 }
 
 
+function qaHasKBArticle(incident = {}, context = {}) { return q13HasKBArticle(incident, context); }
+
 function q13HasKBArticle(
   incident = {},
   context = {}
