@@ -4,6 +4,8 @@
 // =========================================
 
 "use strict";
+import { analyzeQAAudio } from "../ai/qa/qa-audio.js";
+import { evaluateQA } from "../ai/qa/qa-evaluator.js";
 import { generateIncidentReportAI } from "../ai/reports/report-engine.js";
 
 import { exportIncidentReportPDF } from "../ai/reports/pdf-report.js";
@@ -5891,6 +5893,90 @@ async function compareSelectedAttachments() {
 
 let selectedQAAudioFile = null;
 
+// Latest audio-analysis result.
+// Step 2 stores the result here so Step 3 can feed it into
+// the existing Q1-Q17 QA engine.
+let currentQAAudioAnalysis = null;
+
+// Latest incident context used during QA analysis.
+let currentQAIncidentContext = null;
+
+function getCurrentQAIncidentContext() {
+  // Try the most reliable existing incident context locations
+  // used by the extension.
+
+  const candidates = [
+    window.currentContext,
+    window.currentIncidentContext,
+    window.incidentContext,
+    window.currentIncident,
+  ];
+
+  for (const candidate of candidates) {
+    if (
+      candidate &&
+      typeof candidate === "object" &&
+      !Array.isArray(candidate)
+    ) {
+      return candidate;
+    }
+  }
+
+  return {};
+}
+
+// ---------------------------------------------------------
+// BUILD SAFE QA INCIDENT CONTEXT
+// ---------------------------------------------------------
+// Do not send unrelated browser/window state to the AI.
+// Preserve the evidence already collected by the extension.
+
+function buildQAIncidentContext() {
+  const context = getCurrentQAIncidentContext();
+
+  return {
+    fields: context?.fields || {},
+    incident: context?.incident || {},
+    metadata: context?.metadata || {},
+
+    timeline: context?.timeline || [],
+    workNotes:
+      context?.workNotes ||
+      window.currentWorkNotes ||
+      [],
+
+    communications:
+      context?.communications ||
+      context?.emails ||
+      window.currentEmails ||
+      [],
+
+    fieldChanges:
+      context?.fieldChanges ||
+      window.currentFieldChanges ||
+      [],
+
+    knowledge:
+      context?.knowledge ||
+      window.currentKnowledge ||
+      [],
+
+    attachments:
+      context?.attachments ||
+      [],
+
+    currentPage:
+      context?.currentPage ||
+      context?.url ||
+      "",
+
+    // Keep the raw context available for future QA mapping,
+    // but do not add unrelated browser objects.
+    source: "AI Service Desk Copilot",
+  };
+}
+
+
 function formatQAAudioFileSize(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) {
     return "Unknown size";
@@ -5907,6 +5993,76 @@ function formatQAAudioFileSize(bytes) {
 
   return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
+
+async function runQAAudioAnalysis() {
+  if (!selectedQAAudioFile) {
+    throw new Error(
+      "Please upload an agent call recording first."
+    );
+  }
+
+  const incidentContext =
+    buildQAIncidentContext();
+
+  currentQAIncidentContext =
+    incidentContext;
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+    "QA STEP 2 — AUDIO + INCIDENT CONTEXT"
+  );
+
+  console.log(
+    "Audio:",
+    selectedQAAudioFile.name
+  );
+
+  console.log(
+    "Incident Context:",
+    incidentContext
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  const audioAnalysis =
+    await analyzeQAAudio(
+      selectedQAAudioFile,
+      {
+        temperature: 0.1,
+        maxTokens: 8000,
+      }
+    );
+
+  currentQAAudioAnalysis =
+    audioAnalysis;
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+    "QA AUDIO ANALYSIS COMPLETE"
+  );
+
+  console.log(
+    audioAnalysis
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  return {
+    audio: audioAnalysis,
+    incident: incidentContext,
+  };
+}
+
 
 function updateQAAudioUI() {
   const selected = document.getElementById("qaSelectedAudio");
@@ -5976,6 +6132,13 @@ function setQAAudioFile(file) {
 
 function resetQAAudio() {
   selectedQAAudioFile = null;
+
+  currentQAAudioAnalysis = null;
+  currentQAIncidentContext = null;
+
+  window.currentQAAudioAnalysis = null;
+  window.currentQAIncidentContext = null;
+  window.currentQAResult = null;
 
   const input =
     document.getElementById("qaAudioInput");
@@ -6073,10 +6236,11 @@ function initQAAnalysisUI() {
     }
   });
 
-  generate.addEventListener("click", () => {
-
+  generate.addEventListener("click", async () => {
     if (!selectedQAAudioFile) {
-      alert("Please upload an agent call recording first.");
+      alert(
+        "Please upload an agent call recording first."
+      );
       return;
     }
 
@@ -6089,6 +6253,9 @@ function initQAAnalysisUI() {
     const status =
       document.getElementById("qaLoadingStatus");
 
+    const button =
+      document.getElementById("btnGenerateQAReport");
+
     if (result) {
       result.classList.add("hidden");
     }
@@ -6097,36 +6264,126 @@ function initQAAnalysisUI() {
       loading.classList.remove("hidden");
     }
 
-    if (status) {
-      status.textContent =
-        "Audio uploaded successfully. QA analysis engine will be connected in the next step.";
+    if (button) {
+      button.disabled = true;
     }
 
-    console.log(
-      "QA report generation requested:",
-      selectedQAAudioFile.name
-    );
+    if (status) {
+      status.textContent =
+        "Sending the call recording to Gemini for audio analysis...";
+    }
 
-    // -----------------------------------------------------
-    // IMPORTANT:
-    // This is intentionally NOT calling the AI yet.
-    //
-    // The next implementation step will connect:
-    // audio -> transcription -> incident context -> QA engine
-    // -----------------------------------------------------
+    try {
+      if (status) {
+        status.textContent =
+          "Analyzing the call against the incident, KB, tags and QA standards...";
+      }
 
-    setTimeout(() => {
+      const analysis =
+        await runQAAudioAnalysis();
 
+      console.log(
+        "QA Step 2 result:",
+        analysis
+      );
+
+      window.currentQAAudioAnalysis =
+        analysis.audio;
+
+      window.currentQAIncidentContext =
+        analysis.incident;
+
+      if (status) {
+        status.textContent =
+          "Running Q1-Q17 QA evaluation...";
+      }
+
+      const qaResult =
+        await evaluateQA({
+          incidentContext:
+            analysis.incident,
+
+          audioAnalysis:
+            analysis.audio,
+        });
+
+      window.currentQAResult =
+        qaResult;
+
+      console.log(
+        "QA Step 3 result:",
+        qaResult
+      );
+
+      if (status) {
+        status.textContent =
+          "Q1-Q17 QA evaluation completed successfully.";
+      }
+
+      if (result) {
+        result.classList.remove("hidden");
+      }
+
+      // Export buttons are intentionally enabled only when
+      // an actual QA result exists.
+      const wordButton =
+        document.getElementById(
+          "btnExportQAWord"
+        );
+
+      const pdfButton =
+        document.getElementById(
+          "btnExportQAPDF"
+        );
+
+      const excelButton =
+        document.getElementById(
+          "btnExportQAExcel"
+        );
+
+      if (wordButton) {
+        wordButton.disabled = false;
+      }
+
+      if (pdfButton) {
+        pdfButton.disabled = false;
+      }
+
+      if (excelButton) {
+        excelButton.disabled = false;
+      }
+
+      alert(
+        "QA evaluation completed successfully. Q1-Q17 results are now available in window.currentQAResult."
+      );
+
+    } catch (error) {
+      console.error(
+        "QA audio analysis failed:",
+        error
+      );
+
+      currentQAAudioAnalysis = null;
+
+      if (status) {
+        status.textContent =
+          "Audio analysis failed. Please review the error and try again.";
+      }
+
+      alert(
+        `QA audio analysis failed:\n\n${error?.message || error}`
+      );
+
+    } finally {
       if (loading) {
         loading.classList.add("hidden");
       }
 
-      alert(
-        "Audio upload is working. The QA analysis engine will be connected next."
-      );
-
-    }, 700);
-
+      if (button) {
+        button.disabled =
+          !selectedQAAudioFile;
+      }
+    }
   });
 
   updateQAAudioUI();
@@ -6145,4 +6402,352 @@ if (document.readyState === "loading") {
 } else {
   initQAAnalysisUI();
 }
+
+
+// =========================================================
+// QA STEP 4 — RESULT RENDERER
+// =========================================================
+
+// =========================================================
+// QA STEP 4 — RESULT RENDERER
+// =========================================================
+
+function qaSafeText(value, fallback = "Not available") {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
+
+  const result = String(value).trim();
+
+  return result || fallback;
+}
+
+function qaArrayText(value) {
+  if (!Array.isArray(value)) {
+    return qaSafeText(value, "None");
+  }
+
+  const values = value
+    .map((item) => qaSafeText(item, ""))
+    .filter(Boolean);
+
+  return values.length ? values.join(" • ") : "None";
+}
+
+function qaResultBadge(value, criterion = {}) {
+
+  const normalized =
+    qaSafeText(value, "")
+      .toUpperCase()
+      .replace(/-/g, "_");
+
+  if (criterion.type === "score") {
+    return {
+      label: qaSafeText(value, "—"),
+      className: "qa-badge-score",
+    };
+  }
+
+  if (normalized === "YES") {
+    return {
+      label: "YES",
+      className: "qa-badge-yes",
+    };
+  }
+
+  if (normalized === "NO") {
+    return {
+      label: "NO",
+      className: "qa-badge-no",
+    };
+  }
+
+  if (
+    normalized === "N/A" ||
+    normalized === "NA"
+  ) {
+    return {
+      label: "N/A",
+      className: "qa-badge-na",
+    };
+  }
+
+  if (
+    normalized === "UNABLE_TO_DETERMINE" ||
+    normalized === "UNDETERMINED"
+  ) {
+    return {
+      label: "Unable to Determine",
+      className: "qa-badge-unknown",
+    };
+  }
+
+  return {
+    label: qaSafeText(value, "—"),
+    className: "qa-badge-neutral",
+  };
+}
+
+function qaExtractQuestions(result) {
+
+  if (Array.isArray(result?.questions)) {
+    return result.questions;
+  }
+
+  if (Array.isArray(result?.criteria)) {
+    return result.criteria;
+  }
+
+  const output = [];
+
+  for (let i = 1; i <= 17; i++) {
+
+    const key =
+      window.QA_CRITERIA?.find(
+        (item) => item.id === i
+      )?.key;
+
+    if (!key) {
+      continue;
+    }
+
+    const item =
+      result?.[key] ||
+      result?.answers?.[key] ||
+      result?.results?.[key];
+
+    if (item !== undefined) {
+      output.push({
+        id: i,
+        key,
+        ...(
+          typeof item === "object"
+            ? item
+            : { result: item }
+        ),
+      });
+    }
+  }
+
+  return output;
+}
+
+function renderQAResult(result) {
+
+  const root =
+    document.getElementById("qaResult");
+
+  const questions =
+    document.getElementById("qaResultQuestions");
+
+  const score =
+    document.getElementById("qaOverallScore");
+
+  const meta =
+    document.getElementById("qaResultMeta");
+
+  if (!root || !questions) {
+    console.warn("QA result UI elements were not found.");
+    return;
+  }
+
+  if (!result) {
+    root.classList.add("hidden");
+    return;
+  }
+
+  root.classList.remove("hidden");
+
+  const overall =
+    result?.overall ||
+    result?.score ||
+    result?.overallScore ||
+    {};
+
+  const scoreValue =
+    overall?.percentage ??
+    overall?.score ??
+    result?.score ??
+    result?.overallScore;
+
+  if (score) {
+    score.textContent =
+      Number.isFinite(Number(scoreValue))
+        ? `${Number(scoreValue).toFixed(0)}%`
+        : "—";
+  }
+
+  if (meta) {
+    const incidentNumber =
+      result?.metadata?.ticketNumber ||
+      result?.ticketNumber ||
+      currentQAIncidentContext?.number ||
+      "Current Incident";
+
+    const agent =
+      result?.metadata?.agentName ||
+      result?.agentName ||
+      "Agent";
+
+    meta.textContent =
+      `${agent} • ${incidentNumber} • AI-assisted QA evaluation`;
+  }
+
+  const criteria =
+    window.QA_CRITERIA ||
+    [];
+
+  const items =
+    qaExtractQuestions(result);
+
+  if (!items.length) {
+    questions.innerHTML = `
+      <div class="qa-question-card">
+        <div class="qa-question-number">—</div>
+        <div>
+          <div class="qa-question-title">
+            QA result received
+          </div>
+          <div class="qa-question-evidence">
+            The evaluation completed, but the question-level
+            result structure was not available for display.
+          </div>
+        </div>
+        <div class="qa-question-score qa-badge-neutral">
+          REVIEW
+        </div>
+      </div>
+    `;
+
+  } else {
+
+    questions.innerHTML =
+      items.map((item, index) => {
+
+        const criterion =
+          criteria.find(
+            (candidate) =>
+              candidate.id === Number(item.id)
+          ) ||
+          {};
+
+        const value =
+          item.result ??
+          item.answer ??
+          item.value ??
+          item.status ??
+          item.score ??
+          "—";
+
+        const evidence =
+          item.evidence ??
+          item.reason ??
+          item.reasoning ??
+          item.explanation ??
+          item.notes ??
+          "";
+
+        const badge =
+          qaResultBadge(value, criterion);
+
+        return `
+          <div class="qa-question-card">
+
+            <div class="qa-question-number">
+              Q${item.id || index + 1}
+            </div>
+
+            <div>
+
+              <div class="qa-question-title">
+                ${qaSafeText(
+                  criterion.title ||
+                  item.title ||
+                  item.question,
+                  `Question ${item.id || index + 1}`
+                )}
+              </div>
+
+              ${
+                evidence
+                  ? `
+                    <div class="qa-question-evidence">
+                      ${qaSafeText(evidence)}
+                    </div>
+                  `
+                  : ""
+              }
+
+            </div>
+
+            <div class="qa-question-score ${badge.className}">
+              ${badge.label}
+            </div>
+
+          </div>
+        `;
+
+      }).join("");
+  }
+
+  const q17 =
+    result?.q17 ||
+    result?.feedback ||
+    {};
+
+  const strengths =
+    document.getElementById("qaStrengths");
+
+  const coaching =
+    document.getElementById("qaCoaching");
+
+  const otis =
+    document.getElementById("qaOTIs");
+
+  const remarks =
+    document.getElementById("qaRemarks");
+
+  if (strengths) {
+    strengths.textContent =
+      qaArrayText(q17.strengths);
+  }
+
+  if (coaching) {
+    coaching.textContent =
+      qaArrayText(q17.coaching);
+  }
+
+  if (otis) {
+    otis.textContent =
+      qaArrayText(q17.otis);
+  }
+
+  if (remarks) {
+    remarks.textContent =
+      qaSafeText(q17.remarks, "None");
+  }
+
+  // Enable exports only after a real result exists.
+  [
+    "btnExportQAWord",
+    "btnExportQAPDF",
+    "btnExportQAExcel",
+  ].forEach((id) => {
+
+    const button =
+      document.getElementById(id);
+
+    if (button) {
+      button.disabled = false;
+    }
+
+  });
+
+  console.log(
+    "QA result rendered:",
+    result
+  );
+}
+
+window.renderQAResult = renderQAResult;
 
