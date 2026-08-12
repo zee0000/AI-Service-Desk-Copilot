@@ -696,8 +696,21 @@ export async function evaluateQA({
         incidentContext?.fieldChanges ||
         [],
 
+      /*
+       * QA engine expects the KB evidence under "kb".
+       * The sidepanel collects it as "knowledge".
+       *
+       * Preserve both representations so existing code remains
+       * compatible while the QA prompt receives the actual KB.
+       */
+      kb:
+        incidentContext?.kb ||
+        incidentContext?.knowledge ||
+        [],
+
       knowledge:
         incidentContext?.knowledge ||
+        incidentContext?.kb ||
         [],
 
       attachments:

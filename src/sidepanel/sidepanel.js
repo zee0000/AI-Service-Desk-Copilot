@@ -5934,10 +5934,76 @@ function getCurrentQAIncidentContext() {
 function buildQAIncidentContext() {
   const context = getCurrentQAIncidentContext();
 
+  /*
+   * Some ServiceNow collectors expose incident fields directly
+   * on the context while others wrap them inside "incident".
+   *
+   * Preserve both forms instead of silently replacing the
+   * incident with an empty object.
+   */
+  const incidentData =
+    context?.incident &&
+    typeof context.incident === "object" &&
+    Object.keys(context.incident).length
+      ? context.incident
+      : context;
+
+  const knowledgeData =
+    Array.isArray(context?.knowledge)
+      ? context.knowledge
+      : Array.isArray(context?.kb)
+        ? context.kb
+        : Array.isArray(window.currentKnowledge)
+          ? window.currentKnowledge
+          : [];
+
+  const attachmentData =
+    Array.isArray(context?.attachments)
+      ? context.attachments
+      : Array.isArray(window.currentAttachments)
+        ? window.currentAttachments
+        : [];
+
+  console.log(
+    "QA EVIDENCE PIPELINE:",
+    {
+      incidentKeys:
+        Object.keys(incidentData || {}),
+
+      fieldCount:
+        Object.keys(
+          context?.fields ||
+          incidentData?.fields ||
+          {}
+        ).length,
+
+      knowledgeCount:
+        knowledgeData.length,
+
+      attachmentCount:
+        attachmentData.length,
+
+      knowledge:
+        knowledgeData,
+
+      incident:
+        incidentData,
+    }
+  );
+
   return {
-    fields: context?.fields || {},
-    incident: context?.incident || {},
-    metadata: context?.metadata || {},
+    fields:
+      context?.fields ||
+      incidentData?.fields ||
+      {},
+
+    incident:
+      incidentData || {},
+
+    metadata:
+      context?.metadata ||
+      incidentData?.metadata ||
+      {},
 
     timeline: context?.timeline || [],
     workNotes:
@@ -5957,13 +6023,17 @@ function buildQAIncidentContext() {
       [],
 
     knowledge:
-      context?.knowledge ||
-      window.currentKnowledge ||
-      [],
+      knowledgeData,
+
+    /*
+     * Also expose KB using the QA engine's historical name.
+     */
+    kb:
+      knowledgeData,
 
     attachments:
-      context?.attachments ||
-      [],
+      attachmentData,
+
 
     currentPage:
       context?.currentPage ||

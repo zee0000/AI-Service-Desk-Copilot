@@ -289,7 +289,24 @@ export function buildQAContext({
   transcript = "",
   audio = {},
   kb = [],
+  knowledge = [],
 } = {}) {
+
+  /*
+   * "knowledge" is the name used by the ServiceNow/sidepanel
+   * evidence collector.
+   *
+   * "kb" is the historical QA-engine name.
+   *
+   * Accept both so KB evidence cannot disappear between
+   * the sidepanel and the QA prompt.
+   */
+  const effectiveKB =
+    Array.isArray(kb) && kb.length
+      ? kb
+      : Array.isArray(knowledge)
+        ? knowledge
+        : [];
   const metadata = buildQAMetadata({
     incident,
     audio,
@@ -311,7 +328,12 @@ export function buildQAContext({
 
     audio,
 
-    kb: asArray(kb),
+    kb: asArray(effectiveKB),
+
+    /*
+     * Keep the original naming available to downstream code.
+     */
+    knowledge: asArray(effectiveKB),
 
     rules: {
       serviceDeskAssignmentGroup:
