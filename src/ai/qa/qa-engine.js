@@ -169,6 +169,428 @@ function hasKB(incident = {}) {
   );
 }
 
+// =========================================================
+// Q13 — SCENARIO-BASED MANDATORY TAG ANALYSIS
+// =========================================================
+//
+// Q13 is NOT a simple "is any tag present?" check.
+//
+// Rules:
+//
+// 1. SSPR password reset:
+//      mandatory tag.
+//      Tag present  -> YES
+//      Tag missing  -> NO
+//
+// 2. Call Center No Escalation Required:
+//      no escalation tag required.
+//      -> N/A / full marks
+//
+// 3. Call Center L2 Escalation:
+//      inspect transcript/audio-derived evidence.
+//
+//      SDO L2:
+//        - transfer intended/attempted?
+//        - transfer failed?
+//        - unable-to-transfer-to-SDO-L2 tag present?
+//
+//      NotaryCam:
+//        - transfer intended/attempted?
+//        - transfer failed?
+//        - unable-to-transfer-to-NotaryCam tag present?
+//
+//      If transfer scenario is unclear:
+//        -> N/A / full marks
+//
+//      If transfer succeeded:
+//        -> N/A / full marks
+//
+//      If failed transfer is established:
+//        tag is mandatory.
+//
+// =========================================================
+
+function q13Flatten(value) {
+  return flattenText(value)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function q13TagsText(incident = {}) {
+  const values = [
+    incident.tags,
+    incident.tag,
+    incident.tagAttached,
+    incident.fields,
+  ];
+
+  return q13Flatten(values).toLowerCase();
+}
+
+function q13ShortDescription(incident = {}, context = {}) {
+  const candidates = [
+    incident.shortDescription,
+    incident.short_description,
+    incident.shortDesc,
+    context?.shortDescription,
+    context?.short_description,
+  ];
+
+  for (const value of candidates) {
+    const text = q13Flatten(value);
+
+    if (text) {
+      return text;
+    }
+  }
+
+  const fields = asArray(incident.fields);
+
+  for (const field of fields) {
+    const name = q13Flatten(
+      field?.name || field?.id || ""
+    ).toLowerCase();
+
+    if (
+      name === "short description" ||
+      name === "short_description" ||
+      name === "shortdescription"
+    ) {
+      return q13Flatten(field?.value);
+    }
+  }
+
+  return "";
+}
+
+function q13Transcript(context = {}, audioAnalysis = {}) {
+  return q13Flatten([
+    audioAnalysis?.transcript,
+    audioAnalysis?.text,
+    audioAnalysis?.summary,
+    context?.transcript,
+  ]);
+}
+
+function q13HasSSPR(shortDescription, transcript) {
+  const text =
+    `${shortDescription} ${transcript}`.toLowerCase();
+
+  return (
+    /\bsspr\b/i.test(text) ||
+    /self[\s-]?service password reset/i.test(text) ||
+    /password reset.*sspr/i.test(text)
+  );
+}
+
+function q13HasNoEscalation(shortDescription) {
+  return /call center\s+no\s+escalation\s+required/i.test(
+    shortDescription
+  );
+}
+
+function q13IsL2Escalation(shortDescription) {
+  return /call center\s+l2\s+escalation/i.test(
+    shortDescription
+  );
+}
+
+function q13SDOTransferState(transcript) {
+  const text = transcript.toLowerCase();
+
+  const sdoMention =
+    /\bsdo\b/.test(text) &&
+    (
+      /\bl2\b/.test(text) ||
+      /\blevel\s*2\b/.test(text)
+    );
+
+  if (!sdoMention) {
+    return "NO_TRANSFER";
+  }
+
+  const transferIntent =
+    /(transfer|transferred|transfering|transferring|connect|connecting|escalat|send you|put you through|route|routing)/i
+      .test(text);
+
+  if (!transferIntent) {
+    return "UNCERTAIN";
+  }
+
+  const failure =
+    /(unable|couldn't|could not|cannot|can't|failed|failure|not able|unable to|wasn't able|was not able|didn't work|did not work|not available|unavailable|couldn't transfer|could not transfer|unable to transfer)/i
+      .test(text);
+
+  const success =
+    /(successfully transferred|transfer(?:red)? you|connected you|you are now connected|i'll connect you|i will connect you|let me transfer you|i'll transfer you|i will transfer you)/i
+      .test(text);
+
+  if (failure) {
+    return "FAILED";
+  }
+
+  if (success || transferIntent) {
+    return "INTENDED_OR_ATTEMPTED";
+  }
+
+  return "UNCERTAIN";
+}
+
+function q13NotaryTransferState(transcript) {
+  const text = transcript.toLowerCase();
+
+  const notaryMention =
+    /\bnotary\b/.test(text) ||
+    /notarycam/i.test(text);
+
+  if (!notaryMention) {
+    return "NO_TRANSFER";
+  }
+
+  const transferIntent =
+    /(transfer|transferred|transfering|transferring|connect|connecting|escalat|send you|put you through|route|routing)/i
+      .test(text);
+
+  if (!transferIntent) {
+    return "UNCERTAIN";
+  }
+
+  const failure =
+    /(unable|couldn't|could not|cannot|can't|failed|failure|not able|unable to|wasn't able|was not able|didn't work|did not work|not available|unavailable|couldn't transfer|could not transfer|unable to transfer)/i
+      .test(text);
+
+  const success =
+    /(successfully transferred|transfer(?:red)? you|connected you|you are now connected|i'll connect you|i will connect you|let me transfer you|i'll transfer you|i will transfer you)/i
+      .test(text);
+
+  if (failure) {
+    return "FAILED";
+  }
+
+  if (success || transferIntent) {
+    return "INTENDED_OR_ATTEMPTED";
+  }
+
+  return "UNCERTAIN";
+}
+
+function q13TagPresentForSDO(tagsText) {
+  return (
+    /unable[\s_-]*to[\s_-]*transfer[\s_-]*(to[\s_-]*)?(sdo|sdo[\s_-]*l2)/i
+      .test(tagsText) ||
+    (
+      /unable/i.test(tagsText) &&
+      /transfer/i.test(tagsText) &&
+      /\bsdo\b/i.test(tagsText) &&
+      /\bl2\b/i.test(tagsText)
+    )
+  );
+}
+
+function q13TagPresentForNotary(tagsText) {
+  return (
+    /unable[\s_-]*to[\s_-]*transfer[\s_-]*(to[\s_-]*)?(notary|notarycam)/i
+      .test(tagsText) ||
+    (
+      /unable/i.test(tagsText) &&
+      /transfer/i.test(tagsText) &&
+      /notary/i.test(tagsText)
+    )
+  );
+}
+
+function evaluateQ13Scenario({
+  incident = {},
+  context = {},
+  audioAnalysis = {},
+} = {}) {
+
+  const shortDescription =
+    q13ShortDescription(
+      incident,
+      context
+    );
+
+  const transcript =
+    q13Transcript(
+      context,
+      audioAnalysis
+    );
+
+  const tagsText =
+    q13TagsText(incident);
+
+  // -------------------------------------------------------
+  // RULE 1 — NO ESCALATION REQUIRED
+  // -------------------------------------------------------
+
+  if (
+    q13HasNoEscalation(shortDescription)
+  ) {
+    return {
+      result: QA_RESULTS.NA,
+      confidence: "HIGH",
+      evidence:
+        `Short description is "${shortDescription}". ` +
+        `This incident explicitly requires no escalation, ` +
+        `therefore no escalation tag is mandatory.`,
+      reason:
+        "No Escalation Required incidents are not penalized for missing escalation tags.",
+    };
+  }
+
+  // -------------------------------------------------------
+  // RULE 2 — SSPR PASSWORD RESET
+  // -------------------------------------------------------
+
+  if (
+    q13HasSSPR(
+      shortDescription,
+      transcript
+    )
+  ) {
+
+    const tagPresent =
+      /\bsspr\b/i.test(tagsText) ||
+      (
+        /password/i.test(tagsText) &&
+        /reset/i.test(tagsText)
+      );
+
+    return {
+      result:
+        tagPresent
+          ? QA_RESULTS.YES
+          : QA_RESULTS.NO,
+
+      confidence: "HIGH",
+
+      evidence:
+        tagPresent
+          ? "SSPR password reset was identified and the required password-reset tag is present."
+          : "SSPR password reset was identified but the required password-reset tag is missing.",
+
+      reason:
+        "SSPR password reset incidents require the corresponding mandatory tag.",
+    };
+  }
+
+  // -------------------------------------------------------
+  // RULE 3 — L2 ESCALATION
+  // -------------------------------------------------------
+
+  if (
+    q13IsL2Escalation(shortDescription)
+  ) {
+
+    const sdoState =
+      q13SDOTransferState(transcript);
+
+    const notaryState =
+      q13NotaryTransferState(transcript);
+
+    // -----------------------------------------------------
+    // SDO L2 FAILED TRANSFER
+    // -----------------------------------------------------
+
+    if (sdoState === "FAILED") {
+
+      const tagPresent =
+        q13TagPresentForSDO(tagsText);
+
+      return {
+        result:
+          tagPresent
+            ? QA_RESULTS.YES
+            : QA_RESULTS.NO,
+
+        confidence: "HIGH",
+
+        evidence:
+          tagPresent
+            ? "The call establishes an attempted/failed SDO L2 transfer and the required unable-to-transfer-to-SDO-L2 tag is present."
+            : "The call establishes an attempted/failed SDO L2 transfer, but the required unable-to-transfer-to-SDO-L2 tag is missing.",
+
+        reason:
+          "A failed SDO L2 transfer requires the corresponding unable-to-transfer tag.",
+      };
+    }
+
+    // -----------------------------------------------------
+    // NOTARYCAM FAILED TRANSFER
+    // -----------------------------------------------------
+
+    if (notaryState === "FAILED") {
+
+      const tagPresent =
+        q13TagPresentForNotary(tagsText);
+
+      return {
+        result:
+          tagPresent
+            ? QA_RESULTS.YES
+            : QA_RESULTS.NO,
+
+        confidence: "HIGH",
+
+        evidence:
+          tagPresent
+            ? "The call establishes an attempted/failed NotaryCam transfer and the required unable-to-transfer-to-NotaryCam tag is present."
+            : "The call establishes an attempted/failed NotaryCam transfer, but the required unable-to-transfer-to-NotaryCam tag is missing.",
+
+        reason:
+          "A failed NotaryCam transfer requires the corresponding unable-to-transfer tag.",
+      };
+    }
+
+    // -----------------------------------------------------
+    // SUCCESSFUL TRANSFER
+    // -----------------------------------------------------
+
+    if (
+      sdoState === "INTENDED_OR_ATTEMPTED" ||
+      notaryState === "INTENDED_OR_ATTEMPTED"
+    ) {
+
+      return {
+        result: QA_RESULTS.NA,
+        confidence: "MEDIUM",
+        evidence:
+          "The call indicates an escalation/transfer intention, but the supplied evidence does not establish that the transfer failed.",
+        reason:
+          "The unable-to-transfer tag is only mandatory when a failed transfer is established.",
+      };
+    }
+
+    // -----------------------------------------------------
+    // UNCERTAIN
+    // -----------------------------------------------------
+
+    return {
+      result: QA_RESULTS.NA,
+      confidence: "LOW",
+      evidence:
+        "The incident is marked as L2 escalation, but the call evidence does not clearly establish a failed SDO L2 or NotaryCam transfer.",
+      reason:
+        "When the mandatory-tag scenario cannot be established from the evidence, Q13 is not penalized.",
+    };
+  }
+
+  // -------------------------------------------------------
+  // OTHER INCIDENT TYPES
+  // -------------------------------------------------------
+
+  return {
+    result: QA_RESULTS.NA,
+    confidence: "MEDIUM",
+    evidence:
+      "The incident does not match a currently defined mandatory Q13 tagging scenario.",
+    reason:
+      "No mandatory Q13 tag rule applies.",
+  };
+}
+
+
 function hasTag(incident = {}) {
   if (Array.isArray(incident.tags)) {
     return incident.tags.length > 0;
@@ -860,6 +1282,20 @@ export function normalizeQAResult(
 
   const results = {};
 
+
+  // =========================================================
+  // Q13 — MANDATORY TAG SCENARIO ENFORCEMENT
+  // =========================================================
+  //
+  // Do not trust the generic AI answer for Q13 when a
+  // deterministic business rule can establish applicability.
+  //
+  // The final Q13 decision uses:
+  //   - incident short description
+  //   - incident tags
+  //   - audio transcript
+  // =========================================================
+
   /*
    * Q16 compatibility:
    * Gemini may return q16.answer or q16.score.
@@ -900,6 +1336,23 @@ export function normalizeQAResult(
         rawResults[`q${id}`]
       );
   }
+
+  const q13Scenario =
+    evaluateQ13Scenario({
+      incident:
+        context.incident ||
+        {},
+
+      context,
+
+      audioAnalysis:
+        context.audioAnalysis ||
+        {},
+    });
+
+  results.q13 =
+    q13Scenario;
+
 
   if (
     context.rules?.serviceDeskAssignmentGroup ===
