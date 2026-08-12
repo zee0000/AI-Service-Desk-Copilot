@@ -535,17 +535,43 @@ function normalizeItem(item) {
       ? item
       : {};
 
+  /*
+   * Gemini may return the QA decision using different property
+   * names even though the requested schema uses "result".
+   *
+   * Internally, "result" remains the canonical property.
+   */
+  const rawResult =
+    source.result ??
+    source.answer ??
+    source.decision ??
+    source.status ??
+    "";
+
   return {
-    result: normalizeResult(source.result),
+    result:
+      normalizeResult(
+        rawResult
+      ),
 
     confidence:
-      normalizeConfidence(source.confidence),
+      normalizeConfidence(
+        source.confidence
+      ),
 
     evidence:
-      asText(source.evidence),
+      asText(
+        source.evidence ??
+        source.supportingEvidence ??
+        source.evidenceText
+      ),
 
     reason:
-      asText(source.reason),
+      asText(
+        source.reason ??
+        source.explanation ??
+        source.rationale
+      ),
   };
 }
 
