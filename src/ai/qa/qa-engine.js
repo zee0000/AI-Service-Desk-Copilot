@@ -220,19 +220,178 @@ function q13TagsText(
   incident = {},
   context = {}
 ) {
-  return qaExtractTags(
+  const values = [];
+
+  const sources = [
     incident,
-    context
-  ).toLowerCase();
+    context,
+    context?.incident,
+    context?.fields,
+    context?.metadata,
+  ];
+
+  for (const source of sources) {
+    if (!source || typeof source !== "object") {
+      continue;
+    }
+
+    for (const key of [
+      "tags",
+      "tag",
+      "tagAttached",
+      "labels",
+    ]) {
+      if (
+        source[key] !== undefined &&
+        source[key] !== null
+      ) {
+        const value =
+          q13Flatten(source[key]);
+
+        if (value) {
+          values.push(value);
+        }
+      }
+    }
+
+    if (Array.isArray(source.fields)) {
+      for (const field of source.fields) {
+        const fieldName =
+          q13Flatten(
+            field?.name ||
+            field?.id ||
+            field?.label ||
+            ""
+          ).toLowerCase();
+
+        if (
+          fieldName.includes("tag") ||
+          fieldName.includes("label")
+        ) {
+          const value =
+            q13Flatten(
+              field?.value ??
+              field?.displayValue ??
+              field?.display_value ??
+              ""
+            );
+
+          if (value) {
+            values.push(value);
+          }
+        }
+      }
+    }
+  }
+
+  return values
+    .join(" ")
+    .toLowerCase();
 }
 
 function q13ShortDescription(
   incident = {},
   context = {}
 ) {
-  return qaExtractShortDescription(
+  const sources = [
     incident,
-    context
+    context,
+    context?.incident,
+    context?.fields,
+    context?.metadata,
+  ];
+
+  const names = [
+    "shortDescription",
+    "short_description",
+    "shortDesc",
+    "short desc",
+    "shortdescription",
+  ];
+
+  for (const source of sources) {
+    if (!source || typeof source !== "object") {
+      continue;
+    }
+
+    // Direct property lookup.
+    for (const name of names) {
+      if (
+        source[name] !== undefined &&
+        source[name] !== null
+      ) {
+        const value = q13Flatten(source[name]);
+
+        if (value) {
+          return value;
+        }
+      }
+    }
+
+    // ServiceNow fields array.
+    if (Array.isArray(source.fields)) {
+      for (const field of source.fields) {
+        const fieldName =
+          q13Flatten(
+            field?.name ||
+            field?.id ||
+            field?.label ||
+            ""
+          ).toLowerCase();
+
+        if (
+          names.some(
+            name =>
+              fieldName ===
+              String(name).toLowerCase()
+          )
+        ) {
+          const value =
+            field?.value ??
+            field?.displayValue ??
+            field?.display_value ??
+            "";
+
+          const result =
+            q13Flatten(value);
+
+          if (result) {
+            return result;
+          }
+        }
+      }
+    }
+  }
+
+  return "";
+}
+
+
+function q13HasKBArticle(
+  incident = {},
+  context = {}
+) {
+  const candidates = [
+    incident?.knowledge,
+    incident?.kb,
+    incident?.attachments,
+    incident?.attachmentIntelligence,
+
+    context?.knowledge,
+    context?.kb,
+    context?.attachments,
+    context?.attachmentIntelligence,
+  ];
+
+  const text =
+    q13Flatten(candidates)
+      .toLowerCase();
+
+  return (
+    /\bkb\d{3,}\b/i.test(text) ||
+    text.includes("knowledge article") ||
+    text.includes("knowledge base") ||
+    text.includes("kb article")
   );
 }
 
@@ -1335,6 +1494,31 @@ export function normalizeQAResult(
   );
 
 
+  console.log(
+    "Q13 INCIDENT SHORT DESCRIPTION:",
+    q13ShortDescription(
+      context.incident || {},
+      context
+    )
+  );
+
+  console.log(
+    "Q13 INCIDENT TAGS:",
+    q13TagsText(
+      context.incident || {},
+      context
+    )
+  );
+
+  console.log(
+    "Q13 KB PRESENT:",
+    q13HasKBArticle(
+      context.incident || {},
+      context
+    )
+  );
+
+
   const q13Scenario =
     evaluateQ13Scenario({
       incident:
@@ -1378,21 +1562,94 @@ export function normalizeQAResult(
     };
   }
 
-  if (context.rules?.kbAttached) {
+  // =========================================================
+  // Q12 — KB ATTACHMENT
+  // =========================================================
+  //
+  // Deterministic rule:
+  //
+  // KB article found -> YES
+  // No KB article found -> NO
+  // Evidence genuinely unavailable -> N/A
+  //
+  // Do not allow a stale/incorrect rules.kbAttached value
+  // to override explicit KB evidence.
+  // =========================================================
+
+  const actualKBPresent =
+    q13HasKBArticle(
+      context.incident || {},
+      context
+    );
+
+  if (actualKBPresent) {
+
     results.q12 = {
       result:
-        context.rules.kbAttached,
+        QA_RESULTS.YES,
 
       confidence:
         "HIGH",
 
       evidence:
-        context.rules.kbAttached === QA_RESULTS.YES
-          ? "A KB attachment was detected."
-          : "No KB attachment was detected.",
+        "A KB/knowledge article is present in the supplied incident evidence.",
 
       reason:
-        "Q12 checks attachment presence only.",
+        "Q12 is YES when a KB article is actually attached or supplied as incident evidence.",
+    };
+
+  } else if (
+    context.rules?.kbAttached ===
+    QA_RESULTS.NO
+  ) {
+
+    results.q12 = {
+      result:
+        QA_RESULTS.NO,
+
+      confidence:
+        "HIGH",
+
+      evidence:
+        "No KB article was found in the supplied incident evidence.",
+
+      reason:
+        "No KB article is attached.",
+    };
+
+  } else if (
+    context.rules?.kbAttached ===
+    QA_RESULTS.YES
+  ) {
+
+    results.q12 = {
+      result:
+        QA_RESULTS.YES,
+
+      confidence:
+        "HIGH",
+
+      evidence:
+        "The incident QA rules indicate that a KB article is attached.",
+
+      reason:
+        "Q12 is YES when KB attachment is confirmed.",
+    };
+
+  } else {
+
+    results.q12 = {
+      result:
+        QA_RESULTS.NA,
+
+      confidence:
+        "LOW",
+
+      evidence:
+        "The supplied evidence does not establish whether a KB article was attached.",
+
+      reason:
+        "Insufficient evidence to evaluate KB attachment.",
     };
   }
 
