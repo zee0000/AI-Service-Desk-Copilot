@@ -5883,3 +5883,266 @@ async function compareSelectedAttachments() {
 
   showToast("Comparison engine ready.");
 }
+
+
+// =========================================================
+// AI CALL QA ANALYSIS
+// =========================================================
+
+let selectedQAAudioFile = null;
+
+function formatQAAudioFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return "Unknown size";
+  }
+
+  const units = ["B", "KB", "MB", "GB"];
+  let size = bytes;
+  let unitIndex = 0;
+
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex++;
+  }
+
+  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}
+
+function updateQAAudioUI() {
+  const selected = document.getElementById("qaSelectedAudio");
+  const dropZone = document.getElementById("qaAudioDropZone");
+  const name = document.getElementById("qaAudioFileName");
+  const meta = document.getElementById("qaAudioFileMeta");
+  const generate = document.getElementById("btnGenerateQAReport");
+
+  if (!selected || !dropZone || !name || !meta || !generate) {
+    return;
+  }
+
+  if (!selectedQAAudioFile) {
+    selected.classList.add("hidden");
+    dropZone.classList.remove("hidden");
+    name.textContent = "—";
+    meta.textContent = "—";
+    generate.disabled = true;
+    return;
+  }
+
+  selected.classList.remove("hidden");
+  dropZone.classList.add("hidden");
+
+  name.textContent = selectedQAAudioFile.name;
+
+  const type =
+    selectedQAAudioFile.type ||
+    "Audio file";
+
+  meta.textContent =
+    `${type} • ${formatQAAudioFileSize(selectedQAAudioFile.size)}`;
+
+  generate.disabled = false;
+}
+
+function setQAAudioFile(file) {
+  if (!file) {
+    return;
+  }
+
+  const allowedExtensions =
+    /\.(mp3|wav|m4a|mp4|aac|ogg|webm)$/i;
+
+  const isAudio =
+    String(file.type || "").startsWith("audio/") ||
+    allowedExtensions.test(file.name);
+
+  if (!isAudio) {
+    alert(
+      "Please select a supported audio file such as MP3, WAV, M4A, MP4, AAC, OGG, or WebM."
+    );
+    return;
+  }
+
+  selectedQAAudioFile = file;
+
+  console.log(
+    "QA audio selected:",
+    file.name,
+    file.type,
+    file.size
+  );
+
+  updateQAAudioUI();
+}
+
+function resetQAAudio() {
+  selectedQAAudioFile = null;
+
+  const input =
+    document.getElementById("qaAudioInput");
+
+  if (input) {
+    input.value = "";
+  }
+
+  updateQAAudioUI();
+}
+
+function initQAAnalysisUI() {
+  const input =
+    document.getElementById("qaAudioInput");
+
+  const choose =
+    document.getElementById("btnChooseQAAudio");
+
+  const dropZone =
+    document.getElementById("qaAudioDropZone");
+
+  const remove =
+    document.getElementById("btnRemoveQAAudio");
+
+  const generate =
+    document.getElementById("btnGenerateQAReport");
+
+  if (!input || !choose || !dropZone || !remove || !generate) {
+    console.warn(
+      "QA Analysis UI elements were not found."
+    );
+    return;
+  }
+
+  choose.addEventListener("click", (event) => {
+    event.stopPropagation();
+    input.click();
+  });
+
+  dropZone.addEventListener("click", (event) => {
+    if (event.target.closest("#btnChooseQAAudio")) {
+      return;
+    }
+
+    input.click();
+  });
+
+  dropZone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      input.click();
+    }
+  });
+
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+
+    if (file) {
+      setQAAudioFile(file);
+    }
+  });
+
+  remove.addEventListener("click", () => {
+    resetQAAudio();
+  });
+
+  [
+    "dragenter",
+    "dragover",
+  ].forEach((eventName) => {
+    dropZone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      dropZone.classList.add("dragover");
+    });
+  });
+
+  [
+    "dragleave",
+    "drop",
+  ].forEach((eventName) => {
+    dropZone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      dropZone.classList.remove("dragover");
+    });
+  });
+
+  dropZone.addEventListener("drop", (event) => {
+    const file =
+      event.dataTransfer?.files?.[0];
+
+    if (file) {
+      setQAAudioFile(file);
+    }
+  });
+
+  generate.addEventListener("click", () => {
+
+    if (!selectedQAAudioFile) {
+      alert("Please upload an agent call recording first.");
+      return;
+    }
+
+    const loading =
+      document.getElementById("qaLoading");
+
+    const result =
+      document.getElementById("qaResult");
+
+    const status =
+      document.getElementById("qaLoadingStatus");
+
+    if (result) {
+      result.classList.add("hidden");
+    }
+
+    if (loading) {
+      loading.classList.remove("hidden");
+    }
+
+    if (status) {
+      status.textContent =
+        "Audio uploaded successfully. QA analysis engine will be connected in the next step.";
+    }
+
+    console.log(
+      "QA report generation requested:",
+      selectedQAAudioFile.name
+    );
+
+    // -----------------------------------------------------
+    // IMPORTANT:
+    // This is intentionally NOT calling the AI yet.
+    //
+    // The next implementation step will connect:
+    // audio -> transcription -> incident context -> QA engine
+    // -----------------------------------------------------
+
+    setTimeout(() => {
+
+      if (loading) {
+        loading.classList.add("hidden");
+      }
+
+      alert(
+        "Audio upload is working. The QA analysis engine will be connected next."
+      );
+
+    }, 700);
+
+  });
+
+  updateQAAudioUI();
+
+  console.log(
+    "AI Call QA Analysis UI initialized."
+  );
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initQAAnalysisUI,
+    { once: true }
+  );
+} else {
+  initQAAnalysisUI();
+}
+

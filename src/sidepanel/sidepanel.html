@@ -963,6 +963,241 @@ AI EXECUTIVE SUMMARY
 
 </div>
         </div>
+
+
+      <!-- =====================================================
+           AI CALL QA ANALYSIS
+           ===================================================== -->
+
+      <div class="dashboard-card dashboard-full qa-analysis-card">
+
+        <div class="dashboard-card-header">
+          <div class="dashboard-card-title">
+            🎧 QA Analysis
+          </div>
+        </div>
+
+        <div id="qaAnalysisDashboard" class="qa-analysis-dashboard">
+
+          <!-- QA HEADER -->
+          <div class="qa-header">
+
+            <div class="qa-header-left">
+
+              <div class="qa-icon">
+                🎧
+              </div>
+
+              <div>
+                <div class="qa-title">
+                  Automatic Call Quality Assurance
+                </div>
+
+                <div class="qa-subtitle">
+                  Upload an agent call recording and evaluate the call
+                  against the closed incident and QA standards.
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- AUDIO UPLOAD -->
+          <div class="qa-upload-section">
+
+            <input
+              id="qaAudioInput"
+              type="file"
+              accept=".mp3,.wav,.m4a,.mp4,.aac,.ogg,.webm,audio/*"
+              hidden
+            />
+
+            <div
+              id="qaAudioDropZone"
+              class="qa-audio-dropzone"
+              tabindex="0"
+              role="button"
+              aria-label="Upload agent call recording"
+            >
+
+              <div class="qa-upload-icon">
+                🎵
+              </div>
+
+              <div class="qa-upload-title">
+                Upload Agent Call Recording
+              </div>
+
+              <div class="qa-upload-description">
+                Drag and drop an audio file here or choose a file
+                from your computer.
+              </div>
+
+              <button
+                id="btnChooseQAAudio"
+                class="qa-upload-btn"
+                type="button"
+              >
+                🎧 Choose Audio File
+              </button>
+
+              <div class="qa-upload-formats">
+                MP3 • WAV • M4A • MP4 • AAC • OGG • WebM
+              </div>
+
+            </div>
+
+
+            <!-- SELECTED AUDIO -->
+            <div
+              id="qaSelectedAudio"
+              class="qa-selected-audio hidden"
+            >
+
+              <div class="qa-selected-audio-icon">
+                🎵
+              </div>
+
+              <div class="qa-selected-audio-info">
+
+                <div
+                  id="qaAudioFileName"
+                  class="qa-selected-audio-name"
+                >
+                  —
+                </div>
+
+                <div
+                  id="qaAudioFileMeta"
+                  class="qa-selected-audio-meta"
+                >
+                  —
+                </div>
+
+              </div>
+
+              <button
+                id="btnRemoveQAAudio"
+                class="qa-remove-audio-btn"
+                type="button"
+                title="Remove audio"
+              >
+                ✕
+              </button>
+
+            </div>
+
+          </div>
+
+
+          <!-- GENERATE -->
+          <div class="qa-generate-area">
+
+            <button
+              id="btnGenerateQAReport"
+              class="qa-generate-btn"
+              type="button"
+              disabled
+            >
+              🧠 Generate QA Report
+            </button>
+
+            <div class="qa-generate-note">
+              The current incident and its available evidence will be
+              evaluated together with the uploaded call recording.
+            </div>
+
+          </div>
+
+
+          <!-- LOADING -->
+          <div
+            id="qaLoading"
+            class="qa-loading hidden"
+          >
+
+            <div class="qa-loading-spinner"></div>
+
+            <div>
+              <div class="qa-loading-title">
+                Analyzing Call...
+              </div>
+
+              <div
+                id="qaLoadingStatus"
+                class="qa-loading-status"
+              >
+                Preparing audio for QA evaluation.
+              </div>
+            </div>
+
+          </div>
+
+
+          <!-- RESULT / EXPORTS -->
+          <div
+            id="qaResult"
+            class="qa-result hidden"
+          >
+
+            <div class="qa-result-toolbar">
+
+              <div>
+
+                <div class="qa-result-title">
+                  QA Evaluation Complete
+                </div>
+
+                <div
+                  id="qaResultMeta"
+                  class="qa-result-meta"
+                >
+                  AI-assisted call quality evaluation
+                </div>
+
+              </div>
+
+              <div class="qa-export-actions">
+
+                <button
+                  id="btnExportQAWord"
+                  class="qa-export-btn word"
+                  type="button"
+                  disabled
+                >
+                  📝 Word
+                </button>
+
+                <button
+                  id="btnExportQAPDF"
+                  class="qa-export-btn pdf"
+                  type="button"
+                  disabled
+                >
+                  📄 PDF
+                </button>
+
+                <button
+                  id="btnExportQAExcel"
+                  class="qa-export-btn excel"
+                  type="button"
+                  disabled
+                >
+                  📊 Excel
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
        
 
         <!-- ==========================================================
