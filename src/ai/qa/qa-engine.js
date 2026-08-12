@@ -369,6 +369,189 @@ function q13Flatten(value) {
     .trim();
 }
 
+
+// =========================================================
+// TAG EXTRACTION
+// =========================================================
+//
+// ServiceNow tag information can appear in several places:
+//
+//   incident.tags
+//   incident.tag
+//   incident.labels
+//   incident.fields[]
+//   incident.fieldValues[]
+//   context
+//
+// This function extracts the raw tag evidence without making
+// any QA decision.
+//
+// IMPORTANT:
+// Scenario-specific mandatory-tag decisions remain in Q13.
+// This function only discovers what tags actually exist.
+// =========================================================
+
+function qaExtractTags(
+  incident = {},
+  context = {}
+) {
+  const values = [];
+
+  function add(value) {
+    if (
+      value === undefined ||
+      value === null
+    ) {
+      return;
+    }
+
+    if (
+      Array.isArray(value)
+    ) {
+      for (const item of value) {
+        add(item);
+      }
+      return;
+    }
+
+    if (
+      typeof value === "object"
+    ) {
+      // Common tag object structures.
+      add(value.name);
+      add(value.label);
+      add(value.tag);
+      add(value.value);
+      add(value.displayValue);
+      add(value.display_value);
+      return;
+    }
+
+    const text =
+      String(value).trim();
+
+    if (text) {
+      values.push(text);
+    }
+  }
+
+  function inspect(source) {
+    if (
+      !source ||
+      typeof source !== "object"
+    ) {
+      return;
+    }
+
+    // Direct properties.
+    add(source.tags);
+    add(source.tag);
+    add(source.labels);
+    add(source.tagAttached);
+
+    // Common ServiceNow field collections.
+    const collections = [
+      source.fields,
+      source.fieldValues,
+      source.formFields,
+      source.incidentFields,
+      source.data,
+    ];
+
+    for (const collection of collections) {
+      if (Array.isArray(collection)) {
+        for (const field of collection) {
+          if (
+            !field ||
+            typeof field !== "object"
+          ) {
+            continue;
+          }
+
+          const name =
+            String(
+              field.name ||
+              field.id ||
+              field.key ||
+              field.fieldName ||
+              ""
+            )
+              .trim()
+              .toLowerCase()
+              .replace(/[\s_-]+/g, "");
+
+          if (
+            [
+              "tag",
+              "tags",
+              "labels",
+              "tagattached",
+              "incidenttag",
+              "incidenttags",
+            ].includes(name)
+          ) {
+            add(
+              field.value ??
+              field.displayValue ??
+              field.display_value ??
+              field.text ??
+              field
+            );
+          }
+        }
+      } else if (
+        collection &&
+        typeof collection === "object"
+      ) {
+        for (
+          const [key, value]
+          of Object.entries(collection)
+        ) {
+          const normalizedKey =
+            String(key)
+              .trim()
+              .toLowerCase()
+              .replace(/[\s_-]+/g, "");
+
+          if (
+            [
+              "tag",
+              "tags",
+              "labels",
+              "tagattached",
+              "incidenttag",
+              "incidenttags",
+            ].includes(normalizedKey)
+          ) {
+            add(value);
+          }
+        }
+      }
+    }
+  }
+
+  // Main incident evidence.
+  inspect(incident);
+
+  // Surrounding QA context.
+  inspect(context);
+
+  // Nested structures.
+  inspect(context?.incident);
+  inspect(context?.metadata);
+
+  // Remove duplicates while preserving order.
+  return [
+    ...new Set(
+      values
+        .map((value) =>
+          String(value).trim()
+        )
+        .filter(Boolean)
+    ),
+  ];
+}
+
 function q13TagsText(
   incident = {},
   context = {}
