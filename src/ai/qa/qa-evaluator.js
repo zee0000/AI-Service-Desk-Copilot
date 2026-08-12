@@ -819,6 +819,40 @@ export async function evaluateQA({
     );
   }
 
+  // =========================================================
+  // QA NORMALIZATION DIAGNOSTICS
+  // =========================================================
+
+  console.log("========================================");
+  console.log("QA DIAGNOSTIC — RAW GEMINI RESULT");
+  console.log("Raw parsed object:", parsed);
+  console.log(
+    "Raw result keys:",
+    parsed?.results
+      ? Object.keys(parsed.results)
+      : []
+  );
+
+  for (const id of Array.from(
+    { length: 10 },
+    (_, index) => index + 6
+  )) {
+    const key = `q${id}`;
+
+    console.log(
+      `RAW ${key}:`,
+      parsed?.results?.[key]
+    );
+  }
+
+  console.log(
+    "RAW Q16:",
+    parsed?.results?.q16 ||
+    parsed?.q16
+  );
+
+  console.log("========================================");
+
   // Normalize through the existing QA engine.
   const normalized =
     normalizeQAResult(
@@ -828,6 +862,32 @@ export async function evaluateQA({
         audioAnalysis,
       }
     );
+
+  // =========================================================
+  // QA NORMALIZATION RESULT DIAGNOSTICS
+  // =========================================================
+
+  console.log("========================================");
+  console.log("QA DIAGNOSTIC — NORMALIZED RESULT");
+
+  for (const id of Array.from(
+    { length: 10 },
+    (_, index) => index + 6
+  )) {
+    const key = `q${id}`;
+
+    console.log(
+      `NORMALIZED ${key}:`,
+      normalized?.results?.[key]
+    );
+  }
+
+  console.log(
+    "NORMALIZED Q16:",
+    normalized?.q16
+  );
+
+  console.log("========================================");
 
   // Safety normalization for Q1-Q16.
   for (
