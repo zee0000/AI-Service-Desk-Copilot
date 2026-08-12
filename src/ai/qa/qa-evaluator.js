@@ -665,12 +665,85 @@ export async function evaluateQA({
     "========================================"
   );
 
+  // =========================================================
+  // QA INCIDENT EVIDENCE HANDOFF
+  // =========================================================
+  //
+  // ServiceNow evidence can be split between:
+  //   incidentContext
+  //   incidentContext.incident
+  //   incidentContext.fields
+  //   incidentContext.metadata
+  //   incidentContext.attachments
+  //
+  // The QA engine needs one normalized incident object so
+  // short description, configuration item, caller, tags and
+  // other evidence are not lost during the handoff.
+  //
+  // Do NOT change QA scoring rules here.
+  // =========================================================
+
+  const rawIncident =
+    incidentContext?.incident &&
+    typeof incidentContext.incident === "object"
+      ? incidentContext.incident
+      : {};
+
+  const qaIncident = {
+    ...(incidentContext || {}),
+    ...rawIncident,
+
+    fields:
+      rawIncident?.fields ||
+      incidentContext?.fields ||
+      [],
+
+    fieldValues:
+      rawIncident?.fieldValues ||
+      incidentContext?.fieldValues ||
+      [],
+
+    metadata:
+      rawIncident?.metadata ||
+      incidentContext?.metadata ||
+      {},
+
+    attachments:
+      rawIncident?.attachments ||
+      incidentContext?.attachments ||
+      [],
+
+    knowledge:
+      rawIncident?.knowledge ||
+      incidentContext?.knowledge ||
+      [],
+
+    kb:
+      rawIncident?.kb ||
+      incidentContext?.kb ||
+      incidentContext?.knowledge ||
+      [],
+  };
+
+  console.log("========================================");
+  console.log("QA INCIDENT HANDOFF");
+  console.log("Short Description:", qaIncident.shortDescription);
+  console.log("Short Description (SN):", qaIncident.short_description);
+  console.log("Configuration Item:", qaIncident.configurationItem);
+  console.log("Configuration Item (SN):", qaIncident.configuration_item);
+  console.log("CMDB CI:", qaIncident.cmdb_ci);
+  console.log("Caller:", qaIncident.caller);
+  console.log("Tags:", qaIncident.tags);
+  console.log("Knowledge:", qaIncident.knowledge);
+  console.log("KB:", qaIncident.kb);
+  console.log("Fields:", qaIncident.fields);
+  console.log("========================================");
+
   // Use the existing QA engine's context builder.
   const qaContext =
     buildQAContext({
       incident:
-        incidentContext?.incident ||
-        incidentContext,
+        qaIncident,
 
       fields:
         incidentContext?.fields ||
