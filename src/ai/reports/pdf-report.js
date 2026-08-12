@@ -816,6 +816,119 @@ class IncidentPDF {
   // SUB BLOCK
   // =======================================
 
+  // =======================================
+  // DETAIL TABLE
+  // =======================================
+
+  detailTable(rows = []) {
+    if (!Array.isArray(rows) || !rows.length) {
+      return;
+    }
+
+    const labelWidth = 42;
+    const valueWidth = this.contentWidth - labelWidth;
+    const lineHeight = 4.2;
+
+    rows.forEach((row) => {
+      if (!Array.isArray(row)) {
+        return;
+      }
+
+      const label = text(row[0], "");
+      const value = text(row[1], "Not available");
+
+      if (!label) {
+        return;
+      }
+
+      const labelLines = this.doc.splitTextToSize(
+        label,
+        labelWidth - 8
+      );
+
+      const valueLines = this.doc.splitTextToSize(
+        value,
+        valueWidth - 8
+      );
+
+      const rowHeight =
+        Math.max(
+          labelLines.length,
+          valueLines.length
+        ) * lineHeight + 7;
+
+      this.checkPage(rowHeight + 3);
+
+      const startY = this.y;
+
+      // Row background
+      this.doc.setFillColor(...COLORS.slateLight);
+
+      this.doc.roundedRect(
+        this.margin,
+        startY,
+        this.contentWidth,
+        rowHeight,
+        2,
+        2,
+        "F"
+      );
+
+      // Vertical divider
+      this.doc.setDrawColor(...COLORS.border);
+
+      this.doc.line(
+        this.margin + labelWidth,
+        startY,
+        this.margin + labelWidth,
+        startY + rowHeight
+      );
+
+      // Label
+      this.doc.setFont(
+        "helvetica",
+        "bold"
+      );
+
+      this.doc.setFontSize(7.5);
+
+      this.doc.setTextColor(
+        ...COLORS.gray
+      );
+
+      this.doc.text(
+        labelLines,
+        this.margin + 4,
+        startY + 5
+      );
+
+      // Value
+      this.doc.setFont(
+        "helvetica",
+        "normal"
+      );
+
+      this.doc.setFontSize(8);
+
+      this.doc.setTextColor(
+        ...COLORS.navy
+      );
+
+      this.doc.text(
+        valueLines,
+        this.margin + labelWidth + 4,
+        startY + 5
+      );
+
+      this.y =
+        startY +
+        rowHeight +
+        2;
+    });
+
+    this.y += 3;
+  }
+
   subBlock(title, value, color = COLORS.blue) {
     this.checkPage(18);
 
