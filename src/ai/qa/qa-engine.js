@@ -1179,10 +1179,14 @@ export function buildQAMetadata({
 
 export function buildQAContext({
   incident = {},
+  fields = {},
   transcript = "",
   audio = {},
   kb = [],
   knowledge = [],
+  workNotes = [],
+  metadata = {},
+  attachments = [],
 } = {}) {
 
   /*
@@ -1206,16 +1210,78 @@ export function buildQAContext({
       ? incident
       : {};
 
+  /*
+   * =======================================================
+   * QA_EVIDENCE_PIPELINE_FIX
+   * =======================================================
+   *
+   * qa-evaluator.js supplies ServiceNow fields separately
+   * through buildQAContext({ fields: ... }).
+   *
+   * Previously buildQAContext ignored that argument.
+   *
+   * Therefore:
+   *   Configuration Item
+   *   Short Description
+   *   Caller
+   *   Tags
+   *   Category
+   *   etc.
+   *
+   * could disappear before QA evaluation.
+   *
+   * Merge the separately collected fields into the incident
+   * evidence before any QA extraction occurs.
+   * =======================================================
+   */
+
+  const safeFields =
+    fields &&
+    typeof fields === "object"
+      ? fields
+      : {};
+
+  const mergedIncident = {
+    ...safeIncident,
+
+    fields:
+      Array.isArray(safeIncident.fields)
+        ? safeIncident.fields
+        : safeFields,
+
+    fieldValues:
+      safeIncident.fieldValues ||
+      safeFields,
+
+    formFields:
+      safeIncident.formFields ||
+      safeFields,
+
+    incidentFields:
+      safeIncident.incidentFields ||
+      safeFields,
+
+    data:
+      safeIncident.data ||
+      safeFields,
+  };
+
   const shortDescription =
     qaExtractShortDescription(
-      safeIncident,
-      safeIncident
+      mergedIncident,
+      {
+        ...safeIncident,
+        fields: safeFields,
+      }
     );
 
   const tags =
     qaExtractTags(
-      safeIncident,
-      safeIncident
+      mergedIncident,
+      {
+        ...safeIncident,
+        fields: safeFields,
+      }
     );
 
   const configurationItem =
@@ -1306,9 +1372,59 @@ export function buildQAContext({
 
   const videoRequirement =
     detectVideoVerificationRequirement(
-      safeIncident,
+      mergedIncident,
       transcript
     );
+
+  /*
+   * =======================================================
+   * Q7 — NOTARYCAM DOCUMENTATION RULE
+   * =======================================================
+   *
+   * NotaryCam incidents are a special QA scenario.
+   *
+   * If Configuration Item identifies NotaryCam:
+   *
+   *   Q7 = YES
+   *   Work Notes are NOT mandatory
+   *   Close Notes are the applicable documentation
+   *
+   * Do NOT allow the generic AI Q7 evaluator to fail this
+   * scenario simply because Work Notes are empty.
+   * =======================================================
+   */
+
+  const normalizedCI =
+    asText(
+      getIncidentValue(
+        mergedIncident,
+        "configurationItem",
+        "configuration_item",
+        "configItem",
+        "cmdb_ci",
+        "cmdbCi",
+        "configurationitem",
+        "ci"
+      )
+    ).toLowerCase();
+
+  const isNotaryCam =
+    normalizedCI.includes("notarycam") ||
+    normalizedCI.includes("notary cam");
+
+  const q7NotaryCam =
+    isNotaryCam
+      ? {
+          result: QA_RESULTS.YES,
+          confidence: "HIGH",
+          evidence:
+            "Configuration Item is NotaryCam. " +
+            "For NotaryCam calls, Work Notes are not mandatory; " +
+            "Close Notes are the applicable incident documentation.",
+          reason:
+            "Q7 NotaryCam-specific documentation rule.",
+        }
+      : null;
 
   /*
    * Explicit KB evidence is authoritative.
@@ -1321,16 +1437,34 @@ export function buildQAContext({
     tags.length > 0 ||
     hasTag(safeIncident);
 
+  console.log("========================================");
+  console.log("QA EVIDENCE CONTEXT V5");
+  console.log("Configuration Item:", normalizedCI);
+  console.log("IS NOTARYCAM:", isNotaryCam);
+  console.log(
+    "Q7 DETERMINISTIC RESULT:",
+    q7NotaryCam?.result || "NORMAL AI EVALUATION"
+  );
+  console.log(
+    "Q7 WORK NOTES REQUIRED:",
+    isNotaryCam ? false : true
+  );
+  console.log(
+    "Q7 CLOSE NOTES APPLICABLE:",
+    true
+  );
+  console.log("========================================");
+
   return {
     metadata:
       buildQAMetadata({
-        incident: safeIncident,
+        incident: mergedIncident,
         audio,
         transcript,
       }),
 
     incident:
-      safeIncident,
+      mergedIncident,
 
     transcript:
       asText(transcript),
@@ -1357,7 +1491,29 @@ export function buildQAContext({
       isNotaryCam,
     },
 
+    /*
+     * Keep the original collected fields available to
+     * downstream QA/export code.
+     */
+    fields:
+      safeFields,
+
+    /*
+     * Deterministic NotaryCam Q7 result.
+     *
+     * null means normal AI Q7 evaluation remains active.
+     */
+    q7NotaryCam,
+
     rules: {
+      q7NotaryCam:
+        q7NotaryCam,
+
+      isNotaryCam:
+        isNotaryCam
+          ? QA_RESULTS.YES
+          : QA_RESULTS.NO,
+
       serviceDeskAssignmentGroup:
         isServiceDeskIncident(
           safeIncident
@@ -1396,6 +1552,8 @@ export function buildQAEvaluationPrompt(context = {}) {
     kb: context.kb || [],
     knowledge: context.knowledge || [],
     rules: context.rules || {},
+    q7NotaryCam:
+      context.q7NotaryCam || null,
   };
 
   return `
@@ -1432,6 +1590,25 @@ The agent does NOT have to personally fix every technical issue.
 Correct troubleshooting followed by correct escalation/routing to another team can be a correct resolution when supported by the incident evidence and relevant KB content.
 
 Q7:
+
+Evaluate ALL supplied incident evidence.
+
+IMPORTANT DETERMINISTIC NOTARYCAM RULE:
+
+If the supplied Configuration Item identifies NotaryCam,
+Q7 MUST be YES.
+
+For a NotaryCam incident:
+
+- Work Notes are NOT mandatory.
+- Close Notes are the applicable documentation.
+- Do NOT fail Q7 because Work Notes are empty.
+- Do NOT require a separate Work Notes entry.
+- Do NOT override this rule based on generic documentation
+  completeness logic.
+
+For non-NotaryCam incidents, evaluate Q7 normally using
+the supplied incident evidence.
 
 Evaluate ALL supplied incident evidence.
 
