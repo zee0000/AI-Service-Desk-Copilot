@@ -6180,12 +6180,267 @@ function buildQAIncidentContext() {
       "closeCode"
     );
 
-  const closeNotes =
-    getFieldValue(
-      "Close Notes",
+
+  /*
+   * =======================================================
+   * CLOSE NOTES — DEDICATED SERVICE NOW VALUE RESOLUTION
+   * =======================================================
+   *
+   * IMPORTANT:
+   *
+   * ServiceNow may expose a control/state value such as
+   * "on" for a rendered field/control.
+   *
+   * That value is NOT the actual Close Notes content.
+   *
+   * Do NOT change the generic getFieldValue() because it is
+   * used by many other QA fields.
+   *
+   * This resolver intentionally handles Close Notes only.
+   */
+
+  function getCloseNotesValue() {
+    const aliases = new Set([
+      "close notes",
       "close_notes",
-      "closeNotes"
+      "closenotes",
+      "incident close notes",
+      "incident.close_notes",
+      "incident.closenotes",
+    ]);
+
+    const normalizeCandidateKey = (value = "") =>
+      String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[_\-]+/g, " ")
+        .replace(/\s+/g, " ");
+
+    const isControlStateValue = (value = "") => {
+      const normalized =
+        String(value || "")
+          .trim()
+          .toLowerCase();
+
+      return (
+        normalized === "on" ||
+        normalized === "off" ||
+        normalized === "true" ||
+        normalized === "false"
+      );
+    };
+
+    const extractValue = (field) => {
+      if (!field || typeof field !== "object") {
+        return "";
+      }
+
+      const values = [
+        field.value,
+        field.displayValue,
+        field.display_value,
+        field.text,
+        field.display,
+        field.content,
+        field.defaultValue,
+      ];
+
+      for (const candidate of values) {
+        if (
+          candidate !== null &&
+          candidate !== undefined
+        ) {
+          const value =
+            String(candidate).trim();
+
+          if (value) {
+            return value;
+          }
+        }
+      }
+
+      return "";
+    };
+
+    const matchesCloseNotes = (field) => {
+      if (!field || typeof field !== "object") {
+        return false;
+      }
+
+      const candidates = [
+        field.name,
+        field.label,
+        field.fieldName,
+        field.field_name,
+        field.originalName,
+        field.original_name,
+        field.id,
+      ]
+        .filter(Boolean)
+        .map(normalizeCandidateKey);
+
+      return candidates.some(
+        (candidate) =>
+          aliases.has(candidate) ||
+          candidate.endsWith(" close notes") ||
+          candidate.endsWith(" close_notes")
+      );
+    };
+
+    const candidates = [];
+
+    /*
+     * Search every raw field instead of returning the first
+     * matching value.
+     */
+    for (const field of rawFields) {
+      if (!matchesCloseNotes(field)) {
+        continue;
+      }
+
+      const value = extractValue(field);
+
+      if (!value) {
+        continue;
+      }
+
+      const normalized =
+        normalizeCandidateKey(value);
+
+      let score = 0;
+
+      /*
+       * Real text is strongly preferred over UI state values.
+       */
+      if (!isControlStateValue(value)) {
+        score += 100;
+      }
+
+      /*
+       * Explicit ServiceNow recovery is the strongest
+       * evidence source.
+       */
+      if (
+        field.source ===
+        "servicenow-explicit-recovery"
+      ) {
+        score += 1000;
+      }
+
+      /*
+       * A real close_notes field id/name is stronger than
+       * a generic wrapper/control.
+       */
+      const identity = [
+        field.name,
+        field.fieldName,
+        field.field_name,
+        field.originalName,
+        field.original_name,
+        field.id,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      if (
+        identity.includes("close_notes") ||
+        identity.includes("close notes")
+      ) {
+        score += 200;
+      }
+
+      /*
+       * Longer meaningful text is more likely to be the
+       * actual Close Notes content than a UI state token.
+       */
+      score += Math.min(
+        String(value).length,
+        500
+      );
+
+      candidates.push({
+        value,
+        score,
+        source: field.source || "",
+        name: field.name || "",
+        id: field.id || "",
+        displayValue:
+          field.displayValue ||
+          field.display_value ||
+          "",
+      });
+    }
+
+    /*
+     * Also inspect direct incident properties.
+     */
+    const directValues = [
+      incidentData?.closeNotes,
+      incidentData?.close_notes,
+      incidentData?.["Close Notes"],
+    ];
+
+    for (const candidate of directValues) {
+      if (
+        candidate === null ||
+        candidate === undefined
+      ) {
+        continue;
+      }
+
+      const value =
+        String(candidate).trim();
+
+      if (!value) {
+        continue;
+      }
+
+      if (isControlStateValue(value)) {
+        continue;
+      }
+
+      candidates.push({
+        value,
+        score:
+          500 +
+          Math.min(
+            value.length,
+            500
+          ),
+        source:
+          "incident-direct",
+        name:
+          "closeNotes",
+        id: "",
+        displayValue: "",
+      });
+    }
+
+    candidates.sort(
+      (a, b) =>
+        b.score - a.score
     );
+
+    console.log(
+      "CLOSE NOTES RESOLUTION CANDIDATES:",
+      candidates
+    );
+
+    const selected =
+      candidates[0]?.value ||
+      "";
+
+    console.log(
+      "CLOSE NOTES RESOLVED VALUE:",
+      selected
+    );
+
+    return selected;
+  }
+
+  const closeNotes =
+    getCloseNotesValue();
 
   const workNotes =
     Array.isArray(context?.workNotes)
