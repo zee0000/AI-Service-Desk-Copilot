@@ -5902,10 +5902,30 @@ let currentQAAudioAnalysis = null;
 let currentQAIncidentContext = null;
 
 function getCurrentQAIncidentContext() {
-  // Try the most reliable existing incident context locations
-  // used by the extension.
+  /*
+   * =======================================================
+   * QA INCIDENT CONTEXT SOURCE
+   * =======================================================
+   *
+   * IMPORTANT:
+   *
+   * analyzeIncident() stores the successfully parsed
+   * ServiceNow incident in the module-level `currentIncident`.
+   *
+   * The previous QA pipeline only checked window.* copies.
+   * That caused QA to receive an empty incident even though
+   * the Incident screen already had the real fields.
+   *
+   * Therefore currentIncident is now the FIRST source.
+   *
+   * We preserve the existing fallback sources so nothing
+   * else in the extension is removed or changed.
+   */
 
   const candidates = [
+    currentQAIncidentContext,
+    currentIncident,
+
     window.currentContext,
     window.currentIncidentContext,
     window.incidentContext,
@@ -5918,10 +5938,56 @@ function getCurrentQAIncidentContext() {
       typeof candidate === "object" &&
       !Array.isArray(candidate)
     ) {
-      return candidate;
+      /*
+       * Prefer a candidate that actually contains incident
+       * evidence. This prevents an empty global context from
+       * hiding the real currentIncident.
+       */
+      const hasIncident =
+        candidate.incident &&
+        typeof candidate.incident === "object" &&
+        !Array.isArray(candidate.incident) &&
+        Object.keys(candidate.incident).length > 0;
+
+      const hasFields =
+        Array.isArray(candidate.fields) &&
+        candidate.fields.length > 0;
+
+      const hasDirectIncidentFields =
+        Boolean(
+          candidate.number ||
+          candidate.shortDescription ||
+          candidate.short_description ||
+          candidate.configurationItem ||
+          candidate.configuration_item ||
+          candidate.cmdb_ci ||
+          candidate.closeNotes ||
+          candidate.close_notes
+        );
+
+      if (
+        hasIncident ||
+        hasFields ||
+        hasDirectIncidentFields
+      ) {
+        console.log(
+          "QA CONTEXT SOURCE SELECTED:",
+          candidate === currentQAIncidentContext
+            ? "currentQAIncidentContext"
+            : candidate === currentIncident
+              ? "currentIncident"
+              : "window/fallback context"
+        );
+
+        return candidate;
+      }
     }
   }
 
+  /*
+   * Preserve the previous behavior if no populated context
+   * exists anywhere.
+   */
   return {};
 }
 
