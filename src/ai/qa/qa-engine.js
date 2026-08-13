@@ -1408,7 +1408,7 @@ export function buildQAContext({
       )
     ).toLowerCase();
 
-  const isNotaryCam =
+  const isNotaryCamDuplicate =
     normalizedCI.includes("notarycam") ||
     normalizedCI.includes("notary cam");
 
