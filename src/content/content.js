@@ -1628,175 +1628,805 @@ function discoverActivityStream() {
 
   return text;
 }
+function readServiceNowElementValue(el) {
+  if (!el) {
+    return "";
+  }
+
+  /*
+   * IMPORTANT:
+   *
+   * ServiceNow closed/read-only records may render fields as
+   * disabled/readonly controls.
+   *
+   * Never reject a field because:
+   *
+   *   el.disabled === true
+   *   el.readOnly === true
+   *
+   * Those properties affect editing, not whether the field
+   * contains useful QA evidence.
+   */
+
+  const candidates = [];
+
+  // Normal live value.
+  if (
+    typeof el.value === "string" &&
+    el.value.trim()
+  ) {
+    candidates.push(el.value.trim());
+  }
+
+  // DOM value attribute.
+  const attributeValue =
+    el.getAttribute?.("value");
+
+  if (
+    typeof attributeValue === "string" &&
+    attributeValue.trim()
+  ) {
+    candidates.push(attributeValue.trim());
+  }
+
+  // defaultValue is useful for readonly/disabled controls.
+  if (
+    typeof el.defaultValue === "string" &&
+    el.defaultValue.trim()
+  ) {
+    candidates.push(el.defaultValue.trim());
+  }
+
+  // Some ServiceNow-rendered elements expose visible text.
+  const innerText =
+    typeof el.innerText === "string"
+      ? el.innerText.trim()
+      : "";
+
+  if (innerText) {
+    candidates.push(innerText);
+  }
+
+  const textContent =
+    typeof el.textContent === "string"
+      ? el.textContent.trim()
+      : "";
+
+  if (textContent) {
+    candidates.push(textContent);
+  }
+
+  // aria-valuetext / aria-label can contain the visible value.
+  const ariaValueText =
+    el.getAttribute?.("aria-valuetext");
+
+  if (
+    typeof ariaValueText === "string" &&
+    ariaValueText.trim()
+  ) {
+    candidates.push(ariaValueText.trim());
+  }
+
+  const ariaLabel =
+    el.getAttribute?.("aria-label");
+
+  if (
+    typeof ariaLabel === "string" &&
+    ariaLabel.trim()
+  ) {
+    candidates.push(ariaLabel.trim());
+  }
+
+  /*
+   * Remove duplicates and return the first meaningful value.
+   */
+  const unique = [
+    ...new Set(
+      candidates.filter(Boolean)
+    ),
+  ];
+
+  return unique[0] || "";
+}
+
+
+// =========================================
+// SERVICE NOW FIELD NAME RECOVERY
+// =========================================
+
+function getServiceNowFieldName(el) {
+  if (!el) {
+    return "";
+  }
+
+  let name = "";
+
+  try {
+    name = normalizeFieldName(
+      getFieldLabel(el)
+    );
+  } catch (error) {
+    console.warn(
+      "ServiceNow field label lookup failed:",
+      error
+    );
+  }
+
+  if (
+    !name ||
+    name === el.id ||
+    name.toLowerCase() === "undefined"
+  ) {
+    name =
+      el.getAttribute?.("name") ||
+      "";
+  }
+
+  if (
+    !name ||
+    name === el.id
+  ) {
+    name =
+      el.id ||
+      "";
+  }
+
+  name = name
+    .replace(/^sys_display\./, "")
+    .replace(/^[^.]+\./, "")
+    .replace(/_/g, " ")
+    .trim();
+
+  return normalizeFieldName(name);
+}
+
+
+// =========================================
+// EXPLICIT SERVICENOW INCIDENT RECOVERY
+// =========================================
+
+function recoverKnownServiceNowIncidentFields(fields) {
+  const recovered = [];
+
+  const definitions = [
+    {
+      name: "number",
+      selectors: [
+        "#incident\\.number",
+        "[id='incident.number']",
+        "[name='incident.number']",
+      ],
+    },
+
+    {
+      name: "caller",
+      selectors: [
+        "#sys_display\\.incident\\.caller_id",
+        "[id='sys_display.incident.caller_id']",
+        "[id='incident.caller_id']",
+        "[name='incident.caller_id']",
+      ],
+    },
+
+    {
+      name: "assignmentGroup",
+      selectors: [
+        "#sys_display\\.incident\\.assignment_group",
+        "[id='sys_display.incident.assignment_group']",
+        "[id='incident.assignment_group']",
+        "[name='incident.assignment_group']",
+      ],
+    },
+
+    {
+      name: "assignedTo",
+      selectors: [
+        "#sys_display\\.incident\\.assigned_to",
+        "[id='sys_display.incident.assigned_to']",
+        "[id='incident.assigned_to']",
+        "[name='incident.assigned_to']",
+      ],
+    },
+
+    {
+      name: "state",
+      selectors: [
+        "#incident\\.state",
+        "[id='incident.state']",
+        "[name='incident.state']",
+      ],
+    },
+
+    {
+      name: "category",
+      selectors: [
+        "#incident\\.category",
+        "[id='incident.category']",
+        "[name='incident.category']",
+      ],
+    },
+
+    {
+      name: "subcategory",
+      selectors: [
+        "#incident\\.subcategory",
+        "[id='incident.subcategory']",
+        "[name='incident.subcategory']",
+      ],
+    },
+
+    {
+      name: "configurationItem",
+      selectors: [
+        "#sys_display\\.incident\\.cmdb_ci",
+        "[id='sys_display.incident.cmdb_ci']",
+        "[id='incident.cmdb_ci']",
+        "[name='incident.cmdb_ci']",
+      ],
+    },
+
+    {
+      name: "shortDescription",
+      selectors: [
+        "#incident\\.short_description",
+        "[id='incident.short_description']",
+        "[name='incident.short_description']",
+      ],
+    },
+
+    {
+      name: "description",
+      selectors: [
+        "#incident\\.description",
+        "[id='incident.description']",
+        "[name='incident.description']",
+      ],
+    },
+
+    {
+      name: "closeCode",
+      selectors: [
+        "#incident\\.close_code",
+        "[id='incident.close_code']",
+        "[name='incident.close_code']",
+      ],
+    },
+
+    {
+      name: "closeNotes",
+      selectors: [
+        "#incident\\.close_notes",
+        "[id='incident.close_notes']",
+        "[name='incident.close_notes']",
+      ],
+    },
+
+    {
+      name: "workNotes",
+      selectors: [
+        "#incident\\.work_notes",
+        "[id='incident.work_notes']",
+        "[name='incident.work_notes']",
+      ],
+    },
+  ];
+
+  const existingByName = new Map();
+
+  fields.forEach((field) => {
+    if (
+      field &&
+      field.name
+    ) {
+      existingByName.set(
+        field.name,
+        field
+      );
+    }
+  });
+
+  for (const definition of definitions) {
+    let element = null;
+
+    for (
+      const selector of definition.selectors
+    ) {
+      try {
+        element =
+          document.querySelector(selector);
+      } catch (error) {
+        console.warn(
+          "Invalid ServiceNow selector:",
+          selector,
+          error
+        );
+      }
+
+      if (element) {
+        break;
+      }
+    }
+
+    if (!element) {
+      continue;
+    }
+
+    const value =
+      readServiceNowElementValue(element);
+
+    console.log(
+      "SN RECOVERY CANDIDATE:",
+      {
+        name: definition.name,
+        id: element.id,
+        nameAttribute: element.getAttribute?.("name"),
+        disabled: !!element.disabled,
+        readOnly: !!element.readOnly,
+        value,
+        valueAttribute:
+          element.getAttribute?.("value") || "",
+      }
+    );
+
+    if (!value) {
+      continue;
+    }
+
+    const existing =
+      existingByName.get(
+        definition.name
+      );
+
+    /*
+     * Explicit incident recovery wins over a generic
+     * empty/incorrect representation.
+     */
+    const recoveredField = {
+      name: definition.name,
+      id: element.id || "",
+      type:
+        element.tagName?.toLowerCase() ||
+        "input",
+      value,
+      source:
+        "servicenow-explicit-recovery",
+      disabled:
+        !!element.disabled,
+      readOnly:
+        !!element.readOnly,
+    };
+
+    if (existing) {
+      const index =
+        fields.indexOf(existing);
+
+      if (index !== -1) {
+        fields[index] =
+          recoveredField;
+      }
+    } else {
+      fields.push(
+        recoveredField
+      );
+    }
+
+    existingByName.set(
+      definition.name,
+      recoveredField
+    );
+
+    recovered.push(
+      recoveredField
+    );
+  }
+
+  console.log(
+    "========================================"
+  );
+
+  console.log(
+    "SERVICENOW EXPLICIT FIELD RECOVERY"
+  );
+
+  console.table(
+    recovered
+  );
+
+  console.log(
+    "Recovered fields:",
+    recovered.length
+  );
+
+  console.log(
+    "========================================"
+  );
+
+  return fields;
+}
+
+
+// =========================================
+// DISCOVER FORM FIELDS
+// =========================================
+
 function extractFormFields() {
   const fields = [];
-  console.log("Inputs:", document.querySelectorAll("input").length);
-  console.log("Textareas:", document.querySelectorAll("textarea").length);
-  console.log("Selects:", document.querySelectorAll("select").length);
-  console.log("Display Inputs:", document.querySelectorAll("input[id^='sys_display']").length);
-  console.log("Labels:", document.querySelectorAll("label").length);
-  console.log("Elements with ID:", document.querySelectorAll("[id]").length);
+
+  console.log(
+    "========== SERVICE NOW FIELD EXTRACTION =========="
+  );
+
+  console.log(
+    "Inputs:",
+    document.querySelectorAll("input").length
+  );
+
+  console.log(
+    "Textareas:",
+    document.querySelectorAll("textarea").length
+  );
+
+  console.log(
+    "Selects:",
+    document.querySelectorAll("select").length
+  );
+
+  console.log(
+    "Display Inputs:",
+    document.querySelectorAll(
+      "input[id^='sys_display']"
+    ).length
+  );
 
   // =========================================
-  // INPUTS (Supports ServiceNow display values)
+  // INPUTS
   // =========================================
 
-  document.querySelectorAll("input").forEach((el) => {
-    if (!el.id) return;
+  document
+    .querySelectorAll("input")
+    .forEach((el) => {
+      if (!el.id) {
+        return;
+      }
 
-    const value = el.id.startsWith("sys_display.")
-      ? el.value.trim()
-      : document.getElementById("sys_display." + el.id)?.value.trim() || el.value.trim();
+      const value =
+        readServiceNowElementValue(
+          el
+        );
 
-    if (!value) return;
+      if (!value) {
+        return;
+      }
 
-    let name = normalizeFieldName(getFieldLabel(el));
+      let name =
+        getServiceNowFieldName(
+          el
+        );
 
-    if (!name || name === el.id || name.toLowerCase() === "undefined") {
-      name = el.id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
-    }
+      if (
+        !name ||
+        name === el.id
+      ) {
+        name =
+          el.id
+            .replace(
+              /^sys_display\./,
+              ""
+            )
+            .replace(
+              /^[^.]+\./,
+              ""
+            )
+            .replace(
+              /_/g,
+              " "
+            );
+      }
 
-    fields.push({
-      name,
-      id: el.id,
-      type: "input",
-      value,
+      fields.push({
+        name,
+        id: el.id,
+        type: "input",
+        value,
+        disabled:
+          !!el.disabled,
+        readOnly:
+          !!el.readOnly,
+      });
     });
-  });
 
-  // Textareas
-  document.querySelectorAll("textarea").forEach((el) => {
-    if (!el.id) return;
 
-    const value = el.value.trim();
-
-    if (!value) return;
-
-    let name = normalizeFieldName(getFieldLabel(el));
-
-    if (!name || name === el.id) {
-      name = el.id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
-    }
-
-    fields.push({
-      name,
-      id: el.id,
-      type: "textarea",
-      value,
-    });
-  });
-
-  // Selects
-  document.querySelectorAll("select").forEach((el) => {
-    const value = el.options[el.selectedIndex]?.text?.trim() || "";
-
-    if (!value) return;
-
-    let name = normalizeFieldName(getFieldLabel(el));
-
-    if (!name || name === el.id) {
-      name = el.id
-        .replace(/^sys_display\./, "")
-        .replace(/^[^.]+\./, "")
-        .replace(/_/g, " ");
-    }
-
-    fields.push({
-      name,
-      id: el.id,
-      type: "select",
-      value,
-    });
-  });
   // =========================================
-  // ServiceNow Rich Text Description
+  // TEXTAREAS
+  // =========================================
+
+  document
+    .querySelectorAll("textarea")
+    .forEach((el) => {
+      if (!el.id) {
+        return;
+      }
+
+      const value =
+        readServiceNowElementValue(
+          el
+        );
+
+      if (!value) {
+        return;
+      }
+
+      let name =
+        getServiceNowFieldName(
+          el
+        );
+
+      if (
+        !name ||
+        name === el.id
+      ) {
+        name =
+          el.id
+            .replace(
+              /^sys_display\./,
+              ""
+            )
+            .replace(
+              /^[^.]+\./,
+              ""
+            )
+            .replace(
+              /_/g,
+              " "
+            );
+      }
+
+      fields.push({
+        name,
+        id: el.id,
+        type: "textarea",
+        value,
+        disabled:
+          !!el.disabled,
+        readOnly:
+          !!el.readOnly,
+      });
+    });
+
+
+  // =========================================
+  // SELECTS
+  // =========================================
+
+  document
+    .querySelectorAll("select")
+    .forEach((el) => {
+      const value =
+        el.options[
+          el.selectedIndex
+        ]?.text?.trim() ||
+        readServiceNowElementValue(
+          el
+        );
+
+      if (!value) {
+        return;
+      }
+
+      let name =
+        getServiceNowFieldName(
+          el
+        );
+
+      if (
+        !name ||
+        name === el.id
+      ) {
+        name =
+          el.id
+            .replace(
+              /^sys_display\./,
+              ""
+            )
+            .replace(
+              /^[^.]+\./,
+              ""
+            )
+            .replace(
+              /_/g,
+              " "
+            );
+      }
+
+      fields.push({
+        name,
+        id: el.id,
+        type: "select",
+        value,
+        disabled:
+          !!el.disabled,
+      });
+    });
+
+
+  // =========================================
+  // DESCRIPTION
   // =========================================
 
   const descriptionCandidates = [
     "#incident\\.description",
-
     "textarea[name='incident.description']",
-
     "textarea[id='incident.description']",
-
     "[id='incident.description']",
-
     ".sn-stream-input textarea",
-
     ".sn-rte-content",
-
     ".cke_editable",
-
     ".CodeMirror-code",
   ];
 
-  for (const selector of descriptionCandidates) {
-    const element = document.querySelector(selector);
+  for (
+    const selector of
+    descriptionCandidates
+  ) {
+    let element = null;
 
-    if (!element) continue;
+    try {
+      element =
+        document.querySelector(
+          selector
+        );
+    } catch {
+      element = null;
+    }
 
-    const value = (element.value || element.innerText || element.textContent || "").trim();
+    if (!element) {
+      continue;
+    }
 
-    if (!value) continue;
+    const value =
+      readServiceNowElementValue(
+        element
+      );
+
+    if (!value) {
+      continue;
+    }
 
     fields.push({
       name: "description",
-
-      id: "incident.description",
-
+      id:
+        element.id ||
+        "incident.description",
       type: "textarea",
-
       value,
+      source:
+        "servicenow-description",
+      disabled:
+        !!element.disabled,
+      readOnly:
+        !!element.readOnly,
     });
 
-    console.log("DESCRIPTION FOUND");
-    console.log(value);
+    console.log(
+      "DESCRIPTION FOUND:",
+      value
+    );
 
     break;
   }
-  console.log("========== GENERIC FIELDS ==========");
-  console.table(fields);
 
-  const uniqueMap = new Map();
+
+  // =========================================
+  // EXPLICIT CLOSED-INCIDENT RECOVERY
+  // =========================================
+
+  recoverKnownServiceNowIncidentFields(
+    fields
+  );
+
+
+  // =========================================
+  // DEDUPLICATE
+  // =========================================
+
+  const uniqueMap =
+    new Map();
 
   fields.forEach((field) => {
-    const key = field.id.replace(/^sys_display\./, "");
-
-    const existing = uniqueMap.get(key);
-
-    // Prefer display field
-    if (field.id.startsWith("sys_display.")) {
-      uniqueMap.set(key, field);
+    if (!field || !field.id) {
       return;
     }
 
-    // Keep normal field only if display field doesn't exist
+    const key =
+      field.id.replace(
+        /^sys_display\./,
+        ""
+      );
+
+    const existing =
+      uniqueMap.get(key);
+
+    /*
+     * Prefer explicit ServiceNow recovery
+     * over generic extraction.
+     */
+    if (
+      field.source ===
+      "servicenow-explicit-recovery"
+    ) {
+      uniqueMap.set(
+        key,
+        field
+      );
+      return;
+    }
+
+    /*
+     * Prefer display fields for reference
+     * values.
+     */
+    if (
+      field.id.startsWith(
+        "sys_display."
+      )
+    ) {
+      uniqueMap.set(
+        key,
+        field
+      );
+      return;
+    }
+
     if (!existing) {
-      uniqueMap.set(key, field);
+      uniqueMap.set(
+        key,
+        field
+      );
     }
   });
 
-  const unique = [...uniqueMap.values()];
+  const unique =
+    [
+      ...uniqueMap.values(),
+    ];
 
-  console.log("Unique Fields:", unique.length);
-  console.table(unique);
-  console.log("========== CALLER FIELDS ==========");
+  console.log(
+    "========== FINAL SERVICE NOW FIELDS =========="
+  );
+
+  console.table(
+    unique
+  );
+
+  console.log(
+    "FIELD COUNT:",
+    unique.length
+  );
+
+  console.log(
+    "========== CRITICAL QA FIELDS =========="
+  );
 
   console.table(
     unique.filter(
-      (f) =>
-        (f.id || "").toLowerCase().includes("caller") ||
-        (f.name || "").toLowerCase().includes("caller")
+      (field) =>
+        [
+          "configurationItem",
+          "shortDescription",
+          "description",
+          "workNotes",
+          "closeNotes",
+          "state",
+          "assignmentGroup",
+        ].includes(
+          field.name
+        )
     )
   );
+
   return unique;
 }
+
 // =========================================
 // UNIVERSAL FIELD NORMALIZER
 // =========================================
