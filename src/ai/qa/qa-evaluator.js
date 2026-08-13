@@ -963,7 +963,7 @@ export async function evaluateQA({
     normalizeQAResult(
       parsed,
       {
-        context: qaContext,
+        ...qaContext,
         audioAnalysis,
       }
     );
