@@ -1781,11 +1781,471 @@ function getServiceNowFieldName(el) {
 }
 
 
+
+
+// =========================================================
+// QA_SERVICENOW_DOM_DIAGNOSTIC_V1
+// LIVE SERVICENOW DOM FIELD DISCOVERY
+// =========================================================
+//
+// This is diagnostic ONLY.
+// It does NOT modify Q7/Q13.
+// It does NOT modify incident values.
+// It does NOT modify ServiceNow.
+//
+// Purpose:
+// Identify the REAL DOM elements containing values for:
+//   - configuration item
+//   - short description
+//   - close notes
+//   - work notes
+//   - caller
+//   - assignment group
+//
+// This is especially important for CLOSED ServiceNow records,
+// where the visible value may be rendered outside the normal
+// input/select element.
+//
+
+function diagnoseServiceNowFieldDOM() {
+
+  console.log("");
+  console.log("=========================================================");
+  console.log("QA SERVICENOW LIVE DOM DIAGNOSTIC");
+  console.log("=========================================================");
+
+  const targets = [
+    "configuration",
+    "cmdb",
+    "short description",
+    "short_description",
+    "close notes",
+    "close_notes",
+    "work notes",
+    "work_notes",
+    "caller",
+    "assignment group",
+    "assignment_group"
+  ];
+
+  const elements = Array.from(
+    document.querySelectorAll(
+      "input, textarea, select, [role='textbox'], [role='combobox'], [contenteditable='true']"
+    )
+  );
+
+  console.log(
+    "Total candidate form elements:",
+    elements.length
+  );
+
+  const results = [];
+
+  for (const el of elements) {
+
+    const id =
+      el.id ||
+      "";
+
+    const name =
+      el.getAttribute?.("name") ||
+      "";
+
+    const ariaLabel =
+      el.getAttribute?.("aria-label") ||
+      "";
+
+    const ariaValueText =
+      el.getAttribute?.("aria-valuetext") ||
+      "";
+
+    const title =
+      el.getAttribute?.("title") ||
+      "";
+
+    const placeholder =
+      el.getAttribute?.("placeholder") ||
+      "";
+
+    const value =
+      typeof el.value === "string"
+        ? el.value.trim()
+        : "";
+
+    const text =
+      typeof el.innerText === "string"
+        ? el.innerText.trim()
+        : "";
+
+    const content =
+      typeof el.textContent === "string"
+        ? el.textContent.trim()
+        : "";
+
+    const searchable = [
+      id,
+      name,
+      ariaLabel,
+      ariaValueText,
+      title,
+      placeholder,
+      value,
+      text,
+      content
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const matchedTargets =
+      targets.filter(
+        target =>
+          searchable.includes(target)
+      );
+
+    if (!matchedTargets.length) {
+      continue;
+    }
+
+    results.push({
+      tag:
+        el.tagName || "",
+
+      id,
+
+      name,
+
+      type:
+        el.getAttribute?.("type") || "",
+
+      role:
+        el.getAttribute?.("role") || "",
+
+      disabled:
+        !!el.disabled,
+
+      readOnly:
+        !!el.readOnly,
+
+      value,
+
+      text:
+
+        text.length > 300
+          ? text.substring(0, 300) + "..."
+          : text,
+
+      ariaLabel,
+
+      ariaValueText,
+
+      title,
+
+      placeholder,
+
+      matchedTargets,
+
+      outerHTML:
+        typeof el.outerHTML === "string"
+          ? el.outerHTML.substring(0, 1000)
+          : ""
+    });
+  }
+
+  console.log("");
+  console.log(
+    "========== MATCHED SERVICENOW ELEMENTS =========="
+  );
+
+  if (!results.length) {
+
+    console.warn(
+      "❌ NO STANDARD FORM ELEMENT MATCHED."
+    );
+
+    console.warn(
+      "The visible ServiceNow values are probably rendered"
+    );
+
+    console.warn(
+      "inside a custom/read-only presentation element."
+    );
+
+  } else {
+
+    console.table(
+      results.map(x => ({
+        tag: x.tag,
+        id: x.id,
+        name: x.name,
+        type: x.type,
+        role: x.role,
+        disabled: x.disabled,
+        readOnly: x.readOnly,
+        value: x.value,
+        ariaLabel: x.ariaLabel,
+        ariaValueText: x.ariaValueText,
+        matchedTargets:
+          x.matchedTargets.join(", ")
+      }))
+    );
+
+    console.log(
+      "FULL DOM MATCH DETAILS:",
+      results
+    );
+  }
+
+  // -------------------------------------------------------
+  // Search ALL DOM elements, not only form controls.
+  // -------------------------------------------------------
+
+  console.log("");
+  console.log(
+    "========== BROAD DOM SEARCH =========="
+  );
+
+  const allElements =
+    Array.from(
+      document.querySelectorAll("*")
+    );
+
+  const broadResults = [];
+
+  for (const el of allElements) {
+
+    const id =
+      el.id ||
+      "";
+
+    const name =
+      el.getAttribute?.("name") ||
+      "";
+
+    const ariaLabel =
+      el.getAttribute?.("aria-label") ||
+      "";
+
+    const ariaValueText =
+      el.getAttribute?.("aria-valuetext") ||
+      "";
+
+    const title =
+      el.getAttribute?.("title") ||
+      "";
+
+    const text =
+      typeof el.innerText === "string"
+        ? el.innerText.trim()
+        : "";
+
+    const searchable = [
+      id,
+      name,
+      ariaLabel,
+      ariaValueText,
+      title
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const matchedTargets =
+      targets.filter(
+        target =>
+          searchable.includes(target)
+      );
+
+    if (!matchedTargets.length) {
+      continue;
+    }
+
+    // Avoid enormous containers.
+    if (text.length > 1500) {
+      continue;
+    }
+
+    broadResults.push({
+      tag:
+        el.tagName || "",
+
+      id,
+
+      name,
+
+      role:
+        el.getAttribute?.("role") || "",
+
+      ariaLabel,
+
+      ariaValueText,
+
+      title,
+
+      text:
+        text.length > 500
+          ? text.substring(0, 500) + "..."
+          : text,
+
+      matchedTargets,
+
+      outerHTML:
+        typeof el.outerHTML === "string"
+          ? el.outerHTML.substring(0, 1200)
+          : ""
+    });
+  }
+
+  console.log(
+    "Broad DOM matches:",
+    broadResults.length
+  );
+
+  console.table(
+    broadResults.map(x => ({
+      tag: x.tag,
+      id: x.id,
+      name: x.name,
+      role: x.role,
+      ariaLabel: x.ariaLabel,
+      ariaValueText: x.ariaValueText,
+      title: x.title,
+      text: x.text,
+      matchedTargets:
+        x.matchedTargets.join(", ")
+    }))
+  );
+
+  console.log(
+    "FULL BROAD DOM DETAILS:",
+    broadResults
+  );
+
+  // -------------------------------------------------------
+  // Search specifically for visible labels.
+  // -------------------------------------------------------
+
+  console.log("");
+  console.log(
+    "========== LABEL / TEXT SEARCH =========="
+  );
+
+  const labelKeywords = [
+    "Configuration item",
+    "Configuration Item",
+    "Short description",
+    "Short Description",
+    "Close notes",
+    "Close Notes",
+    "Work notes",
+    "Work Notes",
+    "Caller",
+    "Assignment group"
+  ];
+
+  const textNodes = [];
+
+  const walker =
+    document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT
+    );
+
+  let node;
+
+  while (
+    (node = walker.nextNode())
+  ) {
+
+    const value =
+      node.nodeValue?.trim() ||
+      "";
+
+    if (!value) {
+      continue;
+    }
+
+    const lower =
+      value.toLowerCase();
+
+    const matched =
+      labelKeywords.filter(
+        keyword =>
+          lower.includes(
+            keyword.toLowerCase()
+          )
+      );
+
+    if (!matched.length) {
+      continue;
+    }
+
+    const parent =
+      node.parentElement;
+
+    textNodes.push({
+      text:
+        value.substring(0, 500),
+
+      matched,
+
+      parentTag:
+        parent?.tagName || "",
+
+      parentId:
+        parent?.id || "",
+
+      parentClass:
+        parent?.className || "",
+
+      parentHTML:
+        parent?.outerHTML
+          ?.substring(0, 1500) || ""
+    });
+  }
+
+  console.log(
+    "Label/text matches:",
+    textNodes.length
+  );
+
+  console.table(
+    textNodes.map(x => ({
+      text: x.text,
+      matched:
+        x.matched.join(", "),
+      parentTag: x.parentTag,
+      parentId: x.parentId,
+      parentClass: x.parentClass
+    }))
+  );
+
+  console.log(
+    "FULL LABEL/TEXT DETAILS:",
+    textNodes
+  );
+
+  console.log("");
+  console.log(
+    "========================================================="
+  );
+  console.log(
+    "QA SERVICENOW LIVE DOM DIAGNOSTIC COMPLETE"
+  );
+  console.log(
+    "========================================================="
+  );
+}
+
+
 // =========================================
 // EXPLICIT SERVICENOW INCIDENT RECOVERY
 // =========================================
 
 function recoverKnownServiceNowIncidentFields(fields) {
+
+  // QA SERVICENOW DOM DIAGNOSTIC
+  // Diagnostic only. No QA rules are changed.
+  diagnoseServiceNowFieldDOM();
+
   const recovered = [];
 
   const definitions = [
