@@ -5934,19 +5934,215 @@ function getCurrentQAIncidentContext() {
 function buildQAIncidentContext() {
   const context = getCurrentQAIncidentContext();
 
-  /*
-   * Some ServiceNow collectors expose incident fields directly
-   * on the context while others wrap them inside "incident".
-   *
-   * Preserve both forms instead of silently replacing the
-   * incident with an empty object.
-   */
   const incidentData =
     context?.incident &&
     typeof context.incident === "object" &&
+    !Array.isArray(context.incident) &&
     Object.keys(context.incident).length
       ? context.incident
       : context;
+
+  const rawFields =
+    Array.isArray(context?.fields)
+      ? context.fields
+      : Array.isArray(incidentData?.fields)
+        ? incidentData.fields
+        : [];
+
+  function normalizeKey(value = "") {
+    return String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[_\-]+/g, " ")
+      .replace(/\s+/g, " ");
+  }
+
+  function normalizeText(value = "") {
+    if (value === null || value === undefined) {
+      return "";
+    }
+
+    if (typeof value === "string") {
+      return value.trim();
+    }
+
+    if (
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      return String(value);
+    }
+
+    if (typeof value === "object") {
+      return String(
+        value.displayValue ??
+        value.display_value ??
+        value.name ??
+        value.label ??
+        value.value ??
+        ""
+      ).trim();
+    }
+
+    return String(value).trim();
+  }
+
+  function getFieldValue(...possibleNames) {
+    const wanted = possibleNames.map(normalizeKey);
+
+    for (const field of rawFields) {
+      if (!field || typeof field !== "object") {
+        continue;
+      }
+
+      const candidates = [
+        field.name,
+        field.label,
+        field.fieldName,
+        field.field_name,
+        field.originalName,
+        field.original_name,
+        field.id,
+      ]
+        .filter(Boolean)
+        .map(normalizeKey);
+
+      if (!candidates.some((candidate) => wanted.includes(candidate))) {
+        continue;
+      }
+
+      const result = normalizeText(
+        field.value ??
+        field.displayValue ??
+        field.display_value ??
+        field.text ??
+        field.display ??
+        field.content ??
+        ""
+      );
+
+      if (result) {
+        return result;
+      }
+    }
+
+    for (const name of possibleNames) {
+      const result = normalizeText(incidentData?.[name]);
+
+      if (result) {
+        return result;
+      }
+    }
+
+    return "";
+  }
+
+  const number =
+    getFieldValue(
+      "Number",
+      "incident.number",
+      "number"
+    );
+
+  const caller =
+    getFieldValue(
+      "Caller",
+      "incident.caller",
+      "caller"
+    );
+
+  const shortDescription =
+    getFieldValue(
+      "Short Description",
+      "short_description",
+      "incident.short_description",
+      "incident.shortDescription",
+      "shortDescription"
+    );
+
+  const description =
+    getFieldValue(
+      "Description",
+      "incident.description",
+      "description"
+    );
+
+  const configurationItem =
+    getFieldValue(
+      "Configuration Item",
+      "configuration_item",
+      "configurationItem",
+      "cmdb_ci",
+      "incident.configuration_item",
+      "incident.configurationItem",
+      "incident.cmdb_ci"
+    );
+
+  const assignmentGroup =
+    getFieldValue(
+      "Assignment Group",
+      "assignment_group",
+      "assignmentGroup",
+      "incident.assignment_group",
+      "incident.assignmentGroup"
+    );
+
+  const assignedTo =
+    getFieldValue(
+      "Assigned To",
+      "assigned_to",
+      "assignedTo"
+    );
+
+  const category =
+    getFieldValue(
+      "Category",
+      "category"
+    );
+
+  const subcategory =
+    getFieldValue(
+      "Subcategory",
+      "subcategory",
+      "sub_category"
+    );
+
+  const closeCode =
+    getFieldValue(
+      "Close Code",
+      "close_code",
+      "closeCode"
+    );
+
+  const closeNotes =
+    getFieldValue(
+      "Close Notes",
+      "close_notes",
+      "closeNotes"
+    );
+
+  const workNotes =
+    Array.isArray(context?.workNotes)
+      ? context.workNotes
+      : Array.isArray(window.currentWorkNotes)
+        ? window.currentWorkNotes
+        : [];
+
+  const communications =
+    Array.isArray(context?.communications)
+      ? context.communications
+      : Array.isArray(context?.emails)
+        ? context.emails
+        : Array.isArray(window.currentEmails)
+          ? window.currentEmails
+          : [];
+
+  const fieldChanges =
+    Array.isArray(context?.fieldChanges)
+      ? context.fieldChanges
+      : Array.isArray(window.currentFieldChanges)
+        ? window.currentFieldChanges
+        : [];
 
   const knowledgeData =
     Array.isArray(context?.knowledge)
@@ -5964,85 +6160,211 @@ function buildQAIncidentContext() {
         ? window.currentAttachments
         : [];
 
+  const tags =
+    Array.isArray(context?.tags)
+      ? context.tags
+      : Array.isArray(window.currentTags)
+        ? window.currentTags
+        : [];
+
+  /*
+   * =======================================================
+   * NOTARYCAM DETECTION
+   * =======================================================
+   *
+   * Configuration Item is the authoritative identifier.
+   *
+   * If CI contains NotaryCam:
+   *
+   *   Q7 = YES
+   *   Work Notes are NOT required
+   *   Close Notes are the applicable documentation
+   *
+   * Other tickets continue through normal Q7 analysis.
+   */
+
+  const normalizedConfigurationItem =
+    normalizeText(configurationItem)
+      .toLowerCase();
+
+  const isNotaryCam =
+    normalizedConfigurationItem.includes("notarycam") ||
+    normalizedConfigurationItem.includes("notary cam");
+
+  const q7Rule = isNotaryCam
+    ? {
+        applicable: true,
+        forcedResult: "YES",
+        confidence: "HIGH",
+
+        evidence:
+          "Configuration Item is NotaryCam. " +
+          "For NotaryCam calls, Work Notes are not mandatory. " +
+          "Close Notes are the applicable incident documentation.",
+
+        reason:
+          "NotaryCam-specific Q7 documentation rule.",
+
+        workNotesRequired: false,
+        closeNotesApplicable: true,
+      }
+    : {
+        applicable: true,
+        forcedResult: null,
+        confidence: "MEDIUM",
+
+        evidence:
+          "Configuration Item is not NotaryCam. " +
+          "Q7 should be evaluated using the normal incident evidence.",
+
+        reason:
+          "Standard Q7 documentation rule.",
+
+        workNotesRequired: true,
+        closeNotesApplicable: true,
+      };
+
+  const normalizedIncident = {
+    ...incidentData,
+
+    number,
+
+    caller,
+
+    shortDescription,
+    short_description: shortDescription,
+
+    description,
+
+    configurationItem,
+    configuration_item: configurationItem,
+    cmdb_ci: configurationItem,
+
+    assignmentGroup,
+    assignment_group: assignmentGroup,
+
+    assignedTo,
+    assigned_to: assignedTo,
+
+    category,
+    subcategory,
+
+    closeCode,
+    close_code: closeCode,
+
+    closeNotes,
+    close_notes: closeNotes,
+
+    workNotes,
+
+    communications,
+    fieldChanges,
+
+    tags,
+
+    knowledge: knowledgeData,
+    kb: knowledgeData,
+
+    attachments: attachmentData,
+
+    isNotaryCam,
+
+    qaRules: {
+      q7: q7Rule,
+    },
+  };
+
+  console.log("========================================");
+  console.log("QA NORMALIZED INCIDENT");
+  console.log("Number:", normalizedIncident.number);
+  console.log("Caller:", normalizedIncident.caller);
   console.log(
-    "QA EVIDENCE PIPELINE:",
-    {
-      incidentKeys:
-        Object.keys(incidentData || {}),
-
-      fieldCount:
-        Object.keys(
-          context?.fields ||
-          incidentData?.fields ||
-          {}
-        ).length,
-
-      knowledgeCount:
-        knowledgeData.length,
-
-      attachmentCount:
-        attachmentData.length,
-
-      knowledge:
-        knowledgeData,
-
-      incident:
-        incidentData,
-    }
+    "Short Description:",
+    normalizedIncident.shortDescription
   );
+  console.log(
+    "Configuration Item:",
+    normalizedIncident.configurationItem
+  );
+  console.log(
+    "Assignment Group:",
+    normalizedIncident.assignmentGroup
+  );
+  console.log(
+    "Close Notes:",
+    normalizedIncident.closeNotes
+  );
+  console.log(
+    "Work Notes Count:",
+    workNotes.length
+  );
+  console.log(
+    "Knowledge Count:",
+    knowledgeData.length
+  );
+  console.log(
+    "Tags:",
+    tags
+  );
+  console.log(
+    "IS NOTARYCAM:",
+    isNotaryCam
+  );
+  console.log(
+    "Q7 RULE:",
+    q7Rule
+  );
+  console.log("========================================");
 
   return {
-    fields:
-      context?.fields ||
-      incidentData?.fields ||
-      {},
+    fields: rawFields,
 
-    incident:
-      incidentData || {},
+    incident: normalizedIncident,
 
     metadata:
       context?.metadata ||
       incidentData?.metadata ||
       {},
 
-    timeline: context?.timeline || [],
-    workNotes:
-      context?.workNotes ||
-      window.currentWorkNotes ||
-      [],
+    timeline:
+      Array.isArray(context?.timeline)
+        ? context.timeline
+        : [],
 
-    communications:
-      context?.communications ||
-      context?.emails ||
-      window.currentEmails ||
-      [],
+    workNotes,
 
-    fieldChanges:
-      context?.fieldChanges ||
-      window.currentFieldChanges ||
-      [],
+    communications,
 
-    knowledge:
-      knowledgeData,
+    fieldChanges,
 
-    /*
-     * Also expose KB using the QA engine's historical name.
-     */
-    kb:
-      knowledgeData,
+    knowledge: knowledgeData,
 
-    attachments:
-      attachmentData,
+    kb: knowledgeData,
 
+    attachments: attachmentData,
+
+    tags,
+
+    rules: {
+      q7: q7Rule,
+
+      isNotaryCam,
+
+      configurationItem,
+
+      closeNotes,
+
+      workNotesRequired:
+        q7Rule.workNotesRequired,
+    },
 
     currentPage:
       context?.currentPage ||
       context?.url ||
       "",
 
-    // Keep the raw context available for future QA mapping,
-    // but do not add unrelated browser objects.
-    source: "AI Service Desk Copilot",
+    source:
+      "AI Service Desk Copilot",
   };
 }
 
