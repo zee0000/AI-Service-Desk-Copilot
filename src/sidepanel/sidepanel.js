@@ -3587,27 +3587,163 @@ function findFieldByAliases(aliases) {
       .replace(/[()/_.-]/g, "")
       .trim();
 
-  const matches = currentIncident.fields.filter((field) => {
-    const candidates = [field.name, field.id, field.originalName].filter(Boolean).map(normalize);
+  const normalizeValue = (value) => {
+    if (value === null || value === undefined) {
+      return "";
+    }
 
-    return aliases.some((alias) => candidates.includes(normalize(alias)));
+    if (typeof value === "object") {
+      return String(
+        value.displayValue ??
+        value.display_value ??
+        value.name ??
+        value.label ??
+        value.value ??
+        ""
+      ).trim();
+    }
+
+    return String(value).trim();
+  };
+
+  /*
+   * ServiceNow reference fields commonly contain:
+   *
+   *   value        = sys_id
+   *   displayValue = human-readable value
+   *
+   * The Incident Information panel must display the
+   * human-readable value, not the sys_id.
+   */
+  const isLikelySysId = (value) => {
+    const normalized = normalizeValue(value);
+
+    return /^[a-f0-9]{32}$/i.test(normalized);
+  };
+
+  const getDisplayValue = (field) => {
+    if (!field || typeof field !== "object") {
+      return "";
+    }
+
+    const directDisplay =
+      field.displayValue ??
+      field.display_value ??
+      field.display ??
+      field.text ??
+      field.label ??
+      "";
+
+    const display = normalizeValue(directDisplay);
+
+    if (display && !isLikelySysId(display) && display.toLowerCase() !== "on") {
+      return display;
+    }
+
+    const value = normalizeValue(field.value);
+
+    if (value && !isLikelySysId(value) && value.toLowerCase() !== "on") {
+      return value;
+    }
+
+    return "";
+  };
+
+  const matches = currentIncident.fields.filter((field) => {
+    const candidates = [
+      field.name,
+      field.id,
+      field.originalName,
+      field.label,
+      field.fieldName,
+      field.field_name,
+    ]
+      .filter(Boolean)
+      .map(normalize);
+
+    return aliases.some((alias) =>
+      candidates.includes(normalize(alias))
+    );
   });
 
   if (!matches.length) {
     return null;
   }
 
-  // Prefer the real incident description field
-  const preferred = matches.find((field) => field.id === "incident.description");
+  /*
+   * Prefer the real incident description field.
+   */
+  const preferred = matches.find(
+    (field) =>
+      field.id === "incident.description" &&
+      getDisplayValue(field)
+  );
 
-  if (preferred && preferred.value && preferred.value !== "on") {
-    return preferred;
+  if (preferred) {
+    return {
+      ...preferred,
+      value: getDisplayValue(preferred),
+      displayValue: getDisplayValue(preferred),
+    };
   }
 
-  // Ignore checkbox values like "on"
-  const valid = matches.find(
-    (field) => field.value && field.value.trim() && field.value.trim().toLowerCase() !== "on"
-  );
+  /*
+   * CRITICAL:
+   *
+   * Prefer a ServiceNow field that has an actual display
+   * value over one whose value is only a 32-character sys_id.
+   *
+   * This fixes reference fields such as:
+   *
+   * Caller
+   * Assignment Group
+   * Assigned To
+   * Configuration Item
+   * Opened By
+   */
+  const displayMatch = matches.find((field) => {
+    const display = getDisplayValue(field);
+
+    return Boolean(display);
+  });
+
+  if (displayMatch) {
+    const display = getDisplayValue(displayMatch);
+
+    console.log(
+      "INCIDENT UI DISPLAY VALUE:",
+      {
+        name: displayMatch.name,
+        id: displayMatch.id,
+        rawValue: displayMatch.value,
+        displayValue:
+          displayMatch.displayValue ??
+          displayMatch.display_value ??
+          "",
+        renderedValue: display,
+      }
+    );
+
+    return {
+      ...displayMatch,
+      value: display,
+      displayValue: display,
+    };
+  }
+
+  /*
+   * Last fallback:
+   * preserve the existing behavior for fields that are not
+   * ServiceNow reference fields.
+   */
+  const valid = matches.find((field) => {
+    const value = normalizeValue(field.value);
+
+    return (
+      value &&
+      value.toLowerCase() !== "on"
+    );
+  });
 
   if (valid) {
     return valid;
