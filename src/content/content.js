@@ -2236,6 +2236,668 @@ function diagnoseServiceNowFieldDOM() {
 }
 
 
+// =========================================================
+// QA_SERVICENOW_ROBUST_LOOKUP_V1
+// =========================================================
+
+// =========================================================
+// QA_SERVICENOW_ROBUST_LOOKUP_V1
+// =========================================================
+//
+// Closed ServiceNow records can expose values through:
+//   - disabled inputs
+//   - readonly inputs
+//   - sys_display reference fields
+//   - presentation elements
+//   - labels / table rows
+//   - shadow DOM
+//   - same-origin iframes
+//
+// This code ONLY reads the DOM.
+// It never enables or modifies ServiceNow fields.
+// =========================================================
+
+function qaServiceNowRoots(root = document, seen = new Set()) {
+  if (!root || seen.has(root)) {
+    return [];
+  }
+
+  seen.add(root);
+
+  const roots = [root];
+
+  let nodes = [];
+
+  try {
+    nodes = Array.from(
+      root.querySelectorAll
+        ? root.querySelectorAll("*")
+        : []
+    );
+  } catch {
+    nodes = [];
+  }
+
+  for (const node of nodes) {
+
+    if (node.shadowRoot) {
+      roots.push(
+        ...qaServiceNowRoots(
+          node.shadowRoot,
+          seen
+        )
+      );
+    }
+
+    if (
+      node.tagName === "IFRAME" ||
+      node.tagName === "FRAME"
+    ) {
+      try {
+        if (node.contentDocument) {
+          roots.push(
+            ...qaServiceNowRoots(
+              node.contentDocument,
+              seen
+            )
+          );
+        }
+      } catch {
+        // Cross-origin frame. Ignore.
+      }
+    }
+  }
+
+  return roots;
+}
+
+
+function qaServiceNowAll(selector) {
+  const results = [];
+  const seen = new Set();
+
+  for (
+    const root of qaServiceNowRoots()
+  ) {
+
+    let matches = [];
+
+    try {
+      matches = Array.from(
+        root.querySelectorAll(selector)
+      );
+    } catch {
+      matches = [];
+    }
+
+    for (const element of matches) {
+
+      if (!seen.has(element)) {
+        seen.add(element);
+        results.push(element);
+      }
+    }
+  }
+
+  return results;
+}
+
+
+function qaServiceNowElementValue(element) {
+
+  if (!element) {
+    return "";
+  }
+
+  if (
+    typeof element.__qaValue === "string" &&
+    element.__qaValue.trim()
+  ) {
+    return element.__qaValue.trim();
+  }
+
+  const candidates = [];
+
+  if (
+    typeof element.value === "string" &&
+    element.value.trim()
+  ) {
+    candidates.push(
+      element.value.trim()
+    );
+  }
+
+  for (
+    const attribute of [
+      "value",
+      "aria-valuetext",
+      "aria-label",
+      "title",
+      "data-value",
+      "data-display-value"
+    ]
+  ) {
+
+    const value =
+      element.getAttribute?.(
+        attribute
+      );
+
+    if (
+      typeof value === "string" &&
+      value.trim()
+    ) {
+      candidates.push(
+        value.trim()
+      );
+    }
+  }
+
+  if (
+    typeof element.defaultValue === "string" &&
+    element.defaultValue.trim()
+  ) {
+    candidates.push(
+      element.defaultValue.trim()
+    );
+  }
+
+  if (
+    typeof element.innerText === "string" &&
+    element.innerText.trim()
+  ) {
+    candidates.push(
+      element.innerText.trim()
+    );
+  }
+
+  if (
+    typeof element.textContent === "string" &&
+    element.textContent.trim()
+  ) {
+    candidates.push(
+      element.textContent.trim()
+    );
+  }
+
+  for (const value of candidates) {
+
+    const clean =
+      String(value)
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (clean) {
+      return clean;
+    }
+  }
+
+  return "";
+}
+
+
+function qaServiceNowFindDefinition(
+  definition
+) {
+
+  const selectors =
+    Array.isArray(
+      definition?.selectors
+    )
+      ? definition.selectors
+      : [];
+
+  // --------------------------------------------------------
+  // STEP 1 — Exact selectors across all reachable DOM roots
+  // --------------------------------------------------------
+
+  for (
+    const selector of selectors
+  ) {
+
+    const matches =
+      qaServiceNowAll(
+        selector
+      );
+
+    for (
+      const element of matches
+    ) {
+
+      const value =
+        qaServiceNowElementValue(
+          element
+        );
+
+      if (value) {
+        return {
+          element,
+          value,
+          source: "exact-selector"
+        };
+      }
+    }
+
+    if (matches.length) {
+      return {
+        element: matches[0],
+        value:
+          qaServiceNowElementValue(
+            matches[0]
+          ),
+        source: "exact-selector-empty"
+      };
+    }
+  }
+
+
+  // --------------------------------------------------------
+  // STEP 2 — Attribute / ID search
+  // --------------------------------------------------------
+
+  const names = {
+
+    configurationItem: [
+      "cmdb_ci",
+      "configuration_item",
+      "configurationitem",
+      "configuration item"
+    ],
+
+    shortDescription: [
+      "short_description",
+      "short description"
+    ],
+
+    closeNotes: [
+      "close_notes",
+      "close notes"
+    ],
+
+    workNotes: [
+      "work_notes",
+      "work notes"
+    ],
+
+    caller: [
+      "caller_id",
+      "caller"
+    ],
+
+    assignmentGroup: [
+      "assignment_group",
+      "assignment group"
+    ],
+
+    closeCode: [
+      "close_code",
+      "close code"
+    ],
+
+    description: [
+      "description"
+    ],
+
+    number: [
+      "number"
+    ],
+
+    state: [
+      "state"
+    ],
+
+    category: [
+      "category"
+    ],
+
+    subcategory: [
+      "subcategory",
+      "sub category"
+    ]
+  };
+
+  const wanted =
+    names[definition.name] ||
+    [
+      String(
+        definition.name || ""
+      )
+        .replace(
+          /([a-z])([A-Z])/g,
+          "$1_$2"
+        )
+        .toLowerCase()
+    ];
+
+
+  const candidates =
+    qaServiceNowAll(
+      "input, textarea, select, " +
+      "[role='textbox'], " +
+      "[role='combobox'], " +
+      "[contenteditable='true'], " +
+      "[data-field], " +
+      "[data-field-name], " +
+      "[id], " +
+      "[name]"
+    );
+
+
+  for (
+    const element of candidates
+  ) {
+
+    const searchable = [
+
+      element.id || "",
+
+      element.getAttribute?.(
+        "name"
+      ) || "",
+
+      element.getAttribute?.(
+        "data-field"
+      ) || "",
+
+      element.getAttribute?.(
+        "data-field-name"
+      ) || "",
+
+      element.getAttribute?.(
+        "aria-label"
+      ) || ""
+
+    ]
+      .join(" ")
+      .toLowerCase();
+
+
+    const match =
+      wanted.some(
+        token => {
+
+          const t =
+            String(token)
+              .toLowerCase();
+
+          return (
+            searchable.includes(t)
+          );
+        }
+      );
+
+
+    if (!match) {
+      continue;
+    }
+
+
+    const value =
+      qaServiceNowElementValue(
+        element
+      );
+
+
+    if (value) {
+      return {
+        element,
+        value,
+        source: "attribute-search"
+      };
+    }
+  }
+
+
+  // --------------------------------------------------------
+  // STEP 3 — Label / table row search
+  // --------------------------------------------------------
+
+  const labels =
+    qaServiceNowAll(
+      "label, th, td, " +
+      ".label, " +
+      "[class*='label']"
+    );
+
+
+  for (
+    const label of labels
+  ) {
+
+    const labelText =
+      String(
+        label.innerText ||
+        label.textContent ||
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+
+
+    if (!labelText) {
+      continue;
+    }
+
+
+    const matches =
+      wanted.some(
+        token =>
+          labelText.includes(
+            String(token)
+              .toLowerCase()
+          )
+      );
+
+
+    if (!matches) {
+      continue;
+    }
+
+
+    const forId =
+      label.getAttribute?.(
+        "for"
+      ) || "";
+
+
+    if (forId) {
+
+      const targetMatches =
+        qaServiceNowAll(
+          `[id="${forId.replace(
+            /"/g,
+            '\\"'
+          )}"]`
+        );
+
+
+      for (
+        const target of targetMatches
+      ) {
+
+        const value =
+          qaServiceNowElementValue(
+            target
+          );
+
+        if (value) {
+          return {
+            element: target,
+            value,
+            source: "label-for"
+          };
+        }
+      }
+    }
+
+
+    let container = null;
+
+    try {
+
+      container =
+        label.closest(
+          "tr, " +
+          ".form-group, " +
+          ".form-field, " +
+          ".sn-form-field, " +
+          "[data-field], " +
+          "[data-field-name]"
+        );
+
+    } catch {
+      container = null;
+    }
+
+
+    if (!container) {
+      container =
+        label.parentElement;
+    }
+
+
+    if (!container) {
+      continue;
+    }
+
+
+    const descendants =
+      Array.from(
+        container.querySelectorAll?.(
+          "input, textarea, select, " +
+          "[role='textbox'], " +
+          "[role='combobox'], " +
+          "[contenteditable='true'], " +
+          "span, div"
+        ) || []
+      );
+
+
+    for (
+      const descendant of descendants
+    ) {
+
+      const value =
+        qaServiceNowElementValue(
+          descendant
+        );
+
+      if (!value) {
+        continue;
+      }
+
+      if (
+        value.toLowerCase() ===
+        labelText
+      ) {
+        continue;
+      }
+
+      return {
+        element: descendant,
+        value,
+        source: "label-container"
+      };
+    }
+  }
+
+
+  // --------------------------------------------------------
+  // STEP 4 — Visible text fallback
+  // --------------------------------------------------------
+
+  for (
+    const root of qaServiceNowRoots()
+  ) {
+
+    const elements =
+      Array.from(
+        root.querySelectorAll?.(
+          "td, span, div"
+        ) || []
+      );
+
+    for (
+      const element of elements
+    ) {
+
+      const text =
+        String(
+          element.innerText ||
+          element.textContent ||
+          ""
+        )
+          .replace(/\s+/g, " ")
+          .trim();
+
+
+      if (!text) {
+        continue;
+      }
+
+
+      const lower =
+        text.toLowerCase();
+
+
+      const matchedToken =
+        wanted.find(
+          token =>
+            lower.includes(
+              String(token)
+                .toLowerCase()
+            )
+        );
+
+
+      if (!matchedToken) {
+        continue;
+      }
+
+
+      // We deliberately do NOT infer arbitrary values
+      // from a large page container.
+      //
+      // Only accept compact field-like text.
+      if (
+        text.length > 500
+      ) {
+        continue;
+      }
+
+
+      const parts =
+        text.split(/[:]/);
+
+
+      if (
+        parts.length >= 2
+      ) {
+
+        const value =
+          parts
+            .slice(1)
+            .join(":")
+            .trim();
+
+
+        if (value) {
+
+          return {
+            element,
+            value,
+            source: "visible-label-text"
+          };
+        }
+      }
+    }
+  }
+
+
+  return null;
+}
+
 // =========================================
 // EXPLICIT SERVICENOW INCIDENT RECOVERY
 // =========================================
@@ -2386,33 +3048,42 @@ function recoverKnownServiceNowIncidentFields(fields) {
   });
 
   for (const definition of definitions) {
-    let element = null;
+    const lookup =
+      qaServiceNowFindDefinition(
+        definition
+      );
 
-    for (
-      const selector of definition.selectors
-    ) {
-      try {
-        element =
-          document.querySelector(selector);
-      } catch (error) {
-        console.warn(
-          "Invalid ServiceNow selector:",
-          selector,
-          error
-        );
-      }
+    if (!lookup) {
+      console.log(
+        "SN RECOVERY MISS:",
+        definition.name
+      );
 
-      if (element) {
-        break;
-      }
-    }
-
-    if (!element) {
       continue;
     }
 
+    const element =
+      lookup.element;
+
     const value =
-      readServiceNowElementValue(element);
+      lookup.value ||
+      readServiceNowElementValue(
+        element
+      );
+
+    console.log(
+      "SN RECOVERY LOOKUP:",
+      {
+        field: definition.name,
+        source: lookup.source,
+        id: element?.id || "",
+        name:
+          element?.getAttribute?.(
+            "name"
+          ) || "",
+        value
+      }
+    );
 
     console.log(
       "SN RECOVERY CANDIDATE:",
@@ -2483,6 +3154,38 @@ function recoverKnownServiceNowIncidentFields(fields) {
   console.log(
     "========================================"
   );
+
+
+  console.log(
+    "========== QA CRITICAL SERVICENOW FIELDS =========="
+  );
+
+  for (const fieldName of [
+    "number",
+    "caller",
+    "configurationItem",
+    "shortDescription",
+    "description",
+    "assignmentGroup",
+    "closeCode",
+    "closeNotes",
+    "workNotes",
+    "state"
+  ]) {
+
+    const field =
+      recovered.find(
+        item =>
+          item?.name === fieldName
+      );
+
+    console.log(
+      `QA FIELD ${fieldName}:`,
+      field?.value || "",
+      field || null
+    );
+  }
+
 
   console.log(
     "SERVICENOW EXPLICIT FIELD RECOVERY"

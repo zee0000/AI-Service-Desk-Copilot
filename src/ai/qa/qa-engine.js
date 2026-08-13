@@ -1286,7 +1286,7 @@ export function buildQAContext({
 
   const configurationItem =
     getIncidentValue(
-      safeIncident,
+      mergedIncident,
       "configurationItem",
       "configuration_item",
       "configItem",
@@ -1298,7 +1298,7 @@ export function buildQAContext({
 
   const caller =
     getIncidentValue(
-      safeIncident,
+      mergedIncident,
       "caller",
       "callerName",
       "caller_name",
@@ -1313,7 +1313,7 @@ export function buildQAContext({
 
   const description =
     getIncidentValue(
-      safeIncident,
+      mergedIncident,
       "description",
       "detailedDescription",
       "detailed_description",
@@ -2177,6 +2177,58 @@ export function normalizeQAResult(
         rawResults[`q${id}`]
       );
   }
+
+  /*
+   * =========================================================
+   * Q7 — FINAL NOTARYCAM DETERMINISTIC ENFORCEMENT
+   * =========================================================
+   *
+   * If the normalized Configuration Item is NotaryCam,
+   * Gemini cannot override the company business rule.
+   *
+   * NotaryCam:
+   *   Q7 = YES
+   *   Work Notes are NOT mandatory
+   *   Close Notes are applicable
+   *
+   * Other incidents remain AI evaluated.
+   * =========================================================
+   */
+
+  const finalQ7IsNotaryCam =
+    context?.rules?.isNotaryCam ===
+      QA_RESULTS.YES ||
+    context?.incidentEvidence?.isNotaryCam ===
+      true ||
+    context?.q7NotaryCam?.result ===
+      QA_RESULTS.YES ||
+    context?.rules?.q7NotaryCam?.result ===
+      QA_RESULTS.YES;
+
+  if (finalQ7IsNotaryCam) {
+
+    results.q7 = {
+
+      result:
+        QA_RESULTS.YES,
+
+      confidence:
+        "HIGH",
+
+      evidence:
+        "Configuration Item is NotaryCam. " +
+        "Work Notes are not mandatory for NotaryCam calls. " +
+        "Close Notes are the applicable incident documentation.",
+
+      reason:
+        "Final Q7 result enforced by the deterministic NotaryCam business rule.",
+    };
+
+    console.log(
+      "Q7 FINAL DETERMINISTIC OVERRIDE: YES"
+    );
+  }
+
 
   console.log(
     "Q13 INCIDENT SHORT DESCRIPTION:",
