@@ -6133,16 +6133,264 @@ function buildQAIncidentContext() {
       "description"
     );
 
-  const configurationItem =
-    getFieldValue(
-      "Configuration Item",
-      "configuration_item",
-      "configurationItem",
-      "cmdb_ci",
-      "incident.configuration_item",
-      "incident.configurationItem",
-      "incident.cmdb_ci"
+
+  /*
+   * =======================================================
+   * CONFIGURATION ITEM — DEDICATED SERVICE NOW RESOLUTION
+   * =======================================================
+   *
+   * ServiceNow can expose the Configuration Item in several
+   * representations:
+   *
+   *   cmdb_ci                 -> sys_id
+   *   configurationItem       -> display value
+   *   configuration_item      -> display value
+   *   sys_display.*           -> display value
+   *
+   * The sys_id is NOT useful for QA business rules.
+   *
+   * Example:
+   *
+   *   60afae96dba57b046e4e73c58c961968
+   *
+   * must resolve to:
+   *
+   *   NotaryCam
+   *
+   * Do NOT modify generic getFieldValue().
+   * This resolver is intentionally limited to CI.
+   */
+
+  function getConfigurationItemValue() {
+    const candidates = [];
+
+    const normalize = (value = "") =>
+      String(value || "")
+        .trim();
+
+    const isSysId = (value = "") =>
+      /^[a-f0-9]{32}$/i.test(
+        String(value || "").trim()
+      );
+
+    const addCandidate = (
+      value,
+      source,
+      fieldName = "",
+      fieldId = "",
+      priority = 0
+    ) => {
+      const normalized =
+        normalize(value);
+
+      if (!normalized) {
+        return;
+      }
+
+      candidates.push({
+        value: normalized,
+        source,
+        fieldName,
+        fieldId,
+        priority,
+      });
+    };
+
+    /*
+     * Search ALL raw fields.
+     *
+     * Do not stop at the first match.
+     */
+    for (const field of rawFields) {
+      if (!field || typeof field !== "object") {
+        continue;
+      }
+
+      const identities = [
+        field.name,
+        field.label,
+        field.fieldName,
+        field.field_name,
+        field.originalName,
+        field.original_name,
+        field.id,
+      ]
+        .filter(Boolean)
+        .map((value) =>
+          String(value)
+            .trim()
+            .toLowerCase()
+            .replace(/[_\-]+/g, " ")
+            .replace(/\s+/g, " ")
+        );
+
+      const isCI =
+        identities.some(
+          (identity) =>
+            identity === "configuration item" ||
+            identity === "configurationitem" ||
+            identity === "cmdb ci" ||
+            identity === "cmdb_ci" ||
+            identity === "incident configuration item" ||
+            identity === "incident.configuration item" ||
+            identity.includes("configuration item")
+        );
+
+      if (!isCI) {
+        continue;
+      }
+
+      /*
+       * Prefer explicit display values first.
+       */
+      addCandidate(
+        field.displayValue,
+        "displayValue",
+        field.name,
+        field.id,
+        1000
+      );
+
+      addCandidate(
+        field.display_value,
+        "display_value",
+        field.name,
+        field.id,
+        1000
+      );
+
+      /*
+       * Explicit ServiceNow recovery is highly trusted.
+       */
+      if (
+        field.source ===
+        "servicenow-explicit-recovery"
+      ) {
+        addCandidate(
+          field.value,
+          "servicenow-explicit-recovery",
+          field.name,
+          field.id,
+          900
+        );
+      } else {
+        addCandidate(
+          field.value,
+          "field.value",
+          field.name,
+          field.id,
+          500
+        );
+      }
+
+      addCandidate(
+        field.text,
+        "text",
+        field.name,
+        field.id,
+        400
+      );
+
+      addCandidate(
+        field.display,
+        "display",
+        field.name,
+        field.id,
+        400
+      );
+    }
+
+    /*
+     * Also inspect the normalized incident object.
+     */
+    const directValues = [
+      incidentData?.configurationItem,
+      incidentData?.configuration_item,
+      incidentData?.cmdb_ci,
+      incidentData?.["Configuration Item"],
+    ];
+
+    for (const value of directValues) {
+      addCandidate(
+        value,
+        "incident-direct",
+        "configurationItem",
+        "",
+        300
+      );
+    }
+
+    /*
+     * Remove duplicate values.
+     */
+    const unique = [];
+
+    for (const candidate of candidates) {
+      const alreadyExists =
+        unique.some(
+          (item) =>
+            item.value ===
+            candidate.value
+        );
+
+      if (!alreadyExists) {
+        unique.push(candidate);
+      }
+    }
+
+    /*
+     * CRITICAL:
+     *
+     * A 32-character hexadecimal value is a ServiceNow
+     * sys_id, not the display name.
+     *
+     * Never allow a sys_id to beat a real display value.
+     */
+    unique.sort((a, b) => {
+      const aSysId =
+        isSysId(a.value);
+
+      const bSysId =
+        isSysId(b.value);
+
+      if (aSysId && !bSysId) {
+        return 1;
+      }
+
+      if (!aSysId && bSysId) {
+        return -1;
+      }
+
+      return (
+        b.priority -
+        a.priority
+      );
+    });
+
+    console.log(
+      "CONFIGURATION ITEM RESOLUTION CANDIDATES:",
+      unique
     );
+
+    const selected =
+      unique[0]?.value ||
+      "";
+
+    console.log(
+      "CONFIGURATION ITEM RESOLVED VALUE:",
+      selected
+    );
+
+    console.log(
+      "CONFIGURATION ITEM IS SYS_ID:",
+      isSysId(selected)
+    );
+
+    return selected;
+  }
+
+  const configurationItem =
+    getConfigurationItemValue();
 
   const assignmentGroup =
     getFieldValue(
