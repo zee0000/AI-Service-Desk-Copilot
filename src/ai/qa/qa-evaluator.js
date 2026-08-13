@@ -809,6 +809,25 @@ export async function evaluateQA({
         "",
     });
 
+  // =========================================================
+  // QA CONTEXT HANDOFF DIAGNOSTIC
+  // =========================================================
+
+  console.log("========================================");
+  console.log("QA CONTEXT BEFORE AI EVALUATION");
+  console.log("qaContext.incident:", qaContext?.incident);
+  console.log("qaContext.incidentEvidence:", qaContext?.incidentEvidence);
+  console.log("qaContext.shortDescription:", qaContext?.incidentEvidence?.shortDescription);
+  console.log("qaContext.configurationItem:", qaContext?.incidentEvidence?.configurationItem);
+  console.log("qaContext.caller:", qaContext?.incidentEvidence?.caller);
+  console.log("qaContext.tags:", qaContext?.incidentEvidence?.tags);
+  console.log("qaContext.knowledge:", qaContext?.knowledge);
+  console.log("qaContext.kb:", qaContext?.kb);
+  console.log("qaContext.transcript:", qaContext?.transcript);
+  console.log("audioAnalysis.transcript:", audioAnalysis?.transcript);
+  console.log("qaContext.rules:", qaContext?.rules);
+  console.log("========================================");
+
   const prompt =
     buildFinalQAPrompt({
       context: qaContext,
