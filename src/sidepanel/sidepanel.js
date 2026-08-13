@@ -6056,6 +6056,8 @@ function buildQAIncidentContext() {
   function getFieldValue(...possibleNames) {
     const wanted = possibleNames.map(normalizeKey);
 
+    const matchingFields = [];
+
     for (const field of rawFields) {
       if (!field || typeof field !== "object") {
         continue;
@@ -6077,23 +6079,184 @@ function buildQAIncidentContext() {
         continue;
       }
 
-      const result = normalizeText(
+      matchingFields.push(field);
+    }
+
+    /*
+     * ============================================================
+     * SERVICE NOW REFERENCE FIELD HANDLING
+     * ============================================================
+     *
+     * ServiceNow reference fields can expose:
+     *
+     *   value         = sys_id
+     *   displayValue  = human-readable value
+     *
+     * Example:
+     *
+     *   cmdb_ci         = 60afae96dba57b046e4e73c58c961968
+     *   configurationItem = NotaryCam
+     *
+     * Never allow a 32-character ServiceNow sys_id to win over
+     * an available display/reference value.
+     */
+
+    function isServiceNowSysId(value) {
+      return /^[0-9a-f]{32}$/i.test(
+        String(value || "").trim()
+      );
+    }
+
+    function getDisplayValue(field) {
+      if (!field || typeof field !== "object") {
+        return "";
+      }
+
+      const displayCandidates = [
+        field.displayValue,
+        field.display_value,
+        field.display,
+        field.text,
+        field.labelValue,
+        field.referenceDisplayValue,
+        field.reference_display_value,
+      ];
+
+      for (const candidate of displayCandidates) {
+        const value = normalizeText(candidate);
+
+        if (value && !isServiceNowSysId(value)) {
+          return value;
+        }
+      }
+
+      return "";
+    }
+
+    /*
+     * PASS 1
+     *
+     * Prefer explicit display/reference values.
+     */
+    for (const field of matchingFields) {
+      const displayValue = getDisplayValue(field);
+
+      if (displayValue) {
+        console.log(
+          "QA REFERENCE DISPLAY VALUE:",
+          {
+            requested: possibleNames,
+            fieldName:
+              field.name ||
+              field.fieldName ||
+              field.originalName ||
+              field.id ||
+              "",
+            rawValue:
+              field.value ||
+              "",
+            displayValue,
+          }
+        );
+
+        return displayValue;
+      }
+    }
+
+    /*
+     * PASS 2
+     *
+     * Prefer fields whose name itself represents the normalized
+     * ServiceNow display field, for example:
+     *
+     *   configurationItem = NotaryCam
+     *
+     * over:
+     *
+     *   cmdb_ci = sys_id
+     */
+    for (const field of matchingFields) {
+      const fieldName = normalizeKey(
+        field.name ||
+        field.fieldName ||
+        field.originalName ||
+        field.id ||
+        ""
+      );
+
+      const rawValue = normalizeText(
         field.value ??
-        field.displayValue ??
-        field.display_value ??
         field.text ??
-        field.display ??
         field.content ??
         ""
       );
 
-      if (result) {
+      if (
+        rawValue &&
+        !isServiceNowSysId(rawValue) &&
+        (
+          fieldName === "configuration item" ||
+          fieldName === "configurationitem" ||
+          fieldName === "caller" ||
+          fieldName === "assignment group" ||
+          fieldName === "assignmentgroup" ||
+          fieldName === "assigned to" ||
+          fieldName === "assignedto" ||
+          fieldName === "opened by" ||
+          fieldName === "openedby"
+        )
+      ) {
+        return rawValue;
+      }
+    }
+
+    /*
+     * PASS 3
+     *
+     * Normal scalar field values.
+     */
+    for (const field of matchingFields) {
+      const result = normalizeText(
+        field.value ??
+        field.text ??
+        field.content ??
+        field.defaultValue ??
+        ""
+      );
+
+      if (result && !isServiceNowSysId(result)) {
         return result;
       }
     }
 
+    /*
+     * PASS 4
+     *
+     * Existing incident object remains the final fallback.
+     */
     for (const name of possibleNames) {
-      const result = normalizeText(incidentData?.[name]);
+      const result = normalizeText(
+        incidentData?.[name]
+      );
+
+      if (result && !isServiceNowSysId(result)) {
+        return result;
+      }
+    }
+
+    /*
+     * PASS 5
+     *
+     * If absolutely nothing else exists, return the sys_id.
+     * This preserves data rather than silently dropping it.
+     */
+    for (const field of matchingFields) {
+      const result = normalizeText(
+        field.value ??
+        field.text ??
+        field.content ??
+        ""
+      );
 
       if (result) {
         return result;
