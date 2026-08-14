@@ -9184,13 +9184,70 @@ function renderQAResult(result) {
     result?.feedback ||
     {};
 
-  const scoreValue =
-    Number(
-      overall?.percentage ??
-      overall?.score ??
-      result?.score ??
-      result?.overallScore
-    );
+  // =======================================================
+  // ROBUST QA SCORE EXTRACTION
+  // Supports the different normalized QA result structures.
+  // =======================================================
+
+  const scoreCandidates = [
+    overall?.percentage,
+    overall?.percentageScore,
+    overall?.scorePercentage,
+    overall?.score,
+    overall?.value,
+
+    result?.percentage,
+    result?.percentageScore,
+    result?.overallPercentage,
+    result?.overallScore,
+    result?.score,
+
+    result?.qaScore,
+    result?.finalScore,
+
+    result?.results?.percentage,
+    result?.results?.percentageScore,
+    result?.results?.overallScore,
+    result?.results?.score,
+
+    result?.evaluation?.percentage,
+    result?.evaluation?.overallScore,
+    result?.evaluation?.score,
+  ];
+
+  let scoreValue = NaN;
+
+  for (const candidate of scoreCandidates) {
+    if (
+      candidate !== null &&
+      candidate !== undefined &&
+      candidate !== ""
+    ) {
+      const numeric =
+        typeof candidate === "string"
+          ? Number(
+              candidate
+                .replace("%", "")
+                .trim()
+            )
+          : Number(candidate);
+
+      if (Number.isFinite(numeric)) {
+        scoreValue = numeric;
+        break;
+      }
+    }
+  }
+
+  // If the evaluator returns a fraction such as 0.82,
+  // convert it to 82%.
+  if (
+    Number.isFinite(scoreValue) &&
+    scoreValue >= 0 &&
+    scoreValue <= 1
+  ) {
+    scoreValue *= 100;
+  }
 
   const maxScore =
     Number(
