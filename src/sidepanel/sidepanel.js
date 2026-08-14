@@ -14,7 +14,6 @@ import { exportIncidentReportPDF } from "../ai/reports/pdf-report.js";
 import { generateIncidentReportDOCX } from "../ai/reports/docx-report.js";
 
 import { downloadExcelReport } from "../ai/reports/excel-report.js";
-import { exportQAReportPDF } from "../ai/reports/qa-pdf-report.js";
 
 import { renderIncidentReport } from "../ai/reports/report-ui.js";
 import { normalizeAttachment } from "../ai/normalize-attachment.js";
@@ -1262,15 +1261,15 @@ showToast(
 );
     // =========================================
     // INCIDENT REPORT EXPORTS
-
+    
 
     // =========================================
     // WORD EXPORT
-
+    
 
     // =========================================
     // EXCEL EXPORT
-
+    
 
     // -----------------------------------------
     // SHOW RESULT
@@ -9155,10 +9154,11 @@ function renderQAResult(result) {
   const score =
     document.getElementById("qaOverallScore");
 
+  const meta =
+    document.getElementById("qaResultMeta");
+
   if (!root || !questions) {
-    console.warn(
-      "QA result UI elements were not found."
-    );
+    console.warn("QA result UI elements were not found.");
     return;
   }
 
@@ -9169,431 +9169,371 @@ function renderQAResult(result) {
 
   root.classList.remove("hidden");
 
-  // =======================================================
-  // HELPERS
-  // =======================================================
-
   const overall =
     result?.overall ||
     result?.score ||
     result?.overallScore ||
     {};
 
-  const q17 =
-    result?.q17 ||
-    result?.feedback ||
-    {};
-
-  // =======================================================
-  // ROBUST QA SCORE EXTRACTION
-  // =======================================================
-  //
-  // Supports:
-  // percentage
-  // percentageScore
-  // scorePercentage
-  // score
-  // value
-  // finalScore
-  // qaScore
-  // nested result/evaluation structures
-  //
-  // If a numeric score + maxScore exists, calculate percentage.
-  // If no score exists, calculate percentage from YES/NO answers.
-  // =======================================================
-
-  function qaNumeric(value) {
-    if (
-      value === null ||
-      value === undefined ||
-      value === ""
-    ) {
-      return NaN;
-    }
-
-    if (typeof value === "number") {
-      return Number.isFinite(value)
-        ? value
-        : NaN;
-    }
-
-    if (typeof value === "string") {
-      const cleaned = value
-        .replace("%", "")
-        .replace(/,/g, "")
-        .trim();
-
-      if (!cleaned) {
-        return NaN;
-      }
-
-      const numeric = Number(cleaned);
-
-      return Number.isFinite(numeric)
-        ? numeric
-        : NaN;
-    }
-
-    return NaN;
-  }
-
-  function qaPercentageFromCandidate(value) {
-    const numeric = qaNumeric(value);
-
-    if (!Number.isFinite(numeric)) {
-      return NaN;
-    }
-
-    // Already a percentage.
-    if (numeric > 1 && numeric <= 100) {
-      return numeric;
-    }
-
-    // Fraction such as 0.82 -> 82%.
-    if (numeric >= 0 && numeric <= 1) {
-      return numeric * 100;
-    }
-
-    return NaN;
-  }
-
-  let scoreValue = NaN;
-
-  // -------------------------------------------------------
-  // DIRECT PERCENTAGE VALUES
-  // -------------------------------------------------------
-
-  const percentageCandidates = [
-    overall?.percentage,
-    overall?.percentageScore,
-    overall?.scorePercentage,
-
-    result?.percentage,
-    result?.percentageScore,
-    result?.overallPercentage,
-
-    result?.results?.percentage,
-    result?.results?.percentageScore,
-
-    result?.evaluation?.percentage,
-  ];
-
-  for (const candidate of percentageCandidates) {
-
-    const percentage =
-      qaPercentageFromCandidate(candidate);
-
-    if (Number.isFinite(percentage)) {
-      scoreValue = percentage;
-      break;
-    }
-  }
-
-  // -------------------------------------------------------
-  // SCORE + MAX SCORE
-  // -------------------------------------------------------
-
-  if (!Number.isFinite(scoreValue)) {
-
-    const rawScoreCandidates = [
-      overall?.score,
-      overall?.value,
-
-      result?.score,
-      result?.qaScore,
-      result?.finalScore,
-
-      result?.results?.score,
-      result?.evaluation?.score,
-    ];
-
-    const maxScoreCandidates = [
-      overall?.maxScore,
-      overall?.maximumScore,
-      overall?.totalScore,
-
-      result?.maxScore,
-      result?.maximumScore,
-      result?.totalScore,
-
-      result?.results?.maxScore,
-      result?.evaluation?.maxScore,
-    ];
-
-    let rawScore = NaN;
-    let rawMaxScore = NaN;
-
-    for (const candidate of rawScoreCandidates) {
-
-      const numeric =
-        qaNumeric(candidate);
-
-      if (Number.isFinite(numeric)) {
-        rawScore = numeric;
-        break;
-      }
-    }
-
-    for (const candidate of maxScoreCandidates) {
-
-      const numeric =
-        qaNumeric(candidate);
-
-      if (Number.isFinite(numeric) && numeric > 0) {
-        rawMaxScore = numeric;
-        break;
-      }
-    }
-
-    if (
-      Number.isFinite(rawScore) &&
-      Number.isFinite(rawMaxScore)
-    ) {
-
-      scoreValue =
-        (rawScore / rawMaxScore) * 100;
-    }
-  }
-
-  // -------------------------------------------------------
-  // FALLBACK — CALCULATE FROM Q1-Q17 ANSWERS
-  // -------------------------------------------------------
-
-  if (!Number.isFinite(scoreValue)) {
-
-    const qaQuestions =
-      extractQuestions(result)
-        .map(normalizeQuestion);
-
-    let yesCount = 0;
-    let noCount = 0;
-
-    qaQuestions.forEach((question) => {
-
-      const answer =
-        String(
-          question?.answer ??
-          question?.result ??
-          ""
-        )
-          .trim()
-          .toUpperCase();
-
-      if (answer === "YES") {
-        yesCount += 1;
-      }
-
-      if (answer === "NO") {
-        noCount += 1;
-      }
-    });
-
-    const evaluated =
-      yesCount + noCount;
-
-    if (evaluated > 0) {
-
-      scoreValue =
-        (yesCount / evaluated) * 100;
-
-    }
-  }
-
-  // -------------------------------------------------------
-  // FINAL NORMALIZATION
-  // -------------------------------------------------------
-
-  if (Number.isFinite(scoreValue)) {
-
-    scoreValue =
-      Math.max(
-        0,
-        Math.min(
-          100,
-          scoreValue
-        )
-      );
-
-  }
-
-  const maxScore =
-    Number(
-      overall?.maxScore ??
-      0
-    );
-
-  const rating =
-    qaSafeText(
-      overall?.rating,
-      "Evaluation complete"
-    );
-
-  const summary =
-    qaSafeText(
-      overall?.summary,
-      "No executive summary was returned by the AI evaluator."
-    );
-
-  const metadata =
-    result?.metadata ||
-    {};
-
-  const incidentNumber =
-    metadata?.ticketNumber ||
-    result?.ticketNumber ||
-    currentQAIncidentContext?.number ||
-    "Current Incident";
-
-  const agent =
-    metadata?.agentName ||
-    result?.agentName ||
-    currentQAIncidentContext?.assignedTo ||
-    currentQAIncidentContext?.assigned_to ||
-    "Not available";
-
-  const evaluationType =
-    metadata?.evaluationType ||
-    result?.evaluationType ||
-    "Call";
-
-  // =======================================================
-  // HERO
-  // =======================================================
+  const scoreValue =
+    overall?.percentage ??
+    overall?.score ??
+    result?.score ??
+    result?.overallScore;
 
   if (score) {
     score.textContent =
-      Number.isFinite(scoreValue)
-        ? `${scoreValue.toFixed(0)}%`
+      Number.isFinite(Number(scoreValue))
+        ? `${Number(scoreValue).toFixed(0)}%`
         : "—";
   }
 
-  const meta =
-    document.getElementById("qaResultMeta");
-
   if (meta) {
+    const incidentNumber =
+      result?.metadata?.ticketNumber ||
+      result?.ticketNumber ||
+      currentQAIncidentContext?.number ||
+      "Current Incident";
+
+    const agent =
+      result?.metadata?.agentName ||
+      result?.agentName ||
+      "Agent";
+
     meta.textContent =
       `${agent} • ${incidentNumber} • AI-assisted QA evaluation`;
   }
 
-  const ratingElement =
-    document.getElementById("qaReportRating");
+  // =========================================================
+  // QA AGENT VERIFICATION RESULT
+  // =========================================================
+  //
+  // Displays the agent identity verification decision directly
+  // inside the Side Panel.
+  //
+  // MATCH:
+  //   Automatically verified.
+  //
+  // MISMATCH / UNKNOWN + reviewer approval:
+  //   Manually approved.
+  //
+  // This section does NOT change Q1-Q17 scoring.
+  // =========================================================
 
-  if (ratingElement) {
-    ratingElement.textContent =
-      rating;
-  }
+  const verification =
+    window.currentQAAgentVerification ||
+    result?.metadata?.agentIdentity ||
+    null;
 
-  const statusElement =
-    document.getElementById("qaReportStatus");
+  if (verification && questions) {
 
-  if (statusElement) {
-
-    const numericScore =
-      Number.isFinite(scoreValue)
-        ? scoreValue
-        : null;
-
-    let statusText =
-      "Evaluation Complete";
-
-    if (numericScore !== null) {
-
-      if (numericScore >= 90) {
-        statusText = "Excellent Performance";
-      } else if (numericScore >= 80) {
-        statusText = "Strong Performance";
-      } else if (numericScore >= 70) {
-        statusText = "Meets Expectations";
-      } else if (numericScore >= 60) {
-        statusText = "Needs Improvement";
-      } else {
-        statusText = "Immediate Coaching Required";
-      }
-
-    }
-
-    statusElement.textContent =
-      statusText;
-  }
-
-  // =======================================================
-  // INFORMATION CARDS
-  // =======================================================
-
-  const agentElement =
-    document.getElementById("qaReportAgent");
-
-  if (agentElement) {
-    agentElement.textContent =
-      qaSafeText(agent);
-  }
-
-  const incidentElement =
-    document.getElementById("qaReportIncident");
-
-  if (incidentElement) {
-    incidentElement.textContent =
-      qaSafeText(incidentNumber);
-  }
-
-  const evaluationElement =
-    document.getElementById("qaReportEvaluationType");
-
-  if (evaluationElement) {
-    evaluationElement.textContent =
-      qaSafeText(evaluationType);
-  }
-
-  const verificationElement =
-    document.getElementById("qaReportVerification");
-
-  if (verificationElement) {
-
-    const verification =
-      window.currentQAAgentVerification ||
-      {};
-
-    const verificationStatus =
+    const statusValue =
       String(
-        verification?.status ||
-        "UNKNOWN"
+        verification.status || "UNKNOWN"
       ).toUpperCase();
 
-    if (verificationStatus === "MATCH") {
-      verificationElement.textContent =
-        "✓ MATCH";
-    } else if (
-      verification?.reviewerApproved
-    ) {
-      verificationElement.textContent =
-        "✓ APPROVED";
-    } else if (
-      verificationStatus === "MISMATCH"
-    ) {
-      verificationElement.textContent =
-        "⚠ MISMATCH";
-    } else {
-      verificationElement.textContent =
-        "REVIEWED";
+    const isMatch =
+      statusValue === "MATCH";
+
+    const isApproved =
+      verification.approved === true;
+
+    const statusLabel =
+      isMatch
+        ? "✓ Automatically Verified"
+        : isApproved
+          ? "✓ Manually Approved"
+          : statusValue === "MISMATCH"
+            ? "⚠ Agent Mismatch"
+            : "⚠ Identity Not Verified";
+
+    const statusColor =
+      isMatch
+        ? "#15803d"
+        : isApproved
+          ? "#b45309"
+          : "#b91c1c";
+
+    const statusBackground =
+      isMatch
+        ? "#f0fdf4"
+        : isApproved
+          ? "#fffbeb"
+          : "#fef2f2";
+
+    const statusBorder =
+      isMatch
+        ? "#bbf7d0"
+        : isApproved
+          ? "#fde68a"
+          : "#fecaca";
+
+    const expectedAgent =
+      qaSafeText(
+        verification.expectedAgent ||
+        currentQAIncidentContext?.assignedTo ||
+        currentQAIncidentContext?.assigned_to,
+        "Not available"
+      );
+
+    const recordingAgent =
+      qaSafeText(
+        verification.recordingAgent,
+        "Not identified"
+      );
+
+    const confidence =
+      qaSafeText(
+        verification.confidence,
+        "UNDETERMINED"
+      );
+
+    const reason =
+      qaSafeText(
+        verification.reason,
+        "No additional verification details available."
+      );
+
+    const decisionText =
+      isMatch
+        ? "The recording agent matches the agent assigned to this incident."
+        : isApproved
+          ? "The recording did not automatically match the incident agent, but the reviewer approved continuation."
+          : "The recording was not approved for evaluation against this incident.";
+
+    const verificationCard =
+      document.createElement("div");
+
+    verificationCard.id =
+      "qaAgentVerificationResult";
+
+    verificationCard.style.cssText = `
+      margin: 0 0 16px 0;
+      border: 1px solid ${statusBorder};
+      border-radius: 14px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    `;
+
+    verificationCard.innerHTML = `
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:14px 16px;
+        background:${statusBackground};
+        border-bottom:1px solid ${statusBorder};
+      ">
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:10px;
+          min-width:0;
+        ">
+
+          <div style="
+            width:32px;
+            height:32px;
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#ffffff;
+            border:1px solid ${statusBorder};
+            color:${statusColor};
+            font-size:17px;
+            font-weight:700;
+            flex-shrink:0;
+          ">
+            ${isMatch ? "✓" : isApproved ? "✓" : "!"}
+          </div>
+
+          <div style="min-width:0;">
+
+            <div style="
+              font-size:13px;
+              font-weight:700;
+              color:#0f172a;
+              line-height:1.3;
+            ">
+              Agent Identity Verification
+            </div>
+
+            <div style="
+              margin-top:3px;
+              font-size:12px;
+              font-weight:700;
+              color:${statusColor};
+            ">
+              ${qaSafeText(statusLabel)}
+            </div>
+
+          </div>
+        </div>
+
+        <div style="
+          padding:5px 9px;
+          border-radius:999px;
+          background:#ffffff;
+          border:1px solid ${statusBorder};
+          color:${statusColor};
+          font-size:10px;
+          font-weight:800;
+          letter-spacing:.4px;
+          white-space:nowrap;
+        ">
+          ${
+            isMatch
+              ? "AUTO VERIFIED"
+              : isApproved
+                ? "REVIEW APPROVED"
+                : "REVIEW REQUIRED"
+          }
+        </div>
+
+      </div>
+
+      <div style="padding:14px 16px;">
+
+        <div style="
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:10px;
+        ">
+
+          <div style="
+            padding:10px 11px;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            background:#f8fafc;
+          ">
+
+            <div style="
+              font-size:10px;
+              font-weight:700;
+              color:#64748b;
+              text-transform:uppercase;
+              letter-spacing:.4px;
+            ">
+              Incident Assigned To
+            </div>
+
+            <div style="
+              margin-top:5px;
+              font-size:12px;
+              font-weight:600;
+              color:#0f172a;
+              word-break:break-word;
+            ">
+              ${expectedAgent}
+            </div>
+
+          </div>
+
+          <div style="
+            padding:10px 11px;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            background:#f8fafc;
+          ">
+
+            <div style="
+              font-size:10px;
+              font-weight:700;
+              color:#64748b;
+              text-transform:uppercase;
+              letter-spacing:.4px;
+            ">
+              Recording Agent
+            </div>
+
+            <div style="
+              margin-top:5px;
+              font-size:12px;
+              font-weight:600;
+              color:#0f172a;
+              word-break:break-word;
+            ">
+              ${recordingAgent}
+            </div>
+
+          </div>
+
+        </div>
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:8px;
+          margin-top:10px;
+          font-size:11px;
+          color:#475569;
+        ">
+
+          <span style="font-weight:700;">
+            Recording Confidence:
+          </span>
+
+          <span style="
+            padding:3px 7px;
+            border-radius:6px;
+            background:#f1f5f9;
+            color:#334155;
+            font-weight:700;
+          ">
+            ${confidence}
+          </span>
+
+        </div>
+
+        <div style="
+          margin-top:10px;
+          padding:10px 11px;
+          border-left:3px solid ${statusBorder};
+          border-radius:0 8px 8px 0;
+          background:#f8fafc;
+          font-size:11px;
+          line-height:1.5;
+          color:#475569;
+        ">
+
+          <div style="
+            margin-bottom:3px;
+            font-size:10px;
+            font-weight:800;
+            color:#64748b;
+            text-transform:uppercase;
+            letter-spacing:.4px;
+          ">
+            Verification Decision
+          </div>
+
+          ${qaSafeText(decisionText)}
+
+          <div style="
+            margin-top:5px;
+          ">
+            ${reason}
+          </div>
+
+        </div>
+
+      </div>
+    `;
+
+    const resultParent =
+      questions.parentNode;
+
+    if (resultParent) {
+      resultParent.insertBefore(
+        verificationCard,
+        questions
+      );
     }
-
   }
-
-  // =======================================================
-  // EXECUTIVE SUMMARY
-  // =======================================================
-
-  const summaryElement =
-    document.getElementById("qaReportSummary");
-
-  if (summaryElement) {
-    summaryElement.textContent =
-      summary;
-  }
-
-  // =======================================================
-  // QUESTIONS
-  // =======================================================
 
   const criteria =
     window.QA_CRITERIA ||
@@ -9602,104 +9542,17 @@ function renderQAResult(result) {
   const items =
     qaExtractQuestions(result);
 
-  const questionCount =
-    document.getElementById("qaQuestionCount");
-
-  if (questionCount) {
-    questionCount.textContent =
-      `${items.length} criteria reviewed`;
-  }
-
-  // =======================================================
-  // SCORE STATISTICS
-  // =======================================================
-
-  let positive = 0;
-  let negative = 0;
-  let na = 0;
-  let unknown = 0;
-
-  items.forEach((item) => {
-
-    const value =
-      item?.answer ??
-      item?.result ??
-      item?.value ??
-      item?.status ??
-      item?.score ??
-      "";
-
-    const normalized =
-      qaSafeText(value, "")
-        .toUpperCase()
-        .replace(/-/g, "_");
-
-    if (normalized === "YES") {
-      positive++;
-    } else if (normalized === "NO") {
-      negative++;
-    } else if (
-      normalized === "N/A" ||
-      normalized === "NA"
-    ) {
-      na++;
-    } else if (
-      normalized === "UNABLE_TO_DETERMINE" ||
-      normalized === "UNDETERMINED"
-    ) {
-      unknown++;
-    }
-
-  });
-
-  const answeredElement =
-    document.getElementById("qaScoreAnswered");
-
-  const passedElement =
-    document.getElementById("qaScorePassed");
-
-  const failedElement =
-    document.getElementById("qaScoreFailed");
-
-  const naElement =
-    document.getElementById("qaScoreNA");
-
-  if (answeredElement) {
-    answeredElement.textContent =
-      items.length;
-  }
-
-  if (passedElement) {
-    passedElement.textContent =
-      positive;
-  }
-
-  if (failedElement) {
-    failedElement.textContent =
-      negative;
-  }
-
-  if (naElement) {
-    naElement.textContent =
-      na;
-  }
-
-  // =======================================================
-  // QUESTION RENDERING
-  // =======================================================
-
   if (!items.length) {
-
     questions.innerHTML = `
       <div class="qa-question-card">
         <div class="qa-question-number">—</div>
         <div>
           <div class="qa-question-title">
-            No question-level results were returned.
+            QA result received
           </div>
           <div class="qa-question-evidence">
-            The overall evaluation was received, but
-            individual Q1–Q17 records were not available.
+            The evaluation completed, but the question-level
+            result structure was not available for display.
           </div>
         </div>
         <div class="qa-question-score qa-badge-neutral">
@@ -9721,36 +9574,29 @@ function renderQAResult(result) {
           {};
 
         const value =
-          item?.answer ??
-          item?.result ??
-          item?.value ??
-          item?.status ??
-          item?.score ??
+          item.result ??
+          item.answer ??
+          item.value ??
+          item.status ??
+          item.score ??
           "—";
 
         const evidence =
-          item?.evidence ??
-          item?.reason ??
-          item?.reasoning ??
-          item?.explanation ??
-          item?.notes ??
-          "";
-
-        const confidence =
-          item?.confidence ||
+          item.evidence ??
+          item.reason ??
+          item.reasoning ??
+          item.explanation ??
+          item.notes ??
           "";
 
         const badge =
-          qaResultBadge(
-            value,
-            criterion
-          );
+          qaResultBadge(value, criterion);
 
         return `
           <div class="qa-question-card">
 
             <div class="qa-question-number">
-              Q${item?.id || index + 1}
+              Q${item.id || index + 1}
             </div>
 
             <div>
@@ -9758,9 +9604,9 @@ function renderQAResult(result) {
               <div class="qa-question-title">
                 ${qaSafeText(
                   criterion.title ||
-                  item?.title ||
-                  item?.question,
-                  `Question ${item?.id || index + 1}`
+                  item.title ||
+                  item.question,
+                  `Question ${item.id || index + 1}`
                 )}
               </div>
 
@@ -9769,16 +9615,6 @@ function renderQAResult(result) {
                   ? `
                     <div class="qa-question-evidence">
                       ${qaSafeText(evidence)}
-                    </div>
-                  `
-                  : ""
-              }
-
-              ${
-                confidence
-                  ? `
-                    <div class="qa-question-evidence">
-                      Confidence: ${qaSafeText(confidence)}
                     </div>
                   `
                   : ""
@@ -9796,197 +9632,44 @@ function renderQAResult(result) {
       }).join("");
   }
 
-  // =======================================================
-  // COACHING HELPERS
-  // =======================================================
-
-  const normalizeFeedback =
-    (value) => {
-
-      if (!Array.isArray(value)) {
-        const text =
-          qaSafeText(value, "");
-
-        return text
-          ? [text]
-          : [];
-      }
-
-      return value
-        .map((item) => {
-
-          if (
-            item &&
-            typeof item === "object"
-          ) {
-
-            return (
-              item.text ||
-              item.message ||
-              item.description ||
-              item.action ||
-              item.title ||
-              ""
-            );
-
-          }
-
-          return String(item || "");
-
-        })
-        .map((item) =>
-          String(item || "").trim()
-        )
-        .filter(Boolean);
-
-    };
+  const q17 =
+    result?.q17 ||
+    result?.feedback ||
+    {};
 
   const strengths =
-    normalizeFeedback(
-      q17?.strengths
-    );
-
-  const coaching =
-    normalizeFeedback(
-      q17?.coaching
-    );
-
-  const otis =
-    normalizeFeedback(
-      q17?.otis
-    );
-
-  // =======================================================
-  // COACHING LIST RENDERER
-  // =======================================================
-
-  const renderFeedbackList =
-    (values, emptyText) => {
-
-      if (!values.length) {
-        return `
-          <div class="qa-coaching-item">
-            ${qaSafeText(
-              emptyText,
-              "No additional feedback was provided."
-            )}
-          </div>
-        `;
-      }
-
-      return values
-        .map(
-          (value) => `
-            <div class="qa-coaching-item">
-              ${qaSafeText(value)}
-            </div>
-          `
-        )
-        .join("");
-
-    };
-
-  const strengthsElement =
     document.getElementById("qaStrengths");
 
-  if (strengthsElement) {
-    strengthsElement.innerHTML =
-      renderFeedbackList(
-        strengths,
-        "No specific strengths were identified."
-      );
-  }
-
-  const coachingElement =
+  const coaching =
     document.getElementById("qaCoaching");
 
-  if (coachingElement) {
-    coachingElement.innerHTML =
-      renderFeedbackList(
-        coaching,
-        "No specific coaching priorities were identified."
-      );
-  }
-
-  const otiElement =
+  const otis =
     document.getElementById("qaOTIs");
 
-  if (otiElement) {
-    otiElement.innerHTML =
-      renderFeedbackList(
-        otis,
-        "No specific opportunities to improve were identified."
-      );
-  }
-
-  const remarksElement =
+  const remarks =
     document.getElementById("qaRemarks");
 
-  if (remarksElement) {
-
-    remarksElement.textContent =
-      qaSafeText(
-        q17?.remarks,
-        "No final remarks were provided."
-      );
-
+  if (strengths) {
+    strengths.textContent =
+      qaArrayText(q17.strengths);
   }
 
-  // =======================================================
-  // COACHING ACTION PLAN
-  // =======================================================
-
-  const actionPlan =
-    document.getElementById(
-      "qaCoachingActionPlan"
-    );
-
-  if (actionPlan) {
-
-    const actions = [
-      ...coaching,
-      ...otis,
-    ];
-
-    if (!actions.length) {
-
-      actionPlan.innerHTML = `
-        <div class="qa-action-empty">
-          No additional coaching actions were identified
-          from this evaluation.
-        </div>
-      `;
-
-    } else {
-
-      actionPlan.innerHTML =
-        actions
-          .slice(0, 8)
-          .map(
-            (action, index) => `
-              <div class="qa-action-item">
-
-                <div class="qa-action-number">
-                  ${index + 1}
-                </div>
-
-                <div class="qa-action-text">
-                  ${qaSafeText(action)}
-                </div>
-
-              </div>
-            `
-          )
-          .join("");
-
-    }
-
+  if (coaching) {
+    coaching.textContent =
+      qaArrayText(q17.coaching);
   }
 
-  // =======================================================
-  // ENABLE EXPORTS
-  // =======================================================
+  if (otis) {
+    otis.textContent =
+      qaArrayText(q17.otis);
+  }
 
+  if (remarks) {
+    remarks.textContent =
+      qaSafeText(q17.remarks, "None");
+  }
+
+  // Enable exports only after a real result exists.
   [
     "btnExportQAWord",
     "btnExportQAPDF",
@@ -10003,109 +9686,10 @@ function renderQAResult(result) {
   });
 
   console.log(
-    "QA performance report rendered:",
-    {
-      score: scoreValue,
-      maxScore,
-      rating,
-      questions: items.length,
-      strengths: strengths.length,
-      coaching: coaching.length,
-      otis: otis.length,
-    }
+    "QA result rendered:",
+    result
   );
 }
 
 window.renderQAResult = renderQAResult;
 
-// =========================================================
-// QA REPORT EXPORT — PDF
-// =========================================================
-// The QA report is generated from the completed QA result.
-// Nothing is rendered into the side panel for export.
-// =========================================================
-
-async function exportCurrentQAReportPDF() {
-
-  const result =
-    window.currentQAResult;
-
-  if (!result) {
-    showToast(
-      "Please complete the QA evaluation first."
-    );
-    return;
-  }
-
-  const button =
-    document.getElementById(
-      "btnExportQAPDF"
-    );
-
-  try {
-
-    if (button) {
-      button.disabled = true;
-    }
-
-    showToast(
-      "Preparing professional QA PDF report..."
-    );
-
-    const blob =
-      await exportQAReportPDF(
-        result
-      );
-
-    const incidentNumber =
-      String(
-        result?.metadata?.ticketNumber ||
-        result?.ticketNumber ||
-        currentQAIncidentContext?.number ||
-        "Incident"
-      ).replace(
-        /[^a-z0-9_-]/gi,
-        "_"
-      );
-
-    downloadReportBlob(
-      blob,
-      `QA-Evaluation-Report-${incidentNumber}.pdf`
-    );
-
-    showToast(
-      "QA PDF report downloaded successfully."
-    );
-
-  } catch (error) {
-
-    console.error(
-      "QA PDF EXPORT ERROR:",
-      error
-    );
-
-    showToast(
-      error?.message ||
-      "Unable to export QA PDF report."
-    );
-
-  } finally {
-
-    if (button) {
-      button.disabled =
-        !window.currentQAResult;
-    }
-  }
-}
-
-
-// =========================================================
-// QA PDF EXPORT BUTTON
-// =========================================================
-
-document
-  .getElementById("btnExportQAPDF")
-  ?.addEventListener(
-    "click",
-    exportCurrentQAReportPDF
-  );
