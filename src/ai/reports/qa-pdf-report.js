@@ -1152,19 +1152,31 @@ class QAPDFReport {
     const innerLeft =
       this.margin + leftColumnWidth + 7;
 
+    /*
+     * =====================================================
+     * SAFE HORIZONTAL TEXT GRID
+     * =====================================================
+     *
+     * Keep a fixed, generous right-side padding so long
+     * evidence text never touches or visually crosses the
+     * question-card border.
+     */
+
+    const rightPadding = 14;
+
     const innerRight =
       this.margin +
       this.contentWidth -
-      7;
+      rightPadding;
 
     const textWidth =
       innerRight - innerLeft;
 
     const titleWidth =
-      textWidth - 4;
+      Math.max(40, textWidth - 2);
 
     const evidenceWidth =
-      textWidth;
+      Math.max(40, textWidth);
 
     const titleLines =
       this.doc.splitTextToSize(
