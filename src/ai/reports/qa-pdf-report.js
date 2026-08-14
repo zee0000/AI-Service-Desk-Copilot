@@ -361,7 +361,21 @@ class QAPDFReport {
   }
 
   setText(color) {
-    this.doc.setTextColor(...color);
+    const safeColor =
+      Array.isArray(color) &&
+      color.length >= 3 &&
+      color.every(
+        (value) =>
+          Number.isFinite(Number(value))
+      )
+        ? color
+        : [15, 23, 42];
+
+    this.doc.setTextColor(
+      Number(safeColor[0]),
+      Number(safeColor[1]),
+      Number(safeColor[2])
+    );
   }
 
   setDraw(color) {
