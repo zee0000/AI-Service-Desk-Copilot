@@ -1300,7 +1300,7 @@ class QAPDFReport {
     );
 
     this.setText(
-      theme.text
+      COLORS.navy
     );
 
     this.doc.text(
@@ -1392,7 +1392,7 @@ class QAPDFReport {
     );
 
     this.setText(
-      theme.text
+      COLORS.navy
     );
 
     this.doc.text(
