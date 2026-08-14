@@ -269,6 +269,12 @@ Return ONLY valid JSON using this structure:
     }
   ],
   "callReference": "",
+  "agentIdentity": {
+    "name": "",
+    "confidence": "",
+    "evidence": "",
+    "source": ""
+  },
   "opening": {
     "detected": "",
     "evidence": ""
@@ -300,7 +306,51 @@ Rules:
 - Use only information supported by the recording.
 - If something cannot be determined, use an empty string,
   empty array, or "UNDETERMINED".
-- Do not score the agent.
+
+AGENT IDENTITY EXTRACTION:
+
+Try to identify the actual agent speaking in the recording.
+
+Only identify the agent by name when the recording itself
+provides reliable evidence, such as:
+
+- The agent introduces themselves by name.
+- The customer addresses the agent by name.
+- Another speaker explicitly identifies the agent.
+- The recording contains another reliable agent-identification statement.
+
+Do NOT infer the agent's identity from:
+
+- Voice characteristics.
+- Accent.
+- Voice similarity.
+- Filename.
+- ServiceNow ticket information.
+- Assigned To information.
+- External context.
+- Previous recordings.
+
+Never guess an agent's name.
+
+If the recording does not reliably identify the agent, return:
+
+"agentIdentity": {
+  "name": "",
+  "confidence": "UNDETERMINED",
+  "evidence": "",
+  "source": "not_identified"
+}
+
+If the recording reliably identifies the agent, return:
+
+"agentIdentity": {
+  "name": "Actual Agent Name",
+  "confidence": "HIGH",
+  "evidence": "Exact or concise evidence from the recording.",
+  "source": "recording"
+}
+
+Do not score the agent.
 - Do not make the final QA decision.
 - Do not judge voice pitch, volume, accent, or speaking style
   as rude unless the actual conversational behavior supports
@@ -431,6 +481,12 @@ Rules:
       transcript: cleaned,
       speakers: [],
       callReference: "",
+      agentIdentity: {
+        name: "",
+        confidence: "UNDETERMINED",
+        evidence: "",
+        source: "not_identified",
+      },
       opening: {
         detected: "",
         evidence: "",
@@ -483,6 +539,39 @@ Rules:
 
     callReference:
       String(parsed?.callReference || ""),
+
+    agentIdentity:
+      parsed?.agentIdentity &&
+      typeof parsed.agentIdentity === "object"
+        ? {
+            name:
+              String(
+                parsed.agentIdentity.name || ""
+              ).trim(),
+
+            confidence:
+              String(
+                parsed.agentIdentity.confidence ||
+                "UNDETERMINED"
+              ).trim(),
+
+            evidence:
+              String(
+                parsed.agentIdentity.evidence || ""
+              ).trim(),
+
+            source:
+              String(
+                parsed.agentIdentity.source ||
+                "not_identified"
+              ).trim(),
+          }
+        : {
+            name: "",
+            confidence: "UNDETERMINED",
+            evidence: "",
+            source: "not_identified",
+          },
 
     opening:
       parsed?.opening || {

@@ -802,12 +802,64 @@ export async function evaluateQA({
         callReference:
           audioAnalysis?.callReference ||
           "",
+
+        agentIdentity:
+          audioAnalysis?.agentIdentity &&
+          typeof audioAnalysis.agentIdentity === "object"
+            ? {
+                name:
+                  audioAnalysis.agentIdentity.name ||
+                  "",
+
+                confidence:
+                  audioAnalysis.agentIdentity.confidence ||
+                  "UNDETERMINED",
+
+                evidence:
+                  audioAnalysis.agentIdentity.evidence ||
+                  "",
+
+                source:
+                  audioAnalysis.agentIdentity.source ||
+                  "not_identified",
+              }
+            : {
+                name: "",
+                confidence: "UNDETERMINED",
+                evidence: "",
+                source: "not_identified",
+              },
       },
 
       transcript:
         audioAnalysis?.transcript ||
         "",
     });
+
+  console.log("========================================");
+  console.log("QA AGENT IDENTITY HANDOFF");
+  console.log(
+    "Expected Agent:",
+    qaContext?.incident?.assignedTo ||
+    qaContext?.incident?.assigned_to ||
+    ""
+  );
+  console.log(
+    "Recording Agent:",
+    qaContext?.audio?.agentIdentity?.name ||
+    ""
+  );
+  console.log(
+    "Recording Agent Confidence:",
+    qaContext?.audio?.agentIdentity?.confidence ||
+    "UNDETERMINED"
+  );
+  console.log(
+    "Recording Agent Evidence:",
+    qaContext?.audio?.agentIdentity?.evidence ||
+    ""
+  );
+  console.log("========================================");
 
   // =========================================================
   // QA CONTEXT HANDOFF DIAGNOSTIC

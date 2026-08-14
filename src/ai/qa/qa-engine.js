@@ -1136,6 +1136,55 @@ function inferCallReference(audio = {}, transcript = "") {
   return match?.[1] || "N/A";
 }
 
+
+function normalizeAgentIdentity(value = "") {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[.,]+$/g, "");
+}
+
+export function validateQAAgentIdentity({
+  expectedAgent = "",
+  recordingAgent = "",
+} = {}) {
+  const expected = normalizeAgentIdentity(expectedAgent);
+  const recording = normalizeAgentIdentity(recordingAgent);
+
+  if (!expected || !recording) {
+    return {
+      status: "UNKNOWN",
+      expectedAgent: expectedAgent || "",
+      recordingAgent: recordingAgent || "",
+      reason:
+        !expected && !recording
+          ? "Neither the ServiceNow assigned agent nor the recording agent could be determined."
+          : !expected
+            ? "ServiceNow Assigned To could not be determined."
+            : "The recording did not reliably identify the agent.",
+    };
+  }
+
+  if (expected === recording) {
+    return {
+      status: "MATCH",
+      expectedAgent,
+      recordingAgent,
+      reason:
+        "The ServiceNow Assigned To agent matches the agent identified in the recording.",
+    };
+  }
+
+  return {
+    status: "MISMATCH",
+    expectedAgent,
+    recordingAgent,
+    reason:
+      "The ServiceNow Assigned To agent does not match the agent identified in the recording.",
+  };
+}
+
 export function buildQAMetadata({
   incident = {},
   audio = {},
@@ -1150,13 +1199,41 @@ export function buildQAMetadata({
         "interactionType"
       ) || "Call",
 
+    expectedAgent:
+      getIncidentValue(
+        incident,
+        "assignedTo",
+        "assigned_to"
+      ) || "",
+
+    // Keep legacy agentName for existing UI compatibility.
+    // It represents the expected ServiceNow agent only.
     agentName:
       getIncidentValue(
         incident,
-        "agentName",
         "assignedTo",
         "assigned_to"
       ) || "Not available",
+
+    recordingAgent:
+      String(
+        audio?.agentIdentity?.name ||
+        ""
+      ).trim(),
+
+    agentIdentity:
+      validateQAAgentIdentity({
+        expectedAgent:
+          getIncidentValue(
+            incident,
+            "assignedTo",
+            "assigned_to"
+          ) || "",
+
+        recordingAgent:
+          audio?.agentIdentity?.name ||
+          "",
+      }),
 
     region:
       getIncidentValue(incident, "region") ||
