@@ -737,29 +737,78 @@ function getActivityText() {
 // TIMELINE PARSER
 // =========================================
 
+
 function parseActivities() {
+
   const timeline = [];
 
-  document.querySelectorAll("#sn_form_inline_stream_entries li.h-card").forEach((card) => {
-    const author = card.querySelector(".sn-card-component-createdby")?.innerText?.trim() || "";
+  console.log("========== ROBUST TIMELINE ==========");
 
-    const type = card.querySelector(".sn-card-component-time span")?.innerText?.trim() || "";
+  const cards = [
+    ...document.querySelectorAll(
+      "#sn_form_inline_stream_entries li.h-card"
+    ),
+    ...document.querySelectorAll(".h-card")
+  ];
 
-    const date = card.querySelector(".date-calendar")?.innerText?.trim() || "";
+  const uniqueCards =
+    [...new Set(cards)];
+
+  uniqueCards.forEach((card) => {
+
+    const author =
+      card.querySelector(
+        ".sn-card-component-createdby"
+      )?.innerText?.trim() || "";
+
+    const type =
+      (
+        card.querySelector(
+          ".sn-card-component-time span"
+        )?.innerText ||
+
+        card.querySelector(
+          ".sn-card-component-time"
+        )?.innerText ||
+
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const date =
+      card.querySelector(
+        ".date-calendar"
+      )?.innerText?.trim() || "";
 
     let content = "";
 
-    const summary = card.querySelector(".sn-card-component_summary");
+    const summary =
+      card.querySelector(
+        ".sn-card-component_summary"
+      );
 
-    if (summary) content = summary.innerText.trim();
+    if (summary) {
+      content =
+        summary.innerText.trim();
+    }
 
     if (!content) {
-      const records = card.querySelector(".sn-card-component_records");
 
-      if (records) content = records.innerText.trim();
+      const records =
+        card.querySelector(
+          ".sn-card-component_records"
+        );
+
+      if (records) {
+        content =
+          records.innerText.trim();
+      }
+
     }
 
     timeline.push({
+
       author,
 
       type,
@@ -767,24 +816,60 @@ function parseActivities() {
       date,
 
       content,
+
     });
+
   });
 
-  console.log("========== TIMELINE ==========");
+  console.log(
+    "TIMELINE FOUND:",
+    timeline.length
+  );
+
   console.table(timeline);
 
   return timeline;
 }
+
 function getTags() {
-  console.log("Tag container:", document.querySelector("#document_tags"));
-  console.log("getTags() called");
 
   const tags = [];
 
-  document.querySelectorAll("#document_tags .tagit-label").forEach((tag) => {
-    tags.push({
-      name: tag.innerText.trim(),
+  const selectors = [
+    "#document_tags .tagit-label",
+    "#document_tags .tagit-choice",
+    "#document_tags .tag",
+    ".tagit-label",
+    "[data-tag]"
+  ];
+
+  const seen = new Set();
+
+  selectors.forEach((selector) => {
+
+    document.querySelectorAll(selector).forEach((element) => {
+
+      const name =
+        (
+          element.innerText ||
+          element.textContent ||
+          element.getAttribute("data-tag") ||
+          ""
+        )
+          .trim();
+
+      if (!name || seen.has(name)) {
+        return;
+      }
+
+      seen.add(name);
+
+      tags.push({
+        name,
+      });
+
     });
+
   });
 
   console.log("========== TAGS ==========");
@@ -792,61 +877,220 @@ function getTags() {
 
   return tags;
 }
+
 function getKnowledge() {
+
   const knowledge = [];
-  console.log("KB table:", document.querySelector("#incident\\.m2m_kb_task\\.task_table"));
-  document.querySelectorAll("#incident\\.m2m_kb_task\\.task_table tbody tr").forEach((row) => {
-    const cells = row.querySelectorAll("td");
 
-    if (cells.length < 4) return;
+  console.log("========== ROBUST KNOWLEDGE EXTRACTION ==========");
 
-    const numberLink = cells[2].querySelector("a");
-    const titleLink = cells[3].querySelector("a");
+  const selectors = [
+    "#incident\\.m2m_kb_task\\.task_table tbody tr",
+    "#incident\\.m2m_kb_task\\.task_table tr",
+    "table[id*='m2m_kb'] tbody tr",
+    "table[id*='kb'] tbody tr",
+    "table[id*='knowledge'] tbody tr",
+    "[data-list-id*='kb'] tbody tr",
+    ".knowledge-list tbody tr",
+    ".sn-list-table tbody tr"
+  ];
 
-    knowledge.push({
-      number: numberLink ? numberLink.innerText.trim() : "",
-      title: titleLink ? titleLink.innerText.trim() : "",
-      href: numberLink ? numberLink.href : "",
+  const rows = [];
+
+  for (const selector of selectors) {
+
+    document.querySelectorAll(selector).forEach((row) => {
+
+      if (!rows.includes(row)) {
+        rows.push(row);
+      }
+
     });
+
+  }
+
+  console.log("KB candidate rows:", rows.length);
+
+  rows.forEach((row) => {
+
+    const links = [...row.querySelectorAll("a")];
+
+    const texts = links
+      .map((a) => (a.innerText || a.textContent || "").trim())
+      .filter(Boolean);
+
+    if (!texts.length) {
+      return;
+    }
+
+    let number = "";
+    let title = "";
+    let href = "";
+
+    for (const link of links) {
+
+      const text =
+        (link.innerText || link.textContent || "").trim();
+
+      const hrefValue =
+        link.href ||
+        link.getAttribute("href") ||
+        "";
+
+      if (!number && /^KB\d+/i.test(text)) {
+        number = text;
+        href = hrefValue;
+        continue;
+      }
+
+      if (!title && text) {
+        title = text;
+      }
+
+    }
+
+    if (!number) {
+
+      const rowText =
+        (row.innerText || row.textContent || "").trim();
+
+      const match =
+        rowText.match(/\bKB\d{4,}\b/i);
+
+      if (match) {
+        number = match[0];
+      }
+
+    }
+
+    if (!title) {
+
+      title =
+        (row.innerText || row.textContent || "")
+          .replace(number, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+    }
+
+    if (number || title) {
+
+      const duplicate =
+        knowledge.some(
+          (item) =>
+            item.number === number &&
+            item.title === title
+        );
+
+      if (!duplicate) {
+
+        knowledge.push({
+          number,
+          title,
+          href,
+        });
+
+      }
+
+    }
+
   });
 
-  console.log("========== KNOWLEDGE ==========");
+  // Fallback: scan visible page text/links for KB references.
+  if (!knowledge.length) {
+
+    document.querySelectorAll("a").forEach((link) => {
+
+      const text =
+        (link.innerText || link.textContent || "").trim();
+
+      const match =
+        text.match(/\bKB\d{4,}\b/i);
+
+      if (!match) {
+        return;
+      }
+
+      const number = match[0];
+
+      if (
+        knowledge.some(
+          (item) => item.number === number
+        )
+      ) {
+        return;
+      }
+
+      knowledge.push({
+        number,
+        title: text,
+        href:
+          link.href ||
+          link.getAttribute("href") ||
+          "",
+      });
+
+    });
+
+  }
+
+  console.log("KNOWLEDGE FOUND:", knowledge.length);
   console.table(knowledge);
 
   return knowledge;
 }
+
+
 function getAttachments() {
-  console.log("===== USING content.js getAttachments() =====");
-  console.log("getAttachments() called at:", new Date().toLocaleTimeString());
+
+  console.log("===== ROBUST getAttachments() =====");
+
   const attachments = [];
   const seen = new Set();
 
-  const links = document.querySelectorAll(
-    "a[href*='sys_attachment'], a[href*='view=true&sys_id=']"
-  );
+  const selectors = [
+    "a[href*='sys_attachment']",
+    "a[href*='view=true&sys_id=']",
+    "a[href*='sys_attachment.do']",
+    "a[href*='sys_attachment_list.do']"
+  ];
 
-  console.log("Links found:", links.length);
+  const links = [];
 
-  console.log("FOUND LINKS:", links.length);
-  console.log("Document readyState:", document.readyState);
-  console.log("URL:", location.href);
-  console.log("Body length:", document.body?.innerText.length);
+  selectors.forEach((selector) => {
 
-  links.forEach((link) => {
-    console.log({
-      text: link.innerText,
-      title: link.title,
-      aria: link.getAttribute("aria-label"),
-      href: link.href,
+    document.querySelectorAll(selector).forEach((link) => {
+
+      if (!links.includes(link)) {
+        links.push(link);
+      }
+
     });
 
+  });
+
+  console.log("Attachment candidates:", links.length);
+
+  links.forEach((link) => {
+
     const name =
-      (link.innerText || "").trim() ||
-      link.getAttribute("title") ||
-      link.getAttribute("download") ||
-      link.getAttribute("aria-label") ||
-      "Attachment";
-    // Ignore activity stream labels
+      (
+        link.innerText ||
+        link.getAttribute("title") ||
+        link.getAttribute("download") ||
+        link.getAttribute("aria-label") ||
+        ""
+      ).trim();
+
+    const href =
+      link.href ||
+      link.getAttribute("href") ||
+      "";
+
+    if (!href) {
+      return;
+    }
+
     if (
       name.startsWith("Attached by") ||
       name.startsWith("Added by") ||
@@ -855,16 +1099,31 @@ function getAttachments() {
       return;
     }
 
-    if (seen.has(name)) return;
+    const finalName =
+      name ||
+      href.split("/").pop() ||
+      "Attachment";
 
-    seen.add(name);
+    const key =
+      finalName + "|" + href;
+
+    if (seen.has(key)) {
+      return;
+    }
+
+    seen.add(key);
 
     attachments.push({
-      id: crypto.randomUUID(),
 
-      name,
+      id:
+        typeof crypto !== "undefined" &&
+        crypto.randomUUID
+          ? crypto.randomUUID()
+          : String(Date.now()) + Math.random(),
 
-      url: link.href,
+      name: finalName,
+
+      url: href,
 
       selected: true,
 
@@ -885,14 +1144,17 @@ function getAttachments() {
       hash: "",
 
       document: null,
+
     });
+
   });
 
-  console.log("========== ATTACHMENTS ==========");
+  console.log("ATTACHMENTS FOUND:", attachments.length);
   console.table(attachments);
 
   return attachments;
 }
+
 function buildTimeline(lines) {
   const timeline = [];
 
@@ -984,138 +1246,180 @@ function testEmailIframe() {
     console.error("Cannot access iframe:", e);
   }
 }
+
 async function getEmails() {
+
   const emails = [];
-  console.log("===== GET EMAILS =====");
-  for (const card of document.querySelectorAll(".h-card")) {
-    console.log("CARD FOUND");
-    const type = card.querySelector(".sn-card-component-time span");
 
-    if (!type) {
-      console.log("NO TYPE");
+  console.log("========== ROBUST GET EMAILS ==========");
+
+  const cards = [
+    ...document.querySelectorAll(
+      "#sn_form_inline_stream_entries li.h-card"
+    ),
+    ...document.querySelectorAll(".h-card")
+  ];
+
+  const uniqueCards = [...new Set(cards)];
+
+  console.log("Activity cards:", uniqueCards.length);
+
+  for (const card of uniqueCards) {
+
+    const rawType =
+      (
+        card.querySelector(".sn-card-component-time span")?.innerText ||
+        card.querySelector(".sn-card-component-time")?.innerText ||
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const event =
+      rawType.toLowerCase();
+
+    if (
+      !event.includes("email sent") &&
+      !event.includes("email received")
+    ) {
       continue;
     }
-
-    const eventType = type.innerText.trim();
-    const event = eventType.toLowerCase();
-
-    console.log("EVENT:", eventType);
-
-    if (!event.includes("email sent") && !event.includes("email received")) {
-      console.log("SKIPPED");
-      continue;
-    }
-
-    console.log("EMAIL FOUND");
-
-    console.log("EMAIL FOUND");
 
     const email = {
-      type: eventType,
+
+      type: rawType,
+
       subject: "",
+
       from: "",
+
       to: "",
+
       cc: "",
-      createdBy: "",
-      date: "",
+
+      createdBy:
+        card.querySelector(
+          ".sn-card-component-createdby"
+        )?.innerText?.trim() || "",
+
+      date:
+        card.querySelector(
+          ".date-calendar"
+        )?.innerText?.trim() || "",
+
       body: "",
+
     };
 
-    const creator = card.querySelector(".sn-card-component-createdby");
-    if (creator) email.createdBy = creator.innerText.trim();
+    card.querySelectorAll(
+      ".sn-widget-list-table li, .sn-widget-list li"
+    ).forEach((row) => {
 
-    const date = card.querySelector(".date-calendar");
-    if (date) email.date = date.innerText.trim();
+      const cells =
+        row.querySelectorAll(
+          ".sn-widget-list-table-cell"
+        );
 
-    card.querySelectorAll(".sn-widget-list-table li").forEach((row) => {
-      const cells = row.querySelectorAll(".sn-widget-list-table-cell");
-
-      if (cells.length < 2) return;
-
-      const key = cells[0].innerText.trim().replace(":", "");
-      const value = cells[1].innerText.trim();
-
-      switch (key) {
-        case "Subject":
-          email.subject = value;
-          break;
-
-        case "From":
-          email.from = value;
-          break;
-
-        case "To":
-          email.to = value;
-          break;
-
-        case "Cc":
-          email.cc = value;
-          break;
+      if (cells.length < 2) {
+        return;
       }
+
+      const key =
+        cells[0].innerText
+          .trim()
+          .replace(":", "")
+          .toLowerCase();
+
+      const value =
+        cells[1].innerText.trim();
+
+      if (key === "subject") {
+        email.subject = value;
+      }
+
+      if (key === "from") {
+        email.from = value;
+      }
+
+      if (key === "to") {
+        email.to = value;
+      }
+
+      if (key === "cc") {
+        email.cc = value;
+      }
+
     });
 
-    // Read email body from iframe
-    console.log(card);
-    // ==========================================
-    // READ EMAIL BODY
-    // ==========================================
-
-    // ==========================================
-    // READ EMAIL BODY
-    // ==========================================
-
-    // Expand collapsed emails first
-
-    // ==========================================
-    // LOAD EMAIL BODY (No UI Click)
-    // ==========================================
-
-    const showLink = card.querySelector('a[action-type="show-email"]');
-
-    console.log("SHOW LINK:", showLink);
+    const showLink =
+      card.querySelector(
+        'a[action-type="show-email"]'
+      );
 
     if (showLink) {
+
       try {
-        console.log("START FETCH");
 
-        const url = new URL(showLink.getAttribute("href"), window.location.origin);
+        const url =
+          new URL(
+            showLink.getAttribute("href"),
+            window.location.origin
+          );
 
-        const response = await fetch(url.href, {
-          credentials: "include",
-        });
+        const response =
+          await fetch(
+            url.href,
+            {
+              credentials: "include",
+            }
+          );
 
-        console.log("STATUS:", response.status);
+        if (response.ok) {
 
-        const html = await response.text();
+          const html =
+            await response.text();
 
-        console.log("FETCH SUCCESS");
+          const parser =
+            new DOMParser();
 
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
+          const doc =
+            parser.parseFromString(
+              html,
+              "text/html"
+            );
 
-        email.body = doc.body?.innerText?.trim() || "";
-      } catch (e) {
-        console.error("FETCH FAILED", e);
+          email.body =
+            doc.body?.innerText?.trim() || "";
+
+        }
+
+      } catch (error) {
+
+        console.warn(
+          "Email body fetch failed:",
+          error
+        );
+
       }
+
     }
 
-    console.log("ADDING EMAIL");
-    console.log(email);
     emails.push(email);
+
   }
 
-  console.log("========== EMAILS ==========");
-  console.log(emails);
-  console.log("TOTAL EMAILS:", emails.length);
+  console.log("EMAILS FOUND:", emails.length);
+  console.table(emails);
+
   return emails;
 }
+
+
 function getWorkNotes() {
 
   const notes = [];
 
-  // -------------------------------------------------------
-  // CLEAN SERVICE NOW JOURNAL TEXT
-  // -------------------------------------------------------
+  console.log("========== ROBUST WORK NOTES ==========");
 
   function cleanBody(value) {
 
@@ -1125,12 +1429,6 @@ function getWorkNotes() {
 
     let text = String(value);
 
-    console.log("RAW WORK NOTE BODY:", text);
-
-    // -----------------------------------------------------
-    // Decode escaped HTML repeatedly.
-    // -----------------------------------------------------
-
     for (let i = 0; i < 3; i++) {
 
       const textarea =
@@ -1138,375 +1436,201 @@ function getWorkNotes() {
 
       textarea.innerHTML = text;
 
-      const decoded = textarea.value;
+      const decoded =
+        textarea.value;
 
       if (decoded === text) {
         break;
       }
 
       text = decoded;
-    }
-
-    console.log(
-      "DECODED WORK NOTE BODY:",
-      text
-    );
-
-    // -----------------------------------------------------
-    // Remove ServiceNow internal journal metadata.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /encapsulate\s*\(\s*journal-content[^)]*\)\s*;?/gi,
-      ""
-    );
-
-    text = text.replace(
-      /encapsulate\s*\(\s*['"]?journal-content[^)]*\)\s*;?/gi,
-      ""
-    );
-
-    text = text.replace(
-      /contentFromId\s*\(\s*['"]?journal-content[^)]*\)\s*;?/gi,
-      ""
-    );
-
-    text = text.replace(
-      /contentFromId\s*\([^)]*\)\s*;?/gi,
-      ""
-    );
-
-    text = text.replace(
-      /journal-content-value_[a-zA-Z0-9_-]+/gi,
-      ""
-    );
-
-    // -----------------------------------------------------
-    // Remove common escaped versions too.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /&lt;script[\s\S]*?&lt;\/script&gt;/gi,
-      ""
-    );
-
-    // -----------------------------------------------------
-    // Convert BR tags to line breaks.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /<br\s*\/?>/gi,
-      "\n"
-    );
-
-    // -----------------------------------------------------
-    // Convert paragraph endings to line breaks.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /<\/p>/gi,
-      "\n"
-    );
-
-    // -----------------------------------------------------
-    // Convert hyperlinks to their visible text.
-    //
-    // Example:
-    // <a href="...">KB0004313</a>
-    //
-    // becomes:
-    // KB0004313
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /<a\b[^>]*>(.*?)<\/a>/gis,
-      "$1"
-    );
-
-    // -----------------------------------------------------
-    // Remove remaining HTML tags.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /<[^>]+>/g,
-      ""
-    );
-
-    // -----------------------------------------------------
-    // Remove any remaining ServiceNow metadata.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /encapsulate\s*\([^)]*\)/gi,
-      ""
-    );
-
-    text = text.replace(
-      /contentFromId\s*\([^)]*\)/gi,
-      ""
-    );
-
-    text = text.replace(
-      /journal-content-value_[a-zA-Z0-9_-]+/gi,
-      ""
-    );
-
-    // -----------------------------------------------------
-    // Remove leftover JavaScript-looking fragments.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /\bcontentFromId\b/gi,
-      ""
-    );
-
-    text = text.replace(
-      /\bencapsulate\b/gi,
-      ""
-    );
-
-    // -----------------------------------------------------
-    // Decode entities one final time.
-    // -----------------------------------------------------
-
-    try {
-
-      const textarea =
-        document.createElement("textarea");
-
-      textarea.innerHTML = text;
-
-      text = textarea.value;
-
-    } catch (error) {
-
-      console.warn(
-        "Final entity decoding failed:",
-        error
-      );
 
     }
 
-    // -----------------------------------------------------
-    // Normalize whitespace.
-    // -----------------------------------------------------
-
-    text = text
-      .replace(/\r\n/g, "\n")
-      .replace(/\r/g, "\n")
-      .replace(/[ \t]+/g, " ")
-      .replace(/[ \t]*\n[ \t]*/g, "\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
-
-    // -----------------------------------------------------
-    // Remove leftover punctuation-only endings.
-    // -----------------------------------------------------
-
-    text = text.replace(
-      /[\s;,:]+$/,
-      ""
-    ).trim();
-
-    console.log(
-      "FINAL CLEAN WORK NOTE BODY:",
+    text =
       text
-    );
+        .replace(
+          /encapsulate\s*\([^)]*\)/gi,
+          ""
+        )
+        .replace(
+          /contentFromId\s*\([^)]*\)/gi,
+          ""
+        )
+        .replace(
+          /journal-content-value_[a-zA-Z0-9_-]+/gi,
+          ""
+        )
+        .replace(
+          /<br\s*\/?>/gi,
+          "\n"
+        )
+        .replace(
+          /<\/p>/gi,
+          "\n"
+        )
+        .replace(
+          /<a\b[^>]*>(.*?)<\/a>/gis,
+          "$1"
+        )
+        .replace(
+          /<[^>]+>/g,
+          ""
+        )
+        .replace(
+          /\r\n/g,
+          "\n"
+        )
+        .replace(
+          /[ \t]+/g,
+          " "
+        )
+        .replace(
+          /[ \t]*\n[ \t]*/g,
+          "\n"
+        )
+        .replace(
+          /\n{3,}/g,
+          "\n\n"
+        )
+        .trim();
 
     return text;
+
   }
 
-  // -------------------------------------------------------
-  // FIND ACTIVITY CARDS
-  // -------------------------------------------------------
+  const cards = [
+    ...document.querySelectorAll(
+      "#sn_form_inline_stream_entries li.h-card"
+    ),
+    ...document.querySelectorAll(".h-card")
+  ];
 
-  const cards = document.querySelectorAll(
-    "#sn_form_inline_stream_entries li.h-card, .h-card"
-  );
+  const uniqueCards =
+    [...new Set(cards)];
 
-  console.log(
-    "========== WORK NOTES =========="
-  );
-
-  console.log(
-    "Activity cards found:",
-    cards.length
-  );
-
-  cards.forEach((card, index) => {
-
-    const timeElement =
-      card.querySelector(
-        ".sn-card-component-time"
-      );
+  uniqueCards.forEach((card) => {
 
     const rawType =
-      timeElement?.innerText?.trim() ||
-      timeElement?.textContent?.trim() ||
-      "";
+      (
+        card.querySelector(
+          ".sn-card-component-time span"
+        )?.innerText ||
 
-    const normalizedType =
-      rawType
+        card.querySelector(
+          ".sn-card-component-time"
+        )?.innerText ||
+
+        ""
+      )
         .replace(/\s+/g, " ")
-        .trim()
-        .toLowerCase();
+        .trim();
 
     if (
-      !normalizedType.includes("work notes")
+      !/work\s*notes?/i.test(rawType)
     ) {
       return;
     }
 
-    // -----------------------------------------------------
-    // AUTHOR
-    // -----------------------------------------------------
-
     const author =
-      card
-        .querySelector(
-          ".sn-card-component-createdby"
-        )
-        ?.innerText
-        ?.trim() ||
-      card
-        .querySelector(
-          ".sn-card-component-createdby"
-        )
-        ?.textContent
-        ?.trim() ||
-      "";
-
-    // -----------------------------------------------------
-    // DATE
-    // -----------------------------------------------------
+      card.querySelector(
+        ".sn-card-component-createdby"
+      )?.innerText?.trim() || "";
 
     const date =
-      card
-        .querySelector(".date-calendar")
-        ?.innerText
-        ?.trim() ||
-      rawType
-        .replace(/work notes/i, "")
-        .replace("•", "")
-        .trim();
+      card.querySelector(
+        ".date-calendar"
+      )?.innerText?.trim() || "";
 
-    // -----------------------------------------------------
-    // GET RAW BODY
-    // -----------------------------------------------------
+    let body = "";
 
-    let rawBody = "";
+    const candidates = [
 
-    const summary =
       card.querySelector(
         ".sn-card-component_summary"
-      );
+      ),
 
-    if (summary) {
+      card.querySelector(
+        ".sn-card-component_records"
+      ),
 
-      rawBody =
-        summary.innerHTML ||
-        summary.textContent ||
-        "";
+      card.querySelector(
+        ".sn-stream-input-decorator"
+      ),
 
-    }
+      card.querySelector(
+        ".journal-content"
+      ),
 
-    // -----------------------------------------------------
-    // FALLBACK
-    // -----------------------------------------------------
+      card.querySelector(
+        ".sn-card-component-body"
+      ),
 
-    if (!rawBody) {
+      card.querySelector(
+        ".sn-card-component_text"
+      ),
 
-      const records =
-        card.querySelector(
-          ".sn-card-component_records"
+    ];
+
+    for (const element of candidates) {
+
+      if (!element) {
+        continue;
+      }
+
+      const text =
+        cleanBody(
+          element.innerText ||
+          element.textContent ||
+          ""
         );
 
-      if (records) {
-
-        rawBody =
-          records.innerHTML ||
-          records.textContent ||
-          "";
-
+      if (text) {
+        body = text;
+        break;
       }
 
     }
 
-    // -----------------------------------------------------
-    // OTHER FALLBACK SELECTORS
-    // -----------------------------------------------------
+    if (!body) {
 
-    if (!rawBody) {
+      const clone =
+        card.cloneNode(true);
 
-      const selectors = [
-        ".sn-card-component-content",
-        ".sn-card-component-body",
-        ".sn-card-component-text",
-        ".sn-card-component-description"
-      ];
+      clone
+        .querySelectorAll(
+          ".sn-card-component-time, .sn-card-component-createdby"
+        )
+        .forEach(
+          (element) =>
+            element.remove()
+        );
 
-      for (
-        const selector of selectors
-      ) {
-
-        const element =
-          card.querySelector(selector);
-
-        if (
-          element &&
-          (
-            element.innerHTML ||
-            element.textContent
-          )
-        ) {
-
-          rawBody =
-            element.innerHTML ||
-            element.textContent ||
-            "";
-
-          break;
-
-        }
-
-      }
+      body =
+        cleanBody(
+          clone.innerText ||
+          clone.textContent ||
+          ""
+        );
 
     }
-
-    // -----------------------------------------------------
-    // CLEAN THE BODY RIGHT HERE
-    // -----------------------------------------------------
-
-    const body =
-      cleanBody(rawBody);
-
-    // -----------------------------------------------------
-    // ONLY ADD CLEAN DATA
-    // -----------------------------------------------------
 
     notes.push({
-      author: author,
-      date: date,
-      body: body
-    });
 
-    console.log(
-      "CLEAN WORK NOTE:",
-      {
-        author,
-        date,
-        body
-      }
-    );
+      author,
+
+      date,
+
+      body,
+
+      type: "Work notes",
+
+    });
 
   });
 
   console.log(
-    "========== FINAL WORK NOTES =========="
-  );
-
-  console.log(
-    "TOTAL WORK NOTES:",
+    "WORK NOTES FOUND:",
     notes.length
   );
 
@@ -1514,6 +1638,7 @@ function getWorkNotes() {
 
   return notes;
 }
+
 function normalizeValue(value) {
   if (!value) return null;
 
@@ -1525,52 +1650,149 @@ function normalizeValue(value) {
 
   return value;
 }
+
 function getFieldChanges() {
+
   const changes = [];
 
-  document.querySelectorAll(".h-card").forEach((card) => {
-    const type = card.querySelector(".sn-card-component-time span")?.innerText?.trim();
+  console.log("========== ROBUST FIELD CHANGES ==========");
 
-    if (type !== "Field changes") return;
+  const cards = [
+    ...document.querySelectorAll(
+      "#sn_form_inline_stream_entries li.h-card"
+    ),
+    ...document.querySelectorAll(".h-card")
+  ];
+
+  const uniqueCards = [...new Set(cards)];
+
+  uniqueCards.forEach((card) => {
+
+    const typeText =
+      (
+        card.querySelector(
+          ".sn-card-component-time span"
+        )?.innerText ||
+
+        card.querySelector(
+          ".sn-card-component-time"
+        )?.innerText ||
+
+        ""
+      )
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (
+      !/field\s*changes?/i.test(typeText)
+    ) {
+      return;
+    }
 
     const change = {
-      author: card.querySelector(".sn-card-component-createdby")?.innerText?.trim() || "",
 
-      date: card.querySelector(".date-calendar")?.innerText?.trim() || "",
+      author:
+        card.querySelector(
+          ".sn-card-component-createdby"
+        )?.innerText?.trim() || "",
+
+      date:
+        card.querySelector(
+          ".date-calendar"
+        )?.innerText?.trim() || "",
 
       fields: [],
+
     };
 
-    card.querySelectorAll(".sn-widget-list li").forEach((row) => {
-      const cells = row.querySelectorAll(".sn-widget-list-table-cell");
+    card.querySelectorAll(
+      ".sn-widget-list li, .sn-widget-list-table li"
+    ).forEach((row) => {
 
-      if (cells.length < 2) return;
+      const cells =
+        row.querySelectorAll(
+          ".sn-widget-list-table-cell"
+        );
 
-      const field = cells[0].innerText.trim();
+      if (cells.length < 2) {
+        return;
+      }
 
-      const values = [...cells[1].querySelectorAll("span")]
-        .map((span) => span.innerText.trim())
-        .filter(Boolean);
+      const field =
+        cells[0].innerText.trim();
+
+      const values =
+        [...cells[1].querySelectorAll("span")]
+          .map(
+            (span) =>
+              span.innerText.trim()
+          )
+          .filter(Boolean);
+
+      if (!field) {
+        return;
+      }
 
       const fieldChange = {
         field,
       };
 
-      if (values.length === 3 && values[1].toLowerCase() === "was") {
-        fieldChange.oldValue = normalizeValue(values[2]);
-        fieldChange.newValue = normalizeValue(values[0]);
+      if (
+        values.length >= 3 &&
+        values.some(
+          (value) =>
+            value.toLowerCase() === "was"
+        )
+      ) {
+
+        const wasIndex =
+          values.findIndex(
+            (value) =>
+              value.toLowerCase() === "was"
+          );
+
+        fieldChange.newValue =
+          normalizeValue(
+            values[0]
+          );
+
+        fieldChange.oldValue =
+          normalizeValue(
+            values[wasIndex + 1] ||
+            ""
+          );
+
       } else {
-        fieldChange.value = normalizeValue(values.join(" "));
+
+        fieldChange.value =
+          normalizeValue(
+            values.join(" ")
+          );
+
       }
 
-      change.fields.push(fieldChange);
+      change.fields.push(
+        fieldChange
+      );
+
     });
 
-    changes.push(change);
+    if (change.fields.length) {
+      changes.push(change);
+    }
+
   });
+
+  console.log(
+    "FIELD CHANGES FOUND:",
+    changes.length
+  );
+
+  console.table(changes);
 
   return changes;
 }
+
 function detectRecord() {
   const url = new URL(window.location.href);
 
