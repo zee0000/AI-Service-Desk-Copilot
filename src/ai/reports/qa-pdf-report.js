@@ -1299,8 +1299,10 @@ class QAPDFReport {
       "bold"
     );
 
-    this.setText(
-      COLORS.navy
+    this.doc.setTextColor(
+      15,
+      23,
+      42
     );
 
     this.doc.text(
@@ -1318,8 +1320,10 @@ class QAPDFReport {
       "bold"
     );
 
-    this.setText(
-      COLORS.slate
+    this.doc.setTextColor(
+      71,
+      85,
+      105
     );
 
     this.doc.text(
@@ -1342,8 +1346,10 @@ class QAPDFReport {
       "bold"
     );
 
-    this.setText(
-      COLORS.navy
+    this.doc.setTextColor(
+      15,
+      23,
+      42
     );
 
     this.doc.text(
@@ -1391,8 +1397,10 @@ class QAPDFReport {
       "bold"
     );
 
-    this.setText(
-      COLORS.navy
+    this.doc.setTextColor(
+      15,
+      23,
+      42
     );
 
     this.doc.text(
@@ -1419,8 +1427,10 @@ class QAPDFReport {
       "bold"
     );
 
-    this.setText(
-      COLORS.purple
+    this.doc.setTextColor(
+      124,
+      58,
+      237
     );
 
     this.doc.text(
@@ -1444,8 +1454,10 @@ class QAPDFReport {
       "normal"
     );
 
-    this.setText(
-      COLORS.slate
+    this.doc.setTextColor(
+      71,
+      85,
+      105
     );
 
     this.doc.text(
@@ -1476,8 +1488,10 @@ class QAPDFReport {
       "bold"
     );
 
-    this.setText(
-      COLORS.slate
+    this.doc.setTextColor(
+      71,
+      85,
+      105
     );
 
     this.doc.text(
