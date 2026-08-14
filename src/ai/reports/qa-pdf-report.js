@@ -1111,11 +1111,46 @@ class QAPDFReport {
         "UNDETERMINED"
       );
 
+    /*
+     * =====================================================
+     * QUESTION CARD — STABLE LAYOUT
+     * =====================================================
+     *
+     * The previous implementation calculated the card
+     * height separately from the actual text positions.
+     * Long evidence could therefore collide with the
+     * confidence line.
+     *
+     * This version calculates every vertical block first:
+     *
+     *   Header
+     *   Criterion title
+     *   Answer badge
+     *   Evidence label
+     *   Evidence text
+     *   Confidence
+     *
+     * Then the card height is derived from those blocks.
+     */
+
+    const leftColumnWidth = 23;
+
+    const innerLeft =
+      this.margin + leftColumnWidth + 7;
+
+    const innerRight =
+      this.margin +
+      this.contentWidth -
+      7;
+
+    const textWidth =
+      innerRight - innerLeft;
+
     const titleWidth =
-      this.contentWidth - 58;
+      textWidth - 4;
 
     const evidenceWidth =
-      this.contentWidth - 20;
+      textWidth;
 
     const titleLines =
       this.doc.splitTextToSize(
@@ -1129,41 +1164,104 @@ class QAPDFReport {
         evidenceWidth
       );
 
+    /*
+     * Compact but safe line heights.
+     * These values are deliberately kept consistent
+     * throughout the question card.
+     */
+
+    const titleLineHeight = 4.2;
+    const evidenceLineHeight = 3.8;
+
     const titleHeight =
       Math.max(
-        4.5,
-        titleLines.length * 3.8
+        titleLineHeight,
+        titleLines.length * titleLineHeight
       );
 
     const evidenceHeight =
       Math.max(
-        7,
-        evidenceLines.length * 3.45
+        evidenceLineHeight,
+        evidenceLines.length * evidenceLineHeight
       );
 
+    /*
+     * Vertical layout constants.
+     */
+
+    const topPadding = 8;
+    const titleGap = 3;
+    const answerGap = 5;
+    const evidenceLabelHeight = 4;
+    const evidenceGap = 2;
+    const confidenceGap = 5;
+    const bottomPadding = 8;
+
+    /*
+     * Answer badge dimensions.
+     */
+
+    this.font(
+      7,
+      "bold"
+    );
+
+    const answerText =
+      answer.toUpperCase();
+
+    const badgeWidth =
+      Math.max(
+        18,
+        Math.min(
+          30,
+          this.doc.getTextWidth(
+            answerText
+          ) + 8
+        )
+      );
+
+    const badgeHeight = 7;
+
+    /*
+     * Complete card height.
+     */
+
     const boxHeight =
-      24 +
+      topPadding +
       titleHeight +
-      evidenceHeight;
+      titleGap +
+      badgeHeight +
+      answerGap +
+      evidenceLabelHeight +
+      evidenceGap +
+      evidenceHeight +
+      confidenceGap +
+      4 +
+      bottomPadding;
+
+    /*
+     * Make sure the entire card fits before drawing.
+     */
 
     this.ensure(
       Math.min(
         boxHeight,
-        60
+        85
       )
     );
 
-    /*
-     * If one question is extremely long, it is split naturally
-     * by limiting the amount of evidence on the current page.
-     */
+    const cardY =
+      this.y;
 
-    const theme =
-      answerTheme(answer);
+    /*
+     * =====================================================
+     * CARD
+     * =====================================================
+     */
 
     this.roundedBox(
       this.margin,
-      this.y,
+      cardY,
       this.contentWidth,
       boxHeight,
       COLORS.white,
@@ -1171,92 +1269,231 @@ class QAPDFReport {
       3
     );
 
+    /*
+     * Left answer/status rail.
+     */
+
+    const theme =
+      answerTheme(answer);
+
     this.setFill(theme.bg);
 
     this.doc.roundedRect(
       this.margin,
-      this.y,
-      23,
+      cardY,
+      leftColumnWidth,
       boxHeight,
       3,
       3,
       "F"
     );
 
-    this.font(11, "bold");
+    /*
+     * =====================================================
+     * QUESTION NUMBER
+     * =====================================================
+     */
 
-    this.setText(theme.fg);
+    this.font(
+      11,
+      "bold"
+    );
+
+    this.setText(
+      theme.text
+    );
 
     this.doc.text(
       `Q${qNumber}`,
-      this.margin + 11.5,
-      this.y + 11,
-      { align: "center" }
+      this.margin + 7,
+      cardY + 12
     );
 
-    this.font(7, "bold");
+    /*
+     * Small criterion label.
+     */
 
-    this.setText(COLORS.slate2);
+    this.font(
+      6.5,
+      "bold"
+    );
+
+    this.setText(
+      COLORS.slate
+    );
 
     this.doc.text(
       "CRITERION",
-      this.margin + 30,
-      this.y + 6
+      this.margin + 6,
+      cardY + 18
     );
 
-    this.font(8.5, "bold");
+    /*
+     * =====================================================
+     * TITLE
+     * =====================================================
+     */
 
-    this.setText(COLORS.navy);
+    let cursorY =
+      cardY + topPadding;
+
+    this.font(
+      8.5,
+      "bold"
+    );
+
+    this.setText(
+      COLORS.navy
+    );
 
     this.doc.text(
       titleLines,
-      this.margin + 30,
-      this.y + 11
+      innerLeft,
+      cursorY,
+      {
+        lineHeightFactor:
+          titleLineHeight / 3.5
+      }
     );
 
-    this.badge(
-      answer,
-      this.pageWidth -
-        this.margin -
-        30,
-      this.y + 7
+    cursorY +=
+      titleHeight +
+      titleGap;
+
+    /*
+     * =====================================================
+     * ANSWER BADGE
+     * =====================================================
+     */
+
+    const badgeX =
+      innerLeft;
+
+    const badgeY =
+      cursorY;
+
+    this.setFill(
+      theme.bg
     );
 
-    const evidenceY =
-      this.y +
-      13 +
-      titleHeight;
+    this.doc.roundedRect(
+      badgeX,
+      badgeY,
+      badgeWidth,
+      badgeHeight,
+      2.5,
+      2.5,
+      "F"
+    );
 
-    this.font(6.5, "bold");
+    this.font(
+      6.5,
+      "bold"
+    );
 
-    this.setText(COLORS.slate2);
+    this.setText(
+      theme.text
+    );
+
+    this.doc.text(
+      answerText,
+      badgeX + badgeWidth / 2,
+      badgeY + 4.7,
+      {
+        align: "center"
+      }
+    );
+
+    cursorY +=
+      badgeHeight +
+      answerGap;
+
+    /*
+     * =====================================================
+     * EVIDENCE LABEL
+     * =====================================================
+     */
+
+    this.font(
+      6.5,
+      "bold"
+    );
+
+    this.setText(
+      COLORS.purple
+    );
 
     this.doc.text(
       "EVIDENCE",
-      this.margin + 30,
-      evidenceY
+      innerLeft,
+      cursorY
     );
 
-    this.writeWrapped(
-      evidence,
-      this.margin + 30,
-      evidenceY + 5,
-      this.contentWidth - 34,
-      7.8,
-      COLORS.black
+    cursorY +=
+      evidenceLabelHeight +
+      evidenceGap;
+
+    /*
+     * =====================================================
+     * EVIDENCE TEXT
+     * =====================================================
+     */
+
+    this.font(
+      7.5,
+      "normal"
     );
 
-    this.font(6.5, "bold");
+    this.setText(
+      COLORS.slate
+    );
 
-    this.setText(COLORS.slate2);
+    this.doc.text(
+      evidenceLines,
+      innerLeft,
+      cursorY,
+      {
+        lineHeightFactor:
+          evidenceLineHeight / 3.5
+      }
+    );
+
+    cursorY +=
+      evidenceHeight +
+      confidenceGap;
+
+    /*
+     * =====================================================
+     * CONFIDENCE
+     * =====================================================
+     *
+     * Confidence is positioned AFTER the evidence block,
+     * never by absolute bottom positioning.
+     */
+
+    this.font(
+      6.5,
+      "bold"
+    );
+
+    this.setText(
+      COLORS.slate
+    );
 
     this.doc.text(
       `CONFIDENCE: ${confidence.toUpperCase()}`,
-      this.margin + 30,
-      this.y + boxHeight - 5
+      innerLeft,
+      cursorY
     );
 
-    this.y += boxHeight + 5;
+    /*
+     * Advance to the next card with a stable gap.
+     */
+
+    this.y =
+      cardY +
+      boxHeight +
+      6;
   }
 
   drawQuestions() {
