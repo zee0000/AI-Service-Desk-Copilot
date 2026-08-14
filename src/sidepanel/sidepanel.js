@@ -6,7 +6,7 @@
 "use strict";
 import { analyzeQAAudio } from "../ai/qa/qa-audio.js";
 import { evaluateQA } from "../ai/qa/qa-evaluator.js";
-import { validateQAAgentIdentity } from "../ai/qa/qa-engine.js";
+import { validateQAAgentIdentity, calculateQAScore } from "../ai/qa/qa-engine.js";
 import { generateIncidentReportAI } from "../ai/reports/report-engine.js";
 
 import { exportIncidentReportPDF } from "../ai/reports/pdf-report.js";
@@ -8833,6 +8833,111 @@ function initQAAnalysisUI() {
           audioAnalysis:
             analysis.audio,
         });
+
+      // =====================================================
+      // FINAL BUSINESS QA SCORE
+      // =====================================================
+      //
+      // The evaluator produces the Q1-Q17 result object.
+      // Recalculate the final compliance score here using
+      // the deterministic business penalty model.
+      //
+      // Q6  = -5
+      // Q7  = -20
+      // Q8  = -20
+      // Q9  = -20
+      // Q10 = -5
+      // Q11 = -5
+      // Q12 = -15
+      // Q13 = -10
+      // Q14 = -25
+      // Q15 = FATAL / 0
+      //
+      // N/A and UNDETERMINED = no penalty.
+      // Q16 remains a separate 1-10 recommendation score.
+      // =====================================================
+
+      const finalQAScore =
+        calculateQAScore(qaResult);
+
+      qaResult.overall =
+        finalQAScore;
+
+      // Keep the score directly available for existing
+      // UI/export consumers that read result.score.
+      qaResult.score =
+        finalQAScore.score;
+
+      qaResult.maxScore =
+        finalQAScore.maxScore;
+
+      qaResult.rating =
+        finalQAScore.rating;
+
+      qaResult.penalties =
+        finalQAScore.penalties || {};
+
+      qaResult.fatal =
+        finalQAScore.fatal === true;
+
+      console.log(
+        "========================================"
+      );
+
+      console.log(
+        "FINAL BUSINESS QA SCORE"
+      );
+
+      console.log(
+        "Score:",
+        finalQAScore.score
+      );
+
+      console.log(
+        "Rating:",
+        finalQAScore.rating
+      );
+
+      console.log(
+        "Fatal:",
+        finalQAScore.fatal
+      );
+
+      console.log(
+        "Penalties:",
+        finalQAScore.penalties
+      );
+
+      console.log(
+        "Passed:",
+        finalQAScore.passed
+      );
+
+      console.log(
+        "Failed:",
+        finalQAScore.failed
+      );
+
+      console.log(
+        "N/A:",
+        finalQAScore.notApplicableCriteria
+      );
+
+      console.log(
+        "Undetermined:",
+        finalQAScore.undeterminedCriteria
+      );
+
+      console.log(
+        "Customer Recommendation:",
+        finalQAScore.customerRecommendation,
+        "/10"
+      );
+
+      console.log(
+        "========================================"
+      );
+
 
       // =====================================================
       // QA AGENT IDENTITY AUDIT TRAIL
