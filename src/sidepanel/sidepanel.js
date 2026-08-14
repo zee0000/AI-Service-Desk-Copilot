@@ -7258,6 +7258,728 @@ function formatQAAudioFileSize(bytes) {
 
 
 // =========================================================
+// QA AGENT IDENTITY APPROVAL MODAL
+// =========================================================
+//
+// IMPORTANT:
+// This replaces browser window.confirm().
+// The dialog is rendered directly inside the Chrome Side Panel.
+//
+// =========================================================
+
+function showQAAgentIdentityApprovalModal({
+  status = "UNKNOWN",
+  expectedAgent = "",
+  recordingAgent = "",
+  confidence = "UNDETERMINED",
+  evidence = "",
+} = {}) {
+  return new Promise((resolve) => {
+
+    // -------------------------------------------------------
+    // Prevent duplicate dialogs
+    // -------------------------------------------------------
+
+    const existing =
+      document.getElementById(
+        "qaAgentIdentityApprovalOverlay"
+      );
+
+    if (existing) {
+      existing.remove();
+    }
+
+    // -------------------------------------------------------
+    // Overlay
+    // -------------------------------------------------------
+
+    const overlay =
+      document.createElement("div");
+
+    overlay.id =
+      "qaAgentIdentityApprovalOverlay";
+
+    Object.assign(
+      overlay.style,
+      {
+        position: "fixed",
+        inset: "0",
+        zIndex: "2147483647",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "20px",
+        boxSizing: "border-box",
+        background: "rgba(15, 23, 42, 0.68)",
+        backdropFilter: "blur(5px)",
+        WebkitBackdropFilter: "blur(5px)",
+        fontFamily:
+          "Inter, Segoe UI, Arial, sans-serif",
+      }
+    );
+
+    // -------------------------------------------------------
+    // Modal
+    // -------------------------------------------------------
+
+    const modal =
+      document.createElement("div");
+
+    Object.assign(
+      modal.style,
+      {
+        width: "100%",
+        maxWidth: "520px",
+        maxHeight: "calc(100vh - 40px)",
+        overflowY: "auto",
+        boxSizing: "border-box",
+        background: "#ffffff",
+        borderRadius: "18px",
+        boxShadow:
+          "0 24px 70px rgba(0, 0, 0, 0.28)",
+        border:
+          "1px solid rgba(148, 163, 184, 0.25)",
+        color: "#0f172a",
+        animation:
+          "qaIdentityModalIn 160ms ease-out",
+      }
+    );
+
+    // -------------------------------------------------------
+    // Header
+    // -------------------------------------------------------
+
+    const header =
+      document.createElement("div");
+
+    Object.assign(
+      header.style,
+      {
+        padding: "22px 22px 18px",
+        borderBottom:
+          "1px solid #e2e8f0",
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "14px",
+      }
+    );
+
+    const icon =
+      document.createElement("div");
+
+    icon.textContent =
+      status === "MISMATCH"
+        ? "⚠"
+        : "?";
+
+    Object.assign(
+      icon.style,
+      {
+        width: "42px",
+        height: "42px",
+        minWidth: "42px",
+        borderRadius: "12px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background:
+          status === "MISMATCH"
+            ? "#fff7ed"
+            : "#eff6ff",
+        color:
+          status === "MISMATCH"
+            ? "#ea580c"
+            : "#2563eb",
+        fontSize: "22px",
+        fontWeight: "700",
+      }
+    );
+
+    const headerText =
+      document.createElement("div");
+
+    const title =
+      document.createElement("div");
+
+    title.textContent =
+      status === "MISMATCH"
+        ? "Agent Identity Mismatch"
+        : "Agent Identity Verification";
+
+    Object.assign(
+      title.style,
+      {
+        fontSize: "17px",
+        fontWeight: "700",
+        lineHeight: "1.3",
+        marginBottom: "5px",
+      }
+    );
+
+    const subtitle =
+      document.createElement("div");
+
+    subtitle.textContent =
+      status === "MISMATCH"
+        ? "The recording agent does not match the incident assignment."
+        : "The recording agent could not be reliably verified.";
+
+    Object.assign(
+      subtitle.style,
+      {
+        fontSize: "13px",
+        lineHeight: "1.45",
+        color: "#64748b",
+      }
+    );
+
+    headerText.appendChild(title);
+    headerText.appendChild(subtitle);
+
+    header.appendChild(icon);
+    header.appendChild(headerText);
+
+    // -------------------------------------------------------
+    // Body
+    // -------------------------------------------------------
+
+    const body =
+      document.createElement("div");
+
+    Object.assign(
+      body.style,
+      {
+        padding: "20px 22px",
+      }
+    );
+
+    const description =
+      document.createElement("div");
+
+    description.textContent =
+      "Before continuing with the Q1–Q17 QA evaluation, please review the agent identity information below.";
+
+    Object.assign(
+      description.style,
+      {
+        fontSize: "13px",
+        lineHeight: "1.5",
+        color: "#475569",
+        marginBottom: "18px",
+      }
+    );
+
+    body.appendChild(description);
+
+    // -------------------------------------------------------
+    // Identity comparison
+    // -------------------------------------------------------
+
+    const identityGrid =
+      document.createElement("div");
+
+    Object.assign(
+      identityGrid.style,
+      {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "10px",
+        marginBottom: "16px",
+      }
+    );
+
+    function createIdentityCard(
+      label,
+      value,
+      type
+    ) {
+      const card =
+        document.createElement("div");
+
+      Object.assign(
+        card.style,
+        {
+          padding: "13px",
+          borderRadius: "12px",
+          border:
+            "1px solid " +
+            (
+              type === "expected"
+                ? "#dbeafe"
+                : "#fed7aa"
+            ),
+          background:
+            type === "expected"
+              ? "#f8fbff"
+              : "#fffaf5",
+          minWidth: "0",
+        }
+      );
+
+      const labelEl =
+        document.createElement("div");
+
+      labelEl.textContent =
+        label;
+
+      Object.assign(
+        labelEl.style,
+        {
+          fontSize: "10px",
+          fontWeight: "700",
+          textTransform: "uppercase",
+          letterSpacing: "0.07em",
+          color: "#64748b",
+          marginBottom: "6px",
+        }
+      );
+
+      const valueEl =
+        document.createElement("div");
+
+      valueEl.textContent =
+        value || "Not available";
+
+      Object.assign(
+        valueEl.style,
+        {
+          fontSize: "13px",
+          fontWeight: "600",
+          lineHeight: "1.35",
+          color:
+            type === "expected"
+              ? "#1e3a8a"
+              : "#9a3412",
+          wordBreak: "break-word",
+        }
+      );
+
+      card.appendChild(labelEl);
+      card.appendChild(valueEl);
+
+      return card;
+    }
+
+    identityGrid.appendChild(
+      createIdentityCard(
+        "Incident Assigned To",
+        expectedAgent,
+        "expected"
+      )
+    );
+
+    identityGrid.appendChild(
+      createIdentityCard(
+        "Recording Agent",
+        recordingAgent ||
+          "Not identified",
+        "recording"
+      )
+    );
+
+    body.appendChild(identityGrid);
+
+    // -------------------------------------------------------
+    // Verification status
+    // -------------------------------------------------------
+
+    const statusCard =
+      document.createElement("div");
+
+    Object.assign(
+      statusCard.style,
+      {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "12px",
+        padding: "12px 14px",
+        borderRadius: "10px",
+        background:
+          status === "MISMATCH"
+            ? "#fff7ed"
+            : "#f8fafc",
+        border:
+          "1px solid " +
+          (
+            status === "MISMATCH"
+              ? "#fed7aa"
+              : "#e2e8f0"
+          ),
+        marginBottom: "14px",
+      }
+    );
+
+    const statusLabel =
+      document.createElement("span");
+
+    statusLabel.textContent =
+      "Verification Status";
+
+    Object.assign(
+      statusLabel.style,
+      {
+        fontSize: "12px",
+        fontWeight: "600",
+        color: "#475569",
+      }
+    );
+
+    const statusValue =
+      document.createElement("span");
+
+    statusValue.textContent =
+      status === "MISMATCH"
+        ? "MISMATCH"
+        : "NOT VERIFIED";
+
+    Object.assign(
+      statusValue.style,
+      {
+        fontSize: "11px",
+        fontWeight: "700",
+        letterSpacing: "0.04em",
+        color:
+          status === "MISMATCH"
+            ? "#c2410c"
+            : "#475569",
+      }
+    );
+
+    statusCard.appendChild(statusLabel);
+    statusCard.appendChild(statusValue);
+
+    body.appendChild(statusCard);
+
+    // -------------------------------------------------------
+    // Confidence
+    // -------------------------------------------------------
+
+    const confidenceRow =
+      document.createElement("div");
+
+    Object.assign(
+      confidenceRow.style,
+      {
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "0 2px",
+        marginBottom: evidence
+          ? "12px"
+          : "4px",
+        fontSize: "12px",
+      }
+    );
+
+    const confidenceLabel =
+      document.createElement("span");
+
+    confidenceLabel.textContent =
+      "Recording confidence";
+
+    confidenceLabel.style.color =
+      "#64748b";
+
+    const confidenceValue =
+      document.createElement("strong");
+
+    confidenceValue.textContent =
+      confidence || "UNDETERMINED";
+
+    confidenceValue.style.color =
+      "#334155";
+
+    confidenceRow.appendChild(
+      confidenceLabel
+    );
+
+    confidenceRow.appendChild(
+      confidenceValue
+    );
+
+    body.appendChild(confidenceRow);
+
+    // -------------------------------------------------------
+    // Evidence
+    // -------------------------------------------------------
+
+    if (evidence) {
+      const evidenceBox =
+        document.createElement("div");
+
+      Object.assign(
+        evidenceBox.style,
+        {
+          marginTop: "8px",
+          padding: "12px",
+          borderRadius: "10px",
+          background: "#f8fafc",
+          border:
+            "1px solid #e2e8f0",
+          fontSize: "12px",
+          lineHeight: "1.5",
+          color: "#475569",
+        }
+      );
+
+      const evidenceTitle =
+        document.createElement("div");
+
+      evidenceTitle.textContent =
+        "Recording Evidence";
+
+      Object.assign(
+        evidenceTitle.style,
+        {
+          fontSize: "10px",
+          fontWeight: "700",
+          textTransform: "uppercase",
+          letterSpacing: "0.06em",
+          color: "#64748b",
+          marginBottom: "5px",
+        }
+      );
+
+      const evidenceText =
+        document.createElement("div");
+
+      evidenceText.textContent =
+        evidence;
+
+      evidenceBox.appendChild(
+        evidenceTitle
+      );
+
+      evidenceBox.appendChild(
+        evidenceText
+      );
+
+      body.appendChild(
+        evidenceBox
+      );
+    }
+
+    // -------------------------------------------------------
+    // Reviewer instruction
+    // -------------------------------------------------------
+
+    const instruction =
+      document.createElement("div");
+
+    instruction.textContent =
+      "If you have verified the recording manually, you may approve it and continue the QA evaluation.";
+
+    Object.assign(
+      instruction.style,
+      {
+        marginTop: "16px",
+        fontSize: "12px",
+        lineHeight: "1.5",
+        color: "#64748b",
+      }
+    );
+
+    body.appendChild(instruction);
+
+    // -------------------------------------------------------
+    // Footer
+    // -------------------------------------------------------
+
+    const footer =
+      document.createElement("div");
+
+    Object.assign(
+      footer.style,
+      {
+        display: "flex",
+        justifyContent: "flex-end",
+        gap: "10px",
+        padding: "16px 22px 20px",
+        borderTop:
+          "1px solid #e2e8f0",
+      }
+    );
+
+    const rejectButton =
+      document.createElement("button");
+
+    rejectButton.type =
+      "button";
+
+    rejectButton.textContent =
+      "Reject";
+
+    Object.assign(
+      rejectButton.style,
+      {
+        border: "1px solid #cbd5e1",
+        background: "#ffffff",
+        color: "#334155",
+        borderRadius: "9px",
+        padding: "10px 16px",
+        fontSize: "12px",
+        fontWeight: "600",
+        cursor: "pointer",
+      }
+    );
+
+    const approveButton =
+      document.createElement("button");
+
+    approveButton.type =
+      "button";
+
+    approveButton.textContent =
+      "Approve & Continue";
+
+    Object.assign(
+      approveButton.style,
+      {
+        border: "none",
+        background: "#2563eb",
+        color: "#ffffff",
+        borderRadius: "9px",
+        padding: "10px 17px",
+        fontSize: "12px",
+        fontWeight: "700",
+        cursor: "pointer",
+        boxShadow:
+          "0 2px 6px rgba(37, 99, 235, 0.25)",
+      }
+    );
+
+    // -------------------------------------------------------
+    // Button behavior
+    // -------------------------------------------------------
+
+    let completed = false;
+
+    function finish(value) {
+      if (completed) {
+        return;
+      }
+
+      completed = true;
+
+      document.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+
+      overlay.remove();
+
+      resolve(value);
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finish(false);
+      }
+    }
+
+    rejectButton.addEventListener(
+      "click",
+      () => finish(false)
+    );
+
+    approveButton.addEventListener(
+      "click",
+      () => finish(true)
+    );
+
+    document.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
+
+    footer.appendChild(
+      rejectButton
+    );
+
+    footer.appendChild(
+      approveButton
+    );
+
+    // -------------------------------------------------------
+    // Assemble modal
+    // -------------------------------------------------------
+
+    modal.appendChild(header);
+    modal.appendChild(body);
+    modal.appendChild(footer);
+
+    overlay.appendChild(modal);
+
+    document.body.appendChild(overlay);
+
+    // -------------------------------------------------------
+    // Animation
+    // -------------------------------------------------------
+
+    if (
+      !document.getElementById(
+        "qaAgentIdentityModalStyles"
+      )
+    ) {
+      const style =
+        document.createElement("style");
+
+      style.id =
+        "qaAgentIdentityModalStyles";
+
+      style.textContent = `
+        @keyframes qaIdentityModalIn {
+          from {
+            opacity: 0;
+            transform: translateY(8px) scale(0.98);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        #qaAgentIdentityApprovalOverlay
+          button:hover {
+          filter: brightness(0.97);
+        }
+
+        #qaAgentIdentityApprovalOverlay
+          button:active {
+          transform: translateY(1px);
+        }
+
+        #qaAgentIdentityApprovalOverlay
+          button:focus-visible {
+          outline: 3px solid
+            rgba(37, 99, 235, 0.25);
+          outline-offset: 2px;
+        }
+
+        @media (max-width: 430px) {
+          #qaAgentIdentityApprovalOverlay {
+            padding: 12px !important;
+          }
+
+          #qaAgentIdentityApprovalOverlay
+            > div {
+            border-radius: 14px !important;
+          }
+        }
+      `;
+
+      document.head.appendChild(style);
+    }
+
+    // Focus the safest action.
+    approveButton.focus();
+  });
+}
+
+
+// =========================================================
 // QA AGENT IDENTITY APPROVAL GATE
 // =========================================================
 //
@@ -7387,7 +8109,13 @@ async function verifyQAAudioAgent(
     "Cancel = REJECT and stop";
 
   const approved =
-    window.confirm(message);
+    await showQAAgentIdentityApprovalModal({
+      status: identity.status,
+      expectedAgent,
+      recordingAgent,
+      confidence: recordingConfidence,
+      evidence: recordingEvidence,
+    });
 
   if (approved) {
     console.warn(
