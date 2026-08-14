@@ -1127,42 +1127,28 @@ class QAPDFReport {
 
     /*
      * =====================================================
-     * QUESTION CARD — STABLE LAYOUT
+     * COMPACT QUESTION CARD
      * =====================================================
      *
-     * The previous implementation calculated the card
-     * height separately from the actual text positions.
-     * Long evidence could therefore collide with the
-     * confidence line.
+     * This layout intentionally uses a strict internal grid.
      *
-     * This version calculates every vertical block first:
-     *
-     *   Header
-     *   Criterion title
-     *   Answer badge
-     *   Evidence label
-     *   Evidence text
-     *   Confidence
-     *
-     * Then the card height is derived from those blocks.
+     * Goals:
+     *   - never touch the right border
+     *   - never overlap confidence
+     *   - reduce vertical whitespace
+     *   - allow more QA questions per page
+     *   - preserve all evidence text
      */
 
-    const leftColumnWidth = 23;
+    const railWidth = 20;
+
+    const leftPadding = 6;
+    const rightPadding = 12;
 
     const innerLeft =
-      this.margin + leftColumnWidth + 7;
-
-    /*
-     * =====================================================
-     * SAFE HORIZONTAL TEXT GRID
-     * =====================================================
-     *
-     * Keep a fixed, generous right-side padding so long
-     * evidence text never touches or visually crosses the
-     * question-card border.
-     */
-
-    const rightPadding = 14;
+      this.margin +
+      railWidth +
+      leftPadding;
 
     const innerRight =
       this.margin +
@@ -1170,65 +1156,69 @@ class QAPDFReport {
       rightPadding;
 
     const textWidth =
-      innerRight - innerLeft;
+      Math.max(
+        40,
+        innerRight - innerLeft
+      );
 
-    const titleWidth =
-      Math.max(40, textWidth - 2);
+    /*
+     * Small typography keeps the report readable while
+     * allowing approximately 5–6 QA cards per page.
+     */
 
-    const evidenceWidth =
-      Math.max(40, textWidth);
+    const titleFont = 7.6;
+    const evidenceFont = 6.7;
+    const labelFont = 5.8;
+    const confidenceFont = 5.8;
+
+    const titleLineHeight = 3.4;
+    const evidenceLineHeight = 3.05;
 
     const titleLines =
       this.doc.splitTextToSize(
         title,
-        titleWidth
+        textWidth
       );
 
     const evidenceLines =
       this.doc.splitTextToSize(
         evidence,
-        evidenceWidth
+        textWidth
       );
-
-    /*
-     * Compact but safe line heights.
-     * These values are deliberately kept consistent
-     * throughout the question card.
-     */
-
-    const titleLineHeight = 4.2;
-    const evidenceLineHeight = 3.8;
 
     const titleHeight =
       Math.max(
         titleLineHeight,
-        titleLines.length * titleLineHeight
+        titleLines.length *
+          titleLineHeight
       );
 
     const evidenceHeight =
       Math.max(
         evidenceLineHeight,
-        evidenceLines.length * evidenceLineHeight
+        evidenceLines.length *
+          evidenceLineHeight
       );
 
     /*
-     * Vertical layout constants.
+     * Compact vertical grid.
      */
 
-    const topPadding = 8;
-    const titleGap = 3;
-    const answerGap = 5;
-    const evidenceLabelHeight = 4;
-    const evidenceGap = 2;
-    const confidenceGap = 5;
-    const bottomPadding = 8;
+    const topPadding = 5;
+    const titleGap = 1.8;
+    const badgeHeight = 5.5;
+    const badgeGap = 2.5;
+    const labelHeight = 3;
+    const evidenceGap = 1.2;
+    const confidenceGap = 2.8;
+    const bottomPadding = 4.5;
 
     /*
-     * Answer badge dimensions.
+     * Answer badge.
      */
 
     this.font(
-      7,
+      5.8,
       "bold"
     );
 
@@ -1237,19 +1227,19 @@ class QAPDFReport {
 
     const badgeWidth =
       Math.max(
-        18,
+        16,
         Math.min(
-          30,
+          27,
           this.doc.getTextWidth(
             answerText
-          ) + 8
+          ) + 7
         )
       );
 
-    const badgeHeight = 7;
-
     /*
-     * Complete card height.
+     * Calculate the complete card height from the
+     * actual wrapped text. There is deliberately NO
+     * artificial height cap.
      */
 
     const boxHeight =
@@ -1257,23 +1247,21 @@ class QAPDFReport {
       titleHeight +
       titleGap +
       badgeHeight +
-      answerGap +
-      evidenceLabelHeight +
+      badgeGap +
+      labelHeight +
       evidenceGap +
       evidenceHeight +
       confidenceGap +
-      4 +
+      confidenceFont +
       bottomPadding;
 
     /*
-     * Make sure the entire card fits before drawing.
+     * Ensure the COMPLETE card is available before
+     * drawing anything.
      */
 
     this.ensure(
-      Math.min(
-        boxHeight,
-        85
-      )
+      boxHeight + 3
     );
 
     const cardY =
@@ -1281,7 +1269,7 @@ class QAPDFReport {
 
     /*
      * =====================================================
-     * CARD
+     * CARD BACKGROUND
      * =====================================================
      */
 
@@ -1290,24 +1278,28 @@ class QAPDFReport {
       cardY,
       this.contentWidth,
       boxHeight,
+      3,
       COLORS.white,
-      COLORS.border,
-      3
+      COLORS.border
     );
 
     /*
-     * Left answer/status rail.
+     * =====================================================
+     * LEFT STATUS RAIL
+     * =====================================================
      */
 
     const theme =
       answerTheme(answer);
 
-    this.setFill(theme.bg);
+    this.setFill(
+      theme.bg
+    );
 
     this.doc.roundedRect(
       this.margin,
       cardY,
-      leftColumnWidth,
+      railWidth,
       boxHeight,
       3,
       3,
@@ -1315,57 +1307,8 @@ class QAPDFReport {
     );
 
     /*
-     * =====================================================
-     * QUESTION NUMBER
-     * =====================================================
+     * Question number.
      */
-
-    this.font(
-      11,
-      "bold"
-    );
-
-    this.doc.setTextColor(
-      15,
-      23,
-      42
-    );
-
-    this.doc.text(
-      `Q${qNumber}`,
-      this.margin + 7,
-      cardY + 12
-    );
-
-    /*
-     * Small criterion label.
-     */
-
-    this.font(
-      6.5,
-      "bold"
-    );
-
-    this.doc.setTextColor(
-      71,
-      85,
-      105
-    );
-
-    this.doc.text(
-      "CRITERION",
-      this.margin + 6,
-      cardY + 18
-    );
-
-    /*
-     * =====================================================
-     * TITLE
-     * =====================================================
-     */
-
-    let cursorY =
-      cardY + topPadding;
 
     this.font(
       8.5,
@@ -1373,9 +1316,61 @@ class QAPDFReport {
     );
 
     this.doc.setTextColor(
-      15,
-      23,
-      42
+      COLORS.navy[0],
+      COLORS.navy[1],
+      COLORS.navy[2]
+    );
+
+    this.doc.text(
+      `Q${qNumber}`,
+      this.margin + 5.5,
+      cardY + 10
+    );
+
+    /*
+     * Criterion label.
+     */
+
+    this.font(
+      labelFont,
+      "bold"
+    );
+
+    this.doc.setTextColor(
+      COLORS.slate2[0],
+      COLORS.slate2[1],
+      COLORS.slate2[2]
+    );
+
+    this.doc.text(
+      "CRITERION",
+      this.margin + 4.5,
+      cardY + 15
+    );
+
+    /*
+     * =====================================================
+     * MAIN CONTENT
+     * =====================================================
+     */
+
+    let cursorY =
+      cardY +
+      topPadding;
+
+    /*
+     * TITLE
+     */
+
+    this.font(
+      titleFont,
+      "bold"
+    );
+
+    this.doc.setTextColor(
+      COLORS.navy[0],
+      COLORS.navy[1],
+      COLORS.navy[2]
     );
 
     this.doc.text(
@@ -1413,26 +1408,27 @@ class QAPDFReport {
       badgeY,
       badgeWidth,
       badgeHeight,
-      2.5,
-      2.5,
+      2,
+      2,
       "F"
     );
 
     this.font(
-      6.5,
+      5.6,
       "bold"
     );
 
     this.doc.setTextColor(
-      15,
-      23,
-      42
+      theme.fg[0],
+      theme.fg[1],
+      theme.fg[2]
     );
 
     this.doc.text(
       answerText,
-      badgeX + badgeWidth / 2,
-      badgeY + 4.7,
+      badgeX +
+        badgeWidth / 2,
+      badgeY + 3.7,
       {
         align: "center"
       }
@@ -1440,7 +1436,7 @@ class QAPDFReport {
 
     cursorY +=
       badgeHeight +
-      answerGap;
+      badgeGap;
 
     /*
      * =====================================================
@@ -1449,14 +1445,14 @@ class QAPDFReport {
      */
 
     this.font(
-      6.5,
+      labelFont,
       "bold"
     );
 
     this.doc.setTextColor(
-      124,
-      58,
-      237
+      COLORS.purple[0],
+      COLORS.purple[1],
+      COLORS.purple[2]
     );
 
     this.doc.text(
@@ -1466,24 +1462,24 @@ class QAPDFReport {
     );
 
     cursorY +=
-      evidenceLabelHeight +
+      labelHeight +
       evidenceGap;
 
     /*
      * =====================================================
-     * EVIDENCE TEXT
+     * EVIDENCE
      * =====================================================
      */
 
     this.font(
-      7.5,
+      evidenceFont,
       "normal"
     );
 
     this.doc.setTextColor(
-      71,
-      85,
-      105
+      COLORS.slate[0],
+      COLORS.slate[1],
+      COLORS.slate[2]
     );
 
     this.doc.text(
@@ -1504,20 +1500,17 @@ class QAPDFReport {
      * =====================================================
      * CONFIDENCE
      * =====================================================
-     *
-     * Confidence is positioned AFTER the evidence block,
-     * never by absolute bottom positioning.
      */
 
     this.font(
-      6.5,
+      confidenceFont,
       "bold"
     );
 
     this.doc.setTextColor(
-      71,
-      85,
-      105
+      COLORS.slate2[0],
+      COLORS.slate2[1],
+      COLORS.slate2[2]
     );
 
     this.doc.text(
@@ -1527,14 +1520,15 @@ class QAPDFReport {
     );
 
     /*
-     * Advance to the next card with a stable gap.
+     * Card-to-card spacing.
      */
 
     this.y =
       cardY +
       boxHeight +
-      6;
+      3.5;
   }
+
 
   drawQuestions() {
     const questions =
