@@ -14,6 +14,7 @@ import { exportIncidentReportPDF } from "../ai/reports/pdf-report.js";
 import { generateIncidentReportDOCX } from "../ai/reports/docx-report.js";
 
 import { downloadExcelReport } from "../ai/reports/excel-report.js";
+import { exportQAReportPDF } from "../ai/reports/qa-pdf-report.js";
 
 import { renderIncidentReport } from "../ai/reports/report-ui.js";
 import { normalizeAttachment } from "../ai/normalize-attachment.js";
@@ -9793,3 +9794,94 @@ function renderQAResult(result) {
 
 window.renderQAResult = renderQAResult;
 
+// =========================================================
+// QA REPORT EXPORT — PDF
+// =========================================================
+// The QA report is generated from the completed QA result.
+// Nothing is rendered into the side panel for export.
+// =========================================================
+
+async function exportCurrentQAReportPDF() {
+
+  const result =
+    window.currentQAResult;
+
+  if (!result) {
+    showToast(
+      "Please complete the QA evaluation first."
+    );
+    return;
+  }
+
+  const button =
+    document.getElementById(
+      "btnExportQAPDF"
+    );
+
+  try {
+
+    if (button) {
+      button.disabled = true;
+    }
+
+    showToast(
+      "Preparing professional QA PDF report..."
+    );
+
+    const blob =
+      await exportQAReportPDF(
+        result
+      );
+
+    const incidentNumber =
+      String(
+        result?.metadata?.ticketNumber ||
+        result?.ticketNumber ||
+        currentQAIncidentContext?.number ||
+        "Incident"
+      ).replace(
+        /[^a-z0-9_-]/gi,
+        "_"
+      );
+
+    downloadReportBlob(
+      blob,
+      `QA-Evaluation-Report-${incidentNumber}.pdf`
+    );
+
+    showToast(
+      "QA PDF report downloaded successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "QA PDF EXPORT ERROR:",
+      error
+    );
+
+    showToast(
+      error?.message ||
+      "Unable to export QA PDF report."
+    );
+
+  } finally {
+
+    if (button) {
+      button.disabled =
+        !window.currentQAResult;
+    }
+  }
+}
+
+
+// =========================================================
+// QA PDF EXPORT BUTTON
+// =========================================================
+
+document
+  .getElementById("btnExportQAPDF")
+  ?.addEventListener(
+    "click",
+    exportCurrentQAReportPDF
+  );
