@@ -1,37 +1,73 @@
 import { jsPDF } from "jspdf";
 
+// =========================================================
+// AI SERVICE DESK COPILOT
+// PROFESSIONAL QA EVALUATION PDF
+// =========================================================
+
 const COLORS = {
   navy: [15, 23, 42],
   navy2: [30, 41, 59],
+
   blue: [37, 99, 235],
-  blue2: [59, 130, 246],
+  blueLight: [239, 246, 255],
+
   cyan: [6, 182, 212],
+  cyanLight: [236, 254, 255],
+
   green: [22, 163, 74],
   greenLight: [220, 252, 231],
+
   red: [220, 38, 38],
   redLight: [254, 226, 226],
+
   amber: [217, 119, 6],
   amberLight: [254, 243, 199],
+
   purple: [124, 58, 237],
   purpleLight: [245, 243, 255],
+
   slate: [71, 85, 105],
   slateLight: [248, 250, 252],
-  gray: [100, 116, 139],
+
   border: [226, 232, 240],
+
   white: [255, 255, 255],
   black: [15, 23, 42],
 };
 
-function text(value, fallback = "Not available") {
-  if (value === null || value === undefined) return fallback;
+// =========================================================
+// SAFE HELPERS
+// =========================================================
+
+function safeText(value, fallback = "Not available") {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
 
   if (Array.isArray(value)) {
     const result = value
-      .map((item) => text(item, ""))
+      .map((item) => safeText(item, ""))
       .filter(Boolean)
       .join(" • ");
 
     return result || fallback;
+  }
+
+  if (typeof value === "object") {
+    if (value.text !== undefined) {
+      return safeText(value.text, fallback);
+    }
+
+    if (value.value !== undefined) {
+      return safeText(value.value, fallback);
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return fallback;
+    }
   }
 
   const result = String(value).trim();
@@ -39,13 +75,33 @@ function text(value, fallback = "Not available") {
   return result || fallback;
 }
 
-function array(value) {
+function safeArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
-function number(value, fallback = 0) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
+function safeNumber(value, fallback = 0) {
+  if (
+    typeof value === "string" &&
+    value.trim().endsWith("%")
+  ) {
+    value = value.replace("%", "").trim();
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number)
+    ? number
+    : fallback;
+}
+
+function normalizePercentage(value) {
+  let number = safeNumber(value, 0);
+
+  if (number >= 0 && number <= 1) {
+    number *= 100;
+  }
+
+  return Math.max(0, Math.min(100, number));
 }
 
 function getOverall(result) {
@@ -53,16 +109,55 @@ function getOverall(result) {
     result?.overall ||
     result?.score ||
     result?.overallScore ||
+    result?.results?.overall ||
     {}
   );
 }
 
-function getQ17(result) {
-  return (
-    result?.q17 ||
-    result?.feedback ||
-    {}
-  );
+function getPercentage(result) {
+  const overall = getOverall(result);
+
+  const candidates = [
+    overall?.percentage,
+    overall?.percentageScore,
+    overall?.scorePercentage,
+    overall?.score,
+    overall?.value,
+
+    result?.percentage,
+    result?.percentageScore,
+    result?.overallPercentage,
+    result?.overallScore,
+    result?.score,
+
+    result?.qaScore,
+    result?.finalScore,
+
+    result?.results?.percentage,
+    result?.results?.percentageScore,
+    result?.results?.overallScore,
+    result?.results?.score,
+
+    result?.evaluation?.percentage,
+    result?.evaluation?.overallScore,
+    result?.evaluation?.score,
+  ];
+
+  for (const candidate of candidates) {
+    if (
+      candidate !== undefined &&
+      candidate !== null &&
+      candidate !== ""
+    ) {
+      const numeric = safeNumber(candidate, NaN);
+
+      if (Number.isFinite(numeric)) {
+        return normalizePercentage(numeric);
+      }
+    }
+  }
+
+  return 0;
 }
 
 function extractQuestions(result) {
@@ -74,16 +169,16 @@ function extractQuestions(result) {
     return result.criteria;
   }
 
-  const questions = [];
+  const output = [];
 
   for (let i = 1; i <= 17; i++) {
     const item =
-      result?.[`q${i}`] ||
-      result?.answers?.[`q${i}`] ||
+      result?.[`q${i}`] ??
+      result?.answers?.[`q${i}`] ??
       result?.results?.[`q${i}`];
 
     if (item !== undefined) {
-      questions.push({
+      output.push({
         id: i,
         key: `q${i}`,
         ...(typeof item === "object"
@@ -93,31 +188,39 @@ function extractQuestions(result) {
     }
   }
 
-  return questions;
+  return output;
 }
 
 function normalizeQuestion(question, index) {
+  const answer =
+    question?.answer ??
+    question?.result ??
+    question?.value ??
+    question?.response ??
+    question?.status ??
+    "UNABLE_TO_DETERMINE";
+
   return {
-    id: question?.id ?? index + 1,
+    id:
+      question?.id ??
+      index + 1,
 
     title:
       question?.title ||
       question?.question ||
       question?.name ||
+      question?.label ||
       `QA Criterion ${index + 1}`,
 
-    answer:
-      question?.answer ??
-      question?.result ??
-      question?.value ??
-      question?.response ??
-      "UNABLE_TO_DETERMINE",
+    answer,
 
     evidence:
       question?.evidence ||
       question?.reason ||
       question?.explanation ||
-      "No evidence provided.",
+      question?.details ||
+      question?.comment ||
+      "",
 
     confidence:
       question?.confidence ||
@@ -125,35 +228,105 @@ function normalizeQuestion(question, index) {
   };
 }
 
-function answerTheme(answer) {
-  const value = text(answer, "").toUpperCase();
+function getFeedback(result) {
+  return (
+    result?.q17 ||
+    result?.feedback ||
+    result?.coaching ||
+    {}
+  );
+}
 
-  if (value === "YES") {
+function answerColors(answer) {
+  const value =
+    safeText(answer, "")
+      .toUpperCase()
+      .replace(/[\s-]+/g, "_");
+
+  if (value === "YES" || value === "PASS") {
     return {
-      fg: COLORS.green,
       bg: COLORS.greenLight,
+      fg: COLORS.green,
     };
   }
 
-  if (value === "NO") {
+  if (value === "NO" || value === "FAIL") {
     return {
-      fg: COLORS.red,
       bg: COLORS.redLight,
+      fg: COLORS.red,
     };
   }
 
-  if (value === "N/A" || value === "NA") {
+  if (
+    value === "N/A" ||
+    value === "NA" ||
+    value === "NOT_APPLICABLE"
+  ) {
     return {
-      fg: COLORS.slate,
       bg: COLORS.slateLight,
+      fg: COLORS.slate,
+    };
+  }
+
+  if (
+    value.includes("UNABLE") ||
+    value.includes("UNDETERMINED")
+  ) {
+    return {
+      bg: COLORS.amberLight,
+      fg: COLORS.amber,
     };
   }
 
   return {
-    fg: COLORS.amber,
-    bg: COLORS.amberLight,
+    bg: COLORS.blueLight,
+    fg: COLORS.blue,
   };
 }
+
+function performanceColor(score) {
+  if (score >= 90) {
+    return {
+      fg: COLORS.green,
+      bg: COLORS.greenLight,
+      label: "EXCELLENT",
+    };
+  }
+
+  if (score >= 80) {
+    return {
+      fg: COLORS.blue,
+      bg: COLORS.blueLight,
+      label: "STRONG",
+    };
+  }
+
+  if (score >= 70) {
+    return {
+      fg: COLORS.cyan,
+      bg: COLORS.cyanLight,
+      label: "MEETS EXPECTATIONS",
+    };
+  }
+
+  if (score >= 60) {
+    return {
+      fg: COLORS.amber,
+      bg: COLORS.amberLight,
+      label: "NEEDS IMPROVEMENT",
+    };
+  }
+
+  return {
+    fg: COLORS.red,
+    bg: COLORS.redLight,
+    label: "COACHING REQUIRED",
+  };
+}
+
+// =========================================================
+// PDF CLASS
+// =========================================================
 
 class QAPDF {
 
@@ -180,38 +353,66 @@ class QAPDF {
       this.pageWidth -
       this.margin * 2;
 
-    this.bottomMargin = 18;
-
     this.y = this.margin;
 
     this.pageNumber = 1;
   }
 
-  fill(color) {
-    this.doc.setFillColor(...color);
-  }
+  // =======================================================
+  // COLOR HELPERS
+  // =======================================================
 
-  textColor(color) {
-    this.doc.setTextColor(...color);
-  }
+  fill(color = COLORS.white) {
 
-  drawColor(color) {
-    this.doc.setDrawColor(...color);
-  }
+    const safe =
+      Array.isArray(color) && color.length >= 3
+        ? color
+        : COLORS.white;
 
-  font(size, style = "normal") {
-    this.doc.setFont(
-      "helvetica",
-      style
+    this.doc.setFillColor(
+      safe[0],
+      safe[1],
+      safe[2]
     );
-
-    this.doc.setFontSize(size);
   }
 
-  safePage(height = 10) {
+  textColor(color = COLORS.black) {
+
+    const safe =
+      Array.isArray(color) && color.length >= 3
+        ? color
+        : COLORS.black;
+
+    this.doc.setTextColor(
+      safe[0],
+      safe[1],
+      safe[2]
+    );
+  }
+
+  drawColor(color = COLORS.border) {
+
+    const safe =
+      Array.isArray(color) && color.length >= 3
+        ? color
+        : COLORS.border;
+
+    this.doc.setDrawColor(
+      safe[0],
+      safe[1],
+      safe[2]
+    );
+  }
+
+  // =======================================================
+  // PAGE MANAGEMENT
+  // =======================================================
+
+  checkPage(requiredHeight = 15) {
+
     if (
-      this.y + height >
-      this.pageHeight - this.bottomMargin
+      this.y + requiredHeight >
+      this.pageHeight - 17
     ) {
       this.addPage();
     }
@@ -225,39 +426,67 @@ class QAPDF {
 
     this.y = this.margin;
 
-    this.drawPageFooter();
+    this.drawFooter();
   }
 
-  drawPageFooter() {
+  drawFooter() {
 
-    this.font(7, "normal");
+    const oldY = this.y;
 
-    this.textColor(COLORS.gray);
+    this.doc.setFont(
+      "helvetica",
+      "normal"
+    );
+
+    this.doc.setFontSize(7);
+
+    this.textColor(COLORS.slate);
 
     this.doc.text(
-      "AI Service Desk Copilot • Enterprise QA Evaluation",
+      "AI Service Desk Copilot • Call Quality Evaluation",
       this.margin,
-      this.pageHeight - 8
+      this.pageHeight - 7
     );
 
     this.doc.text(
       `Page ${this.pageNumber}`,
       this.pageWidth - this.margin,
-      this.pageHeight - 8,
-      { align: "right" }
+      this.pageHeight - 7,
+      {
+        align: "right",
+      }
     );
+
+    this.y = oldY;
   }
 
-  wrapped(value, x, y, width, size = 8.5, color = COLORS.black, style = "normal") {
+  // =======================================================
+  // WRAPPED TEXT
+  // =======================================================
 
-    this.font(size, style);
+  wrappedText(
+    value,
+    x,
+    y,
+    width,
+    fontSize = 9,
+    color = COLORS.black,
+    style = "normal"
+  ) {
+
+    this.doc.setFont(
+      "helvetica",
+      style
+    );
+
+    this.doc.setFontSize(fontSize);
 
     this.textColor(color);
 
     const lines =
       this.doc.splitTextToSize(
-        text(value),
-        Math.max(width, 10)
+        safeText(value),
+        Math.max(10, width)
       );
 
     this.doc.text(
@@ -269,18 +498,30 @@ class QAPDF {
     return {
       lines,
       height:
-        lines.length *
-        (size * 0.42),
+        Math.max(
+          1,
+          lines.length
+        ) *
+        (fontSize * 0.43),
     };
   }
 
-  sectionTitle(title, kicker = "") {
+  // =======================================================
+  // SECTION HEADER
+  // =======================================================
 
-    this.safePage(18);
+  section(title, kicker = "") {
+
+    this.checkPage(18);
 
     if (kicker) {
 
-      this.font(7, "bold");
+      this.doc.setFont(
+        "helvetica",
+        "bold"
+      );
+
+      this.doc.setFontSize(7);
 
       this.textColor(COLORS.blue);
 
@@ -293,7 +534,12 @@ class QAPDF {
       this.y += 4;
     }
 
-    this.font(15, "bold");
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(15);
 
     this.textColor(COLORS.navy);
 
@@ -303,7 +549,7 @@ class QAPDF {
       this.y
     );
 
-    this.y += 5;
+    this.y += 6;
 
     this.drawColor(COLORS.border);
 
@@ -319,15 +565,27 @@ class QAPDF {
     this.y += 7;
   }
 
-  badge(answer, x, y) {
+  // =======================================================
+  // BADGE
+  // =======================================================
 
-    const theme =
-      answerTheme(answer);
+  badge(value, x, y) {
+
+    const colors =
+      answerColors(value);
 
     const label =
-      text(answer, "—").toUpperCase();
+      safeText(
+        value,
+        "—"
+      ).toUpperCase();
 
-    this.font(7.5, "bold");
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(7);
 
     const width =
       Math.max(
@@ -335,63 +593,45 @@ class QAPDF {
         this.doc.getTextWidth(label) + 8
       );
 
-    this.fill(theme.bg);
+    this.fill(colors.bg);
 
     this.doc.roundedRect(
       x,
-      y - 4.5,
+      y - 4,
       width,
-      7,
+      6.5,
       2,
       2,
       "F"
     );
 
-    this.textColor(theme.fg);
+    this.textColor(colors.fg);
 
     this.doc.text(
       label,
       x + width / 2,
-      y,
-      { align: "center" }
+      y + 0.5,
+      {
+        align: "center",
+      }
     );
 
     return width;
   }
 
+  // =======================================================
+  // COVER / HERO
+  // =======================================================
+
   drawHero() {
 
-    const overall =
-      getOverall(this.result);
+    const score =
+      getPercentage(this.result);
 
-    const percentage =
-      number(
-        overall?.percentage ??
-        this.result?.percentage ??
-        this.result?.score,
-        0
-      );
+    const performance =
+      performanceColor(score);
 
-    const rating =
-      text(
-        overall?.rating,
-        "Evaluation Complete"
-      );
-
-    const metadata =
-      this.result?.metadata || {};
-
-    const incident =
-      metadata?.ticketNumber ||
-      this.result?.ticketNumber ||
-      "Incident";
-
-    const agent =
-      metadata?.agentName ||
-      this.result?.agentName ||
-      "Not available";
-
-    const height = 55;
+    const height = 48;
 
     this.fill(COLORS.navy);
 
@@ -400,217 +640,315 @@ class QAPDF {
       this.y,
       this.contentWidth,
       height,
-      6,
-      6,
+      5,
+      5,
       "F"
     );
 
-    this.fill(COLORS.blue);
+    // Accent strip
+    this.fill(performance.fg);
 
     this.doc.roundedRect(
       this.margin,
       this.y,
       5,
       height,
-      3,
-      3,
+      5,
+      5,
       "F"
     );
 
-    this.font(20, "bold");
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(20);
 
     this.textColor(COLORS.white);
 
     this.doc.text(
       "AI CALL QA",
-      this.margin + 10,
+      this.margin + 11,
       this.y + 13
     );
 
-    this.font(20, "bold");
+    this.doc.setFont(
+      "helvetica",
+      "normal"
+    );
+
+    this.doc.setFontSize(8.5);
+
+    this.textColor([
+      203,
+      213,
+      225,
+    ]);
 
     this.doc.text(
-      "EVALUATION REPORT",
-      this.margin + 10,
-      this.y + 22
+      "Enterprise Service Desk Quality Evaluation",
+      this.margin + 11,
+      this.y + 20
     );
 
-    this.font(8.5, "normal");
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
 
-    this.textColor([203, 213, 225]);
+    this.doc.setFontSize(27);
+
+    this.textColor(performance.fg);
 
     this.doc.text(
-      "Enterprise Service Desk Quality & Coaching",
-      this.margin + 10,
-      this.y + 30
+      `${score.toFixed(0)}%`,
+      this.pageWidth -
+        this.margin -
+        9,
+      this.y + 17,
+      {
+        align: "right",
+      }
     );
 
-    this.font(7.5, "normal");
+    this.doc.setFontSize(7);
+
+    this.textColor([
+      203,
+      213,
+      225,
+    ]);
 
     this.doc.text(
-      `Incident: ${text(incident)} • Agent: ${text(agent)}`,
-      this.margin + 10,
-      this.y + 40
+      performance.label,
+      this.pageWidth -
+        this.margin -
+        9,
+      this.y + 25,
+      {
+        align: "right",
+      }
     );
 
-    this.font(27, "bold");
+    // Score progress bar
+    const barX =
+      this.margin + 11;
 
-    this.textColor(COLORS.white);
+    const barY =
+      this.y + 31;
 
-    this.doc.text(
-      `${percentage.toFixed(0)}%`,
-      this.pageWidth - this.margin - 10,
-      this.y + 20,
-      { align: "right" }
+    const barWidth =
+      this.contentWidth - 22;
+
+    this.fill([
+      51,
+      65,
+      85,
+    ]);
+
+    this.doc.roundedRect(
+      barX,
+      barY,
+      barWidth,
+      4,
+      2,
+      2,
+      "F"
     );
 
-    this.font(8.5, "bold");
+    this.fill(performance.fg);
 
-    this.textColor(
-      percentage >= 80
-        ? [134, 239, 172]
-        : percentage >= 60
-          ? [253, 224, 71]
-          : [252, 165, 165]
+    this.doc.roundedRect(
+      barX,
+      barY,
+      Math.max(
+        2,
+        barWidth * (score / 100)
+      ),
+      4,
+      2,
+      2,
+      "F"
     );
 
-    this.doc.text(
-      rating,
-      this.pageWidth - this.margin - 10,
-      this.y + 30,
-      { align: "right" }
-    );
-
-    this.y += height + 8;
+    this.y += height + 9;
   }
+
+  // =======================================================
+  // METADATA
+  // =======================================================
 
   drawMetadata() {
 
     const metadata =
       this.result?.metadata || {};
 
-    this.sectionTitle(
-      "Evaluation Details",
-      "QA RECORD"
-    );
+    const verification =
+      this.result?.agentVerification || {};
 
     const rows = [
       [
-        "Incident",
+        "INCIDENT",
         metadata?.ticketNumber ||
-        this.result?.ticketNumber ||
-        "Not available",
+          this.result?.ticketNumber ||
+          "Not available",
       ],
       [
-        "Assigned Agent",
+        "AGENT",
         metadata?.agentName ||
-        this.result?.agentName ||
-        "Not available",
+          this.result?.agentName ||
+          "Not available",
       ],
       [
-        "Recording Agent",
+        "RECORDING AGENT",
         metadata?.recordingAgent ||
-        this.result?.agentVerification?.recordingAgent ||
-        "Not available",
+          verification?.recordingAgent ||
+          "Not available",
       ],
       [
-        "Verification",
+        "VERIFICATION",
         metadata?.agentVerificationStatus ||
-        this.result?.agentVerification?.status ||
-        "UNKNOWN",
+          verification?.status ||
+          "UNKNOWN",
       ],
       [
-        "Reviewer Decision",
+        "DECISION",
         metadata?.agentVerificationDecision ||
-        "UNKNOWN",
+          "UNKNOWN",
       ],
       [
-        "Evaluation Date",
+        "EVALUATION DATE",
         new Date().toLocaleString(),
       ],
     ];
+
+    this.section(
+      "Evaluation Overview",
+      "QA RECORD"
+    );
 
     const gap = 4;
 
     const cardWidth =
       (this.contentWidth - gap) / 2;
 
-    for (let i = 0; i < rows.length; i += 2) {
+    const cardHeight = 18;
 
-      this.safePage(22);
+    rows.forEach(
+      ([label, value], index) => {
 
-      const pair =
-        rows.slice(i, i + 2);
-
-      pair.forEach(
-        ([label, value], column) => {
-
-          const x =
-            this.margin +
-            column *
-            (cardWidth + gap);
-
-          const y =
-            this.y;
-
-          this.fill(
-            column === 0
-              ? COLORS.blueLight
-              : COLORS.slateLight
-          );
-
-          this.doc.roundedRect(
-            x,
-            y,
-            cardWidth,
-            18,
-            3,
-            3,
-            "F"
-          );
-
-          this.font(6.5, "bold");
-
-          this.textColor(COLORS.slate);
-
-          this.doc.text(
-            label.toUpperCase(),
-            x + 5,
-            y + 6
-          );
-
-          this.font(8.5, "bold");
-
-          this.textColor(COLORS.navy);
-
-          const valueLines =
-            this.doc.splitTextToSize(
-              text(value),
-              cardWidth - 10
-            );
-
-          this.doc.text(
-            valueLines.slice(0, 2),
-            x + 5,
-            y + 12
+        if (index % 2 === 0) {
+          this.checkPage(
+            cardHeight * 2 + 8
           );
         }
-      );
 
-      this.y += 22;
-    }
+        const column =
+          index % 2;
 
-    this.y += 2;
+        const x =
+          this.margin +
+          column *
+            (cardWidth + gap);
+
+        const row =
+          Math.floor(index / 2);
+
+        const y =
+          this.y +
+          row *
+            (cardHeight + gap);
+
+        this.fill(
+          index % 2 === 0
+            ? COLORS.blueLight
+            : COLORS.slateLight
+        );
+
+        this.drawColor(
+          COLORS.border
+        );
+
+        this.doc.roundedRect(
+          x,
+          y,
+          cardWidth,
+          cardHeight,
+          3,
+          3,
+          "FD"
+        );
+
+        this.doc.setFont(
+          "helvetica",
+          "bold"
+        );
+
+        this.doc.setFontSize(6.5);
+
+        this.textColor(
+          COLORS.slate
+        );
+
+        this.doc.text(
+          safeText(label).toUpperCase(),
+          x + 4,
+          y + 5
+        );
+
+        this.doc.setFont(
+          "helvetica",
+          "normal"
+        );
+
+        this.doc.setFontSize(8);
+
+        this.textColor(
+          COLORS.navy
+        );
+
+        const valueText =
+          safeText(value);
+
+        const valueLines =
+          this.doc.splitTextToSize(
+            valueText,
+            cardWidth - 8
+          );
+
+        this.doc.text(
+          valueLines.slice(0, 2),
+          x + 4,
+          y + 11
+        );
+
+        if (
+          index % 2 === 1 ||
+          index === rows.length - 1
+        ) {
+          // handled after row
+        }
+      }
+    );
+
+    this.y +=
+      Math.ceil(rows.length / 2) *
+      (cardHeight + gap);
+
+    this.y += 5;
   }
 
-  drawDashboard() {
+  // =======================================================
+  // SCORE DASHBOARD
+  // =======================================================
 
-    const overall =
-      getOverall(this.result);
+  drawScoreDashboard() {
 
     const questions =
-      extractQuestions(this.result)
-        .map(normalizeQuestion);
+      extractQuestions(
+        this.result
+      ).map(normalizeQuestion);
 
     let passed = 0;
     let failed = 0;
@@ -618,750 +956,327 @@ class QAPDF {
     let undetermined = 0;
 
     questions.forEach(
-      (q) => {
+      (question) => {
 
         const answer =
-          text(q.answer, "")
-            .toUpperCase();
+          safeText(
+            question.answer,
+            ""
+          )
+            .toUpperCase()
+            .replace(/[\s-]+/g, "_");
 
-        if (answer === "YES") {
-          passed++;
-        } else if (answer === "NO") {
-          failed++;
+        if (
+          answer === "YES" ||
+          answer === "PASS"
+        ) {
+          passed += 1;
+        } else if (
+          answer === "NO" ||
+          answer === "FAIL"
+        ) {
+          failed += 1;
         } else if (
           answer === "N/A" ||
-          answer === "NA"
+          answer === "NA" ||
+          answer === "NOT_APPLICABLE"
         ) {
-          na++;
+          na += 1;
         } else {
-          undetermined++;
+          undetermined += 1;
         }
       }
     );
 
-    const percentage =
-      number(
-        overall?.percentage ??
-        this.result?.percentage ??
-        this.result?.score,
-        0
-      );
+    const score =
+      getPercentage(this.result);
 
-    this.sectionTitle(
+    this.section(
       "Performance Dashboard",
-      "QUALITY SCORECARD"
+      "OVERALL PERFORMANCE"
     );
 
     const cards = [
-      [
-        "OVERALL SCORE",
-        `${percentage.toFixed(0)}%`,
-        COLORS.blue,
-        COLORS.blueLight,
-      ],
-      [
-        "PASSED",
-        String(passed),
-        COLORS.green,
-        COLORS.greenLight,
-      ],
-      [
-        "FAILED",
-        String(failed),
-        COLORS.red,
-        COLORS.redLight,
-      ],
-      [
-        "N/A / OTHER",
-        String(na + undetermined),
-        COLORS.slate,
-        COLORS.slateLight,
-      ],
+      {
+        label: "OVERALL SCORE",
+        value: `${score.toFixed(0)}%`,
+        bg: COLORS.blueLight,
+        fg: COLORS.blue,
+      },
+      {
+        label: "PASSED",
+        value: String(passed),
+        bg: COLORS.greenLight,
+        fg: COLORS.green,
+      },
+      {
+        label: "FAILED",
+        value: String(failed),
+        bg: COLORS.redLight,
+        fg: COLORS.red,
+      },
+      {
+        label: "N/A",
+        value: String(na),
+        bg: COLORS.slateLight,
+        fg: COLORS.slate,
+      },
     ];
 
     const gap = 3;
 
-    const width =
+    const cardWidth =
       (this.contentWidth -
         gap * 3) / 4;
 
+    const cardHeight = 27;
+
     cards.forEach(
-      ([label, value, fg, bg], index) => {
+      (card, index) => {
 
         const x =
           this.margin +
           index *
-          (width + gap);
+            (cardWidth + gap);
 
-        this.fill(bg);
+        this.fill(card.bg);
 
         this.doc.roundedRect(
           x,
           this.y,
-          width,
-          28,
+          cardWidth,
+          cardHeight,
           3,
           3,
           "F"
         );
 
-        this.font(6.5, "bold");
-
-        this.textColor(COLORS.slate);
-
-        this.doc.text(
-          label,
-          x + 4,
-          this.y + 7
+        this.doc.setFont(
+          "helvetica",
+          "bold"
         );
 
-        this.font(17, "bold");
+        this.doc.setFontSize(6.5);
 
-        this.textColor(fg);
+        this.textColor(
+          COLORS.slate
+        );
 
         this.doc.text(
-          value,
+          card.label,
           x + 4,
-          this.y + 20
+          this.y + 6
+        );
+
+        this.doc.setFontSize(17);
+
+        this.textColor(
+          card.fg
+        );
+
+        this.doc.text(
+          card.value,
+          x + 4,
+          this.y + 19
         );
       }
     );
 
-    this.y += 35;
+    this.y += cardHeight + 7;
 
-    this.drawScoreChart(
-      passed,
-      failed,
-      na,
-      undetermined,
-      questions.length
-    );
-
-    const summary =
-      text(
-        overall?.summary,
-        "No executive summary was returned."
-      );
-
-    const lines =
-      this.doc.splitTextToSize(
-        summary,
-        this.contentWidth - 14
-      );
-
-    const boxHeight =
+    // Distribution chart
+    const total =
       Math.max(
-        27,
-        lines.length * 4.1 + 15
+        1,
+        passed +
+        failed +
+        na +
+        undetermined
       );
 
-    this.safePage(
-      boxHeight + 4
+    const chart = [
+      {
+        label: "Passed",
+        value: passed,
+        color: COLORS.green,
+      },
+      {
+        label: "Failed",
+        value: failed,
+        color: COLORS.red,
+      },
+      {
+        label: "N/A",
+        value: na,
+        color: COLORS.slate,
+      },
+      {
+        label: "Undetermined",
+        value: undetermined,
+        color: COLORS.amber,
+      },
+    ];
+
+    this.fill(
+      COLORS.white
     );
 
-    this.fill(COLORS.purpleLight);
+    this.drawColor(
+      COLORS.border
+    );
 
     this.doc.roundedRect(
       this.margin,
       this.y,
       this.contentWidth,
-      boxHeight,
-      4,
-      4,
-      "F"
-    );
-
-    this.font(7, "bold");
-
-    this.textColor(COLORS.purple);
-
-    this.doc.text(
-      "EXECUTIVE SUMMARY",
-      this.margin + 6,
-      this.y + 7
-    );
-
-    this.font(8.5, "normal");
-
-    this.textColor(COLORS.black);
-
-    this.doc.text(
-      lines,
-      this.margin + 6,
-      this.y + 14
-    );
-
-    this.y +=
-      boxHeight + 7;
-  }
-
-  drawScoreChart(
-    passed,
-    failed,
-    na,
-    undetermined,
-    total
-  ) {
-
-    this.safePage(52);
-
-    const chartHeight = 42;
-
-    const chartWidth =
-      this.contentWidth * 0.58;
-
-    const chartX =
-      this.margin;
-
-    const chartY =
-      this.y;
-
-    this.fill(COLORS.white);
-
-    this.drawColor(COLORS.border);
-
-    this.doc.roundedRect(
-      chartX,
-      chartY,
-      chartWidth,
-      chartHeight,
+      48,
       4,
       4,
       "FD"
     );
 
-    this.font(7.5, "bold");
-
-    this.textColor(COLORS.navy);
-
-    this.doc.text(
-      "QA OUTCOME DISTRIBUTION",
-      chartX + 6,
-      chartY + 8
+    this.doc.setFont(
+      "helvetica",
+      "bold"
     );
 
-    const entries = [
-      ["Passed", passed, COLORS.green],
-      ["Failed", failed, COLORS.red],
-      ["N/A", na, COLORS.slate],
-      ["Undetermined", undetermined, COLORS.amber],
-    ];
+    this.doc.setFontSize(8);
 
-    const max =
-      Math.max(
-        1,
-        ...entries.map(
-          (entry) => entry[1]
-        )
-      );
+    this.textColor(
+      COLORS.navy
+    );
 
-    entries.forEach(
-      ([label, value, color], index) => {
+    this.doc.text(
+      "CRITERIA DISTRIBUTION",
+      this.margin + 6,
+      this.y + 8
+    );
 
-        const rowY =
-          chartY + 15 + index * 6;
+    // Horizontal stacked bar
+    const barX =
+      this.margin + 6;
 
-        this.font(6.5, "normal");
+    const barY =
+      this.y + 13;
 
-        this.textColor(COLORS.slate);
+    const barWidth =
+      this.contentWidth - 12;
 
-        this.doc.text(
-          label,
-          chartX + 6,
-          rowY
-        );
+    const barHeight = 8;
 
-        const barX =
-          chartX + 34;
+    let offset = 0;
 
-        const barWidth =
-          chartWidth - 58;
+    chart.forEach(
+      (item) => {
 
-        this.fill(COLORS.slateLight);
+        const width =
+          barWidth *
+          (item.value / total);
 
-        this.doc.roundedRect(
-          barX,
-          rowY - 3.5,
-          barWidth,
-          3.5,
-          1.5,
-          1.5,
-          "F"
-        );
-
-        const valueWidth =
-          (value / max) *
-          barWidth;
-
-        this.fill(color);
-
-        if (valueWidth > 0) {
-          this.doc.roundedRect(
-            barX,
-            rowY - 3.5,
-            Math.max(
-              1.5,
-              valueWidth
-            ),
-            3.5,
-            1.5,
-            1.5,
-            "F"
-          );
+        if (width <= 0) {
+          return;
         }
 
-        this.font(6.5, "bold");
-
-        this.textColor(color);
-
-        this.doc.text(
-          String(value),
-          chartX + chartWidth - 6,
-          rowY,
-          { align: "right" }
+        this.fill(
+          item.color
         );
+
+        this.doc.rect(
+          barX + offset,
+          barY,
+          width,
+          barHeight,
+          "F"
+        );
+
+        offset += width;
       }
     );
 
-    const sideX =
-      chartX +
-      chartWidth +
-      5;
-
-    const sideWidth =
-      this.contentWidth -
-      chartWidth -
-      5;
-
-    this.fill(COLORS.navy);
-
-    this.doc.roundedRect(
-      sideX,
-      chartY,
-      sideWidth,
-      chartHeight,
-      4,
-      4,
-      "F"
-    );
-
-    this.font(7, "bold");
-
-    this.textColor(
-      [203, 213, 225]
-    );
-
-    this.doc.text(
-      "CRITERIA",
-      sideX + 6,
-      chartY + 8
-    );
-
-    this.font(20, "bold");
-
-    this.textColor(COLORS.white);
-
-    this.doc.text(
-      String(total),
-      sideX + 6,
-      chartY + 23
-    );
-
-    this.font(6.5, "normal");
-
-    this.textColor(
-      [203, 213, 225]
-    );
-
-    this.doc.text(
-      "evaluated",
-      sideX + 6,
-      chartY + 30
-    );
-
-    this.y += chartHeight + 7;
-  }
-
-  drawQuestion(question, index) {
-
-    const answer =
-      text(
-        question.answer,
-        "UNABLE_TO_DETERMINE"
-      );
-
-    const theme =
-      answerTheme(answer);
-
-    const title =
-      `Q${question.id || index + 1} • ${text(
-        question.title,
-        "QA Criterion"
-      )}`;
-
-    const evidence =
-      text(
-        question.evidence,
-        "No evidence provided."
-      );
-
-    const confidence =
-      text(
-        question.confidence,
-        "UNDETERMINED"
-      );
-
-    const titleWidth =
-      this.contentWidth - 50;
-
-    const titleLines =
-      this.doc.splitTextToSize(
-        title,
-        titleWidth
-      );
-
-    const evidenceWidth =
-      this.contentWidth - 44;
-
-    const evidenceLines =
-      this.doc.splitTextToSize(
-        evidence,
-        evidenceWidth
-      );
-
-    const titleHeight =
-      titleLines.length * 3.8;
-
-    const evidenceHeight =
-      Math.min(
-        evidenceLines.length,
-        7
-      ) * 3.5;
-
-    const height =
-      Math.max(
-        31,
-        18 +
-        titleHeight +
-        evidenceHeight
-      );
-
-    this.safePage(
-      Math.min(height, 60) + 4
-    );
-
-    const x =
-      this.margin;
-
-    const y =
-      this.y;
-
-    this.fill(COLORS.white);
-
-    this.drawColor(COLORS.border);
-
-    this.doc.roundedRect(
-      x,
-      y,
-      this.contentWidth,
-      height,
-      4,
-      4,
-      "FD"
-    );
-
-    this.fill(theme.bg);
-
-    this.doc.roundedRect(
-      x,
-      y,
-      27,
-      height,
-      4,
-      4,
-      "F"
-    );
-
-    this.font(11, "bold");
-
-    this.textColor(theme.fg);
-
-    this.doc.text(
-      `Q${question.id || index + 1}`,
-      x + 13.5,
-      y + 13,
-      { align: "center" }
-    );
-
-    this.font(8.5, "bold");
-
-    this.textColor(COLORS.navy);
-
-    this.doc.text(
-      titleLines,
-      x + 32,
-      y + 8
-    );
-
-    this.badge(
-      answer,
-      this.pageWidth -
-        this.margin -
-        32,
-      y + 8
-    );
-
-    const evidenceY =
-      y +
-      11 +
-      titleHeight;
-
-    this.font(6.5, "bold");
-
-    this.textColor(COLORS.slate);
-
-    this.doc.text(
-      "EVIDENCE",
-      x + 32,
-      evidenceY
-    );
-
-    this.font(7.5, "normal");
-
-    this.textColor(COLORS.black);
-
-    const visibleEvidence =
-      evidenceLines.slice(0, 7);
-
-    this.doc.text(
-      visibleEvidence,
-      x + 32,
-      evidenceY + 5
-    );
-
-    this.font(6.5, "bold");
-
-    this.textColor(COLORS.slate);
-
-    this.doc.text(
-      `CONFIDENCE: ${confidence.toUpperCase()}`,
-      x + 32,
-      y + height - 5
-    );
-
-    this.y += height + 5;
-  }
-
-  drawQuestions() {
-
-    const questions =
-      extractQuestions(
-        this.result
-      ).map(
-        normalizeQuestion
-      );
-
-    this.sectionTitle(
-      "Q1–Q17 Evaluation",
-      "DETAILED SCORECARD"
-    );
-
-    if (!questions.length) {
-
-      this.fill(COLORS.slateLight);
-
-      this.doc.roundedRect(
-        this.margin,
-        this.y,
-        this.contentWidth,
-        18,
-        3,
-        3,
-        "F"
-      );
-
-      this.font(8.5);
-
-      this.textColor(COLORS.slate);
-
-      this.doc.text(
-        "No individual QA criteria were returned.",
-        this.margin + 6,
-        this.y + 11
-      );
-
-      this.y += 25;
-
-      return;
-    }
-
-    questions.forEach(
-      (question, index) => {
-
-        this.drawQuestion(
-          question,
-          index
-        );
-      }
-    );
-  }
-
-  drawListCard(
-    title,
-    kicker,
-    items,
-    color,
-    lightColor
-  ) {
-
-    const values =
-      array(items);
-
-    this.sectionTitle(
-      title,
-      kicker
-    );
-
-    if (!values.length) {
-
-      this.fill(COLORS.slateLight);
-
-      this.doc.roundedRect(
-        this.margin,
-        this.y,
-        this.contentWidth,
-        17,
-        3,
-        3,
-        "F"
-      );
-
-      this.font(8);
-
-      this.textColor(COLORS.slate);
-
-      this.doc.text(
-        "No items identified.",
-        this.margin + 6,
-        this.y + 10
-      );
-
-      this.y += 23;
-
-      return;
-    }
-
-    values.forEach(
+    // Legend
+    chart.forEach(
       (item, index) => {
 
-        const lines =
-          this.doc.splitTextToSize(
-            text(item),
-            this.contentWidth - 24
-          );
+        const col =
+          index % 2;
 
-        const height =
-          Math.max(
-            15,
-            lines.length * 3.8 + 9
-          );
+        const row =
+          Math.floor(index / 2);
 
-        this.safePage(
-          height + 4
+        const x =
+          this.margin +
+          7 +
+          col *
+            (this.contentWidth / 2);
+
+        const y =
+          this.y +
+          28 +
+          row * 8;
+
+        this.fill(
+          item.color
         );
-
-        this.fill(lightColor);
-
-        this.doc.roundedRect(
-          this.margin,
-          this.y,
-          this.contentWidth,
-          height,
-          3,
-          3,
-          "F"
-        );
-
-        this.fill(color);
 
         this.doc.circle(
-          this.margin + 7,
-          this.y + 7,
-          2.2,
+          x + 2,
+          y - 1.5,
+          1.7,
           "F"
         );
 
-        this.font(7.8);
-
-        this.textColor(COLORS.black);
-
-        this.doc.text(
-          lines,
-          this.margin + 13,
-          this.y + 7
+        this.doc.setFont(
+          "helvetica",
+          "normal"
         );
 
-        this.y +=
-          height + 4;
+        this.doc.setFontSize(7.5);
+
+        this.textColor(
+          COLORS.slate
+        );
+
+        const percent =
+          (
+            item.value /
+            total *
+            100
+          ).toFixed(0);
+
+        this.doc.text(
+          `${item.label} • ${item.value} (${percent}%)`,
+          x + 6,
+          y
+        );
       }
     );
 
-    this.y += 2;
-  }
+    this.y += 55;
 
-  drawCoaching() {
+    // Executive summary
+    const overall =
+      getOverall(this.result);
 
-    const q17 =
-      getQ17(this.result);
-
-    this.drawListCard(
-      "Strengths",
-      "WHAT WENT WELL",
-      q17?.strengths,
-      COLORS.green,
-      COLORS.greenLight
-    );
-
-    this.drawListCard(
-      "Coaching Priorities",
-      "AGENT DEVELOPMENT",
-      q17?.coaching,
-      COLORS.amber,
-      COLORS.amberLight
-    );
-
-    this.drawListCard(
-      "Opportunities to Improve",
-      "OTIs",
-      q17?.otis,
-      COLORS.purple,
-      COLORS.purpleLight
-    );
-
-    this.sectionTitle(
-      "Final Remarks",
-      "COACHING FEEDBACK"
-    );
-
-    const remarks =
-      text(
-        q17?.remarks,
-        "No final remarks were provided."
+    const summary =
+      safeText(
+        overall?.summary ||
+        this.result?.summary,
+        "No executive summary was returned by the AI evaluator."
       );
 
     const lines =
       this.doc.splitTextToSize(
-        remarks,
-        this.contentWidth - 14
+        summary,
+        this.contentWidth - 12
       );
 
     const height =
       Math.max(
         24,
-        lines.length * 4 + 13
+        lines.length * 4.1 + 14
       );
 
-    this.safePage(
+    this.checkPage(
       height + 4
     );
 
@@ -1379,113 +1294,566 @@ class QAPDF {
       "F"
     );
 
-    this.font(8.5);
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
 
-    this.textColor(COLORS.black);
+    this.doc.setFontSize(7);
+
+    this.textColor(
+      COLORS.purple
+    );
 
     this.doc.text(
-      lines,
-      this.margin + 7,
-      this.y + 9
+      "EXECUTIVE SUMMARY",
+      this.margin + 6,
+      this.y + 7
+    );
+
+    this.wrappedText(
+      summary,
+      this.margin + 6,
+      this.y + 13,
+      this.contentWidth - 12,
+      8.5,
+      COLORS.black,
+      "normal"
     );
 
     this.y +=
       height + 7;
   }
 
-  drawActionPlan() {
+  // =======================================================
+  // QUESTION CARD
+  // =======================================================
 
-    const q17 =
-      getQ17(this.result);
+  drawQuestion(question, index) {
 
-    const actions = [
-      ...array(q17?.coaching),
-      ...array(q17?.otis),
-    ];
+    const answer =
+      safeText(
+        question.answer,
+        "UNABLE_TO_DETERMINE"
+      );
 
-    if (!actions.length) {
+    const colors =
+      answerColors(answer);
+
+    const title =
+      `Q${question.id || index + 1} • ${safeText(
+        question.title,
+        "QA Criterion"
+      )}`;
+
+    const evidence =
+      safeText(
+        question.evidence,
+        "No evidence provided."
+      );
+
+    const confidence =
+      safeText(
+        question.confidence,
+        "UNDETERMINED"
+      );
+
+    const leftWidth = 22;
+
+    const rightWidth =
+      this.contentWidth -
+      leftWidth -
+      12;
+
+    const titleLines =
+      this.doc.splitTextToSize(
+        title,
+        rightWidth - 28
+      );
+
+    const evidenceLines =
+      this.doc.splitTextToSize(
+        evidence,
+        rightWidth
+      );
+
+    const titleHeight =
+      Math.max(
+        4.5,
+        titleLines.length * 4
+      );
+
+    const evidenceHeight =
+      Math.max(
+        8,
+        evidenceLines.length * 3.6
+      );
+
+    const height =
+      Math.max(
+        31,
+        11 +
+        titleHeight +
+        evidenceHeight +
+        10
+      );
+
+    // If one question is too large for the remaining
+    // page, start it on the next page.
+    this.checkPage(
+      Math.min(
+        height + 4,
+        70
+      )
+    );
+
+    this.fill(
+      COLORS.white
+    );
+
+    this.drawColor(
+      COLORS.border
+    );
+
+    this.doc.roundedRect(
+      this.margin,
+      this.y,
+      this.contentWidth,
+      height,
+      3.5,
+      3.5,
+      "FD"
+    );
+
+    // Left status rail
+    this.fill(
+      colors.bg
+    );
+
+    this.doc.roundedRect(
+      this.margin,
+      this.y,
+      leftWidth,
+      height,
+      3.5,
+      3.5,
+      "F"
+    );
+
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(12);
+
+    this.textColor(
+      colors.fg
+    );
+
+    this.doc.text(
+      `Q${question.id || index + 1}`,
+      this.margin +
+        leftWidth / 2,
+      this.y + 11,
+      {
+        align: "center",
+      }
+    );
+
+    this.doc.setFontSize(6.5);
+
+    this.doc.text(
+      safeText(
+        answer,
+        "—"
+      ).toUpperCase(),
+      this.margin +
+        leftWidth / 2,
+      this.y + 18,
+      {
+        align: "center",
+      }
+    );
+
+    // Main title
+    const contentX =
+      this.margin +
+      leftWidth +
+      6;
+
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(8.5);
+
+    this.textColor(
+      COLORS.navy
+    );
+
+    this.doc.text(
+      titleLines,
+      contentX,
+      this.y + 7
+    );
+
+    // Answer badge
+    this.badge(
+      answer,
+      this.pageWidth -
+        this.margin -
+        30,
+      this.y + 7
+    );
+
+    // Evidence label
+    const evidenceLabelY =
+      this.y +
+      8 +
+      titleHeight;
+
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(6.5);
+
+    this.textColor(
+      COLORS.slate
+    );
+
+    this.doc.text(
+      "EVIDENCE",
+      contentX,
+      evidenceLabelY
+    );
+
+    // Evidence text
+    this.wrappedText(
+      evidence,
+      contentX,
+      evidenceLabelY + 5,
+      rightWidth,
+      7.5,
+      COLORS.black,
+      "normal"
+    );
+
+    // Confidence
+    this.doc.setFont(
+      "helvetica",
+      "bold"
+    );
+
+    this.doc.setFontSize(6.5);
+
+    this.textColor(
+      COLORS.slate
+    );
+
+    this.doc.text(
+      `CONFIDENCE • ${confidence.toUpperCase()}`,
+      contentX,
+      this.y + height - 5
+    );
+
+    this.y +=
+      height + 5;
+  }
+
+  // =======================================================
+  // QUESTIONS
+  // =======================================================
+
+  drawQuestions() {
+
+    const questions =
+      extractQuestions(
+        this.result
+      ).map(normalizeQuestion);
+
+    this.section(
+      "Q1–Q17 Evaluation",
+      "QA SCORECARD"
+    );
+
+    if (!questions.length) {
+
+      this.fill(
+        COLORS.slateLight
+      );
+
+      this.doc.roundedRect(
+        this.margin,
+        this.y,
+        this.contentWidth,
+        18,
+        3,
+        3,
+        "F"
+      );
+
+      this.doc.setFont(
+        "helvetica",
+        "normal"
+      );
+
+      this.doc.setFontSize(8.5);
+
+      this.textColor(
+        COLORS.slate
+      );
+
+      this.doc.text(
+        "No individual QA criteria were returned.",
+        this.margin + 6,
+        this.y + 11
+      );
+
+      this.y += 25;
+
       return;
     }
 
-    this.sectionTitle(
-      "Coaching Action Plan",
-      "NEXT STEPS"
+    questions.forEach(
+      (question, index) => {
+        this.drawQuestion(
+          question,
+          index
+        );
+      }
     );
+  }
 
-    actions
-      .slice(0, 8)
-      .forEach(
-        (action, index) => {
+  // =======================================================
+  // COACHING
+  // =======================================================
 
-          const lines =
-            this.doc.splitTextToSize(
-              text(action),
-              this.contentWidth - 24
-            );
+  drawCoaching() {
 
-          const height =
-            Math.max(
-              16,
-              lines.length * 3.8 + 10
-            );
+    const feedback =
+      getFeedback(this.result);
 
-          this.safePage(
-            height + 4
-          );
-
-          this.fill(
-            COLORS.blueLight
-          );
-
-          this.doc.roundedRect(
-            this.margin,
-            this.y,
-            this.contentWidth,
-            height,
-            3,
-            3,
-            "F"
-          );
-
-          this.fill(
-            COLORS.blue
-          );
-
-          this.doc.circle(
-            this.margin + 7,
-            this.y + 8,
-            3.2,
-            "F"
-          );
-
-          this.font(7, "bold");
-
-          this.textColor(COLORS.white);
-
-          this.doc.text(
-            String(index + 1),
-            this.margin + 7,
-            this.y + 10,
-            { align: "center" }
-          );
-
-          this.font(8);
-
-          this.textColor(COLORS.black);
-
-          this.doc.text(
-            lines,
-            this.margin + 14,
-            this.y + 8
-          );
-
-          this.y +=
-            height + 4;
-        }
+    const strengths =
+      safeArray(
+        feedback?.strengths
       );
 
-    this.y += 3;
+    const coaching =
+      safeArray(
+        feedback?.coaching
+      );
+
+    const otis =
+      safeArray(
+        feedback?.otis ||
+        feedback?.OTIs
+      );
+
+    const remarks =
+      safeText(
+        feedback?.remarks ||
+        feedback?.finalRemarks,
+        ""
+      );
+
+    if (
+      !strengths.length &&
+      !coaching.length &&
+      !otis.length &&
+      !remarks
+    ) {
+      return;
+    }
+
+    this.section(
+      "Coaching Insights",
+      "AGENT DEVELOPMENT"
+    );
+
+    const blocks = [
+      {
+        title: "Strengths",
+        items: strengths,
+        color: COLORS.green,
+        bg: COLORS.greenLight,
+      },
+      {
+        title: "Coaching Priorities",
+        items: coaching,
+        color: COLORS.amber,
+        bg: COLORS.amberLight,
+      },
+      {
+        title: "Opportunities to Improve",
+        items: otis,
+        color: COLORS.purple,
+        bg: COLORS.purpleLight,
+      },
+    ];
+
+    blocks.forEach(
+      (block) => {
+
+        if (!block.items.length) {
+          return;
+        }
+
+        this.doc.setFont(
+          "helvetica",
+          "bold"
+        );
+
+        this.doc.setFontSize(9);
+
+        this.textColor(
+          block.color
+        );
+
+        this.doc.text(
+          block.title,
+          this.margin,
+          this.y
+        );
+
+        this.y += 5;
+
+        block.items
+          .slice(0, 8)
+          .forEach(
+            (item) => {
+
+              const value =
+                safeText(item);
+
+              const lines =
+                this.doc.splitTextToSize(
+                  value,
+                  this.contentWidth - 16
+                );
+
+              const height =
+                Math.max(
+                  13,
+                  lines.length * 3.8 + 8
+                );
+
+              this.checkPage(
+                height + 3
+              );
+
+              this.fill(
+                block.bg
+              );
+
+              this.doc.roundedRect(
+                this.margin,
+                this.y,
+                this.contentWidth,
+                height,
+                2.5,
+                2.5,
+                "F"
+              );
+
+              this.fill(
+                block.color
+              );
+
+              this.doc.circle(
+                this.margin + 6,
+                this.y + 6,
+                2,
+                "F"
+              );
+
+              this.wrappedText(
+                value,
+                this.margin + 12,
+                this.y + 7,
+                this.contentWidth - 18,
+                8,
+                COLORS.black,
+                "normal"
+              );
+
+              this.y +=
+                height + 3;
+            }
+          );
+
+        this.y += 3;
+      }
+    );
+
+    if (remarks) {
+
+      this.checkPage(30);
+
+      this.fill(
+        COLORS.purpleLight
+      );
+
+      const lines =
+        this.doc.splitTextToSize(
+          remarks,
+          this.contentWidth - 12
+        );
+
+      const height =
+        Math.max(
+          23,
+          lines.length * 4 + 13
+        );
+
+      this.doc.roundedRect(
+        this.margin,
+        this.y,
+        this.contentWidth,
+        height,
+        3,
+        3,
+        "F"
+      );
+
+      this.doc.setFont(
+        "helvetica",
+        "bold"
+      );
+
+      this.doc.setFontSize(7);
+
+      this.textColor(
+        COLORS.purple
+      );
+
+      this.doc.text(
+        "FINAL REMARKS",
+        this.margin + 6,
+        this.y + 7
+      );
+
+      this.wrappedText(
+        remarks,
+        this.margin + 6,
+        this.y + 13,
+        this.contentWidth - 12,
+        8,
+        COLORS.black,
+        "normal"
+      );
+
+      this.y +=
+        height + 7;
+    }
   }
+
+  // =======================================================
+  // AUDIT TRAIL
+  // =======================================================
 
   drawAuditTrail() {
 
@@ -1495,35 +1863,30 @@ class QAPDF {
     const verification =
       this.result?.agentVerification || {};
 
-    this.sectionTitle(
-      "Agent Verification Audit",
-      "QUALITY CONTROL"
-    );
-
     const rows = [
       [
         "Verification Status",
         metadata?.agentVerificationStatus ||
-        verification?.status ||
-        "UNKNOWN",
+          verification?.status ||
+          "UNKNOWN",
       ],
       [
         "Expected Agent",
         metadata?.expectedAgent ||
-        verification?.expectedAgent ||
-        "Not available",
+          verification?.expectedAgent ||
+          "Not available",
       ],
       [
         "Recording Agent",
         metadata?.recordingAgent ||
-        verification?.recordingAgent ||
-        "Not available",
+          verification?.recordingAgent ||
+          "Not available",
       ],
       [
         "Recording Confidence",
         metadata?.recordingAgentConfidence ||
-        verification?.confidence ||
-        "UNDETERMINED",
+          verification?.confidence ||
+          "UNDETERMINED",
       ],
       [
         "Reviewer Approved",
@@ -1535,27 +1898,35 @@ class QAPDF {
       [
         "Decision",
         metadata?.agentVerificationDecision ||
-        "UNKNOWN",
+          "UNKNOWN",
       ],
     ];
+
+    this.section(
+      "Agent Verification Audit",
+      "QUALITY CONTROL"
+    );
 
     rows.forEach(
       ([label, value]) => {
 
-        const lines =
+        const valueText =
+          safeText(value);
+
+        const valueLines =
           this.doc.splitTextToSize(
-            text(value),
+            valueText,
             this.contentWidth - 62
           );
 
         const height =
           Math.max(
-            13,
-            lines.length * 3.8 + 8
+            12,
+            valueLines.length * 3.8 + 7
           );
 
-        this.safePage(
-          height + 4
+        this.checkPage(
+          height + 3
         );
 
         this.fill(
@@ -1567,36 +1938,47 @@ class QAPDF {
           this.y,
           this.contentWidth,
           height,
-          3,
-          3,
+          2.5,
+          2.5,
           "F"
         );
 
-        this.font(6.5, "bold");
-
-        this.textColor(COLORS.slate);
-
-        this.doc.text(
-          label.toUpperCase(),
-          this.margin + 5,
-          this.y + 7
+        this.doc.setFont(
+          "helvetica",
+          "bold"
         );
 
-        this.font(8);
+        this.doc.setFontSize(6.5);
 
-        this.textColor(COLORS.navy);
+        this.textColor(
+          COLORS.slate
+        );
 
         this.doc.text(
-          lines,
+          safeText(label).toUpperCase(),
+          this.margin + 5,
+          this.y + 5
+        );
+
+        this.wrappedText(
+          valueText,
           this.margin + 55,
-          this.y + 7
+          this.y + 5,
+          this.contentWidth - 60,
+          8,
+          COLORS.navy,
+          "normal"
         );
 
         this.y +=
-          height + 4;
+          height + 3;
       }
     );
   }
+
+  // =======================================================
+  // BUILD
+  // =======================================================
 
   build() {
 
@@ -1604,21 +1986,23 @@ class QAPDF {
 
     this.drawMetadata();
 
-    this.drawDashboard();
+    this.drawScoreDashboard();
 
     this.drawQuestions();
 
     this.drawCoaching();
 
-    this.drawActionPlan();
-
     this.drawAuditTrail();
 
-    this.drawPageFooter();
+    this.drawFooter();
 
     return this.doc;
   }
 }
+
+// =========================================================
+// PUBLIC EXPORT
+// =========================================================
 
 export function exportQAReportPDF(result = {}) {
 
