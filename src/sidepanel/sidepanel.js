@@ -6,6 +6,7 @@
 "use strict";
 import { analyzeQAAudio } from "../ai/qa/qa-audio.js";
 import { evaluateQA } from "../ai/qa/qa-evaluator.js";
+import { validateQAAgentIdentity } from "../ai/qa/qa-engine.js";
 import { generateIncidentReportAI } from "../ai/reports/report-engine.js";
 
 import { exportIncidentReportPDF } from "../ai/reports/pdf-report.js";
@@ -6028,6 +6029,7 @@ async function compareSelectedAttachments() {
 // =========================================================
 
 let selectedQAAudioFile = null;
+let currentQAAgentVerification = null;
 
 // Latest audio-analysis result.
 // Step 2 stores the result here so Step 3 can feed it into
@@ -7254,6 +7256,179 @@ function formatQAAudioFileSize(bytes) {
   return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
+
+// =========================================================
+// QA AGENT IDENTITY APPROVAL GATE
+// =========================================================
+//
+// MATCH
+//   -> Continue automatically.
+//
+// MISMATCH
+//   -> Ask reviewer for approval.
+//
+// UNKNOWN
+//   -> Ask reviewer for approval.
+//
+// APPROVED
+//   -> Continue Q1-Q17.
+//
+// REJECTED
+//   -> Stop QA evaluation.
+// =========================================================
+
+async function verifyQAAudioAgent(
+  incidentContext,
+  audioAnalysis
+) {
+  const expectedAgent =
+    incidentContext?.assignedTo ||
+    incidentContext?.assigned_to ||
+    "";
+
+  const recordingAgent =
+    audioAnalysis?.agentIdentity?.name ||
+    "";
+
+  const recordingConfidence =
+    audioAnalysis?.agentIdentity?.confidence ||
+    "UNDETERMINED";
+
+  const recordingEvidence =
+    audioAnalysis?.agentIdentity?.evidence ||
+    "";
+
+  const identity =
+    validateQAAgentIdentity({
+      expectedAgent,
+      recordingAgent,
+    });
+
+  console.log("========================================");
+  console.log("QA AGENT IDENTITY VERIFICATION");
+  console.log("Expected Agent:", expectedAgent);
+  console.log("Recording Agent:", recordingAgent);
+  console.log(
+    "Recording Confidence:",
+    recordingConfidence
+  );
+  console.log(
+    "Recording Evidence:",
+    recordingEvidence
+  );
+  console.log("Verification:", identity);
+  console.log("========================================");
+
+  // -------------------------------------------------------
+  // MATCH
+  // -------------------------------------------------------
+
+  if (identity.status === "MATCH") {
+    console.log(
+      "QA AGENT IDENTITY: MATCH — continuing automatically."
+    );
+
+    return {
+      approved: true,
+      status: "MATCH",
+      expectedAgent,
+      recordingAgent,
+      confidence: recordingConfidence,
+      evidence: recordingEvidence,
+      reason: identity.reason,
+      approvalRequired: false,
+      reviewerApproved: false,
+    };
+  }
+
+  // -------------------------------------------------------
+  // MISMATCH / UNKNOWN
+  // -------------------------------------------------------
+
+  const isMismatch =
+    identity.status === "MISMATCH";
+
+  const title =
+    isMismatch
+      ? "⚠️ Agent Mismatch Detected"
+      : "⚠️ Agent Identity Could Not Be Verified";
+
+  let message = `${title}\n\n`;
+
+  message +=
+    `Incident Assigned To:\n${expectedAgent || "Not available"}\n\n`;
+
+  message +=
+    `Recording Agent:\n${recordingAgent || "Not identified"}\n\n`;
+
+  message +=
+    `Recording Confidence:\n${recordingConfidence}\n\n`;
+
+  if (recordingEvidence) {
+    message +=
+      `Recording Evidence:\n${recordingEvidence}\n\n`;
+  }
+
+  if (isMismatch) {
+    message +=
+      "The agent identified in the recording does not match " +
+      "the agent assigned to this incident.\n\n";
+  } else {
+    message +=
+      "The recording could not reliably identify the agent " +
+      "assigned to this incident.\n\n";
+  }
+
+  message +=
+    "Do you want to continue with the Q1-Q17 QA evaluation?\n\n";
+
+  message +=
+    "OK = APPROVE and continue\n" +
+    "Cancel = REJECT and stop";
+
+  const approved =
+    window.confirm(message);
+
+  if (approved) {
+    console.warn(
+      "QA AGENT IDENTITY:",
+      identity.status,
+      "— reviewer APPROVED continuation."
+    );
+
+    return {
+      approved: true,
+      status: identity.status,
+      expectedAgent,
+      recordingAgent,
+      confidence: recordingConfidence,
+      evidence: recordingEvidence,
+      reason: identity.reason,
+      approvalRequired: true,
+      reviewerApproved: true,
+    };
+  }
+
+  console.warn(
+    "QA AGENT IDENTITY:",
+    identity.status,
+    "— reviewer REJECTED continuation."
+  );
+
+  return {
+    approved: false,
+    status: identity.status,
+    expectedAgent,
+    recordingAgent,
+    confidence: recordingConfidence,
+    evidence: recordingEvidence,
+    reason: identity.reason,
+    approvalRequired: true,
+    reviewerApproved: false,
+  };
+}
+
+
 async function runQAAudioAnalysis() {
   if (!selectedQAAudioFile) {
     throw new Error(
@@ -7395,9 +7570,11 @@ function resetQAAudio() {
 
   currentQAAudioAnalysis = null;
   currentQAIncidentContext = null;
+  currentQAAgentVerification = null;
 
   window.currentQAAudioAnalysis = null;
   window.currentQAIncidentContext = null;
+  window.currentQAAgentVerification = null;
   window.currentQAResult = null;
 
   const input =
@@ -7553,10 +7730,74 @@ function initQAAnalysisUI() {
       window.currentQAIncidentContext =
         analysis.incident;
 
+      // =====================================================
+      // QA AGENT IDENTITY VERIFICATION GATE
+      // =====================================================
+
       if (status) {
         status.textContent =
-          "Running Q1-Q17 QA evaluation...";
+          "Verifying the recording agent against the incident...";
       }
+
+      const agentVerification =
+        await verifyQAAudioAgent(
+          analysis.incident,
+          analysis.audio
+        );
+
+      console.log(
+        "QA Agent Verification Result:",
+        agentVerification
+      );
+
+      currentQAAgentVerification =
+        agentVerification;
+
+      window.currentQAAgentVerification =
+        agentVerification;
+
+      // =====================================================
+      // STOP IF REVIEWER REJECTED
+      // =====================================================
+
+      if (!agentVerification.approved) {
+        console.warn(
+          "QA evaluation stopped because agent identity verification was rejected."
+        );
+
+        window.currentQAResult = null;
+
+        if (result) {
+          result.classList.add("hidden");
+        }
+
+        if (status) {
+          status.textContent =
+            "QA evaluation stopped — recording was not approved for this incident.";
+        }
+
+        alert(
+          "QA evaluation was stopped.\n\n" +
+          "The uploaded recording was not approved for evaluation against this incident."
+        );
+
+        return;
+      }
+
+      // =====================================================
+      // APPROVED / MATCH
+      // =====================================================
+
+      if (status) {
+        status.textContent =
+          agentVerification.status === "MATCH"
+            ? "Agent verified. Running Q1-Q17 QA evaluation..."
+            : "Agent verification approved. Running Q1-Q17 QA evaluation...";
+      }
+
+      // =====================================================
+      // QA STEP 3 — Q1-Q17 EVALUATION
+      // =====================================================
 
       const qaResult =
         await evaluateQA({
