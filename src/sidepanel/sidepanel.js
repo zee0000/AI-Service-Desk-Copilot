@@ -9186,67 +9186,234 @@ function renderQAResult(result) {
 
   // =======================================================
   // ROBUST QA SCORE EXTRACTION
-  // Supports the different normalized QA result structures.
+  // =======================================================
+  //
+  // Supports:
+  // percentage
+  // percentageScore
+  // scorePercentage
+  // score
+  // value
+  // finalScore
+  // qaScore
+  // nested result/evaluation structures
+  //
+  // If a numeric score + maxScore exists, calculate percentage.
+  // If no score exists, calculate percentage from YES/NO answers.
   // =======================================================
 
-  const scoreCandidates = [
+  function qaNumeric(value) {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ""
+    ) {
+      return NaN;
+    }
+
+    if (typeof value === "number") {
+      return Number.isFinite(value)
+        ? value
+        : NaN;
+    }
+
+    if (typeof value === "string") {
+      const cleaned = value
+        .replace("%", "")
+        .replace(/,/g, "")
+        .trim();
+
+      if (!cleaned) {
+        return NaN;
+      }
+
+      const numeric = Number(cleaned);
+
+      return Number.isFinite(numeric)
+        ? numeric
+        : NaN;
+    }
+
+    return NaN;
+  }
+
+  function qaPercentageFromCandidate(value) {
+    const numeric = qaNumeric(value);
+
+    if (!Number.isFinite(numeric)) {
+      return NaN;
+    }
+
+    // Already a percentage.
+    if (numeric > 1 && numeric <= 100) {
+      return numeric;
+    }
+
+    // Fraction such as 0.82 -> 82%.
+    if (numeric >= 0 && numeric <= 1) {
+      return numeric * 100;
+    }
+
+    return NaN;
+  }
+
+  let scoreValue = NaN;
+
+  // -------------------------------------------------------
+  // DIRECT PERCENTAGE VALUES
+  // -------------------------------------------------------
+
+  const percentageCandidates = [
     overall?.percentage,
     overall?.percentageScore,
     overall?.scorePercentage,
-    overall?.score,
-    overall?.value,
 
     result?.percentage,
     result?.percentageScore,
     result?.overallPercentage,
-    result?.overallScore,
-    result?.score,
-
-    result?.qaScore,
-    result?.finalScore,
 
     result?.results?.percentage,
     result?.results?.percentageScore,
-    result?.results?.overallScore,
-    result?.results?.score,
 
     result?.evaluation?.percentage,
-    result?.evaluation?.overallScore,
-    result?.evaluation?.score,
   ];
 
-  let scoreValue = NaN;
+  for (const candidate of percentageCandidates) {
 
-  for (const candidate of scoreCandidates) {
-    if (
-      candidate !== null &&
-      candidate !== undefined &&
-      candidate !== ""
-    ) {
-      const numeric =
-        typeof candidate === "string"
-          ? Number(
-              candidate
-                .replace("%", "")
-                .trim()
-            )
-          : Number(candidate);
+    const percentage =
+      qaPercentageFromCandidate(candidate);
 
-      if (Number.isFinite(numeric)) {
-        scoreValue = numeric;
-        break;
-      }
+    if (Number.isFinite(percentage)) {
+      scoreValue = percentage;
+      break;
     }
   }
 
-  // If the evaluator returns a fraction such as 0.82,
-  // convert it to 82%.
-  if (
-    Number.isFinite(scoreValue) &&
-    scoreValue >= 0 &&
-    scoreValue <= 1
-  ) {
-    scoreValue *= 100;
+  // -------------------------------------------------------
+  // SCORE + MAX SCORE
+  // -------------------------------------------------------
+
+  if (!Number.isFinite(scoreValue)) {
+
+    const rawScoreCandidates = [
+      overall?.score,
+      overall?.value,
+
+      result?.score,
+      result?.qaScore,
+      result?.finalScore,
+
+      result?.results?.score,
+      result?.evaluation?.score,
+    ];
+
+    const maxScoreCandidates = [
+      overall?.maxScore,
+      overall?.maximumScore,
+      overall?.totalScore,
+
+      result?.maxScore,
+      result?.maximumScore,
+      result?.totalScore,
+
+      result?.results?.maxScore,
+      result?.evaluation?.maxScore,
+    ];
+
+    let rawScore = NaN;
+    let rawMaxScore = NaN;
+
+    for (const candidate of rawScoreCandidates) {
+
+      const numeric =
+        qaNumeric(candidate);
+
+      if (Number.isFinite(numeric)) {
+        rawScore = numeric;
+        break;
+      }
+    }
+
+    for (const candidate of maxScoreCandidates) {
+
+      const numeric =
+        qaNumeric(candidate);
+
+      if (Number.isFinite(numeric) && numeric > 0) {
+        rawMaxScore = numeric;
+        break;
+      }
+    }
+
+    if (
+      Number.isFinite(rawScore) &&
+      Number.isFinite(rawMaxScore)
+    ) {
+
+      scoreValue =
+        (rawScore / rawMaxScore) * 100;
+    }
+  }
+
+  // -------------------------------------------------------
+  // FALLBACK — CALCULATE FROM Q1-Q17 ANSWERS
+  // -------------------------------------------------------
+
+  if (!Number.isFinite(scoreValue)) {
+
+    const qaQuestions =
+      extractQuestions(result)
+        .map(normalizeQuestion);
+
+    let yesCount = 0;
+    let noCount = 0;
+
+    qaQuestions.forEach((question) => {
+
+      const answer =
+        String(
+          question?.answer ??
+          question?.result ??
+          ""
+        )
+          .trim()
+          .toUpperCase();
+
+      if (answer === "YES") {
+        yesCount += 1;
+      }
+
+      if (answer === "NO") {
+        noCount += 1;
+      }
+    });
+
+    const evaluated =
+      yesCount + noCount;
+
+    if (evaluated > 0) {
+
+      scoreValue =
+        (yesCount / evaluated) * 100;
+
+    }
+  }
+
+  // -------------------------------------------------------
+  // FINAL NORMALIZATION
+  // -------------------------------------------------------
+
+  if (Number.isFinite(scoreValue)) {
+
+    scoreValue =
+      Math.max(
+        0,
+        Math.min(
+          100,
+          scoreValue
+        )
+      );
+
   }
 
   const maxScore =
