@@ -1278,9 +1278,9 @@ class QAPDFReport {
       cardY,
       this.contentWidth,
       boxHeight,
-      3,
       COLORS.white,
-      COLORS.border
+      COLORS.border,
+      3
     );
 
     /*
