@@ -8118,6 +8118,186 @@ function resolveQAExpectedAgent(incidentContext) {
 }
 
 
+
+function showQAAgentVerificationModal({
+  expectedAgent = "",
+  recordingAgent = "",
+  confidence = "UNDETERMINED",
+  evidence = "",
+  status = "UNKNOWN",
+} = {}) {
+
+  return new Promise((resolve) => {
+
+    const modal =
+      document.getElementById(
+        "qaAgentVerificationModal"
+      );
+
+    const expected =
+      document.getElementById(
+        "qaAgentModalExpected"
+      );
+
+    const recording =
+      document.getElementById(
+        "qaAgentModalRecording"
+      );
+
+    const confidenceElement =
+      document.getElementById(
+        "qaAgentModalConfidence"
+      );
+
+    const evidenceElement =
+      document.getElementById(
+        "qaAgentModalEvidence"
+      );
+
+    const approve =
+      document.getElementById(
+        "btnQAAgentApprove"
+      );
+
+    const reject =
+      document.getElementById(
+        "btnQAAgentReject"
+      );
+
+    if (
+      !modal ||
+      !expected ||
+      !recording ||
+      !confidenceElement ||
+      !evidenceElement ||
+      !approve ||
+      !reject
+    ) {
+
+      console.error(
+        "QA agent verification modal elements were not found."
+      );
+
+      resolve(false);
+      return;
+    }
+
+
+    expected.textContent =
+      expectedAgent || "Not available";
+
+    recording.textContent =
+      recordingAgent || "Not identified";
+
+    confidenceElement.textContent =
+      confidence || "UNDETERMINED";
+
+    evidenceElement.textContent =
+      evidence ||
+      (
+        status === "MISMATCH"
+          ? "The recording agent does not match the agent assigned to the incident."
+          : "The recording did not reliably identify the agent."
+      );
+
+
+    const previousActiveElement =
+      document.activeElement;
+
+
+    let finished = false;
+
+
+    const cleanup = (approved) => {
+
+      if (finished) {
+        return;
+      }
+
+      finished = true;
+
+      modal.classList.add("hidden");
+
+      modal.setAttribute(
+        "aria-hidden",
+        "true"
+      );
+
+      approve.onclick = null;
+      reject.onclick = null;
+
+      document.removeEventListener(
+        "keydown",
+        onKeyDown
+      );
+
+      if (
+        previousActiveElement &&
+        typeof previousActiveElement.focus === "function"
+      ) {
+
+        try {
+          previousActiveElement.focus();
+        } catch (_) {
+          // Ignore focus restoration errors.
+        }
+
+      }
+
+      resolve(approved);
+    };
+
+
+    const onKeyDown = (event) => {
+
+      if (event.key === "Escape") {
+
+        event.preventDefault();
+
+        cleanup(false);
+      }
+
+    };
+
+
+    approve.onclick = () => {
+      cleanup(true);
+    };
+
+
+    reject.onclick = () => {
+      cleanup(false);
+    };
+
+
+    document.addEventListener(
+      "keydown",
+      onKeyDown
+    );
+
+
+    modal.classList.remove("hidden");
+
+    modal.setAttribute(
+      "aria-hidden",
+      "false"
+    );
+
+
+    requestAnimationFrame(() => {
+
+      try {
+        approve.focus();
+      } catch (_) {
+        // Ignore focus errors.
+      }
+
+    });
+
+  });
+}
+
+
 async function verifyQAAudioAgent(
   incidentContext,
   audioAnalysis
@@ -8393,7 +8573,7 @@ function setQAAudioFile(file) {
     allowedExtensions.test(file.name);
 
   if (!isAudio) {
-    alert(
+    showToast(
       "Please select a supported audio file such as MP3, WAV, M4A, MP4, AAC, OGG, or WebM."
     );
     return;
@@ -8521,7 +8701,7 @@ function initQAAnalysisUI() {
 
   generate.addEventListener("click", async () => {
     if (!selectedQAAudioFile) {
-      alert(
+      showToast(
         "Please upload an agent call recording first."
       );
       return;
@@ -8622,9 +8802,8 @@ function initQAAnalysisUI() {
             "QA evaluation stopped — recording was not approved for this incident.";
         }
 
-        alert(
-          "QA evaluation was stopped.\n\n" +
-          "The uploaded recording was not approved for evaluation against this incident."
+        showToast(
+          "QA evaluation stopped — the recording was not approved for this incident."
         );
 
         return;
@@ -8653,6 +8832,91 @@ function initQAAnalysisUI() {
           audioAnalysis:
             analysis.audio,
         });
+
+      // =====================================================
+      // QA AGENT IDENTITY AUDIT TRAIL
+      // =====================================================
+      //
+      // Preserve the verification decision inside the final
+      // QA result so exports/reports can distinguish:
+      //
+      // MATCH
+      //   -> automatically verified
+      //
+      // MISMATCH / UNKNOWN + APPROVED
+      //   -> manually approved by reviewer
+      //
+      // REJECTED
+      //   -> never reaches this point
+      // =====================================================
+
+      qaResult.agentVerification =
+        agentVerification;
+
+      qaResult.metadata = {
+        ...(qaResult.metadata || {}),
+
+        agentVerificationStatus:
+          agentVerification?.status ||
+          "UNKNOWN",
+
+        agentVerificationDecision:
+          agentVerification?.reviewerApproved
+            ? "APPROVED"
+            : agentVerification?.status === "MATCH"
+              ? "AUTOMATIC_MATCH"
+              : "UNKNOWN",
+
+        expectedAgent:
+          agentVerification?.expectedAgent ||
+          "",
+
+        recordingAgent:
+          agentVerification?.recordingAgent ||
+          "",
+
+        recordingAgentConfidence:
+          agentVerification?.confidence ||
+          "UNDETERMINED",
+
+        agentVerificationReason:
+          agentVerification?.reason ||
+          "",
+
+        reviewerApproved:
+          agentVerification?.reviewerApproved === true,
+
+        approvalRequired:
+          agentVerification?.approvalRequired === true,
+      };
+
+      console.log("========================================");
+      console.log("QA AGENT IDENTITY AUDIT TRAIL");
+      console.log(
+        "Verification Status:",
+        agentVerification?.status
+      );
+      console.log(
+        "Expected Agent:",
+        agentVerification?.expectedAgent
+      );
+      console.log(
+        "Recording Agent:",
+        agentVerification?.recordingAgent
+      );
+      console.log(
+        "Approval Required:",
+        agentVerification?.approvalRequired
+      );
+      console.log(
+        "Reviewer Approved:",
+        agentVerification?.reviewerApproved
+      );
+      console.log(
+        "Final Decision:",
+        qaResult.metadata.agentVerificationDecision
+      );
+      console.log("========================================");
 
       window.currentQAResult =
         qaResult;
@@ -8700,8 +8964,8 @@ function initQAAnalysisUI() {
         excelButton.disabled = false;
       }
 
-      alert(
-        "QA evaluation completed successfully. Q1-Q17 results are now available in window.currentQAResult."
+      showToast(
+        "QA evaluation completed successfully. Q1-Q17 results are now available."
       );
 
     } catch (error) {
@@ -8717,8 +8981,8 @@ function initQAAnalysisUI() {
           "Audio analysis failed. Please review the error and try again.";
       }
 
-      alert(
-        `QA audio analysis failed:\n\n${error?.message || error}`
+      showToast(
+        `QA audio analysis failed: ${error?.message || error}`
       );
 
     } finally {
@@ -8938,6 +9202,337 @@ function renderQAResult(result) {
 
     meta.textContent =
       `${agent} • ${incidentNumber} • AI-assisted QA evaluation`;
+  }
+
+  // =========================================================
+  // QA AGENT VERIFICATION RESULT
+  // =========================================================
+  //
+  // Displays the agent identity verification decision directly
+  // inside the Side Panel.
+  //
+  // MATCH:
+  //   Automatically verified.
+  //
+  // MISMATCH / UNKNOWN + reviewer approval:
+  //   Manually approved.
+  //
+  // This section does NOT change Q1-Q17 scoring.
+  // =========================================================
+
+  const verification =
+    window.currentQAAgentVerification ||
+    result?.metadata?.agentIdentity ||
+    null;
+
+  if (verification && questions) {
+
+    const statusValue =
+      String(
+        verification.status || "UNKNOWN"
+      ).toUpperCase();
+
+    const isMatch =
+      statusValue === "MATCH";
+
+    const isApproved =
+      verification.approved === true;
+
+    const statusLabel =
+      isMatch
+        ? "✓ Automatically Verified"
+        : isApproved
+          ? "✓ Manually Approved"
+          : statusValue === "MISMATCH"
+            ? "⚠ Agent Mismatch"
+            : "⚠ Identity Not Verified";
+
+    const statusColor =
+      isMatch
+        ? "#15803d"
+        : isApproved
+          ? "#b45309"
+          : "#b91c1c";
+
+    const statusBackground =
+      isMatch
+        ? "#f0fdf4"
+        : isApproved
+          ? "#fffbeb"
+          : "#fef2f2";
+
+    const statusBorder =
+      isMatch
+        ? "#bbf7d0"
+        : isApproved
+          ? "#fde68a"
+          : "#fecaca";
+
+    const expectedAgent =
+      qaSafeText(
+        verification.expectedAgent ||
+        currentQAIncidentContext?.assignedTo ||
+        currentQAIncidentContext?.assigned_to,
+        "Not available"
+      );
+
+    const recordingAgent =
+      qaSafeText(
+        verification.recordingAgent,
+        "Not identified"
+      );
+
+    const confidence =
+      qaSafeText(
+        verification.confidence,
+        "UNDETERMINED"
+      );
+
+    const reason =
+      qaSafeText(
+        verification.reason,
+        "No additional verification details available."
+      );
+
+    const decisionText =
+      isMatch
+        ? "The recording agent matches the agent assigned to this incident."
+        : isApproved
+          ? "The recording did not automatically match the incident agent, but the reviewer approved continuation."
+          : "The recording was not approved for evaluation against this incident.";
+
+    const verificationCard =
+      document.createElement("div");
+
+    verificationCard.id =
+      "qaAgentVerificationResult";
+
+    verificationCard.style.cssText = `
+      margin: 0 0 16px 0;
+      border: 1px solid ${statusBorder};
+      border-radius: 14px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    `;
+
+    verificationCard.innerHTML = `
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:14px 16px;
+        background:${statusBackground};
+        border-bottom:1px solid ${statusBorder};
+      ">
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:10px;
+          min-width:0;
+        ">
+
+          <div style="
+            width:32px;
+            height:32px;
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#ffffff;
+            border:1px solid ${statusBorder};
+            color:${statusColor};
+            font-size:17px;
+            font-weight:700;
+            flex-shrink:0;
+          ">
+            ${isMatch ? "✓" : isApproved ? "✓" : "!"}
+          </div>
+
+          <div style="min-width:0;">
+
+            <div style="
+              font-size:13px;
+              font-weight:700;
+              color:#0f172a;
+              line-height:1.3;
+            ">
+              Agent Identity Verification
+            </div>
+
+            <div style="
+              margin-top:3px;
+              font-size:12px;
+              font-weight:700;
+              color:${statusColor};
+            ">
+              ${qaSafeText(statusLabel)}
+            </div>
+
+          </div>
+        </div>
+
+        <div style="
+          padding:5px 9px;
+          border-radius:999px;
+          background:#ffffff;
+          border:1px solid ${statusBorder};
+          color:${statusColor};
+          font-size:10px;
+          font-weight:800;
+          letter-spacing:.4px;
+          white-space:nowrap;
+        ">
+          ${
+            isMatch
+              ? "AUTO VERIFIED"
+              : isApproved
+                ? "REVIEW APPROVED"
+                : "REVIEW REQUIRED"
+          }
+        </div>
+
+      </div>
+
+      <div style="padding:14px 16px;">
+
+        <div style="
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:10px;
+        ">
+
+          <div style="
+            padding:10px 11px;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            background:#f8fafc;
+          ">
+
+            <div style="
+              font-size:10px;
+              font-weight:700;
+              color:#64748b;
+              text-transform:uppercase;
+              letter-spacing:.4px;
+            ">
+              Incident Assigned To
+            </div>
+
+            <div style="
+              margin-top:5px;
+              font-size:12px;
+              font-weight:600;
+              color:#0f172a;
+              word-break:break-word;
+            ">
+              ${expectedAgent}
+            </div>
+
+          </div>
+
+          <div style="
+            padding:10px 11px;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            background:#f8fafc;
+          ">
+
+            <div style="
+              font-size:10px;
+              font-weight:700;
+              color:#64748b;
+              text-transform:uppercase;
+              letter-spacing:.4px;
+            ">
+              Recording Agent
+            </div>
+
+            <div style="
+              margin-top:5px;
+              font-size:12px;
+              font-weight:600;
+              color:#0f172a;
+              word-break:break-word;
+            ">
+              ${recordingAgent}
+            </div>
+
+          </div>
+
+        </div>
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:8px;
+          margin-top:10px;
+          font-size:11px;
+          color:#475569;
+        ">
+
+          <span style="font-weight:700;">
+            Recording Confidence:
+          </span>
+
+          <span style="
+            padding:3px 7px;
+            border-radius:6px;
+            background:#f1f5f9;
+            color:#334155;
+            font-weight:700;
+          ">
+            ${confidence}
+          </span>
+
+        </div>
+
+        <div style="
+          margin-top:10px;
+          padding:10px 11px;
+          border-left:3px solid ${statusBorder};
+          border-radius:0 8px 8px 0;
+          background:#f8fafc;
+          font-size:11px;
+          line-height:1.5;
+          color:#475569;
+        ">
+
+          <div style="
+            margin-bottom:3px;
+            font-size:10px;
+            font-weight:800;
+            color:#64748b;
+            text-transform:uppercase;
+            letter-spacing:.4px;
+          ">
+            Verification Decision
+          </div>
+
+          ${qaSafeText(decisionText)}
+
+          <div style="
+            margin-top:5px;
+          ">
+            ${reason}
+          </div>
+
+        </div>
+
+      </div>
+    `;
+
+    const resultParent =
+      questions.parentNode;
+
+    if (resultParent) {
+      resultParent.insertBefore(
+        verificationCard,
+        questions
+      );
+    }
   }
 
   const criteria =

@@ -3527,9 +3527,214 @@ ${Lb.closeNotes}`,wS(Rb),dS())}(async()=>{await zS(),await HS()})();async functi
 `,c+=`Do you want to continue with the Q1-Q17 QA evaluation?
 
 `,c+=`OK = APPROVE and continue
-Cancel = REJECT and stop`,await rC({status:o.status,expectedAgent:n,recordingAgent:r,confidence:i,evidence:a})?(console.warn(`QA AGENT IDENTITY:`,o.status,`— reviewer APPROVED continuation.`),{approved:!0,status:o.status,expectedAgent:n,recordingAgent:r,confidence:i,evidence:a,reason:o.reason,approvalRequired:!0,reviewerApproved:!0}):(console.warn(`QA AGENT IDENTITY:`,o.status,`— reviewer REJECTED continuation.`),{approved:!1,status:o.status,expectedAgent:n,recordingAgent:r,confidence:i,evidence:a,reason:o.reason,approvalRequired:!0,reviewerApproved:!1})}async function oC(){if(!QS)throw Error(`Please upload an agent call recording first.`);let e=tC();$S=e,console.log(`========================================`),console.log(`QA STEP 2 — AUDIO + INCIDENT CONTEXT`),console.log(`Audio:`,QS.name),console.log(`Incident Context:`,e),console.log(`========================================`);let t=await g(QS,{temperature:.1,maxTokens:8e3});return console.log(`========================================`),console.log(`QA AUDIO ANALYSIS COMPLETE`),console.log(t),console.log(`========================================`),{audio:t,incident:e}}function sC(){let e=document.getElementById(`qaSelectedAudio`),t=document.getElementById(`qaAudioDropZone`),n=document.getElementById(`qaAudioFileName`),r=document.getElementById(`qaAudioFileMeta`),i=document.getElementById(`btnGenerateQAReport`);if(!(!e||!t||!n||!r||!i)){if(!QS){e.classList.add(`hidden`),t.classList.remove(`hidden`),n.textContent=`—`,r.textContent=`—`,i.disabled=!0;return}e.classList.remove(`hidden`),t.classList.add(`hidden`),n.textContent=QS.name,r.textContent=`${QS.type||`Audio file`} • ${nC(QS.size)}`,i.disabled=!1}}function cC(e){if(e){if(!(String(e.type||``).startsWith(`audio/`)||/\.(mp3|wav|m4a|mp4|aac|ogg|webm)$/i.test(e.name))){alert(`Please select a supported audio file such as MP3, WAV, M4A, MP4, AAC, OGG, or WebM.`);return}QS=e,console.log(`QA audio selected:`,e.name,e.type,e.size),sC()}}function lC(){QS=null,$S=null,window.currentQAAudioAnalysis=null,window.currentQAIncidentContext=null,window.currentQAAgentVerification=null,window.currentQAResult=null;let e=document.getElementById(`qaAudioInput`);e&&(e.value=``),sC()}function uC(){let e=document.getElementById(`qaAudioInput`),t=document.getElementById(`btnChooseQAAudio`),n=document.getElementById(`qaAudioDropZone`),r=document.getElementById(`btnRemoveQAAudio`),i=document.getElementById(`btnGenerateQAReport`);if(!e||!t||!n||!r||!i){console.warn(`QA Analysis UI elements were not found.`);return}t.addEventListener(`click`,t=>{t.stopPropagation(),e.click()}),n.addEventListener(`click`,t=>{t.target.closest(`#btnChooseQAAudio`)||e.click()}),n.addEventListener(`keydown`,t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),e.click())}),e.addEventListener(`change`,()=>{let t=e.files?.[0];t&&cC(t)}),r.addEventListener(`click`,()=>{lC()}),[`dragenter`,`dragover`].forEach(e=>{n.addEventListener(e,e=>{e.preventDefault(),e.stopPropagation(),n.classList.add(`dragover`)})}),[`dragleave`,`drop`].forEach(e=>{n.addEventListener(e,e=>{e.preventDefault(),e.stopPropagation(),n.classList.remove(`dragover`)})}),n.addEventListener(`drop`,e=>{let t=e.dataTransfer?.files?.[0];t&&cC(t)}),i.addEventListener(`click`,async()=>{if(!QS){alert(`Please upload an agent call recording first.`);return}let e=document.getElementById(`qaLoading`),t=document.getElementById(`qaResult`),n=document.getElementById(`qaLoadingStatus`),r=document.getElementById(`btnGenerateQAReport`);t&&t.classList.add(`hidden`),e&&e.classList.remove(`hidden`),r&&(r.disabled=!0),n&&(n.textContent=`Sending the call recording to Gemini for audio analysis...`);try{n&&(n.textContent=`Analyzing the call against the incident, KB, tags and QA standards...`);let e=await oC();console.log(`QA Step 2 result:`,e),window.currentQAAudioAnalysis=e.audio,window.currentQAIncidentContext=e.incident,n&&(n.textContent=`Verifying the recording agent against the incident...`);let r=await aC(e.incident,e.audio);if(console.log(`QA Agent Verification Result:`,r),window.currentQAAgentVerification=r,!r.approved){console.warn(`QA evaluation stopped because agent identity verification was rejected.`),window.currentQAResult=null,t&&t.classList.add(`hidden`),n&&(n.textContent=`QA evaluation stopped — recording was not approved for this incident.`),alert(`QA evaluation was stopped.
+Cancel = REJECT and stop`,await rC({status:o.status,expectedAgent:n,recordingAgent:r,confidence:i,evidence:a})?(console.warn(`QA AGENT IDENTITY:`,o.status,`— reviewer APPROVED continuation.`),{approved:!0,status:o.status,expectedAgent:n,recordingAgent:r,confidence:i,evidence:a,reason:o.reason,approvalRequired:!0,reviewerApproved:!0}):(console.warn(`QA AGENT IDENTITY:`,o.status,`— reviewer REJECTED continuation.`),{approved:!1,status:o.status,expectedAgent:n,recordingAgent:r,confidence:i,evidence:a,reason:o.reason,approvalRequired:!0,reviewerApproved:!1})}async function oC(){if(!QS)throw Error(`Please upload an agent call recording first.`);let e=tC();$S=e,console.log(`========================================`),console.log(`QA STEP 2 — AUDIO + INCIDENT CONTEXT`),console.log(`Audio:`,QS.name),console.log(`Incident Context:`,e),console.log(`========================================`);let t=await g(QS,{temperature:.1,maxTokens:8e3});return console.log(`========================================`),console.log(`QA AUDIO ANALYSIS COMPLETE`),console.log(t),console.log(`========================================`),{audio:t,incident:e}}function sC(){let e=document.getElementById(`qaSelectedAudio`),t=document.getElementById(`qaAudioDropZone`),n=document.getElementById(`qaAudioFileName`),r=document.getElementById(`qaAudioFileMeta`),i=document.getElementById(`btnGenerateQAReport`);if(!(!e||!t||!n||!r||!i)){if(!QS){e.classList.add(`hidden`),t.classList.remove(`hidden`),n.textContent=`—`,r.textContent=`—`,i.disabled=!0;return}e.classList.remove(`hidden`),t.classList.add(`hidden`),n.textContent=QS.name,r.textContent=`${QS.type||`Audio file`} • ${nC(QS.size)}`,i.disabled=!1}}function cC(e){if(e){if(!(String(e.type||``).startsWith(`audio/`)||/\.(mp3|wav|m4a|mp4|aac|ogg|webm)$/i.test(e.name))){yx(`Please select a supported audio file such as MP3, WAV, M4A, MP4, AAC, OGG, or WebM.`);return}QS=e,console.log(`QA audio selected:`,e.name,e.type,e.size),sC()}}function lC(){QS=null,$S=null,window.currentQAAudioAnalysis=null,window.currentQAIncidentContext=null,window.currentQAAgentVerification=null,window.currentQAResult=null;let e=document.getElementById(`qaAudioInput`);e&&(e.value=``),sC()}function uC(){let e=document.getElementById(`qaAudioInput`),t=document.getElementById(`btnChooseQAAudio`),n=document.getElementById(`qaAudioDropZone`),r=document.getElementById(`btnRemoveQAAudio`),i=document.getElementById(`btnGenerateQAReport`);if(!e||!t||!n||!r||!i){console.warn(`QA Analysis UI elements were not found.`);return}t.addEventListener(`click`,t=>{t.stopPropagation(),e.click()}),n.addEventListener(`click`,t=>{t.target.closest(`#btnChooseQAAudio`)||e.click()}),n.addEventListener(`keydown`,t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),e.click())}),e.addEventListener(`change`,()=>{let t=e.files?.[0];t&&cC(t)}),r.addEventListener(`click`,()=>{lC()}),[`dragenter`,`dragover`].forEach(e=>{n.addEventListener(e,e=>{e.preventDefault(),e.stopPropagation(),n.classList.add(`dragover`)})}),[`dragleave`,`drop`].forEach(e=>{n.addEventListener(e,e=>{e.preventDefault(),e.stopPropagation(),n.classList.remove(`dragover`)})}),n.addEventListener(`drop`,e=>{let t=e.dataTransfer?.files?.[0];t&&cC(t)}),i.addEventListener(`click`,async()=>{if(!QS){yx(`Please upload an agent call recording first.`);return}let e=document.getElementById(`qaLoading`),t=document.getElementById(`qaResult`),n=document.getElementById(`qaLoadingStatus`),r=document.getElementById(`btnGenerateQAReport`);t&&t.classList.add(`hidden`),e&&e.classList.remove(`hidden`),r&&(r.disabled=!0),n&&(n.textContent=`Sending the call recording to Gemini for audio analysis...`);try{n&&(n.textContent=`Analyzing the call against the incident, KB, tags and QA standards...`);let e=await oC();console.log(`QA Step 2 result:`,e),window.currentQAAudioAnalysis=e.audio,window.currentQAIncidentContext=e.incident,n&&(n.textContent=`Verifying the recording agent against the incident...`);let r=await aC(e.incident,e.audio);if(console.log(`QA Agent Verification Result:`,r),window.currentQAAgentVerification=r,!r.approved){console.warn(`QA evaluation stopped because agent identity verification was rejected.`),window.currentQAResult=null,t&&t.classList.add(`hidden`),n&&(n.textContent=`QA evaluation stopped — recording was not approved for this incident.`),yx(`QA evaluation stopped — the recording was not approved for this incident.`);return}n&&(n.textContent=r.status===`MATCH`?`Agent verified. Running Q1-Q17 QA evaluation...`:`Agent verification approved. Running Q1-Q17 QA evaluation...`);let i=await me({incidentContext:e.incident,audioAnalysis:e.audio});i.agentVerification=r,i.metadata={...i.metadata||{},agentVerificationStatus:r?.status||`UNKNOWN`,agentVerificationDecision:r?.reviewerApproved?`APPROVED`:r?.status===`MATCH`?`AUTOMATIC_MATCH`:`UNKNOWN`,expectedAgent:r?.expectedAgent||``,recordingAgent:r?.recordingAgent||``,recordingAgentConfidence:r?.confidence||`UNDETERMINED`,agentVerificationReason:r?.reason||``,reviewerApproved:r?.reviewerApproved===!0,approvalRequired:r?.approvalRequired===!0},console.log(`========================================`),console.log(`QA AGENT IDENTITY AUDIT TRAIL`),console.log(`Verification Status:`,r?.status),console.log(`Expected Agent:`,r?.expectedAgent),console.log(`Recording Agent:`,r?.recordingAgent),console.log(`Approval Required:`,r?.approvalRequired),console.log(`Reviewer Approved:`,r?.reviewerApproved),console.log(`Final Decision:`,i.metadata.agentVerificationDecision),console.log(`========================================`),window.currentQAResult=i,console.log(`QA Step 3 result:`,i),n&&(n.textContent=`Q1-Q17 QA evaluation completed successfully.`),t&&t.classList.remove(`hidden`);let a=document.getElementById(`btnExportQAWord`),o=document.getElementById(`btnExportQAPDF`),s=document.getElementById(`btnExportQAExcel`);a&&(a.disabled=!1),o&&(o.disabled=!1),s&&(s.disabled=!1),yx(`QA evaluation completed successfully. Q1-Q17 results are now available.`)}catch(e){console.error(`QA audio analysis failed:`,e),n&&(n.textContent=`Audio analysis failed. Please review the error and try again.`),yx(`QA audio analysis failed: ${e?.message||e}`)}finally{e&&e.classList.add(`hidden`),r&&(r.disabled=!QS)}}),sC(),console.log(`AI Call QA Analysis UI initialized.`)}document.readyState===`loading`?document.addEventListener(`DOMContentLoaded`,uC,{once:!0}):uC();function dC(e,t=`Not available`){return e==null?t:String(e).trim()||t}function fC(e){if(!Array.isArray(e))return dC(e,`None`);let t=e.map(e=>dC(e,``)).filter(Boolean);return t.length?t.join(` • `):`None`}function pC(e,t={}){let n=dC(e,``).toUpperCase().replace(/-/g,`_`);return t.type===`score`?{label:dC(e,`—`),className:`qa-badge-score`}:n===`YES`?{label:`YES`,className:`qa-badge-yes`}:n===`NO`?{label:`NO`,className:`qa-badge-no`}:n===`N/A`||n===`NA`?{label:`N/A`,className:`qa-badge-na`}:n===`UNABLE_TO_DETERMINE`||n===`UNDETERMINED`?{label:`Unable to Determine`,className:`qa-badge-unknown`}:{label:dC(e,`—`),className:`qa-badge-neutral`}}function mC(e){if(Array.isArray(e?.questions))return e.questions;if(Array.isArray(e?.criteria))return e.criteria;let t=[];for(let n=1;n<=17;n++){let r=window.QA_CRITERIA?.find(e=>e.id===n)?.key;if(!r)continue;let i=e?.[r]||e?.answers?.[r]||e?.results?.[r];i!==void 0&&t.push({id:n,key:r,...typeof i==`object`?i:{result:i}})}return t}function hC(e){let t=document.getElementById(`qaResult`),n=document.getElementById(`qaResultQuestions`),r=document.getElementById(`qaOverallScore`),i=document.getElementById(`qaResultMeta`);if(!t||!n){console.warn(`QA result UI elements were not found.`);return}if(!e){t.classList.add(`hidden`);return}t.classList.remove(`hidden`);let a=e?.overall||e?.score||e?.overallScore||{},o=a?.percentage??a?.score??e?.score??e?.overallScore;if(r&&(r.textContent=Number.isFinite(Number(o))?`${Number(o).toFixed(0)}%`:`—`),i){let t=e?.metadata?.ticketNumber||e?.ticketNumber||$S?.number||`Current Incident`;i.textContent=`${e?.metadata?.agentName||e?.agentName||`Agent`} • ${t} • AI-assisted QA evaluation`}let s=window.currentQAAgentVerification||e?.metadata?.agentIdentity||null;if(s&&n){let e=String(s.status||`UNKNOWN`).toUpperCase(),t=e===`MATCH`,r=s.approved===!0,i=t?`✓ Automatically Verified`:r?`✓ Manually Approved`:e===`MISMATCH`?`⚠ Agent Mismatch`:`⚠ Identity Not Verified`,a=t?`#15803d`:r?`#b45309`:`#b91c1c`,o=t?`#f0fdf4`:r?`#fffbeb`:`#fef2f2`,c=t?`#bbf7d0`:r?`#fde68a`:`#fecaca`,l=dC(s.expectedAgent||$S?.assignedTo||$S?.assigned_to,`Not available`),u=dC(s.recordingAgent,`Not identified`),d=dC(s.confidence,`UNDETERMINED`),f=dC(s.reason,`No additional verification details available.`),p=t?`The recording agent matches the agent assigned to this incident.`:r?`The recording did not automatically match the incident agent, but the reviewer approved continuation.`:`The recording was not approved for evaluation against this incident.`,m=document.createElement(`div`);m.id=`qaAgentVerificationResult`,m.style.cssText=`
+      margin: 0 0 16px 0;
+      border: 1px solid ${c};
+      border-radius: 14px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    `,m.innerHTML=`
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding:14px 16px;
+        background:${o};
+        border-bottom:1px solid ${c};
+      ">
 
-The uploaded recording was not approved for evaluation against this incident.`);return}n&&(n.textContent=r.status===`MATCH`?`Agent verified. Running Q1-Q17 QA evaluation...`:`Agent verification approved. Running Q1-Q17 QA evaluation...`);let i=await me({incidentContext:e.incident,audioAnalysis:e.audio});window.currentQAResult=i,console.log(`QA Step 3 result:`,i),n&&(n.textContent=`Q1-Q17 QA evaluation completed successfully.`),t&&t.classList.remove(`hidden`);let a=document.getElementById(`btnExportQAWord`),o=document.getElementById(`btnExportQAPDF`),s=document.getElementById(`btnExportQAExcel`);a&&(a.disabled=!1),o&&(o.disabled=!1),s&&(s.disabled=!1),alert(`QA evaluation completed successfully. Q1-Q17 results are now available in window.currentQAResult.`)}catch(e){console.error(`QA audio analysis failed:`,e),n&&(n.textContent=`Audio analysis failed. Please review the error and try again.`),alert(`QA audio analysis failed:\n\n${e?.message||e}`)}finally{e&&e.classList.add(`hidden`),r&&(r.disabled=!QS)}}),sC(),console.log(`AI Call QA Analysis UI initialized.`)}document.readyState===`loading`?document.addEventListener(`DOMContentLoaded`,uC,{once:!0}):uC();function dC(e,t=`Not available`){return e==null?t:String(e).trim()||t}function fC(e){if(!Array.isArray(e))return dC(e,`None`);let t=e.map(e=>dC(e,``)).filter(Boolean);return t.length?t.join(` • `):`None`}function pC(e,t={}){let n=dC(e,``).toUpperCase().replace(/-/g,`_`);return t.type===`score`?{label:dC(e,`—`),className:`qa-badge-score`}:n===`YES`?{label:`YES`,className:`qa-badge-yes`}:n===`NO`?{label:`NO`,className:`qa-badge-no`}:n===`N/A`||n===`NA`?{label:`N/A`,className:`qa-badge-na`}:n===`UNABLE_TO_DETERMINE`||n===`UNDETERMINED`?{label:`Unable to Determine`,className:`qa-badge-unknown`}:{label:dC(e,`—`),className:`qa-badge-neutral`}}function mC(e){if(Array.isArray(e?.questions))return e.questions;if(Array.isArray(e?.criteria))return e.criteria;let t=[];for(let n=1;n<=17;n++){let r=window.QA_CRITERIA?.find(e=>e.id===n)?.key;if(!r)continue;let i=e?.[r]||e?.answers?.[r]||e?.results?.[r];i!==void 0&&t.push({id:n,key:r,...typeof i==`object`?i:{result:i}})}return t}function hC(e){let t=document.getElementById(`qaResult`),n=document.getElementById(`qaResultQuestions`),r=document.getElementById(`qaOverallScore`),i=document.getElementById(`qaResultMeta`);if(!t||!n){console.warn(`QA result UI elements were not found.`);return}if(!e){t.classList.add(`hidden`);return}t.classList.remove(`hidden`);let a=e?.overall||e?.score||e?.overallScore||{},o=a?.percentage??a?.score??e?.score??e?.overallScore;if(r&&(r.textContent=Number.isFinite(Number(o))?`${Number(o).toFixed(0)}%`:`—`),i){let t=e?.metadata?.ticketNumber||e?.ticketNumber||$S?.number||`Current Incident`;i.textContent=`${e?.metadata?.agentName||e?.agentName||`Agent`} • ${t} • AI-assisted QA evaluation`}let s=window.QA_CRITERIA||[],c=mC(e);n.innerHTML=c.length?c.map((e,t)=>{let n=s.find(t=>t.id===Number(e.id))||{},r=e.result??e.answer??e.value??e.status??e.score??`—`,i=e.evidence??e.reason??e.reasoning??e.explanation??e.notes??``,a=pC(r,n);return`
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:10px;
+          min-width:0;
+        ">
+
+          <div style="
+            width:32px;
+            height:32px;
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#ffffff;
+            border:1px solid ${c};
+            color:${a};
+            font-size:17px;
+            font-weight:700;
+            flex-shrink:0;
+          ">
+            ${t||r?`✓`:`!`}
+          </div>
+
+          <div style="min-width:0;">
+
+            <div style="
+              font-size:13px;
+              font-weight:700;
+              color:#0f172a;
+              line-height:1.3;
+            ">
+              Agent Identity Verification
+            </div>
+
+            <div style="
+              margin-top:3px;
+              font-size:12px;
+              font-weight:700;
+              color:${a};
+            ">
+              ${dC(i)}
+            </div>
+
+          </div>
+        </div>
+
+        <div style="
+          padding:5px 9px;
+          border-radius:999px;
+          background:#ffffff;
+          border:1px solid ${c};
+          color:${a};
+          font-size:10px;
+          font-weight:800;
+          letter-spacing:.4px;
+          white-space:nowrap;
+        ">
+          ${t?`AUTO VERIFIED`:r?`REVIEW APPROVED`:`REVIEW REQUIRED`}
+        </div>
+
+      </div>
+
+      <div style="padding:14px 16px;">
+
+        <div style="
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:10px;
+        ">
+
+          <div style="
+            padding:10px 11px;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            background:#f8fafc;
+          ">
+
+            <div style="
+              font-size:10px;
+              font-weight:700;
+              color:#64748b;
+              text-transform:uppercase;
+              letter-spacing:.4px;
+            ">
+              Incident Assigned To
+            </div>
+
+            <div style="
+              margin-top:5px;
+              font-size:12px;
+              font-weight:600;
+              color:#0f172a;
+              word-break:break-word;
+            ">
+              ${l}
+            </div>
+
+          </div>
+
+          <div style="
+            padding:10px 11px;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+            background:#f8fafc;
+          ">
+
+            <div style="
+              font-size:10px;
+              font-weight:700;
+              color:#64748b;
+              text-transform:uppercase;
+              letter-spacing:.4px;
+            ">
+              Recording Agent
+            </div>
+
+            <div style="
+              margin-top:5px;
+              font-size:12px;
+              font-weight:600;
+              color:#0f172a;
+              word-break:break-word;
+            ">
+              ${u}
+            </div>
+
+          </div>
+
+        </div>
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:8px;
+          margin-top:10px;
+          font-size:11px;
+          color:#475569;
+        ">
+
+          <span style="font-weight:700;">
+            Recording Confidence:
+          </span>
+
+          <span style="
+            padding:3px 7px;
+            border-radius:6px;
+            background:#f1f5f9;
+            color:#334155;
+            font-weight:700;
+          ">
+            ${d}
+          </span>
+
+        </div>
+
+        <div style="
+          margin-top:10px;
+          padding:10px 11px;
+          border-left:3px solid ${c};
+          border-radius:0 8px 8px 0;
+          background:#f8fafc;
+          font-size:11px;
+          line-height:1.5;
+          color:#475569;
+        ">
+
+          <div style="
+            margin-bottom:3px;
+            font-size:10px;
+            font-weight:800;
+            color:#64748b;
+            text-transform:uppercase;
+            letter-spacing:.4px;
+          ">
+            Verification Decision
+          </div>
+
+          ${dC(p)}
+
+          <div style="
+            margin-top:5px;
+          ">
+            ${f}
+          </div>
+
+        </div>
+
+      </div>
+    `;let h=n.parentNode;h&&h.insertBefore(m,n)}let c=window.QA_CRITERIA||[],l=mC(e);n.innerHTML=l.length?l.map((e,t)=>{let n=c.find(t=>t.id===Number(e.id))||{},r=e.result??e.answer??e.value??e.status??e.score??`—`,i=e.evidence??e.reason??e.reasoning??e.explanation??e.notes??``,a=pC(r,n);return`
           <div class="qa-question-card">
 
             <div class="qa-question-number">
@@ -3571,4 +3776,4 @@ The uploaded recording was not approved for evaluation against this incident.`);
           REVIEW
         </div>
       </div>
-    `;let l=e?.q17||e?.feedback||{},u=document.getElementById(`qaStrengths`),d=document.getElementById(`qaCoaching`),f=document.getElementById(`qaOTIs`),p=document.getElementById(`qaRemarks`);u&&(u.textContent=fC(l.strengths)),d&&(d.textContent=fC(l.coaching)),f&&(f.textContent=fC(l.otis)),p&&(p.textContent=dC(l.remarks,`None`)),[`btnExportQAWord`,`btnExportQAPDF`,`btnExportQAExcel`].forEach(e=>{let t=document.getElementById(e);t&&(t.disabled=!1)}),console.log(`QA result rendered:`,e)}window.renderQAResult=hC;export{s as n,l as r,Ce as t};
+    `;let u=e?.q17||e?.feedback||{},d=document.getElementById(`qaStrengths`),f=document.getElementById(`qaCoaching`),p=document.getElementById(`qaOTIs`),m=document.getElementById(`qaRemarks`);d&&(d.textContent=fC(u.strengths)),f&&(f.textContent=fC(u.coaching)),p&&(p.textContent=fC(u.otis)),m&&(m.textContent=dC(u.remarks,`None`)),[`btnExportQAWord`,`btnExportQAPDF`,`btnExportQAExcel`].forEach(e=>{let t=document.getElementById(e);t&&(t.disabled=!1)}),console.log(`QA result rendered:`,e)}window.renderQAResult=hC;export{s as n,l as r,Ce as t};

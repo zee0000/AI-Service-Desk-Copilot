@@ -1136,7 +1136,167 @@ AI EXECUTIVE SUMMARY
           </div>
 
 
-          <!-- RESULT / EXPORTS -->
+          
+          <!-- ======================================================
+               QA AGENT IDENTITY VERIFICATION MODAL
+               ====================================================== -->
+
+          <div
+            id="qaAgentVerificationModal"
+            class="qa-agent-modal hidden"
+            aria-hidden="true"
+          >
+
+            <div class="qa-agent-modal-backdrop"></div>
+
+            <div
+              class="qa-agent-modal-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="qaAgentModalTitle"
+            >
+
+              <div class="qa-agent-modal-header">
+
+                <div class="qa-agent-modal-icon">
+                  ⚠
+                </div>
+
+                <div class="qa-agent-modal-heading">
+
+                  <div
+                    id="qaAgentModalTitle"
+                    class="qa-agent-modal-title"
+                  >
+                    Agent Identity Verification
+                  </div>
+
+                  <div
+                    class="qa-agent-modal-subtitle"
+                  >
+                    Review required before QA evaluation
+                  </div>
+
+                </div>
+
+              </div>
+
+
+              <div class="qa-agent-modal-body">
+
+                <div
+                  id="qaAgentModalAlert"
+                  class="qa-agent-modal-alert"
+                >
+                  The uploaded recording could not be
+                  automatically verified against the
+                  incident assignment.
+                </div>
+
+
+                <div class="qa-agent-modal-comparison">
+
+                  <div class="qa-agent-modal-field">
+
+                    <div class="qa-agent-modal-label">
+                      Incident Assigned To
+                    </div>
+
+                    <div
+                      id="qaAgentModalExpected"
+                      class="qa-agent-modal-value"
+                    >
+                      —
+                    </div>
+
+                  </div>
+
+
+                  <div class="qa-agent-modal-field">
+
+                    <div class="qa-agent-modal-label">
+                      Recording Agent
+                    </div>
+
+                    <div
+                      id="qaAgentModalRecording"
+                      class="qa-agent-modal-value"
+                    >
+                      —
+                    </div>
+
+                  </div>
+
+
+                  <div class="qa-agent-modal-field">
+
+                    <div class="qa-agent-modal-label">
+                      Recording Confidence
+                    </div>
+
+                    <div
+                      id="qaAgentModalConfidence"
+                      class="qa-agent-modal-value qa-agent-modal-confidence"
+                    >
+                      —
+                    </div>
+
+                  </div>
+
+                </div>
+
+
+                <div class="qa-agent-modal-evidence">
+
+                  <div class="qa-agent-modal-evidence-title">
+                    Verification Details
+                  </div>
+
+                  <div
+                    id="qaAgentModalEvidence"
+                    class="qa-agent-modal-evidence-text"
+                  >
+                    —
+                  </div>
+
+                </div>
+
+
+                <div class="qa-agent-modal-question">
+                  Do you want to continue with the Q1–Q17
+                  QA evaluation using this recording?
+                </div>
+
+              </div>
+
+
+              <div class="qa-agent-modal-footer">
+
+                <button
+                  id="btnQAAgentReject"
+                  class="qa-agent-modal-btn qa-agent-modal-btn-reject"
+                  type="button"
+                >
+                  <span>✕</span>
+                  Reject &amp; Stop
+                </button>
+
+                <button
+                  id="btnQAAgentApprove"
+                  class="qa-agent-modal-btn qa-agent-modal-btn-approve"
+                  type="button"
+                >
+                  <span>✓</span>
+                  Approve &amp; Continue
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+<!-- RESULT / EXPORTS -->
           <div
             id="qaResult"
             class="qa-result hidden"
