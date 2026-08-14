@@ -7999,14 +7999,131 @@ function showQAAgentIdentityApprovalModal({
 //   -> Stop QA evaluation.
 // =========================================================
 
+function resolveQAExpectedAgent(incidentContext) {
+  const candidates = [
+    incidentContext?.assignedTo,
+    incidentContext?.assigned_to,
+
+    incidentContext?.assignedToName,
+    incidentContext?.assigned_to_name,
+
+    incidentContext?.incident?.assignedTo,
+    incidentContext?.incident?.assigned_to,
+
+    incidentContext?.incident?.assignedToName,
+    incidentContext?.incident?.assigned_to_name,
+
+    incidentContext?.record?.assignedTo,
+    incidentContext?.record?.assigned_to,
+
+    incidentContext?.record?.assignedToName,
+    incidentContext?.record?.assigned_to_name,
+
+    incidentContext?.parsedRecord?.assignedTo,
+    incidentContext?.parsedRecord?.assigned_to,
+
+    incidentContext?.context?.assignedTo,
+    incidentContext?.context?.assigned_to,
+
+    incidentContext?.qaContext?.incident?.assignedTo,
+    incidentContext?.qaContext?.incident?.assigned_to,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === "string") {
+      const value = candidate.trim();
+
+      if (value) {
+        return value;
+      }
+    }
+
+    if (
+      candidate &&
+      typeof candidate === "object"
+    ) {
+      const value =
+        candidate.displayValue ||
+        candidate.display_value ||
+        candidate.name ||
+        candidate.label ||
+        candidate.value ||
+        "";
+
+      if (
+        typeof value === "string" &&
+        value.trim()
+      ) {
+        return value.trim();
+      }
+    }
+  }
+
+  // -------------------------------------------------------
+  // Last-resort field-array lookup
+  // -------------------------------------------------------
+
+  const fieldCollections = [
+    incidentContext?.fields,
+    incidentContext?.context?.fields,
+    incidentContext?.incident?.fields,
+    incidentContext?.record?.fields,
+    incidentContext?.parsedRecord?.fields,
+  ];
+
+  for (const fields of fieldCollections) {
+    if (!Array.isArray(fields)) {
+      continue;
+    }
+
+    for (const field of fields) {
+      if (!field || typeof field !== "object") {
+        continue;
+      }
+
+      const fieldName = String(
+        field.name ||
+        field.fieldName ||
+        field.field_name ||
+        field.label ||
+        ""
+      )
+        .trim()
+        .toLowerCase()
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ");
+
+      if (
+        fieldName === "assigned to" ||
+        fieldName === "assignedto"
+      ) {
+        const value =
+          field.displayValue ||
+          field.display_value ||
+          field.value ||
+          field.name ||
+          "";
+
+        if (
+          typeof value === "string" &&
+          value.trim()
+        ) {
+          return value.trim();
+        }
+      }
+    }
+  }
+
+  return "";
+}
+
+
 async function verifyQAAudioAgent(
   incidentContext,
   audioAnalysis
 ) {
   const expectedAgent =
-    incidentContext?.assignedTo ||
-    incidentContext?.assigned_to ||
-    "";
+    resolveQAExpectedAgent(incidentContext);
 
   const recordingAgent =
     audioAnalysis?.agentIdentity?.name ||
@@ -8028,7 +8145,8 @@ async function verifyQAAudioAgent(
 
   console.log("========================================");
   console.log("QA AGENT IDENTITY VERIFICATION");
-  console.log("Expected Agent:", expectedAgent);
+  console.log("Resolved Expected Agent:", expectedAgent);
+  console.log("Identity Context:", incidentContext);
   console.log("Recording Agent:", recordingAgent);
   console.log(
     "Recording Confidence:",
