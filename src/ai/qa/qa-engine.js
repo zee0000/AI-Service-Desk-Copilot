@@ -2056,17 +2056,116 @@ export function calculateQAScore(result = {}) {
   const failed =
     failedCriteria.length;
 
-  const score =
-    applicable > 0
-      ? Math.round(
-          (passed / applicable) * 100
-        )
-      : 0;
+  /*
+   * =========================================================
+   * BUSINESS PENALTY SCORING
+   * =========================================================
+   *
+   * Start at 100.
+   *
+   * Failed criteria deduct their defined business penalty.
+   * YES      -> 0 penalty
+   * N/A      -> 0 penalty
+   * UNDETERMINED -> 0 penalty
+   * NO       -> defined penalty
+   *
+   * Q15 is special:
+   * NO = FATAL
+   * YES / N/A / UNDETERMINED = no penalty
+   *
+   * Q16 remains completely independent.
+   * =========================================================
+   */
+
+  const QA_PENALTIES = {
+    q6: 5,   // Used call opening script?
+    q7: 20,  // Created tickets and correctly documented?
+    q8: 20,  // Correct resolution?
+    q9: 20,  // Professional / efficient handling?
+    q10: 5,  // Offered further assistance?
+    q11: 5,  // Used call closing script?
+    q12: 15, // Attached KB article?
+    q13: 10, // Tags added?
+    q14: 25, // Correct assignment group?
+  };
+
+  let score = 100;
+  let fatal = false;
+
+  const appliedPenalties = {};
+
+  for (let id = 6; id <= 14; id += 1) {
+    const key = `q${id}`;
+    const item = results[key];
+
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const normalized =
+      normalizeResult(
+        item.result ??
+        item.answer ??
+        "",
+        QA_RESULTS.UNDETERMINED
+      );
+
+    if (normalized === QA_RESULTS.NO) {
+      const penalty =
+        QA_PENALTIES[key] || 0;
+
+      score -= penalty;
+
+      appliedPenalties[key] = penalty;
+    }
+  }
+
+  /*
+   * Q15 — VIDEO VERIFICATION
+   *
+   * If video verification is applicable and the
+   * evaluator returns NO, the entire QA evaluation
+   * becomes FATAL.
+   */
+  const q15Item = results.q15;
+
+  if (
+    q15Item &&
+    typeof q15Item === "object"
+  ) {
+    const q15Result =
+      normalizeResult(
+        q15Item.result ??
+        q15Item.answer ??
+        "",
+        QA_RESULTS.UNDETERMINED
+      );
+
+    if (q15Result === QA_RESULTS.NO) {
+      fatal = true;
+      score = 0;
+      appliedPenalties.q15 = "FATAL";
+    }
+  }
+
+  /*
+   * Keep score safely inside the 0-100 range.
+   */
+  score =
+    Math.max(
+      0,
+      Math.min(
+        100,
+        Math.round(score)
+      )
+    );
 
   let rating = "Not Evaluated";
 
-  if (applicable > 0) {
-    if (score >= 90) {
+  if (applicable > 0 || fatal) {
+    if (fatal) {
+      rating = "Fatal";
+    } else if (score >= 90) {
       rating = "Excellent";
     } else if (score >= 80) {
       rating = "Very Good";
@@ -2092,6 +2191,9 @@ export function calculateQAScore(result = {}) {
     score,
     maxScore: 100,
     rating,
+
+    fatal,
+    appliedPenalties,
 
     passed,
     failed,
